@@ -146,8 +146,9 @@ def main():
             else:
                 add("ERROR", fname, start + 1, "frontmatter 직후 h1(# 제목)이 없다")
         if not is_readme and not fname.startswith("appendix") and \
-                not any(re.match(r"^:::\s*details\s+확인 문제", l) for l in lines):
-            add("WARN", fname, 0, "확인 문제(::: details 확인 문제) 없음")
+                not any(re.match(r"^:::\s*details\s+확인 문제", l) or re.match(r"^## 면접 질문\s*$", l)
+                        for l in lines):
+            add("WARN", fname, 0, "확인 문제(::: details 확인 문제)나 면접 질문(## 면접 질문) 없음")
 
         light_refs = 0
         prev_img = None

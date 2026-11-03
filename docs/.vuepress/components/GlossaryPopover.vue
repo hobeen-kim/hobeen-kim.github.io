@@ -18,7 +18,7 @@
         <p class="gl-popover-short">{{ active.entry.short }}</p>
         <div class="gl-popover-links">
           <RouterLink :to="`${active.scope.page}#term-${active.entry.id}`" @click="close()">용어 사전에서 보기</RouterLink>
-          <RouterLink v-if="active.entry.see" :to="active.entry.see" @click="close()">{{ seeLabel(active.entry.see) }}</RouterLink>
+          <RouterLink v-if="active.entry.see" :to="active.entry.see" @click="close()">{{ seeLabel(active.entry.see, route.path) }}</RouterLink>
         </div>
       </div>
     </Teleport>

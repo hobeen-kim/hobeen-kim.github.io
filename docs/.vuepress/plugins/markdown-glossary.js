@@ -122,9 +122,20 @@ export const glossaryPlugin = (md, { glossaries, scopes }) => {
       Token: state.Token,
       escapeHtml: md.utils.escapeHtml,
     }
+    // 접힌 블록(::: details) 안은 블록마다 따로 센다. 펼치기 전에는 보이지 않으므로
+    // 블록 안의 표시가 바깥 본문의 첫 등장 표시를 가져가지 않게 한다
+    const outer = { shown: ctx.shown, shownOnPage: ctx.shownOnPage }
+    let detailsDepth = 0
     let excluded = false
     for (const token of state.tokens) {
-      if (token.type === 'heading_open') {
+      if (token.type === 'container_details_open') {
+        if (detailsDepth++ === 0) {
+          ctx.shown = new Set()
+          ctx.shownOnPage = new Set()
+        }
+      } else if (token.type === 'container_details_close') {
+        if (--detailsDepth === 0) Object.assign(ctx, outer)
+      } else if (token.type === 'heading_open') {
         excluded = true
         if (token.tag === 'h1' || token.tag === 'h2') ctx.shown.clear()
       } else if (token.type === 'th_open') {

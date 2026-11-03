@@ -13,7 +13,7 @@
       <dd class="gl-entry-short">{{ item.short }}</dd>
       <dd v-if="item.detail" class="gl-entry-detail">{{ item.detail }}</dd>
       <dd v-if="item.see" class="gl-entry-see">
-        <RouterLink :to="item.see">{{ seeLabel(item.see) }}</RouterLink>
+        <RouterLink :to="item.see">{{ seeLabel(item.see, route.path) }}</RouterLink>
       </dd>
     </div>
   </dl>

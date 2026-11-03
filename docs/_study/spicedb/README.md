@@ -13,7 +13,7 @@ SpiceDB는 [Zanzibar](/study/zanzibar/) 논문을 오픈소스로 구현한 분�
 
 ::: info 선행 지식
 - [Zanzibar 스터디](/study/zanzibar/) — SpiceDB의 개념적 뿌리. 최소한 [CH2. 핵심 개념](/study/zanzibar/02-core-concepts)과 [CH5. Consistency와 Zookie](/study/zanzibar/05-consistency-zookie)는 선행한다.
-- SpiceDB는 "분산 권한 DB"이기도 하므로 [데이터베이스 스터디 CH16. 분산 데이터베이스](/study/database/16-distributed-db)도 도움이 된다.
+- SpiceDB는 "분산 권한 DB"이기도 하므로 [데이터베이스 스터디 24장 분산 데이터베이스](/study/database/24-distributed-db)도 도움이 된다.
 :::
 
 ## 학습 로드맵

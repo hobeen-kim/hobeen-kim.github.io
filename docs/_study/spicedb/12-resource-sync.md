@@ -273,7 +273,7 @@ Watch가 변경을 stream으로 주기 때문에 "그럼 여기서 모든 이벤
 - [Zanzibar 스터디](/study/zanzibar/) — 개념적 뿌리. SpiceDB를 쓰다 막히는 지점은 대부분 원 논문에서 답을 얻는다.
 - [Keycloak 스터디](/study/keycloak/) — 인증 서버로서의 Keycloak 운영. 특히 Group·Event SPI·Federation을 심화.
 - [OAuth 스터디](/study/oauth/) — 토큰 수명·Refresh·Scope 설계를 이 스터디의 "Subject 매핑"과 맞물려 본다.
-- [데이터베이스 스터디 CH16. 분산 데이터베이스](/study/database/16-distributed-db) — SpiceDB 자체도 분산 DB다. Dispatch·Consistent Hashing·Consensus 복습.
+- [데이터베이스 스터디 24장 분산 데이터베이스](/study/database/24-distributed-db): SpiceDB 자체도 분산 DB다. Dispatch·Consistent Hashing·Consensus 복습.
 :::
 
 ::: tip 핵심 정리

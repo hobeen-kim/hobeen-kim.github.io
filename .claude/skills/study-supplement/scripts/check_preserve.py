@@ -13,6 +13,9 @@
     --base REF     비교할 옛 판(기본 HEAD). 개편을 시작하기 전 커밋을 준다.
     --also SLUG    새 판을 찾을 때 함께 볼 다른 스터디(내용을 그쪽으로 옮겼을 때). 여러 번 쓸 수 있다.
     --code         코드 블록 안의 식별자도 뽑는다(기본은 본문과 인라인 코드만).
+    --only FILE ... 옛 판에서 이 파일들의 사실만 본다. 여러 명이 장을 나눠 고칠 때 자기 몫만 볼 수 있다.
+    --within       새 판을 --only 로 준 파일들 안에서만 찾는다. 스터디의 다른 쪽에 남아 있어도 없는
+                   것으로 친다. 부록처럼 그 쪽에 있어야 하는 사실이 옮겨 갔는지 볼 때 쓴다.
     --full         파일마다 모두 보여 준다(기본은 파일마다 15건).
 
 뽑는 것:
@@ -112,6 +115,8 @@ def main():
     ap.add_argument("--base", default="HEAD")
     ap.add_argument("--also", action="append", default=[])
     ap.add_argument("--code", action="store_true")
+    ap.add_argument("--only", nargs="+", default=None, metavar="FILE")
+    ap.add_argument("--within", action="store_true")
     ap.add_argument("--full", action="store_true")
     args = ap.parse_args()
 
@@ -123,16 +128,23 @@ def main():
                  if p.endswith(".md")]
     if not old_files:
         sys.exit(f"{args.base} 에 {rel} 의 마크다운이 없다.")
+    if args.only:
+        only = {os.path.basename(f) for f in args.only}
+        old_files = [p for p in old_files if os.path.basename(p) in only]
+        if not old_files:
+            sys.exit(f"{args.base} 에 그런 파일이 없다: {', '.join(sorted(only))}")
 
+    if args.within and not args.only:
+        sys.exit("--within 은 --only 와 함께 쓴다.")
     new_text = ""
     for slug in [args.slug, *args.also]:
         d = os.path.join(root, "docs", "_study", slug)
         for f in sorted(os.listdir(d)):
-            if f.endswith(".md"):
+            if f.endswith(".md") and not (args.within and f not in {os.path.basename(x) for x in args.only}):
                 new_text += open(os.path.join(d, f), encoding="utf-8").read() + "\n"
     # 사전으로 옮긴 풀이도 새 판으로 친다
     gdir = os.path.join(root, "docs", ".vuepress", "data", "glossary")
-    if os.path.isdir(gdir):
+    if os.path.isdir(gdir) and not args.within:
         for f in os.listdir(gdir):
             if f.endswith(".js"):
                 new_text += open(os.path.join(gdir, f), encoding="utf-8").read() + "\n"

@@ -49,7 +49,9 @@ MAX_ALT = 100
 MAX_DESCRIPTION = 150
 MAX_OBJECTIVES = 5
 MAX_TABLE_COLS = 4
-MAX_CELL = 45
+# 휴대폰 폭에서 한 칸이 다섯 줄을 넘지 않는 한계(열 수별). 한글은 1, 영문과 숫자는 0.55로 센다
+MAX_CELL = {1: 50, 2: 50, 3: 30}
+MAX_CELL_WIDE = 20
 MAX_TABLE_ROWS = 15
 MIN_PROSE_FOR_DENSITY = 2000  # 이보다 짧은 장은 밀도를 재지 않는다
 DENSITY = {                   # 종류: (1만 자당 상한, 메시지)
@@ -169,8 +171,13 @@ def split_cells(row):
     return [c.replace("\0", "|").strip() for c in row.split("|")]
 
 
+def width(text):
+    """화면 폭으로 센 길이. 한글 한 글자가 1, 영문과 숫자가 0.55다."""
+    return sum(1.0 if ord(ch) > 0x2E80 else 0.55 for ch in text)
+
+
 def cell_len(cell):
-    return max((len(visible(part)) for part in re.split(r"<br\s*/?>", cell)), default=0)
+    return max((width(visible(part)) for part in re.split(r"<br\s*/?>", cell)), default=0)
 
 
 def parse_tables(body):
@@ -221,8 +228,9 @@ def check_tables(tables, add):
         longest = max((cell_len(c) for r in rows for c in r), default=0)
         if ncol == 2 and len(second) >= 2 and sum(second) / len(second) > 30:
             warn("table-2col-prose", "2열인데 둘째 칸이 문장이다. 목록이나 소제목과 문단으로 쓴다")
-        elif longest > MAX_CELL:
-            warn("table-long-cell", f"가장 긴 칸이 {longest}자다. 칸에는 짧은 구절만 두고 문장은 표 밖 문단으로 뺀다")
+        elif longest > MAX_CELL.get(ncol, MAX_CELL_WIDE):
+            warn("table-long-cell", f"{ncol}열 표인데 가장 긴 칸이 {longest:.0f}자다(한계 {MAX_CELL.get(ncol, MAX_CELL_WIDE)}자). "
+                                    "칸에는 짧은 구절만 두고 문장은 표 밖 문단으로 뺀다")
 
         for ci in range(1, ncol):
             col = [visible(r[ci]) for r in rows if ci < len(r)]
@@ -425,7 +433,7 @@ def lint_file(fname, lines, ctx):
         if body_len > MAX_CHAPTER_LINES:
             add("WARN", 0, "chapter-long", f"본문이 {body_len}줄이다(면접 질문 제외). {MAX_CHAPTER_LINES}줄을 넘으면 "
                                            "주제 경계에서 장을 둘로 나눌지 본다")
-
+    if not is_readme:  # 문체는 부록도 본다
         units = prose_units(body, table_lines)
         chars = sum(len(u[3]) for u in units)
         sents = [s for u in units for s in sentences(u[3])]
@@ -448,9 +456,9 @@ def lint_file(fname, lines, ctx):
             if len(lead) >= 5 and len(lead) > 0.2 * len(items):
                 add("WARN", lead[0][0], "bold-lead-list",
                     f"목록 항목 {len(items)}개 중 {len(lead)}개가 굵은 머리말로 시작한다. 문단이나 소제목으로 푼다")
-            long_s = [s for s in sents if len(s) > 80]
+            long_s = [s for s in sents if width(s) > 80]
             if len(sents) >= 30 and len(long_s) > 0.15 * len(sents):
-                add("WARN", 0, "long-sentence", f"문장의 {len(long_s) / len(sents):.0%}가 80자를 넘는다. "
+                add("WARN", 0, "long-sentence", f"문장의 {len(long_s) / len(sents):.0%}가 80자(영문은 반 글자)를 넘는다. "
                                                 "한 문장에 한 생각만 담고 나눈다")
 
     summary = {"fm": fm, "is_readme": is_readme, "sentences": sentence_count, "is_chapter": is_chapter}

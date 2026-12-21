@@ -32,7 +32,7 @@ next: /study/isobus/10-j1939-request-ack
 
 ## 1. 29비트 ID를 손으로 쪼개기
 
-이 절에서는 16진수로 적힌 CAN ID를 여섯 칸으로 나누는 과정을 손으로 따라 한다. 이 과정이 손에 익으면 로그를 볼 때마다 누가 무엇을 보냈는지 바로 읽힌다.
+16진수로 적힌 CAN ID를 여섯 칸으로 나누는 과정을 손으로 따라 해 보자. 이 과정이 손에 익으면 로그를 볼 때마다 누가 무엇을 보냈는지 바로 읽힌다.
 
 ### 필드별 상세 설명
 
@@ -59,7 +59,7 @@ next: /study/isobus/10-j1939-request-ack
 16진수 한 자리는 2진수 네 자리(4비트)와 정확히 맞는다. 손으로 ID를 쪼개려면 아래 표만 있으면 된다.
 
 | 16진수 | 2진수 | 16진수 | 2진수 |
-|---|---|---|---|
+|---|---:|---|---|
 | 0 | 0000 | 8 | 1000 |
 | 1 | 0001 | 9 | 1001 |
 | 2 | 0010 | A | 1010 |
@@ -99,13 +99,13 @@ CAN 29비트 ID `0x18FEEE00`을 hex → binary로 풀면 `0001 1000 1111 1110 11
 
 PF, PS, SA는 8비트씩이고 바이트 경계에 딱 맞게 놓여 있다. 그래서 16진수 여덟 자리 가운데 뒤 여섯 자리는 두 자리씩 끊기만 하면 PF, PS, SA다. 2진수로 풀어야 하는 것은 맨 앞 두 자리(첫 바이트)뿐이다.
 
-![0x18FEEE00을 두 자리씩 18, FE, EE, 00으로 끊으면 뒤 세 바이트가 그대로 PF 254, PS 238, SA 0이 되고, 첫 바이트 18만 2진수 0001 1000으로 풀어 버리는 3비트, Priority 110(6), EDP 0, DP 0으로 나누는 지름길](/images/study-isobus/09-id-byte-shortcut-light.png)
-![0x18FEEE00을 두 자리씩 18, FE, EE, 00으로 끊으면 뒤 세 바이트가 그대로 PF 254, PS 238, SA 0이 되고, 첫 바이트 18만 2진수 0001 1000으로 풀어 버리는 3비트, Priority 110(6), EDP 0, DP 0으로 나누는 지름길](/images/study-isobus/09-id-byte-shortcut-dark.png)
+![0x18FEEE00을 두 자리씩 끊어 PF, PS, SA를 바로 읽고, 첫 바이트만 2진수로 풀어 Priority를 얻는 방법](/images/study-isobus/09-id-byte-shortcut-light.png)
+![0x18FEEE00을 두 자리씩 끊어 PF, PS, SA를 바로 읽고, 첫 바이트만 2진수로 풀어 Priority를 얻는 방법](/images/study-isobus/09-id-byte-shortcut-dark.png)
 
 첫 바이트 8비트는 [버리는 3비트][Priority 3비트][EDP 1비트][DP 1비트]로 나뉜다. 자주 보는 첫 바이트를 미리 풀어 두면 다음과 같다.
 
 | 첫 바이트 | 2진수 (3·3·1·1로 끊음) | Priority | EDP | DP |
-|---|---|---|---|---|
+|---|---|---:|---:|---:|
 | `0x0C` | `000 011 0 0` | 3 | 0 | 0 |
 | `0x18` | `000 110 0 0` | 6 | 0 | 0 |
 | `0x19` | `000 110 0 1` | 6 | 0 | 1 |
@@ -117,12 +117,12 @@ PF, PS, SA는 8비트씩이고 바이트 경계에 딱 맞게 놓여 있다. 그
 
 ## 2. PDU1과 PDU2: PF 값이 정하는 두 형식
 
-PS 칸은 PF 값에 따라 뜻이 바뀐다. 송장의 한 칸이 어떤 때는 "받는 사람"이 되고 어떤 때는 "물건 종류의 세부 번호"가 되는 셈이다. 이 절에서는 그 기준과 두 형식의 차이를 본다. 3절의 PGN 계산도 이 구분에서 출발한다.
+PS 칸은 PF 값에 따라 뜻이 바뀐다. 송장의 한 칸이 어떤 때는 "받는 사람"이 되고 어떤 때는 "물건 종류의 세부 번호"가 되는 셈이다. 3절의 PGN 계산도 이 구분에서 출발한다.
 
 ### 구분 기준: PF 값
 
-![29비트 CAN ID를 받으면 PF 값을 확인해, PF가 240보다 작으면 PDU1(Peer-to-Peer)로 보고 PS를 받는 주소(특정 노드 또는 전역 DA=255)로 읽고, 아니면 PDU2(Broadcast)로 보고 PS를 Group Extension으로 읽어 모든 노드에게 보낸 메시지로 처리하는 흐름](/images/study-isobus/09-pdu-format-decision-light.png)
-![29비트 CAN ID를 받으면 PF 값을 확인해, PF가 240보다 작으면 PDU1(Peer-to-Peer)로 보고 PS를 받는 주소(특정 노드 또는 전역 DA=255)로 읽고, 아니면 PDU2(Broadcast)로 보고 PS를 Group Extension으로 읽어 모든 노드에게 보낸 메시지로 처리하는 흐름](/images/study-isobus/09-pdu-format-decision-dark.png)
+![PF가 240보다 작으면 PS를 받는 주소로, 아니면 메시지 번호의 일부로 읽는 판정 순서도](/images/study-isobus/09-pdu-format-decision-light.png)
+![PF가 240보다 작으면 PS를 받는 주소로, 아니면 메시지 번호의 일부로 읽는 판정 순서도](/images/study-isobus/09-pdu-format-decision-dark.png)
 
 기준은 숫자 하나, 240(`0xF0`)이다. 16진수로 보면 더 쉽다. PF의 첫 자리가 `F`이면(`F0`~`FF`) PDU2, 그 밖이면 PDU1이다. 그림의 Peer-to-Peer는 "한 장치가 다른 한 장치에게", Broadcast는 "한 장치가 모두에게"라는 뜻이다.
 
@@ -161,7 +161,9 @@ PS = Group Extension (PGN의 일부)
 
 ### 비교 표
 
-| 항목 | PDU1 | PDU2 |
+지금까지 본 두 형식을 나란히 놓으면 다음과 같다.
+
+| 특성 | PDU1 | PDU2 |
 |---|---|---|
 | PF 값 범위 | 0 ~ 239 (0x00 ~ 0xEF) | 240 ~ 255 (0xF0 ~ 0xFF) |
 | PS 의미 | Destination Address | Group Extension (PGN의 일부) |
@@ -174,7 +176,7 @@ PS = Group Extension (PGN의 일부)
 
 ## 3. PGN: 메시지 종류 번호
 
-PGN(Parameter Group Number)은 ID에서 "이 메시지가 무엇인가"를 나타내는 번호다. 이 절에서는 ID에서 PGN을 계산하고, 거꾸로 PGN으로 ID를 만드는 법을 익힌다.
+PGN(Parameter Group Number)은 ID에서 "이 메시지가 무엇인가"를 나타내는 번호다. ID에서 PGN을 계산할 수 있고, 거꾸로 PGN으로 ID를 만들 수도 있다.
 
 ### PGN이란
 
@@ -208,8 +210,8 @@ PF < 240 (PDU1, 목적지 지정):
 - PDU2: PGN = DP, PF, PS를 이어 붙인 값. 예: `0x18FEEE00` → DP `0`, PF `FE`, PS `EE` → `0x0FEEE` = 65262
 - PDU1: PGN = DP, PF, `00`을 이어 붙인 값. 예: `0x18EAFF26` → DP `0`, PF `EA`, PS 자리는 `00` → `0x0EA00` = 59904
 
-![PDU2 예 0x18FEEE00에서는 Priority와 SA를 빼고 EDP·DP 0, PF FE, PS EE를 이어 PGN 0x0FEEE = 65262를 만들고, PDU1 예 0x18EAFF26에서는 받는 주소인 PS FF 대신 00을 넣어 PGN 0x0EA00 = 59904를 만드는 과정](/images/study-isobus/09-pgn-from-id-light.png)
-![PDU2 예 0x18FEEE00에서는 Priority와 SA를 빼고 EDP·DP 0, PF FE, PS EE를 이어 PGN 0x0FEEE = 65262를 만들고, PDU1 예 0x18EAFF26에서는 받는 주소인 PS FF 대신 00을 넣어 PGN 0x0EA00 = 59904를 만드는 과정](/images/study-isobus/09-pgn-from-id-dark.png)
+![두 CAN ID에서 PGN을 꺼내는 예로, PDU2는 PS를 그대로 쓰고 PDU1은 PS 자리에 00을 넣음](/images/study-isobus/09-pgn-from-id-light.png)
+![두 CAN ID에서 PGN을 꺼내는 예로, PDU2는 PS를 그대로 쓰고 PDU1은 PS 자리에 00을 넣음](/images/study-isobus/09-pgn-from-id-dark.png)
 
 그림 읽는 법: 위 줄이 ID의 여섯 칸, 아래 줄이 PGN이다. 회색 칸(Priority, SA, 그리고 PDU1의 PS)은 PGN에 들어가지 않는다. PDU1에서 PS를 빼는 이유는 PS가 받는 주소이기 때문이다. 같은 요청 메시지를 엔진에게 보내든 변속기에게 보내든 메시지 종류는 같아야 한다.
 
@@ -261,7 +263,7 @@ ID를 만드는 일반 규칙을 식으로 쓰면 다음과 같다.
 
 ## 4. SPN: 데이터 안의 값 하나하나
 
-PGN이 "상자의 종류"라면 SPN은 상자 안 칸마다 붙은 번호다. 이 절에서는 SPN이 데이터 8바이트의 어디에 놓이는지, 원시값을 실제 값으로 어떻게 바꾸는지 본다.
+PGN이 "상자의 종류"라면 SPN은 상자 안 칸마다 붙은 번호다. SPN마다 데이터 8바이트의 어디에 놓이고, 원시값을 실제 값으로 어떻게 바꾸는지가 정해져 있다.
 
 ### SPN이란
 
@@ -474,7 +476,6 @@ def parse_j1939_message(can_id_hex: str, data_hex: str):
             spn174_val = spn174_raw * 1 + (-40)
             print(f"  SPN 174 Engine Fuel Temp 1 : {spn174_val} °C (raw=0x{spn174_raw:02X})")
 
-
 # 실행 예시
 parse_j1939_message("18FEEE00", "B03204FFFFFFFFFF")
 ```
@@ -497,10 +498,6 @@ Priority, SA, PF, PS, PGN이 2~3단계와 같고, SPN 110과 174의 값이 6단�
 :::
 
 ## 6. PDU 필드별 규칙: 보내는 쪽과 받는 쪽 (심화)
-
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 장 끝의 핵심 정리로 가도 된다.
-:::
 
 1절은 29비트 ID의 필드를 "무엇이 들어 있나"로 봤다. ISO 11783-3(ISOBUS의 데이터 링크 계층을 정하는 표준 문서)은 같은 필드를 "송신 측은 무엇을 지켜야 하고 수신 측은 어떻게 읽어야 하나"로 규정한다. PDU는 Priority, EDP, DP, PF, PS, SA, 데이터의 7개 필드이고, 고전 CAN 프레임 하나에 PDU는 정확히 하나다.
 
@@ -525,11 +522,6 @@ Priority, SA, PF, PS, PGN이 2~3단계와 같고, SPN 110과 174의 값이 6단�
 
 ::: info PDU2는 정말 "전역 전용"인가
 2절은 PDU2를 "목적지를 지정할 수 없는 전역 전용"이라고 했다. ISO 11783-3도 PDU2 형식을 고르면 그 PGN은 특정 목적지로 보낼 수 없다고 적는다. 단, 이것은 <strong>단일 프레임</strong>에 대한 이야기다. 8바이트를 넘는 PDU2 PGN은 TP로 보내는데, TP.CM 메시지 자체는 PDU1이라 DA를 가진다. 그래서 표준의 요청·응답 표는 8바이트를 넘는 PDU2 PGN을 특정 요청에 대해 RTS/CTS로 특정 목적지에 보낸다고 정리한다. 그 표는 [10장](/study/isobus/10-j1939-request-ack)에 옮겨 두었다. TP는 8바이트보다 긴 데이터를 나눠 보내는 방법이고, TP.CM은 그 전송을 열고 닫는 연결 관리 메시지, RTS/CTS는 한 장치에게 보내는 TP 방식이다([15장](/study/isobus/15-tp-bam-cmdt)).
-:::
-
-::: details 원문을 가진 독자를 위한 메모
-- 필드별 규칙 표의 조항: Priority 5.2.2·Annex A, EDP 5.2.3·Table 3, DP 5.2.4, PF 5.2.5·5.3, PS 5.2.6, SA 5.2.7, 데이터 5.2.8·5.4.1.
-- 주소를 여러 개 가질 수 있다는 내용은 Annex A NOTE 2, GE 4096개는 5.2.6 NOTE, PDU2 전역 전용은 5.3.3, 요청·응답 표는 Table 5다.
 :::
 
 <small>근거: ISO 11783-3 5.2.1~5.2.8, 5.3.3, 5.4.1, Table 3, Table 5, Annex A</small>

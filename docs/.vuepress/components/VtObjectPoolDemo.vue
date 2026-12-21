@@ -10,13 +10,13 @@
             <rect x="0" y="0" width="240" height="220" :fill="C.maskBg" @click="onMaskClick" />
 
             <!-- Output String 8001 -->
-            <g :class="hl(8001)" @click.stop="pick(8001)">
+            <g :class="hl(8001)" @click.stop="pressOutput(8001, $event)">
               <rect x="8" y="10" width="104" height="22" :fill="C.zone" />
               <text x="12" y="26" :fill="C.text" font-size="13">엔진 온도</text>
             </g>
 
             <!-- Output Number 8002 (Number Variable 9001 참조) -->
-            <g :class="hl(8002)" @click.stop="pick(8002)">
+            <g :class="hl(8002)" @click.stop="pressOutput(8002, $event)">
               <rect x="116" y="10" width="60" height="22" :fill="C.zone" />
               <text x="146" y="26" :fill="C.num" font-size="15" text-anchor="middle"
                     font-family="ui-monospace, monospace">{{ temp }}</text>
@@ -24,7 +24,7 @@
             <text x="180" y="26" :fill="C.dim" font-size="12">°C</text>
 
             <!-- Output Meter 8003 (같은 Number Variable 9001) -->
-            <g :class="hl(8003)" @click.stop="pick(8003)">
+            <g :class="hl(8003)" @click.stop="pressOutput(8003, $event)">
               <circle cx="52" cy="86" r="34" :fill="C.zone" :stroke="C.line" stroke-width="1.5" />
               <path :d="meterArc" :stroke="C.accent" stroke-width="4" fill="none" stroke-linecap="round" />
               <line x1="52" y1="86" :x2="needle.x" :y2="needle.y" :stroke="C.num" stroke-width="2.5" />
@@ -33,10 +33,10 @@
             </g>
 
             <!-- Output Linear Bar Graph 8004 -->
-            <g :class="hl(8004)" @click.stop="pick(8004)">
+            <g :class="hl(8004)" @click.stop="pressOutput(8004, $event)">
               <rect x="104" y="58" width="126" height="18" :fill="C.zone" :stroke="C.line" stroke-width="1" />
               <rect x="105" y="59" :width="barW" height="16" :fill="C.bar" />
-              <text x="104" y="90" :fill="C.dim" font-size="10">Output Linear Bar Graph — 작업 속도 {{ speed }} km/h</text>
+              <text x="104" y="90" :fill="C.dim" font-size="10">작업 속도 {{ speed }} km/h</text>
             </g>
 
             <!-- Input Number 8005 -->
@@ -63,7 +63,7 @@
               <text x="55" y="172" :fill="btnDown ? C.maskBg : C.text" font-size="13" text-anchor="middle">적용</text>
             </g>
 
-            <text x="8" y="200" :fill="C.dim" font-size="10">← 빈 영역을 누르면 Pointing Event</text>
+            <text x="8" y="200" :fill="C.dim" font-size="10">← 버튼과 입력 칸 밖을 누르면 Pointing Event</text>
 
             <!-- Soft Key Mask -->
             <rect x="240" y="0" width="60" height="220" :fill="C.skBg" />
@@ -134,8 +134,8 @@ const C = {
 }
 
 const OBJECTS = {
-  8001: { name: 'Output String', type: 11, desc: '고정 문자열을 그린다. Font Attributes(Type 23)를 참조해 크기·색을 정한다. 운전자가 눌러도 메시지가 나가지 않는 순수 출력 오브젝트다.' },
-  8002: { name: 'Output Number', type: 12, desc: 'Number Variable(Type 21)을 참조해 숫자를 그린다. offset·scale·number_of_decimals 속성으로 raw 값을 표시 값으로 변환한다. 출력 전용이라 운전자 조작으로는 메시지가 나가지 않는다.' },
+  8001: { name: 'Output String', type: 11, desc: '고정 문자열을 그린다. Font Attributes(Type 23)를 참조해 크기·색을 정한다. 보여 주기만 하는 오브젝트라, 누르면 빈자리를 누른 것과 똑같이 눌린 위치만 알리는 Pointing Event가 나간다.' },
+  8002: { name: 'Output Number', type: 12, desc: 'Number Variable(Type 21)을 참조해 숫자를 그린다. offset·scale·number_of_decimals 속성으로 raw 값을 표시 값으로 변환한다. 출력 전용이라, 누르면 눌린 위치만 알리는 Pointing Event가 나간다.' },
   8003: { name: 'Output Meter', type: 17, desc: '값을 원형 게이지로 그린다. 8002와 같은 Number Variable 9001을 참조하므로 ECU가 Change Numeric Value 한 번만 보내도 두 오브젝트가 함께 갱신된다.' },
   8004: { name: 'Output Linear Bar Graph', type: 18, desc: '값을 막대 길이로 그린다. min/max 속성 사이에서 값이 선형으로 매핑된다.' },
   8005: { name: 'Input Number', type: 9, desc: '운전자가 숫자를 입력한다. 포커스를 얻으면 VT Select Input Object, 입력을 확정하면 VT Change Numeric Value가 나간다. 값은 4바이트 리틀엔디언이다.' },
@@ -206,17 +206,25 @@ const UP = '0xE600 (58880)'
 // ECU → VT : PGN 59136 (0xE700)
 const DOWN = '0xE700 (59136)'
 
-function pick(id) { selected.value = id }
+// 출력 오브젝트에는 전용 메시지가 없어서, 눌러도 빈자리와 똑같이 눌린 위치만 나간다
+function pressOutput(id, e) {
+  selected.value = id
+  sendPointing(e)
+}
 
 function onMaskClick(e) {
   selected.value = 8001
-  const r = e.currentTarget.getBoundingClientRect()
-  const x = Math.round(((e.clientX - r.left) / r.width) * 240)
+  sendPointing(e)
+}
+
+function sendPointing(e) {
+  const r = e.currentTarget.ownerSVGElement.getBoundingClientRect()
+  const x = Math.round(((e.clientX - r.left) / r.width) * 300)
   const y = Math.round(((e.clientY - r.top) / r.height) * 220)
   const t = nextTan()
   push('up', UP, 'Pointing Event (fn 02)',
     [0x02, lo(x), hi(x), lo(y), hi(y), (t << 4) | 1, lo(MASK_ID), hi(MASK_ID)],
-    `X=${x}, Y=${y} 위치가 눌렸다. Touch State=1(Pressed), TAN=${t}. 버튼·입력 오브젝트 위가 아닌 Data Mask 영역이라 이 메시지가 나간다.`)
+    `X=${x}, Y=${y} 위치가 눌렸다. Touch State=1(Pressed), TAN=${t}. 버튼도 입력 칸도 아닌 자리라 눌린 위치만 알린다.`)
 }
 
 function pressButton() {

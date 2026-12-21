@@ -32,7 +32,7 @@ next: /study/isobus/14-name-management-init
 
 ## 1. 주소 클레임을 비유로 보기
 
-이 절은 주소 클레임 전체를 회의실 자리 정하기에 빗대어 먼저 훑는다. 메시지 이름과 숫자는 2절부터 정확히 다룬다.
+주소 클레임은 회의실에서 자리를 정하는 일에 빗댈 수 있다. 메시지 이름과 숫자는 2절부터 정확히 다룬다.
 
 좌석이 네트워크의 주소이고, 참석자가 CF(Control Function, 주소 하나를 쓰며 통신하는 기능 단위)다. 참석자는 저마다 명함, 곧 NAME을 들고 있다.
 
@@ -45,8 +45,8 @@ next: /study/isobus/14-name-management-init
 
 같은 흐름을 실제 메시지 이름으로 그리면 다음과 같다.
 
-![주소 클레임 흐름도: 전원 ON, Request for Address Claimed, 250 ms + RTxD 대기, Address Claimed 송신, 경합이 없으면 250 ms 뒤 일반 통신, 경합이 있으면 NAME 비교 후 이기면 다시 클레임, 지면 AAC=1은 다른 주소로 다시 클레임하고 AAC=0은 Cannot Claim](/images/study-isobus/13-claim-flow-light.png)
-![주소 클레임 흐름도: 전원 ON, Request for Address Claimed, 250 ms + RTxD 대기, Address Claimed 송신, 경합이 없으면 250 ms 뒤 일반 통신, 경합이 있으면 NAME 비교 후 이기면 다시 클레임, 지면 AAC=1은 다른 주소로 다시 클레임하고 AAC=0은 Cannot Claim](/images/study-isobus/13-claim-flow-dark.png)
+![전원을 켠 뒤 묻고, 기다리고, 주소를 선언하고, 겹치면 NAME으로 가르는 주소 클레임 순서도](/images/study-isobus/13-claim-flow-light.png)
+![전원을 켠 뒤 묻고, 기다리고, 주소를 선언하고, 겹치면 NAME으로 가르는 주소 클레임 순서도](/images/study-isobus/13-claim-flow-dark.png)
 
 | 회의실 | 주소 클레임 | 메시지 |
 |---|---|---|
@@ -57,13 +57,11 @@ next: /study/isobus/14-name-management-init
 | "앉을 자리가 없다" | 클레임 실패 | Cannot Claim Address |
 | 사회자가 "명함 X인 분은 m번으로" | 주소 지정 | Commanded Address |
 
-비유가 맞지 않는 점이 둘 있다. 첫째, 회의실에서는 먼저 앉은 사람이 유리하지만 주소 클레임에서는 도착 순서와 상관없이 NAME이 작은 쪽이 이긴다. 이미 쓰던 주소라도 NAME이 더 작은 CF가 나타나면 내줘야 한다. 둘째, 실제 장치는 말 대신 프레임을 보내고, 선언은 언제나 네트워크 전체(Global)에 들린다.
-
-정리하면, 주소 클레임은 "묻고, 기다리고, 선언하고, 겹치면 NAME으로 가르는" 절차다.
+비유가 맞지 않는 점이 둘 있다. 첫째, 회의실에서는 먼저 앉은 사람이 유리하지만, 두 장치가 같은 주소를 함께 선언했을 때는 도착 순서와 상관없이 NAME이 작은 쪽이 이긴다. 그렇다고 NAME이 작은 장치가 남의 자리를 마음대로 빼앗는 것은 아니다. ISOBUS 장치는 먼저 어느 주소가 쓰이는지 묻고, 이미 쓰이는 주소라면 자기 NAME이 더 작아도 다른 주소를 고른다. 쓰던 주소를 내주게 되는 것은 상대가 주소를 바꿀 줄 모르는 장치이거나, 서로의 선언을 듣지 못한 채 함께 선언했을 때다. 둘째, 실제 장치는 말 대신 프레임을 보내고, 선언은 언제나 네트워크 전체(Global)에 들린다.
 
 ## 2. 주소 클레임 절차
 
-이 절은 1절의 비유를 실제 메시지와 시간 규칙으로 바꿔 본다.
+1절의 비유를 실제 메시지와 시간 규칙으로 바꿔 보자.
 
 J1939 장치는 네트워크에 연결되면 <strong>Address Claimed 메시지(PGN 60928, 0xEE00)</strong>를 브로드캐스트하여 주소를 선점한다. 브로드캐스트는 목적지를 Global(255)로 해서 모두에게 보내는 것이다. 같은 주소를 사용하려는 장치가 있으면 NAME 비교를 통해 충돌을 해결한다.
 
@@ -77,8 +75,8 @@ J1939 장치는 네트워크에 연결되면 <strong>Address Claimed 메시지(P
 
 다음 그림은 두 ECU가 같은 주소 23을 동시에 클레임했을 때의 흐름이다. ECU A의 NAME은 `0x100`, ECU B의 NAME은 `0x200`이라고 하자. 실제 NAME은 64비트지만 크기 비교만 보이려고 짧은 값을 썼다.
 
-![같은 주소 23을 두 ECU가 클레임할 때: A(NAME 0x100)와 B(NAME 0x200)가 SA=23을 클레임하고, 충돌을 감지한 뒤 A는 다시 클레임해 주소를 지키며, 진 B는 AAC=1이면 SA=128로 다시 클레임하고 AAC=0이면 SA=0xFE로 Cannot Claim을 보낸다](/images/study-isobus/13-claim-conflict-light.png)
-![같은 주소 23을 두 ECU가 클레임할 때: A(NAME 0x100)와 B(NAME 0x200)가 SA=23을 클레임하고, 충돌을 감지한 뒤 A는 다시 클레임해 주소를 지키며, 진 B는 AAC=1이면 SA=128로 다시 클레임하고 AAC=0이면 SA=0xFE로 Cannot Claim을 보낸다](/images/study-isobus/13-claim-conflict-dark.png)
+![같은 주소 23을 두 ECU가 클레임할 때](/images/study-isobus/13-claim-conflict-light.png)
+![같은 주소 23을 두 ECU가 클레임할 때](/images/study-isobus/13-claim-conflict-dark.png)
 
 그림을 위에서부터 읽는다.
 
@@ -102,7 +100,9 @@ J1939 장치는 네트워크에 연결되면 <strong>Address Claimed 메시지(P
 
 ### 타이밍 규칙
 
-| 항목 | 값 |
+주소를 클레임할 때 지켜야 하는 시간은 다음과 같다.
+
+| 규칙 | 값 |
 |------|----|
 | 주소 조회(Request) 후 대기 | 최소 250 ms + RTxD |
 | 클레임 성공 판정 | Address Claimed 송신 후 250 ms 동안 경합 클레임이 없어야 성공 |
@@ -121,9 +121,9 @@ J1939 장치는 네트워크에 연결되면 <strong>Address Claimed 메시지(P
 
 ## 3. Commanded Address: 다른 장치가 주소를 정해 주기
 
-이 절은 CF가 스스로 주소를 고르는 대신 다른 장치가 주소를 정해 주는 방법을 본다. 회의 사회자가 "명함 X인 분은 m번 자리로 옮겨 주세요"라고 지정하는 것과 같다.
+CF가 스스로 주소를 고르는 대신, 다른 장치가 주소를 정해 줄 수도 있다. 회의 사회자가 "명함 X인 분은 m번 자리로 옮겨 주세요"라고 지정하는 것과 같다.
 
-<strong>Commanded Address</strong>는 외부 장치가 특정 ECU에게 주소를 강제로 지정하는 메커니즘이다. <strong>PGN 65240 (0xFED8)</strong>을 사용하며, 지원 여부는 <strong>선택 사항</strong>이다.
+<strong>Commanded Address</strong>는 다른 장치에게 새 주소를 쓰라고 명령하는 메시지다. <strong>PGN 65240 (0xFED8)</strong>을 사용한다. 이 메시지를 지원할지는 <strong>선택 사항</strong>이고, 받은 장치가 따르지 않을 수도 있다.
 
 ### 메시지 구조
 
@@ -138,8 +138,8 @@ J1939 장치는 네트워크에 연결되면 <strong>Address Claimed 메시지(P
 
 다음 그림은 관리 장치(예: 진단기)가 NAME이 `0xABCD`인 ECU에게 새 SA `0x10`(=16)을 쓰라고 명령하는 흐름이다. 이 NAME도 설명용으로 줄인 값이다.
 
-![Commanded Address 흐름: 관리 장치가 BAM으로 Commanded Address(NAME=0xABCD, New SA=0x10)를 보내면 대상 ECU가 자기 NAME과 일치하는지 확인하고 SA=0x10으로 Address Claimed를 보낸다](/images/study-isobus/13-commanded-address-flow-light.png)
-![Commanded Address 흐름: 관리 장치가 BAM으로 Commanded Address(NAME=0xABCD, New SA=0x10)를 보내면 대상 ECU가 자기 NAME과 일치하는지 확인하고 SA=0x10으로 Address Claimed를 보낸다](/images/study-isobus/13-commanded-address-flow-dark.png)
+![다른 장치가 Commanded Address로 새 주소를 명령하고, 받은 장치가 새 주소로 다시 클레임하는 흐름](/images/study-isobus/13-commanded-address-flow-light.png)
+![다른 장치가 Commanded Address로 새 주소를 명령하고, 받은 장치가 새 주소로 다시 클레임하는 흐름](/images/study-isobus/13-commanded-address-flow-dark.png)
 
 1. 관리 장치가 Commanded Address(NAME=`0xABCD`, New SA=`0x10`)를 BAM으로 보낸다.
 2. 버스의 모든 CF가 이 메시지를 받는다.
@@ -148,11 +148,13 @@ J1939 장치는 네트워크에 연결되면 <strong>Address Claimed 메시지(P
 
 ### 사용 사례
 
+다른 장치의 주소를 대신 정해 주는 일은 이럴 때 쓸모가 있다.
+
 | 상황 | 설명 |
 |------|------|
 | 공장 설정 | 제조 라인에서 장치에 고정 SA 부여 |
 | 네트워크 재구성 | 시스템 통합 시 주소 충돌 사전 방지 |
-| 진단/유지보수 | 특정 SA로 장치를 강제 이동 |
+| 진단/유지보수 | 장치를 정해진 SA로 옮김 |
 
 Commanded Address를 수락한 ECU는 명령받은 주소를 새 SA로 하는 <strong>Address Claimed 메시지를 발행</strong>해야 하며, 이때 일반 주소 클레임 요구사항이 그대로 적용된다. 수신했지만 주소를 변경할 수 없는 ECU는 <strong>현재 SA를 클레임하는 Address Claimed로 응답</strong>한다.
 
@@ -167,7 +169,7 @@ Commanded Address를 수락한 ECU는 명령받은 주소를 새 SA로 하는 <s
 두 CF 모두 파종기 컨트롤러다. device class 4(Planter)는 [12장](/study/isobus/12-j1939-address-name)의 NAME 조립 예 A.3에서 본 파종기 값이다. 둘 다 ISOBUS 적합 장치라 self-configurable(AAC=1)이다. Industry Group(농업 장비)·device class·Function까지 같아서, NAME이 갈리는 지점은 제조사 고유 필드(Manufacturer Code, Identity Number)뿐이다.
 
 | 필드 | 비트 | CF A: 그린텍 파종기 컨트롤러 | CF B: 블루팜 파종기 컨트롤러 |
-|------|------|------|------|
+|------|---:|------|------|
 | Self-configurable address (AAC) | 1 | 1 (self-configurable) | 1 (self-configurable) |
 | Industry Group (IG) | 3 | 2 (Agricultural) | 2 (Agricultural) |
 | Device class instance (VSI) | 4 | 0 | 0 |
@@ -192,20 +194,18 @@ NAME_A는 12장에서 비트 단위로 풀어 읽은 바로 그 값이다. 괄�
 
 두 CF 모두 제조 시 저장된 initial address가 우연히 128(self-configurable 범위의 첫 주소)로 같다고 하자.
 
-표 읽는 법: 시각은 두 CF가 Request를 보낸 순간을 0 ms로 잡았다. 한 줄이 한 사건이고, CAN ID `0x18EEFF80`의 끝 두 자리 `80`이 SA 128이다(12장).
+시각은 두 CF가 Request를 보낸 순간을 0 ms로 잡았다. CAN ID `0x18EEFF80`의 끝 두 자리 `80`이 SA 128이다(12장).
 
-| 시각(ms) | 송신자 | 메시지 (PGN, 데이터) | 버스 상태 | 판정 |
-|------|------|------|------|------|
-| 0 | CF A, CF B (각자) | Request for Address Claimed (PGN 59904, DA=255, 데이터=PGN 60928 조회) | 정상 송신 | 사용 중 주소 조회 시작: 각자 <strong>250 ms + RTxD</strong> 대기 진입 |
-| 0~331.6 | CF A | (대기, RTxD_A = 136 × 0.6 ms = 81.6 ms) | 유휴: SA=128 클레임 수신 없음 | SA=128을 빈 주소로 판단 |
-| 0~332.2 | CF B | (대기, RTxD_B = 137 × 0.6 ms = 82.2 ms) | 유휴: SA=128 클레임 수신 없음 | SA=128을 빈 주소로 판단 |
-| 331.6 | CF A | Address Claimed (PGN 60928, CAN ID 0x18EEFF80, SA=128, DATA=NAME_A) | 정상 송신 | SA=128 클레임 시작 |
-| 332.2 | CF B | Address Claimed (PGN 60928, CAN ID 0x18EEFF80, SA=128, DATA=NAME_B) | 정상 송신: RTxD 차이가 0.6 ms뿐이라 A의 클레임을 반영하기 전에 이미 자신의 클레임 전송에 들어간 상태 | SA=128 중복 클레임 발생 |
-| 332.2 | CF A, CF B | (서로의 Address Claimed 수신) | SA=128 충돌 감지 | NAME 비교: `0xA00882000D27A120`(A) `<` `0xA00882002803D090`(B) → <strong>A 승, B 패</strong> |
-| 332.2 | CF A | Address Claimed 재송신 (PGN 60928, SA=128, NAME_A) | 정상 송신 | 승자도 재송신해야 SA=128을 지킨다 |
-| 332.2 | CF B | Address Claimed (PGN 60928, CAN ID 0x18EEFF81, SA=129, NAME_B) | 정상 송신 | AAC=1이므로 128~247 범위의 다음 빈 주소(129)를 즉시 재클레임 |
-| 582.2 | - | 250 ms 동안 SA=128·SA=129 모두 경합 클레임 없음 | 유휴 | CF A는 SA=128, CF B는 SA=129 <strong>클레임 성공 확정</strong> |
-| 582.2 이후 | CF A, CF B | 일반 메시지 송신 시작 | 정상 | 클레임 성공 후 250 ms 경과: 일반 통신 허용(Request 응답은 이 전에도 예외적으로 가능) |
+- 0 ms: CF A와 CF B가 저마다 Request for Address Claimed를 모두에게 보낸다(PGN 59904, DA=255, 데이터는 PGN 60928). 이제 둘 다 <strong>250 ms + RTxD</strong> 동안 기다린다.
+- 331.6 ms까지: A의 RTxD는 136 × 0.6 ms = 81.6 ms다. 그동안 SA=128을 클레임하는 메시지가 없었으므로 128을 빈 주소로 본다.
+- 332.2 ms까지: B의 RTxD는 137 × 0.6 ms = 82.2 ms다. B도 같은 까닭으로 128을 빈 주소로 본다.
+- 331.6 ms: A가 Address Claimed(PGN 60928, CAN ID 0x18EEFF80, SA=128, 데이터=NAME_A)를 보내 128을 클레임한다.
+- 332.2 ms: B도 같은 ID로 Address Claimed(SA=128, 데이터=NAME_B)를 보낸다. 차이가 0.6 ms뿐이라, A의 클레임을 반영하기 전에 이미 자기 클레임을 보내기 시작한 것이다. 이렇게 SA=128이 두 번 클레임된다.
+- 332.2 ms: 둘이 서로의 클레임을 받고 NAME을 견준다. `0xA00882000D27A120`(A)이 `0xA00882002803D090`(B)보다 작으므로 <strong>A가 이기고 B가 진다</strong>.
+- 332.2 ms: A는 SA=128로 Address Claimed를 다시 보낸다. 이긴 쪽도 다시 보내야 128을 지킨다.
+- 332.2 ms: B는 AAC가 1이므로 128~247 범위의 다음 빈 주소인 129를 바로 클레임한다(CAN ID 0x18EEFF81, SA=129, 데이터=NAME_B).
+- 582.2 ms: 250 ms 동안 128과 129를 클레임하는 다른 메시지가 없었다. A는 128, B는 129로 <strong>클레임이 확정된다</strong>.
+- 582.2 ms 이후: 둘 다 일반 메시지를 보내기 시작한다. Request에 답하는 것은 이 전에도 할 수 있다.
 
 대기 시간은 250 ms에 RTxD를 더한 값이다. A는 250 + 81.6 = 331.6 ms, B는 250 + 82.2 = 332.2 ms에 대기를 마친다. 두 RTxD가 한 단계(0.6 ms)만 달라서 둘 다 상대의 클레임을 반영하기 전에 같은 주소를 클레임했다.
 
@@ -223,19 +223,17 @@ NAME 비교는 상위 필드가 같으면 그대로 하위 필드로 내려가�
 
 패자(CF B)가 이후 무엇을 하는지는 <strong>AAC 값</strong>에 따라 갈린다.
 
-| AAC | 패자의 행동 |
-|------|------|
-| 1 (self-configurable, 이번 시나리오) | 128~247 범위에서 다음 빈 주소를 골라 재클레임한다. 위 타임라인처럼 SA=129를 클레임하고, 250 ms 무경합을 확인하면 통신을 시작한다 |
-| 0 (non-configurable) | 재클레임을 시도하지 않고 <strong>RTxD를 삽입한 뒤 Cannot Claim Address(PGN 60928, SA=254, 데이터=자신의 NAME)</strong>를 송신한다. 이후 Null Address 상태로 남아 request-for-address-claimed 응답과 commanded-address 처리 외에는 통신할 수 없다 |
+- AAC가 1이면(self-configurable) 128~247 범위에서 다음 빈 주소를 골라 다시 클레임한다. 위 타임라인처럼 SA=129를 클레임하고, 250 ms 동안 경합이 없으면 통신을 시작한다.
+- AAC가 0이면(non-configurable) 다시 클레임하지 않는다. <strong>RTxD만큼 기다린 뒤 Cannot Claim Address(PGN 60928, SA=254, 데이터=자신의 NAME)</strong>를 보내고 Null Address 상태로 남는다. 이 상태에서는 Request for Address Claimed에 답하는 일과 Commanded Address를 처리하는 일 말고는 통신할 수 없다.
 
-이번 시나리오의 CF B는 ISOBUS 적합 장치라 AAC=1이므로 위 표의 첫 줄대로 SA=129를 재클레임한다.
+이번 시나리오의 CF B는 ISOBUS 적합 장치라 AAC가 1이다. 그래서 SA=129를 다시 클레임했다.
 
 ### 타이밍 규정이 시나리오에 어떻게 적용되는가
 
 이 타임라인에 실제로 반영된 2절의 타이밍 규칙은 세 가지다.
 
 - <strong>주소 조회 후 대기</strong>: t=0에서 Request for Address Claimed를 보낸 뒤 최소 250 ms + RTxD를 기다린 다음에야 Address Claimed를 송신했다(t=331.6ms, 332.2ms).
-- <strong>클레임 성공 판정</strong>: A와 B 모두 마지막 Address Claimed(t=332.2ms) 이후 250 ms 동안 경합이 없어야 성공이 확정된다(t=582.2ms).
+- <strong>클레임 성공 판정</strong>: A와 B 모두 마지막 Address Claimed(t=332.2ms) 이후 250 ms 동안 경합이 없어야 성공이 확정된다(t=582.2ms). 표준의 흐름을 그대로 따르면 이긴 A는 첫 클레임(331.6 ms)부터 세어 581.6 ms에 시작해도 된다. 여기서는 경합하는 클레임이 250 ms 동안 없어야 한다는 요구를 엄격하게 지켰다.
 - <strong>일반 통신 시작</strong>: 클레임 성공 확정(t=582.2ms) 이전에는 일반 메시지를 보낼 수 없다.
 
 다음 코드는 두 NAME을 필드 값에서 직접 만들어 크기를 비교하고, 처음 갈리는 바이트와 두 CF의 대기 시간을 계산한다.
@@ -247,7 +245,6 @@ FIELDS = [  # (필드명, 비트 수): AAC가 최상위
     ("func", 8), ("fi", 5), ("ei", 3), ("mfg", 11), ("ident", 21),
 ]
 
-
 def encode_name(**kw):
     val = 0
     for name, bits in FIELDS:
@@ -256,7 +253,6 @@ def encode_name(**kw):
         val = (val << bits) | v
     assert val.bit_length() <= 64
     return val
-
 
 # CF A - 그린텍 파종기 컨트롤러
 NAME_A = encode_name(aac=1, ig=2, vsi=0, vs=4, rsvd=0,
@@ -281,15 +277,11 @@ print("t_A =", 250 + RTXD_A, "ms /", "t_B =", 250 + RTXD_B, "ms")  # 331.6 / 332
 ```
 :::
 
-`NAME_A < NAME_B`가 `True`이므로 A가 이긴다. `byte[4]`는 0부터 센 번호라 앞에서 5번째 바이트, 곧 Byte 4다. 마지막 줄의 331.6과 332.2는 타임라인 표의 클레임 시각과 같다.
+`NAME_A < NAME_B`가 `True`이므로 A가 이긴다. `byte[4]`는 0부터 센 번호라 앞에서 5번째 바이트, 곧 Byte 4다. 마지막 줄의 331.6과 332.2는 타임라인의 클레임 시각과 같다.
 
 <small>근거: ISO 11783-5:2019 4.4.2.3, 4.4.2.4, 4.5.2, 4.5.4.2, Annex A.3</small>
 
 ## 5. 주소 구성 능력 네 가지 (심화)
-
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
 
 <strong>주소 구성 능력(address configuration capability)</strong>은 CF가 주소 클레임에 쓸 SA를 정하는 방식이다. 2~4절은 AAC 비트(0/1)로 두 가지만 나눴지만, ISO 11783-5(ISOBUS의 네트워크 관리 표준. 이하 Part 5)는 기본 능력 2가지와 확장 능력 2가지를 정의한다.
 
@@ -297,14 +289,14 @@ print("t_A =", 250 + RTXD_A, "ms /", "t_B =", 250 + RTXD_B, "ms")  # 331.6 / 332
 |---|---|---|---|---|
 | Non-configurable | 기본 | Self-configurable address 비트 = 0 | 주소 클레임 과정에서 initial address를 바꿀 수 없다 | Cannot Claim Address 송신 |
 | Self-configurable | 기본 | Self-configurable address 비트 = 1 | 독자 알고리즘으로 주소를 다시 계산해 재클레임 | 다른 주소를 골라 재클레임. 128~247이 전부 찼을 때만 Cannot Claim |
-| Service-configurable | 확장 | 드러나지 않음 | "service" 동작 모드에서 서비스 기사가 독자 방법이나 Commanded Address로 변경. 서비스 툴을 쓸 수 있다 | Cannot Claim Address 송신 |
-| Command-configurable | 확장 | 드러나지 않음 | Commanded Address로 언제든 변경. 서비스 툴이나 특수 모드가 필요 없지만, 명령을 보낼 CF가 네트워크에 있어야 한다 | Cannot Claim Address 송신 |
+| Service-configurable | 확장 | 드러나지 않음 | "service" 동작 모드에서 서비스 기사가 독자 방법이나 Commanded Address로 변경. 서비스 툴을 쓸 수 있다 | self-configurable이기도 하면 다른 주소를 찾고, 아니면 Cannot Claim Address 송신 |
+| Command-configurable | 확장 | 드러나지 않음 | Commanded Address로 언제든 변경. 서비스 툴이나 특수 모드가 필요 없지만, 명령을 보낼 CF가 네트워크에 있어야 한다 | 위와 같다 |
 
 쉽게 말하면 기본 능력은 "주소 다툼에서 졌을 때 스스로 옮겨 갈 수 있나"이고, 확장 능력은 "남이 주소를 바꿔 줄 수 있나"다. 표에서 구현자가 놓치기 쉬운 점은 다섯 가지다.
 
 1. <strong>ISO 11783 적합 CF는 self-configurable이어야 한다(shall).</strong> non-configurable CF는 1판(ISO 11783-5:2001)이나 SAE J1939 장비와 호환하려고 네트워크에서 "용인(tolerate)"될 뿐이다.
 2. <strong>확장 능력은 NAME에 표시되지 않는다.</strong> 12장에서 본 NAME 필드 가운데 그런 필드가 없다. 기본 능력과 별개로 CF는 확장 능력을 하나 이상 골라 구현할 수 있으므로, self-configurable이면서 command-configurable인 CF가 가능하다.
-3. <strong>self-configurable CF가 initial address를 바꿔도 되는 때는 주소 중재에서 졌을 때뿐이다.</strong> 부팅할 때마다 새 주소를 고르는 구현은 이 규정에 어긋난다. 바꾼 주소는 다음 전원 인가부터 initial address로 쓰도록 저장한다.
+3. <strong>self-configurable CF가 initial address를 바꿔도 되는 때는 그 주소를 쓸 수 없을 때뿐이다.</strong> 물어보니 이미 남이 쓰고 있거나, 함께 선언했다가 진 경우다. 부팅할 때마다 새 주소를 고르는 구현은 이 규정에 어긋난다. 바꾼 주소는 다음 전원 인가부터 initial address로 쓰도록 저장한다.
 4. <strong>self-configurable CF가 쓸 수 있는 주소는 128~247이다.</strong> 단, 그 CF의 기능에 preferred address가 배정되어 있으면 그 주소도 쓸 수 있다. 새 주소를 고르는 알고리즘은 CF 고유(proprietary)이지만, 결과는 반드시 자기 preferred address이거나 128~247 안이어야 한다.
 5. <strong>non-configurable끼리 같은 주소를 다투면 NAME이 가장 작은 CF만 주소를 얻고, 나머지는 클레임 불가를 알려야 한다.</strong> non-configurable이 self-configurable을 언제나 이긴다는 점은 4절의 핵심 통찰에서 봤다.
 
@@ -319,14 +311,14 @@ print("t_A =", 250 + RTXD_A, "ms /", "t_B =", 250 + RTXD_B, "ms")  # 331.6 / 332
 
 ## 6. 주소 관리 메시지 네 가지를 프레임으로 보기
 
-2절과 3절은 메시지의 역할을 설명했다. 이 절은 같은 네 메시지를 <strong>CAN ID·DLC·데이터 바이트</strong> 수준까지 내려가 다시 본다. 버스 로그에서 주소 클레임을 찾아 읽으려면 이 값들을 알아야 한다. 정의 전체는 ISO 11783-5(ISOBUS의 네트워크 관리 표준)를 정리한 [Part 5 부록](/study/isobus/appendix-iso-part05)에 있으니 여기서는 프레임을 실제로 조립할 때 필요한 값과 규칙에 집중한다.
+2절과 3절은 메시지의 역할을 설명했다. 같은 네 메시지를 이번에는 <strong>CAN ID·DLC·데이터 바이트</strong> 수준까지 내려가 다시 본다. 버스 로그에서 주소 클레임을 찾아 읽으려면 이 값들을 알아야 한다. 정의 전체는 ISO 11783-5(ISOBUS의 네트워크 관리 표준)를 정리한 [Part 5 부록](/study/isobus/appendix-iso-part05)에 있으니 여기서는 프레임을 실제로 조립할 때 필요한 값과 규칙에 집중한다.
 
 ### 네 메시지의 프레임 값
 
 표 읽는 법: PF·PS·SA는 [9장](/study/isobus/09-j1939-message)에서 본 29비트 ID의 필드이고, DA는 목적지 주소다. DLC(Data Length Code)는 데이터 바이트 수다. 괄호 안의 `0x` 값은 같은 수의 16진수 표기다.
 
 | 메시지 | PGN | 우선순위 | PF | PS | SA | DLC | 데이터 |
-|---|---|---|---|---|---|---|---|
+|---|---|---:|---|---|---|---|---|
 | Request for Address Claimed | 59904 (`0xEA00`) | 6 | 234 (`0xEA`) | DA: 255 또는 특정 주소 | 자기 SA. 클레임 전이면 254 | 3 | 요청 PGN 60928 → `00 EE 00` |
 | Address Claimed | 60928 (`0xEE00`) | 6 | 238 (`0xEE`) | 255 | 0~253 | 8 | NAME (Byte 1부터) |
 | Cannot Claim Address | 60928 (`0xEE00`) | 6 | 238 (`0xEE`) | 255 | 254 | 8 | NAME |
@@ -352,11 +344,9 @@ CAN ID 0x18EAFFFE  DLC 3  00 EE 00
 
 ## 7. 받는 쪽의 응답 규칙과 주소를 못 얻은 CF (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
 ### 받는 쪽의 응답 규칙
+
+요청을 받은 쪽이 어떻게 답할지는 상황마다 정해져 있다.
 
 | 상황 | 해야 할 일 |
 |---|---|
@@ -384,10 +374,6 @@ Cannot Claim을 보낸 CF의 송신 범위는 표준의 두 곳이 나눠서 정
 
 ## 8. Commanded Address를 프레임으로 조립하기 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
 3절의 Commanded Address는 9바이트라 BAM으로 나간다. 서비스 툴(SA 0x9A, 예시 값)이 4절의 CF B(블루팜 파종기 컨트롤러, NAME_B)에게 SA 0x95(149)를 쓰라고 명령하는 경우를 프레임으로 풀면 다음과 같다. BAM은 먼저 "이런 데이터를 몇 조각으로 보낸다"는 안내 프레임(TP.CM_BAM)을 보내고, 이어 조각 프레임(TP.DT)을 보낸다. TP.CM·TP.DT의 일반 구조는 [15장](/study/isobus/15-tp-bam-cmdt)에서 다룬다.
 
 | 순번 | 프레임 | CAN ID | 데이터 | 의미 |
@@ -412,13 +398,6 @@ TP.CM과 TP.DT는 운반하는 PGN과 상관없이 우선순위 7이라 CAN ID�
 Request for Address Claimed로 모은 응답으로 <strong>주소-NAME 대응표</strong>를 만들 수 있다. 표준의 예는 변속기가 보내는 토크·속도 제어 메시지가 올바른 목적지로 가도록, 구동계 엔진이 정말 주소 0에 있는지 표로 확인하는 경우다. 필요한 대응이 몇 개뿐이면 특정 주소로, 진단 툴처럼 네트워크 전체를 볼 때는 Global로 요청한다.
 
 VT·TC 서버를 구현한다면 이 표를 상시 유지하는 편이 좋다. 표준은 클레임에 실패한 CF와 통신하던 CF가, 그 CF의 Cannot Claim과 주소를 가로챈 상위 우선순위 CF의 Address Claimed를 지켜보고 상대가 "disabled"(더는 통신할 수 없는 상태)되었음을 알아챌 수 있어야 한다고 요구한다. 세션을 SA가 아니라 NAME에 묶어 두면, 같은 SA에 다른 NAME이 나타났을 때 이전 클라이언트가 사라졌음을 바로 판단할 수 있다.
-:::
-
-::: details 원문을 가진 독자를 위한 메모
-- 주소를 못 얻은 CF의 송신 범위를 정한 두 곳은 ISO 11783-5:2019 4.4.2.4와 4.5.5다.
-- Address Claimed를 Global로 응답하는 예외는 ISO 11783-3:2018 5.4.3과 ISO 11783-5:2019 4.5.2 b)에 있다.
-- TP.CM·TP.DT의 우선순위는 ISO 11783-3:2018 5.10.4, 5.10.5, 브로드캐스트 패킷 간격은 5.10.2.4, 5.13.3이다.
-- 주소-NAME 대응표의 예는 ISO 11783-5:2019 Annex A.4, disabled 감지 요구는 4.5.3이다.
 :::
 
 <small>근거: ISO 11783-5:2019 4.4.2.5, 4.5.2, 4.5.3, Annex A.4, ISO 11783-3:2018 5.10.2.4, 5.10.4, 5.10.5, 5.13.3</small>

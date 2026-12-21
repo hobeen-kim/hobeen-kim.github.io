@@ -12,7 +12,7 @@ next: /study/isobus/55-practice-log-vt-tc
 ::: info 학습 목표
 - SCD의 세 오브젝트(basic, function, state)가 무엇을 담는지 설명하고, 레코드의 바이트 배치를 읽을 수 있다.
 - SC 메시지 프레임(예: `33 05 02 12 4C 1D 00 00`)을 바이트마다 풀어 읽을 수 있다.
-- 상태 메시지의 송신 주기와 타임아웃(활동 상태 600 ms, Ready 3 s)을 말하고, 메시지가 끊겼을 때 각 장치가 어디로 가는지 설명할 수 있다.
+- 상태 메시지의 전송 주기와 타임아웃(활동 상태 600 ms, Ready 3 s)을 말하고, 메시지가 끊겼을 때 각 장치가 어디로 가는지 설명할 수 있다.
 - 기록과 재생에서 TAN과 실행 상태로 반복 송신과 늦은 응답을 가려내는 방법을 설명할 수 있다.
 - 기능 고장 보고, Abort, 규칙을 어기는 참여자에 대한 처리를 설명할 수 있다.
 :::
@@ -31,12 +31,12 @@ next: /study/isobus/55-practice-log-vt-tc
 
 ## 1. SCD에는 무엇이 들어 있나
 
-이 절에서는 SCC가 SCM에 건네는 자기소개서인 SCD(Sequence Control Data)의 내용을 본다. 바이트 배치는 2절로 미루고, 여기서는 무엇을 담는지와 꼭 알아야 할 필드의 뜻을 본다.
+SCC가 SCM에 건네는 자기소개서가 SCD(sequence control data definition)다. 바이트 배치는 2절로 미루고, 먼저 무엇을 담는지와 꼭 알아야 할 필드의 뜻을 본다.
 
 SCD는 VT 오브젝트 풀([32장](/study/isobus/32-vt-object-pool-basics))과 비슷한 레코드 묶음이다. 회사 조직도처럼 맨 위에 SCC 자체를 소개하는 basic object가 하나 있고, 그 아래에 기록할 수 있는 기능마다 function object가, 다시 그 아래에 기능이 가질 수 있는 상태마다 state object가 달린다.
 
-![SCD 오브젝트 계층: Object ID 0인 basic object 하나 아래에 function object가 1~255개, 각 function object 아래에 state object가 0~64개 달린다. 예로 3점 히치 아래 하강과 상승 상태가 있다](/images/study-isobus/54-scd-object-tree-light.png)
-![SCD 오브젝트 계층: Object ID 0인 basic object 하나 아래에 function object가 1~255개, 각 function object 아래에 state object가 0~64개 달린다. 예로 3점 히치 아래 하강과 상승 상태가 있다](/images/study-isobus/54-scd-object-tree-dark.png)
+![basic object 하나 아래에 function object가, 그 아래에 state object가 달리는 SCD의 계층](/images/study-isobus/54-scd-object-tree-light.png)
+![basic object 하나 아래에 function object가, 그 아래에 state object가 달리는 SCD의 계층](/images/study-isobus/54-scd-object-tree-dark.png)
 
 공통 규칙부터 본다.
 
@@ -59,23 +59,51 @@ SCD는 VT 오브젝트 풀([32장](/study/isobus/32-vt-object-pool-basics))과 �
 
 ## 2. SCD 레코드의 바이트 배치 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
+세 오브젝트를 실제 바이트로 적기 전에, 읽는 법부터 정해 둔다.
 
-이 절에서는 세 오브젝트를 실제 바이트로 어떻게 적는지 본다. 표를 읽는 법은 다음과 같다.
-
-- 바이트 번호는 1부터 센다. "1-2"는 1번과 2번 바이트 두 개를 묶어 값 하나를 담는다는 뜻이다.
+- 바이트 번호는 1부터 센다. "1~2"는 1번과 2번 바이트 두 개를 묶어 값 하나를 담는다는 뜻이다.
 - 여러 바이트로 된 값은 LSB 우선(little-endian: 낮은 자리 바이트가 먼저)으로 가정한다. SC 표준이 바이트 순서를 따로 적지 않기 때문이다([53장](/study/isobus/53-sequence-control-basics)의 표기 규칙).
 - N, M, O, S는 레이블 길이나 하위 오브젝트 개수다. 레코드 전체 길이가 이 값에 따라 달라진다.
 
 세 오브젝트의 레코드 바이트 배치는 다음과 같다. 속성의 뜻과 값 범위 전체는 [표준 정리: Part 14](/study/isobus/appendix-iso-part14)에 있다.
 
-| 오브젝트 | 레코드 바이트 배치 | 전체 길이 |
-|---|---|---|
-| basic (Type 0) | 1-2 Object ID(=0) · 3 Type · 4 SC Version · 5-12 SCCWS Master NAME · 13-20 SCC NAME Mask · 21-22 SCD Designator · 23-24 SCD Graphic · 25 Version Label 길이 N · 26 Configuration Label 길이 M · 27 function object 수 O · 28~ Version Label, Configuration Label, function object ID × O | 27 + N + M + 2O |
-| function (Type 1) | 1-2 Object ID · 3 Type · 4 Function ID · 5 Preferred trigger · 6 Attributes · 7-10 Min · 11-14 Max · 15-18 Offset · 19-22 Scale · 23 number of decimals · 24-25 Unit String · 26-27 Designator · 28-29 Graphic · 30 state object 수 S · 31~ state object ID × S | 30 + 2S |
-| state (Type 2) | 1-2 Object ID · 3 Type · 4 State ID · 5-6 Designator · 7-8 Graphic | 8 |
+basic object(Type 0)는 다음 순서로 적는다. 전체 길이는 27 + N + M + 2O바이트다.
+
+| Byte | 필드 |
+|---|---|
+| 1~2 | Object ID(=0) |
+| 3 | Type |
+| 4 | SC Version |
+| 5~12 | SCCWS Master NAME |
+| 13~20 | SCC NAME Mask |
+| 21~22 | SCD Designator |
+| 23~24 | SCD Graphic |
+| 25 | Version Label 길이 N |
+| 26 | Configuration Label 길이 M |
+| 27 | function object 수 O |
+| 28~ | Version Label, Configuration Label, function object ID × O |
+
+function object(Type 1)의 전체 길이는 30 + 2S바이트다.
+
+| Byte | 필드 |
+|---|---|
+| 1~2 | Object ID |
+| 3 | Type |
+| 4 | Function ID |
+| 5 | Preferred trigger |
+| 6 | Attributes |
+| 7~10 | Min |
+| 11~14 | Max |
+| 15~18 | Offset |
+| 19~22 | Scale |
+| 23 | number of decimals |
+| 24~25 | Unit String |
+| 26~27 | Designator |
+| 28~29 | Graphic |
+| 30 | state object 수 S |
+| 31~ | state object ID × S |
+
+state object(Type 2)는 8바이트다. Byte 1~2가 Object ID, 3이 Type, 4가 State ID, 5~6이 Designator, 7~8이 Graphic이다.
 
 Designator, Graphic, Unit String 칸에는 글자나 그림 자체가 아니라, SCC가 VT에 올린 오브젝트의 ID(2바이트)가 들어간다. 그래서 오브젝트 ID 하나마다 2바이트씩 차지한다.
 
@@ -87,7 +115,7 @@ Designator, Graphic, Unit String 칸에는 글자나 그림 자체가 아니라,
 |---|---|---|
 | 1-2 | `00 00` | Object ID 0. basic object는 항상 0이다 |
 | 3 | `00` | Type 0(basic) |
-| 4 | `02` | SC Version 2 |
+| 4 | `02` | SC 버전 2 |
 | 5-12 | `78 56 34 12 00 81 0C A0` | SCCWS Master NAME. 낮은 자리부터 왔으므로 거꾸로 읽으면 0xA00C810012345678이다 |
 | 13-20 | `00 00 E0 FF FF FF FF FF` | NAME Mask 0xFFFFFFFFFFE00000. 맨 아래 21비트가 0이라 Identity Number를 무시한다 |
 | 21-22 | `3B 00` | SCD Designator가 가리키는 오브젝트 ID 0x003B |
@@ -111,7 +139,6 @@ import struct
 NULL_ID = 0xFFFF
 FORBIDDEN = set('\\"\'`/:*<>|?')  # A.3: not allowed in an SCD Version Label
 
-
 def basic_object(ws_master_name: int, name_mask: int, designator: int, graphic: int,
                  version: str, config: str, function_ids: list, sc_version: int = 2) -> bytes:
     """Table A.1 SCD basic object. Object ID = 0, Type = 0."""
@@ -124,7 +151,6 @@ def basic_object(ws_master_name: int, name_mask: int, designator: int, graphic: 
     assert len(head) == 27  # record bytes 1-27
     return head + v + c + b"".join(struct.pack("<H", i) for i in function_ids)
 
-
 def function_object(obj_id: int, fn_id: int, trigger: int, attr: int,
                     vmin: int, vmax: int, offset: int, scale: float, decimals: int,
                     unit: int, designator: int, graphic: int, state_ids: list) -> bytes:
@@ -136,22 +162,18 @@ def function_object(obj_id: int, fn_id: int, trigger: int, attr: int,
     assert len(body) == 30  # record bytes 1-30
     return body + b"".join(struct.pack("<H", i) for i in state_ids)
 
-
 def state_object(obj_id: int, state_id: int, designator: int, graphic: int) -> bytes:
     """Table A.3 SCD state object. Type = 2, 8 bytes."""
     assert 1 <= obj_id <= 65534 and 0 <= state_id <= 63
     return struct.pack("<HBBHH", obj_id, 2, state_id, designator, graphic)
 
-
 def name_matches(stored: int, candidate: int, mask: int) -> bool:
     """A.3: mask bit 1 = this NAME bit shall match, 0 = may be ignored."""
     return (stored ^ candidate) & mask == 0
 
-
 def displayed(raw: int, offset: int, scale: float) -> float:
     """A.4: Displayed Value = (Value Attribute + Offset) * Scaling Factor."""
     return (raw + offset) * scale
-
 
 if __name__ == "__main__":
     NAME = 0xA00C810012345678                 # example NAME of the SCC (= its WS master)
@@ -191,7 +213,7 @@ if __name__ == "__main__":
 
 ## 3. 메시지 지도: 누가 어떤 코드로 말하나
 
-이 절에서는 SC 메시지 전체를 지도 한 장으로 본다. CAN ID를 어떻게 만드는지, 메시지 코드마다 누가 누구에게 보내는지, 여러 메시지가 함께 쓰는 바이트 규칙이 무엇인지 본다.
+SC 메시지 전체를 지도 한 장으로 그려 보자. CAN ID를 만드는 방법, 메시지 코드마다 누가 누구에게 보내는지, 여러 메시지가 함께 쓰는 바이트 규칙이 차례로 나온다.
 
 PGN(메시지 종류 번호)은 두 개뿐이다. SCM→SCC는 PGN 36352(0x8E00), SCC→SCM은 PGN 36096(0x8D00)이고, 둘 다 PDU1(받는 주소를 지정하는 형식)이라 PS 자리에 목적지 주소가 들어간다. 데이터 길이는 "가변(최소 8바이트)"이다. 기본 우선순위 4는 SC 자동 기능을 덮어쓸 수 있는 VT auxiliary control(조이스틱 같은 보조 입력, [40장](/study/isobus/40-vt-aux))처럼 더 높은 우선순위의 메시지를 방해하지 않으려고 정한 값이다. 예시로 SCM의 주소가 0x8C(=140), SCC의 주소가 0x81(=129)이라고 하면 29비트 CAN ID는 다음과 같다.
 
@@ -227,12 +249,12 @@ DA(Destination Address)는 받는 쪽 주소이고, 0xFF는 모두에게 보내�
 
 코드는 모두 16진수다(0x30~0x35는 10진수 48~53, 0x90·0x91은 144·145, 0x95·0x96은 149·150). 요청과 응답이 같은 code를 쓰므로 방향은 PGN으로 가른다. 0x34는 PGN 0x8D00이면 SCClientExecutionStatus, 0x8E00이면 SCClientExecutionAcknowledgement다.
 
-<strong>시퀀스 번호.</strong> 상태 메시지의 Byte 3 시퀀스 번호는 0x00~0x31(10진 0~49)이고, Ready일 때와 SCM inactive·SCC disabled일 때는 0xFF다. 표준이 범위를 16진수로 적으므로 0~31로 읽으면 안 된다. SCC가 싣는 번호는 지금 SCExecutionIndication을 보내거나 SCMasterExecutionCommand를 실행 중인 시퀀스의 번호이고, 진단 용도로만 쓴다.
+<strong>시퀀스 번호.</strong> 상태 메시지의 Byte 3 시퀀스 번호는 0x00~0x31(10진 0~49)이고, Ready일 때, 그리고 SCM이 비활성이거나 SCC가 Disabled일 때는 0xFF다. 표준이 범위를 16진수로 적으므로 0~31로 읽으면 안 된다. SCC가 싣는 번호는 지금 SCExecutionIndication을 보내거나 SCMasterExecutionCommand를 실행 중인 시퀀스의 번호이고, 진단 용도로만 쓴다.
 
 <strong>Byte 3에 두 값을 함께 담는 법.</strong> 기록·재생 메시지(SCExecutionIndication과 그 Response, SCClientExecutionStatus와 그 Acknowledgement)의 Byte 3은 Bits 1-6에 State ID, Bits 7-8에 function execution state(실행 상태)를 담는다. 비트는 1~8로 세고 Bit 1이 최하위다. 실행 상태 00은 시작과 완료가 동시, 01은 시작, 10은 완료, 11은 실행 중 오류다. SCExecutionIndication의 11은 재생 중 운전자 개입도 뜻한다. State ID가 2라면 00 → `0x02`, 01 → `0x42`, 10 → `0x82`, 11 → `0xC2`다. SCMasterExecutionCommand는 Bits 7-8을 0으로 둔다.
 
-![Byte 3 비트 배치: 0x42를 2진수 0100 0010으로 펼치면 위 2비트(Bits 7-8) 01은 실행 상태 시작, 아래 6비트(Bits 1-6) 000010은 State ID 2다](/images/study-isobus/54-byte3-bits-light.png)
-![Byte 3 비트 배치: 0x42를 2진수 0100 0010으로 펼치면 위 2비트(Bits 7-8) 01은 실행 상태 시작, 아래 6비트(Bits 1-6) 000010은 State ID 2다](/images/study-isobus/54-byte3-bits-dark.png)
+![Byte 3의 값 0x42를 실행 상태 2비트와 State ID 6비트로 나눈 배치](/images/study-isobus/54-byte3-bits-light.png)
+![Byte 3의 값 0x42를 실행 상태 2비트와 State ID 6비트로 나눈 배치](/images/study-isobus/54-byte3-bits-dark.png)
 
 ::: warning TAN과 error code의 바이트 위치가 메시지마다 다르다
 | 메시지 | Byte 4 | Byte 5 | 나머지 |
@@ -243,19 +265,19 @@ DA(Destination Address)는 받는 쪽 주소이고, 0xFF는 모두에게 보내�
 | SCClientExecutionStatus | error code | TAN | Byte 6~8 FF |
 | SCClientExecutionAcknowledgement | TAN | FF | Byte 5~8 FF |
 
-error code가 없는 SCExecutionIndication, SCMasterExecutionCommand, SCClientExecutionAcknowledgement는 TAN이 Byte 4에 있고, error code를 싣는 SCExecutionIndicationResponse와 SCClientExecutionStatus는 error code가 Byte 4, TAN이 Byte 5다. SCClientExecutionAcknowledgement는 응답이지만 error code가 없어 TAN이 Byte 4에 온다. SCStateCommand는 Byte 3을, SCClientAbort는 Byte 2~3을 예약으로 비워 두는데, 표준은 "error code를 모든 메시지에서 같은 바이트에 두려고"라고 이유를 단다. 그래서 SCClientAbort의 error code도 Byte 4다. 파서를 메시지 종류별로 따로 짜야 하는 이유다.
+error code가 없는 SCExecutionIndication, SCMasterExecutionCommand, SCClientExecutionAcknowledgement는 TAN이 Byte 4에 있고, error code를 싣는 SCExecutionIndicationResponse와 SCClientExecutionStatus는 error code가 Byte 4, TAN이 Byte 5다. SCClientExecutionAcknowledgement는 응답이지만 error code가 없어 TAN이 Byte 4에 온다. SCStateCommand는 Byte 3을, SCClientAbort는 Byte 2~3을 예약으로 비워 두는데, 어느 메시지에서든 error code가 같은 바이트에 오게 하려는 것이다. 그래서 SCClientAbort의 error code도 Byte 4다. 파서를 메시지 종류별로 따로 짜야 하는 이유다.
 :::
 
 <small>근거: ISO 11783-14 B.1~B.3, Annex C~F(E.2~E.8, F.2, F.3)</small>
 
 ## 4. 재생 한 스텝을 바이트로 따라가기
 
-이 절에서는 재생 중 스텝 하나가 실행되는 동안 오가는 프레임 여섯 개를 바이트마다 읽는다. 3절의 지도를 실제 프레임에 대 보는 연습이다.
+재생 중 스텝 하나가 실행되는 동안 프레임 여섯 개가 오간다. 3절의 지도를 실제 프레임에 대 보며 바이트마다 읽어 보자.
 
 상황은 이렇다. 시퀀스 0x02를 재생 중이고, SCM이 function 0x05(3점 히치)의 state 2(상승)를 function value 7 500으로 명령한다. SCM의 직전 TAN은 0x11이었다고 하자. 그래서 이번 명령의 TAN은 1 올린 0x12(=18)다.
 
-![재생 한 스텝의 메시지 순서: SCM이 상태를 방송하고 실행 명령을 보내면, SCC가 실행 시작을 보고하고 SCM이 확인하며, 히치가 멈춘 뒤 SCC가 완료를 보고하고 SCM이 다시 확인한다](/images/study-isobus/54-playback-step-light.png)
-![재생 한 스텝의 메시지 순서: SCM이 상태를 방송하고 실행 명령을 보내면, SCC가 실행 시작을 보고하고 SCM이 확인하며, 히치가 멈춘 뒤 SCC가 완료를 보고하고 SCM이 다시 확인한다](/images/study-isobus/54-playback-step-dark.png)
+![재생 한 스텝의 메시지 순서](/images/study-isobus/54-playback-step-light.png)
+![재생 한 스텝의 메시지 순서](/images/study-isobus/54-playback-step-dark.png)
 
 | # | 방향 | CAN ID | 데이터 | 뜻 |
 |---|---|---|---|---|
@@ -302,25 +324,20 @@ SEQ_STATE = {0x01: "Ready", 0x02: "Recording", 0x03: "Recording completion",
 EXEC_STATE = {0b00: "started+completed", 0b01: "started",
               0b10: "completed", 0b11: "error"}
 
-
 def can_id(pgn: int, da: int, sa: int, priority: int = 4) -> int:
     """29-bit identifier for a PDU1 PGN (PF < 240): DA goes into the PS field."""
     return (priority << 26) | ((pgn >> 8) << 16) | (da << 8) | sa
-
 
 def pack_state(state_id: int, exec_state: int) -> int:
     """Byte 3: bits 1-6 = state ID, bits 7-8 = function execution state."""
     assert 0 <= state_id <= 63 and 0 <= exec_state <= 3
     return (exec_state << 6) | state_id
 
-
 def unpack_state(b3: int) -> tuple:
     return b3 & 0x3F, (b3 >> 6) & 0x03
 
-
 def master_status(state: int, seq_no: int, seq_state: int, busy: int = 0) -> bytes:
     return bytes([SC_MASTER_STATUS, state, seq_no, seq_state, busy, 0xFF, 0xFF, 0xFF])
-
 
 def parse_status(frame: bytes) -> dict:
     code, state, seq_no, seq_state, b5 = frame[:5]
@@ -334,21 +351,17 @@ def parse_status(frame: bytes) -> dict:
         out["error_state"] = b5             # ClientFunctionErrorState
     return out
 
-
 def master_exec_command(fn_id: int, state_id: int, tan: int, value: int) -> bytes:
     # E.6: bits 7-8 of byte 3 are reserved (0); function value assumed LSB first
     return bytes([SC_MASTER_EXEC_COMMAND, fn_id, pack_state(state_id, 0), tan]) + struct.pack("<I", value)
-
 
 def client_exec_status(fn_id: int, state_id: int, exec_state: int, err: int, tan: int) -> bytes:
     # E.7: error code in byte 4, TAN in byte 5
     return bytes([SC_CLIENT_EXEC_STATUS, fn_id, pack_state(state_id, exec_state), err, tan, 0xFF, 0xFF, 0xFF])
 
-
 def exec_ack(fn_id: int, state_id: int, exec_state: int, tan: int) -> bytes:
     # E.8: TAN in byte 4 (not byte 5)
     return bytes([SC_CLIENT_EXEC_STATUS, fn_id, pack_state(state_id, exec_state), tan, 0xFF, 0xFF, 0xFF, 0xFF])
-
 
 def parse_function_errors(frame: bytes) -> list:
     """E.10: Byte 2 = count, then 2-byte structures (function ID, error status)."""
@@ -358,7 +371,6 @@ def parse_function_errors(frame: bytes) -> list:
         fn_id, b = frame[2 + 2 * i], frame[3 + 2 * i]
         out.append({"function_id": fn_id, "status": b & 0x0F, "confirm": bool(b & 0x80)})
     return out
-
 
 if __name__ == "__main__":
     SCM, SCC = 0x8C, 0x81  # example source addresses
@@ -402,15 +414,15 @@ if __name__ == "__main__":
 
 ## 5. 주기와 타임아웃
 
-이 절에서는 상태 메시지를 얼마나 자주 보내고, 얼마 동안 오지 않으면 상대가 사라졌다고 보는지 정리한다. 상태 메시지는 심장 박동과 같다. 박동이 일정 시간 멈추면 상대에게 문제가 생겼다고 판단하고 안전한 쪽으로 물러난다.
+상태 메시지는 정해진 주기로 보내야 하고, 얼마 동안 오지 않으면 상대가 사라진 것으로 본다. 상태 메시지는 심장 박동과 같다. 박동이 일정 시간 멈추면 상대에게 문제가 생겼다고 판단하고 안전한 쪽으로 물러난다.
 
-![상태 메시지와 타임아웃: 활동 상태에서는 200 ms마다 오던 SCMasterStatus가 끊기고 600 ms가 지나면 SCC가 Disabled로 가고, Ready에서는 1 s마다 오던 메시지가 끊기고 3 s가 지나야 타임아웃이다](/images/study-isobus/54-status-timeout-light.png)
-![상태 메시지와 타임아웃: 활동 상태에서는 200 ms마다 오던 SCMasterStatus가 끊기고 600 ms가 지나면 SCC가 Disabled로 가고, Ready에서는 1 s마다 오던 메시지가 끊기고 3 s가 지나야 타임아웃이다](/images/study-isobus/54-status-timeout-dark.png)
+![활동 상태에서는 600 ms, Ready에서는 3 s 동안 메시지가 끊기면 타임아웃이 되는 두 시간 축](/images/study-isobus/54-status-timeout-light.png)
+![활동 상태에서는 600 ms, Ready에서는 3 s 동안 메시지가 끊기면 타임아웃이 되는 두 시간 축](/images/study-isobus/54-status-timeout-dark.png)
 
-| 항목 | 값 |
+| 메시지와 타이머 | 값 |
 |---|---|
 | SCMasterStatus 송신 | Byte 2~5가 바뀌면 즉시. Ready 1회/s, Recording·Recording Completion·Play Back·Abort 5회/s. 메시지 간 최소 100 ms |
-| inactive SCM의 SCMasterStatus | 시동 직후 Initialization 1회, 운전자 입력으로 상태가 바뀐 직후 Inactive 1회만 |
+| 비활성 SCM의 SCMasterStatus | 시동 직후 Initialization 1회, 운전자 입력으로 상태가 바뀐 직후 Inactive 1회만 |
 | SCMasterStatus 타임아웃 (SCC가 감시) | 활동 상태 600 ms, Ready 3 s |
 | SCClientStatus 송신 | Byte 2~5가 바뀌면 즉시. Ready·disabled 1회/s, Recording·Play Back·Abort 5회/s. 메시지 간 최소 100 ms |
 | SCClientStatus 타임아웃 (SCM이 감시) | Recording·Play Back·Abort 600 ms, Ready 3 s |
@@ -418,9 +430,9 @@ if __name__ == "__main__":
 | 같은 TAN 반복 (기록·재생 절차 설명) | 100 ms 간격 |
 | SCD operation 응답 | 개별 타임아웃 없음. busy flag가 켜진 동안 측정 정지 |
 
-활동 상태에서는 송신 주기를 5배로 촘촘히 하고 타임아웃을 600 ms로 줄인다. 600 ms는 200 ms 주기의 3배, 3 s는 1 s 주기의 3배라서 연속 두 메시지를 잃어도 버티도록 잡은 값으로 보인다(추론).
+활동 상태에서는 전송 주기를 5배로 촘촘히 하고 타임아웃을 600 ms로 줄인다. 600 ms는 200 ms 주기의 3배, 3 s는 1 s 주기의 3배라서 연속 두 메시지를 잃어도 버티도록 잡은 값으로 보인다(추론).
 
-::: warning 반복 주기가 표준 안에서 엇갈린다
+::: warning 전송 주기가 표준 안에서 엇갈린다
 메시지 일반 규칙은 반복을 "초당 최대 5회"(간격 200 ms 이상)와 "반복 간 최소 100 ms"로 적고, 기록·재생 절차 설명은 같은 TAN을 "100 ms 간격"으로 반복하라고 적는다. 100 ms 간격은 초당 10회라 "최대 5회"와 글자 그대로는 맞지 않는다. 표준이 둘의 관계를 설명하지 않으므로 확인이 필요하다.
 :::
 
@@ -437,7 +449,7 @@ SCC가 SC 통신에서 빠질 때는 먼저 SCClientStatus Byte 2를 Disabled로
 
 ## 6. 기록할 때 TAN과 실행 상태 다루기
 
-이 절에서는 기록 중 SCC가 조작을 알리고 SCM이 저장하는 과정을 TAN과 실행 상태 중심으로 본다. 같은 기능을 연달아 조작해도 기록이 꼬이지 않는 이유가 여기에 있다.
+기록 중에는 SCC가 조작을 알리고 SCM이 저장한다. 같은 기능을 연달아 조작해도 기록이 꼬이지 않는 것은 TAN과 실행 상태 덕분이다.
 
 SCM은 SCC가 기능 실행 시작을 보고할 때 trigger를 기록하고, 완료를 보고할 때 function value를 기록한다. 시작과 완료를 모두 받은 기능만 SCS(기록된 시퀀스)에 저장되고, 00(시작·완료 동시)은 둘을 한 번에 알린다. SCC는 다음을 지킨다.
 
@@ -478,7 +490,7 @@ SCM의 SCExecutionIndicationResponse Byte 4가 저장 결과다.
 
 ## 7. 재생할 때 실행 상태와 시퀀스 검증
 
-이 절에서는 재생 중 SCC가 실행 상태를 어떻게 보고하는지, 운전자가 끼어들면 무슨 일이 생기는지, 재생 전에 SCM이 시퀀스를 어떻게 검증하는지 본다.
+재생 중에 SCC는 실행 상태를 계속 보고한다. 운전자가 끼어들면 무슨 일이 생기고, 재생 전에 SCM은 시퀀스를 어떻게 검증할까?
 
 SCClientExecutionStatus 보고도 기록과 짝을 이룬다.
 
@@ -498,15 +510,15 @@ SCClientExecutionStatus 보고도 기록과 짝을 이룬다.
 
 TAN은 File Server([51장](/study/isobus/51-file-server-basics))에도 있지만 쓰임새가 다르다.
 
-| 항목 | SC (ISO 11783-14) | FS (ISO 11783-13) |
+| 견줄 점 | SC (ISO 11783-14) | FS (ISO 11783-13) |
 |---|---|---|
 | TAN 카운터 | 참여자마다(SCM·SCC 각자). 새 command를 시작하는 쪽이 1씩 올린다 | 클라이언트마다. FS는 카운터가 없다 |
 | 동시 미결 명령 | 여러 개 가능 (기능마다 다른 TAN) | 하나뿐 (응답 전에 다음 명령 금지) |
 | 응답 짝 맞춤 | TAN, function ID, state ID 셋 다 일치 | TAN 일치 |
 | 재전송 처리 | 같은 TAN 반복을 같은 명령으로 인식 | FS가 클라이언트별 직전 TAN·응답을 기억해 실행 없이 재전송 |
-| 반복 주기 | 100 ms (메시지 일반 규칙은 초당 최대 5회) | 타임아웃 뒤 재요청 (busy가 아니면 600 ms) |
+| 전송 주기 | 100 ms (메시지 일반 규칙은 초당 최대 5회) | 타임아웃 뒤 재요청 (busy가 아니면 600 ms) |
 
-<strong>검증, 편집, 저장.</strong> active SCM은 다음 순간마다 선택된 시퀀스를 재생 전에 검증한다: 저장된 시퀀스를 불러온 뒤, SCClientStatus 타임아웃 뒤, 수동 정의·편집을 마친 뒤, SCC의 예기치 않은 상태 변화 뒤, SCD 업로드 뒤. 요건은 두 가지다.
+<strong>검증, 편집, 저장.</strong> 활성 SCM은 다음 순간마다 선택된 시퀀스를 재생 전에 검증한다: 저장된 시퀀스를 불러온 뒤, SCClientStatus 타임아웃 뒤, 수동 정의·편집을 마친 뒤, SCC의 예기치 않은 상태 변화 뒤, SCD 업로드 뒤. 요건은 두 가지다.
 
 1. SCC·Working Set Master의 64비트 NAME(NAME Mask 적용)과 SCD Version·Configuration Label이 시퀀스에 저장된 값과 일치한다.
 2. 시퀀스의 모든 기능이 로드된 SCD에 있다.
@@ -517,7 +529,7 @@ Manual Edit(수동 편집)는 SCM 내부 상태라 SCC에 알리지 않고, 그�
 
 ## 8. 오류 처리: 기능 고장, Abort, 규칙을 어기는 참여자
 
-이 절에서는 일이 잘못됐을 때의 규칙을 본다. 기능 하나가 고장 났을 때, 재생을 당장 멈춰야 할 때, 참여자가 규칙을 어길 때를 차례로 다룬다.
+기능 하나가 고장 났을 때, 재생을 당장 멈춰야 할 때, 참여자가 규칙을 어길 때는 저마다 정해진 규칙이 있다.
 
 ### 기능 고장 보고
 
@@ -567,7 +579,7 @@ SCC는 SCClientStatus Byte 5(ClientFunctionErrorState)로 기능 상태를 늘 �
 통신 장애에 대한 조치는 누가 감지했느냐에 따라 다르다. SCC는 일반 안전 요구를 고려해 스스로 조치하고, SCM은 선택한 시퀀스에 속한 기능과의 통신 장애를 감지하면 기록·재생을 허용하지 않고, 이미 진행 중이면 기록을 취소하거나 재생을 멈춘다. 장애가 간헐적일 수 있으므로 다시 허용하기 전에 운전자 개입을 요구할 수 있다.
 
 ::: info NACK은 어떤 메시지인가
-SC 표준은 NACK의 형식을 따로 정하지 않는다. ISO 11783-3(데이터 링크 계층을 정하는 표준 문서)의 Acknowledgement 메시지(PGN 59392, 0xE800)에서 control byte 1(Negative Acknowledgement)을 쓰는 것이 자연스러워 보인다(추론). 이 메시지는 [10장 요청과 응답](/study/isobus/10-j1939-request-ack)에서 다뤘다. SCC는 상태 메시지에 NACK이 오면 언제든 Disabled로 돌아가 연결을 다시 세울 수 있다. PGN 59392는 [PGN·SPN 부록](/study/isobus/appendix-pgn-spn)에도 정리돼 있다.
+SC 표준은 NACK의 형식을 따로 정하지 않는다. ISO 11783-3(데이터 링크 계층을 정하는 표준 문서)의 Acknowledgement 메시지(PGN 59392, 0xE800)에서 control byte 1(Negative Acknowledgement)을 쓰는 것이 자연스러워 보인다(추론). 이 메시지는 [10장 요청과 응답](/study/isobus/10-j1939-request-ack)에서 다뤘다. SCC는 상태 메시지에 NACK이 오면 언제든 Disabled로 돌아가 연결을 다시 세울 수 있다. PGN 59392는 [PGN과 SPN 목록](/study/isobus/appendix-pgn-spn)에도 정리돼 있다.
 :::
 
 ::: tip SC 구현 체크리스트

@@ -32,7 +32,7 @@ next: /study/isobus/46-tc-commands-pdack
 
 ## 1. 프로세스 데이터 메시지가 담는 세 가지
 
-이 절은 프로세스 데이터 메시지 한 통이 무엇으로 이루어지는지 큰 그림을 먼저 본다. 뒤의 절들은 여기 나오는 세 가지를 하나씩 자세히 보는 내용이다.
+프로세스 데이터 메시지 한 통은 세 가지로 이루어진다. 뒤의 절들은 이 세 가지를 하나씩 자세히 본다.
 
 ### 왜 필요한가
 
@@ -48,12 +48,14 @@ next: /study/isobus/46-tc-commands-pdack
 
 메시지 하나는 이 표의 칸 하나를 가리키고(Element와 DDI), 그 칸의 숫자를 알려 주거나 바꾸라고(명령과 값) 말한다.
 
-![작업기를 표로 본 그림: 행은 Element(펌프, 섹션 2, 섹션 3), 열은 DDI(1 목표 살포량, 2 실제 살포량, 37 실제 유량), 칸은 값이다. 명령 3, Element 3, DDI 1, 값 2,000,000을 담은 메시지가 섹션 3의 목표 살포량 칸을 가리킨다](/images/study-isobus/45-process-data-table-light.png)
-![작업기를 표로 본 그림: 행은 Element(펌프, 섹션 2, 섹션 3), 열은 DDI(1 목표 살포량, 2 실제 살포량, 37 실제 유량), 칸은 값이다. 명령 3, Element 3, DDI 1, 값 2,000,000을 담은 메시지가 섹션 3의 목표 살포량 칸을 가리킨다](/images/study-isobus/45-process-data-table-dark.png)
+![작업기를 표로 본 그림: 행은 Element(펌프, 섹션 2, 섹션 3), 열은 DDI(1 목표 살포량, 2 실제 살포량, 37 실제 유량), 칸은 값이다](/images/study-isobus/45-process-data-table-light.png)
+![작업기를 표로 본 그림: 행은 Element(펌프, 섹션 2, 섹션 3), 열은 DDI(1 목표 살포량, 2 실제 살포량, 37 실제 유량), 칸은 값이다](/images/study-isobus/45-process-data-table-dark.png)
 
 비유가 맞지 않는 곳도 있다. 실제 작업기의 표는 모든 칸이 차 있지 않다. 그림에서 펌프 행의 살포량 칸이 비어 있듯이, 부분마다 다룰 수 있는 값의 종류가 정해져 있다. 어느 부분이 어떤 DDI를 다루는지는 작업기가 연결할 때 TC에 올리는 DDOP(Device Descriptor Object Pool, 작업기가 자기 구조와 다룰 수 있는 값을 적어 보내는 데이터 묶음)에 적혀 있다([48장](/study/isobus/48-ddop-basics)). 없는 칸을 가리키는 메시지는 거절된다([46장](/study/isobus/46-tc-commands-pdack)의 PDACK).
 
 ### 정확한 정의
+
+프로세스 데이터 메시지 한 개는 다음 조각으로 이뤄진다.
 
 | 구성 요소 | 뜻 | 크기 | 예 |
 |---|---|---|---|
@@ -62,7 +64,7 @@ next: /study/isobus/46-tc-commands-pdack
 | DDI | 어떤 종류의 값인지 | 16비트(0~65535) | 1 = 면적당 목표 살포량 |
 | 값(Value) | 숫자 자체 | 32비트 부호 있는 정수 | 2,000,000 |
 
-다 더하면 4 + 12 + 16 + 32 = 64비트, 정확히 8바이트다. CAN 데이터 프레임 하나에 실을 수 있는 최대 길이(8바이트)에 꼭 맞는다. 값이 "부호 있는 정수"라는 말은 음수도 담을 수 있다는 뜻이다(약 −21억~+21억).
+다 더하면 4 + 12 + 16 + 32 = 64비트, 정확히 8바이트다. CAN 데이터 프레임 하나에 실을 수 있는 최대 길이(8바이트)에 꼭 맞는다. 값이 "부호 있는 정수"라는 말은 음수도 담을 수 있다는 뜻이다(약 −21억~+21억). 다만 섹션 상태를 모아 담는 DDI 161과 290 같은 몇몇은 부호 없는 수로 정의되어 있어서, 부호 있는 정수로 읽으면 음수로 보일 수 있다.
 
 ### 예시
 
@@ -73,38 +75,33 @@ next: /study/isobus/46-tc-commands-pdack
 3. DDI: 1(면적당 목표 살포량)
 4. 값: 2,000,000(200 L/ha를 정해진 규칙으로 바꾼 정수. 5절에서 계산한다)
 
-이 장은 메시지를 `[DDI=1, Element=3, Value=200]`처럼 줄여 적기도 한다. 이 표기의 Value는 읽기 쉽게 물리 단위(L/ha)로 적은 것이다. 실제 버스에는 분해능에 맞춰 바꾼 정수가 실린다.
-
-::: tip 정리
-- 프로세스 데이터 메시지 = 명령 + Element 번호(어느 부분) + DDI(무슨 값) + 값(숫자).
-- 네 가지를 합하면 8바이트, CAN 프레임 하나다.
-:::
+앞으로 메시지를 `[DDI=1, Element=3, Value=200]`처럼 줄여 적기도 한다. 이 표기의 Value는 읽기 쉽게 물리 단위(L/ha)로 적은 것이다. 실제 버스에는 분해능에 맞춰 바꾼 정수가 실린다.
 
 ## 2. DDI: 값의 종류를 가리키는 번호
 
-이 절은 메시지의 "무슨 값" 자리인 DDI를 본다. DDI마다 단위와 분해능이 정해져 있어서, 같은 정수라도 DDI가 다르면 뜻이 완전히 달라진다.
+메시지의 "무슨 값" 자리에 들어가는 번호가 DDI다. DDI마다 단위와 분해능이 정해져 있어서, 같은 정수라도 DDI가 다르면 뜻이 완전히 달라진다.
 
 <strong>DDI</strong>(Data Dictionary Identifier, 데이터 사전 식별자)는 TC 프로세스 데이터 항목을 구분하는 표준화된 16비트 번호이다. 데이터 사전은 DDI 번호마다 이름, 단위, 분해능, 값 범위를 정리해 둔 목록이다. 이 목록은 ISO 11783-11(DDI 목록을 정하는 표준 문서)이 지정한 온라인 사전으로 관리된다([47장](/study/isobus/47-tc-totals-logging-peer)).
 
 > DDI는 "어떤 종류의 데이터인가"를 나타낸다. 살포량인지, 속도인지, 면적인지를 숫자로 표현한다.
 
-값을 주고받는 Process Data 메시지는 DDI를 포함하여 어떤 데이터를 주고받는지 명시한다. 주요 DDI는 다음과 같다. "방향"은 그 값이 보통 어느 쪽에서 어느 쪽으로 가는지다. 이름에 Setpoint가 붙은 목표값은 TC가 작업기에 내리고, Actual이 붙은 실제값은 작업기가 TC에 올린다.
+값을 주고받는 Process Data 메시지는 DDI를 포함하여 어떤 데이터를 주고받는지 명시한다. 주요 DDI는 다음과 같다. 이름에 Setpoint가 붙은 목표값은 TC가 작업기에 내리고, Actual이 붙은 실제값은 작업기가 TC에 올린다.
 
-| DDI | 이름 | 방향 | 설명 |
-|-----|------|------|------|
-| **1** | Setpoint Volume Per Area Application Rate | TC → 작업기 | 면적당 목표 살포량 (액체) |
-| **2** | Actual Volume Per Area Application Rate | 작업기 → TC | 면적당 실제 살포량 (센서 측정) |
-| **6** | Setpoint Mass Per Area Application Rate | TC → 작업기 | 면적당 목표 살포 질량 (고체) |
-| **7** | Actual Mass Per Area Application Rate | 작업기 → TC | 면적당 실제 살포 질량 |
-| **36** | Setpoint Volume Per Time Application Rate | TC → 작업기 | 시간당 목표 유량 |
-| **37** | Actual Volume Per Time Application Rate | 작업기 → TC | 시간당 실제 유량 |
-| **141** | Actual Work State | 작업기 → TC | 요소의 실제 작업 상태 (2비트: 00=Off, 01=On, 10=오류, 11=미설치) |
-| **289** | Setpoint Work State | TC → 작업기 | 개별 요소의 ON/OFF 목표 명령 (DDI 141의 명령 짝) |
-| **290** | Setpoint Condensed Work State (1-16) | TC → 작업기 | 섹션 1~16의 ON/OFF 일괄 명령 (섹션당 2비트) |
+| DDI | 이름 | 뜻 |
+|---:|---|---|
+| 1 | Setpoint Volume Per Area Application Rate | 면적당 목표 살포량(액체) |
+| 2 | Actual Volume Per Area Application Rate | 면적당 실제 살포량(센서로 잰 값) |
+| 6 | Setpoint Mass Per Area Application Rate | 면적당 목표 살포 질량(고체) |
+| 7 | Actual Mass Per Area Application Rate | 면적당 실제 살포 질량 |
+| 36 | Setpoint Volume Per Time Application Rate | 시간당 목표 유량 |
+| 37 | Actual Volume Per Time Application Rate | 시간당 실제 유량 |
+| 141 | Actual Work State | 작업 전체가 지금 켜져 있는지 |
+| 289 | Setpoint Work State | 작업 전체를 켜고 끄는 명령 |
+| 290 | Setpoint Condensed Work State (1-16) | 섹션 1~16을 켜고 끄는 명령 묶음 |
 
-DDI 141의 "2비트"는 값 0~3 네 가지만 쓴다는 뜻이다. 00(0)은 꺼짐, 01(1)은 켜짐, 10(2)은 오류, 11(3)은 미설치다. DDI 290의 "섹션당 2비트"는 32비트 값을 2비트씩 16칸으로 나눠 섹션 16개의 ON/OFF 명령을 한 메시지에 담는다는 뜻이다.
+DDI 141은 2비트만 써서 값 0~3 네 가지를 나타낸다. 00(0)은 꺼짐, 01(1)은 켜짐, 10(2)은 오류, 11(3)은 미설치다. DDI 290은 32비트 값을 2비트씩 16칸으로 나눠, 섹션 16개의 ON/OFF 명령을 한 메시지에 담는다. DDI 289는 DDI 141에 짝이 되는 명령이다.
 
-전체 DDI 목록은 [isobus.net](https://www.isobus.net/isobus/dDI)에서 확인할 수 있다. 현재 약 600개 이상의 DDI가 정의되어 있다.
+전체 DDI 목록은 [isobus.net](https://www.isobus.net/isobus/dDEntity)에서 확인할 수 있다. 2026년 10월 판에는 776개가 있다.
 
 ### DDI가 없으면 TC는 데이터를 해석할 수 없다
 
@@ -117,7 +114,7 @@ TC가 수신하는 메시지에는 32비트 정수 값이 포함된다. 그 값�
 각 DDI에는 표준으로 정해진 분해능과 단위가 있다. 클라이언트는 이 규칙에 따라 정수 값을 인코딩하여 전송하고, TC는 동일한 규칙으로 디코딩한다.
 
 | DDI | 단위 | 분해능 | 예시 |
-|-----|------|--------|------|
+|-----|------|---:|------|
 | 1 (Setpoint Volume Per Area) | mm³/m² | 0.01 | 원시값 2,000,000 → 20,000 mm³/m² = 200 L/ha |
 | 2 (Actual Volume Per Area) | mm³/m² | 0.01 | 원시값 1,980,000 → 19,800 mm³/m² = 198 L/ha |
 | 36 (Setpoint Volume Per Time) | mm³/s | 1 | 원시값 250,000 → 250,000 mm³/s = 15 L/min |
@@ -140,15 +137,9 @@ mm³/m²는 μL/m²와 같은 값이며, 1 L/ha = 100 mm³/m²다. 1 L는 1,000,
 
 이 쌍 구조 덕분에 TC는 목표값(DDI 1)과 실제값(DDI 2)을 같은 물리 단위로 비교하여 제어 오차를 계산할 수 있다(6절).
 
-::: tip 정리
-- DDI는 값의 종류 번호다. 번호마다 단위와 분해능이 정해져 있다.
-- 실제 값 = 원시값 × 분해능. 200 L/ha는 DDI 1에서 원시값 2,000,000이다.
-- 같은 물리량에 Setpoint DDI(목표)와 Actual DDI(실제)가 짝으로 있다.
-:::
-
 ## 3. Element: 기계의 어느 부분인지 가리키는 번호
 
-이 절은 메시지의 "어느 부분" 자리인 Element를 본다. 같은 DDI라도 Element 번호가 다르면 다른 부분의 값이다. 섹션 3의 살포량과 섹션 1의 살포량을 구별하는 것이 Element 번호다.
+메시지의 "어느 부분" 자리에 들어가는 번호가 Element다. 같은 DDI라도 Element 번호가 다르면 다른 부분의 값이다. 섹션 3의 살포량과 섹션 1의 살포량을 구별하는 것이 Element 번호다.
 
 <strong>Device Element(DeviceElement)</strong>는 작업기의 논리적 구성 단위이다. 물리적 장치를 계층적으로 표현한다. "논리적"이라는 말은 부품 하나하나가 아니라, TC가 제어하고 기록할 단위로 작업기를 나눈 것이라는 뜻이다.
 
@@ -170,28 +161,24 @@ Element마다 종류(type)가 있고, DDOP 안에서 숫자 코드로 적는다.
 
 Element 번호는 작업기 제조사가 DDOP를 만들 때 붙인다. 그래서 "몇 번째 섹션"과 Element 번호가 같을 필요는 없다. 아래 그림의 살포기는 왼쪽 섹션(Section 1)에 Element 3을 붙였다. 4절부터 나오는 예제는 섹션 3에 Element 3을 붙인 살포기를 가정한다.
 
-![살포기의 Element 계층: 살포기 전체(Device, Element 0) 아래에 살포 펌프(Function, Element 1)와 약액 탱크(Bin, Element 2)가 있고, 살포 펌프 아래에 왼쪽·가운데·오른쪽 섹션(Section, Element 3·4·5)이 있다](/images/study-isobus/45-element-tree-light.png)
-![살포기의 Element 계층: 살포기 전체(Device, Element 0) 아래에 살포 펌프(Function, Element 1)와 약액 탱크(Bin, Element 2)가 있고, 살포 펌프 아래에 왼쪽·가운데·오른쪽 섹션(Section, Element 3·4·5)이 있다](/images/study-isobus/45-element-tree-dark.png)
+![살포기의 Element 계층](/images/study-isobus/45-element-tree-light.png)
+![살포기의 Element 계층](/images/study-isobus/45-element-tree-dark.png)
 
 ### Element 간 부모-자식 관계
 
-Element는 계층 구조를 이룬다. <strong>Device</strong>가 최상위이며, 그 아래에 <strong>Function</strong>과 <strong>Bin</strong>이 중간 계층으로 위치한다. <strong>Section</strong>은 이 예시에서 가장 말단에 해당하며, 실제로는 그 아래에 노즐 단위인 <strong>Unit</strong>이 더 세분화된 계층으로 올 수 있다. TC가 특정 Element에 명령을 보낼 때는 해당 Element Number를 지정한다. 부모 Element에 명령을 보내면 그 아래 모든 자식 Element에 적용되는 것이 일반적이다.
+Element는 계층 구조를 이룬다. <strong>Device</strong>가 최상위이며, 그 아래에 <strong>Function</strong>과 <strong>Bin</strong>이 중간 계층으로 위치한다. <strong>Section</strong>은 이 예시에서 가장 말단에 해당하며, 실제로는 그 아래에 노즐 단위인 <strong>Unit</strong>이 더 세분화된 계층으로 올 수 있다. TC가 특정 Element에 명령을 보낼 때는 해당 Element Number를 지정한다. 부모에 보낸 명령이 모든 자식에 그대로 적용된다고 정해 둔 것은 아니다. 다만 위쪽 Element가 꺼져 있으면 그 아래 섹션도 꺼진 것으로 본다.
 
-TC가 특정 섹션에만 명령을 보내려면 그 섹션의 Element Number를 명시적으로 지정해야 한다. 예를 들어 오른쪽 섹션(Section 3, Element 5)에만 DDI 289(Setpoint Work State)로 OFF 명령을 보내면, 나머지 두 섹션(Section 1, Section 2)은 살포를 계속하고 오른쪽 섹션만 살포를 멈춘다. 클라이언트는 실제로 반영된 상태를 DDI 141(Actual Work State)로 되돌려 보고한다. 이 방식이 붐 스프레이어의 섹션별 살포 제어(Section Control)를 가능하게 한다.
+그러면 TC가 섹션 하나만 끄려면 어떻게 할까? 그 섹션의 Element에 끄라는 명령을 보내면 될 것 같지만, 섹션 제어에서는 그렇게 하지 않는다. 섹션의 켜짐과 꺼짐은 붐의 Element에 한꺼번에 보낸다. DDI 290(Setpoint Condensed Work State) 하나에 섹션마다 2비트씩 상태를 담는 방식이다.
 
-::: tip 정리
-- Element는 작업기의 부분(Device, Function, Bin, Section, Unit 등)이고, 번호로 가리킨다.
-- Element 번호는 제조사가 DDOP에서 정한다. 섹션 순서와 번호가 같을 필요는 없다.
-- 섹션 하나의 Element 번호를 지정하면 그 섹션만 켜고 끌 수 있다.
-:::
+섹션 1과 2는 켜 두고 오른쪽 섹션 3만 끈다고 하자. 맨 아래 2비트부터 섹션 1, 2, 3의 차례로 `01`(켜기), `01`, `00`(끄기)을 넣고, 섹션이 없는 자리는 바꾸지 말라는 뜻의 `11`로 채운다. 값의 네 바이트는 `C5 FF FF FF`가 된다. 클라이언트는 실제로 반영된 상태를 같은 모양의 DDI 161(Actual Condensed Work State)로 되돌려 보고한다. 이것이 붐 스프레이어의 섹션별 살포 제어(Section Control)다.
 
 ## 4. 값을 주고받는 메시지: Value command와 Request value
-
-이 절은 TC와 클라이언트가 실제로 어떤 메시지로 값을 주고받는지, 그 8바이트가 어떻게 배치되는지 본다.
 
 TC와 클라이언트는 <strong>Process Data</strong> 메시지(PGN: 0x00CB00)를 통해 값을 주고받는다. PGN(Parameter Group Number)은 메시지의 종류를 가리키는 번호다([9장](/study/isobus/09-j1939-message)). 0x00CB00은 10진수로 51968이고, 줄여서 `0xCB00`이라고도 쓴다. 값 설정, 값 요청, 측정 설정, 확인 응답이 모두 이 PGN 하나를 쓰고, 첫 4비트의 명령으로 구별한다.
 
 ### 메시지 방향
+
+같은 PGN의 메시지가 양쪽으로 오간다. 누가 보내는지에 따라 뜻이 달라진다.
 
 | 메시지 | 방향 | Command 코드 | 설명 |
 |--------|------|------|------|
@@ -205,8 +192,8 @@ Process Data 메시지의 첫 니블은 이처럼 `0x0`~`0xF`(0~15) 범위의 co
 
 ### 주고받는 순서
 
-![TC와 클라이언트의 값 교환 순서: TC가 Value command로 섹션 3(Element 3)의 DDI 1 목표 200 L/ha를 보내면 클라이언트가 DDI 2 실제 198 L/ha를 보고한다. 이어 TC가 Value Request로 펌프(Element 1)의 DDI 37을 요청하면 클라이언트가 15 L/min으로 답한다](/images/study-isobus/45-value-request-sequence-light.png)
-![TC와 클라이언트의 값 교환 순서: TC가 Value command로 섹션 3(Element 3)의 DDI 1 목표 200 L/ha를 보내면 클라이언트가 DDI 2 실제 198 L/ha를 보고한다. 이어 TC가 Value Request로 펌프(Element 1)의 DDI 37을 요청하면 클라이언트가 15 L/min으로 답한다](/images/study-isobus/45-value-request-sequence-dark.png)
+![TC와 클라이언트의 값 교환 순서](/images/study-isobus/45-value-request-sequence-light.png)
+![TC와 클라이언트의 값 교환 순서](/images/study-isobus/45-value-request-sequence-dark.png)
 
 그림 위쪽은 TC가 목표값을 내리고 클라이언트가 실제값을 올리는 흐름이다. 아래쪽은 TC가 펌프의 실제 유량을 한 번 물어보고(Request value) 클라이언트가 값으로 답하는 흐름이다. 실선은 TC가 보내는 메시지, 점선은 클라이언트가 보내는 메시지다.
 
@@ -233,12 +220,6 @@ Element Number가 DDI보다 앞선 바이트에 위치한다는 점에 주의한
 명령을 보낸 쪽은 상대가 받아들였는지 알아야 할 때가 있다. PDACK(Process Data Acknowledge)는 그 답장이다. 클라이언트와 TC는 명령을 수락·거부할 때 <strong>PDACK</strong>(command `0xD`)로 응답할 수 있다. 클라이언트가 여러 ECU로 이루어진 작업기라면 대표로 통신하는 Working Set Master([26장](/study/isobus/26-isobus-network-mgmt))가 보낸다. PDACK에는 Element Number·DDI·오류 코드(0=정상, 그 외 비트=명령 미지원/잘못된 Element/DDI 미지원/트리거 미지원/설정 불가/유효 범위 초과 등)를 담아 반환한다. 불필요한 버스 부하를 피하기 위해, 오류 코드 0(정상)인 PDACK는 Measurement 명령(Command 4~8)과 Set Value and Acknowledge(`0xA`)에 대해서만 보내고 나머지 명령에는 생략한다.
 
 그래서 Command 3으로 목표값을 보냈을 때는 받아들여져도 답이 없고, 거절될 때만 PDACK가 온다. PDACK의 바이트와 오류 비트는 [46장](/study/isobus/46-tc-commands-pdack)에서 연다.
-
-::: tip 정리
-- 프로세스 데이터는 PGN 0xCB00 하나로 오가고, Byte 1 하위 4비트의 명령으로 종류를 나눈다.
-- 목표값 전달과 측정값 보고는 둘 다 Command 3이다. 값 요청은 Command 2다.
-- 배치는 Command(4비트) → Element 번호(12비트) → DDI(16비트) → 값(32비트)이다.
-:::
 
 ## 5. 메시지 하나를 손으로 조립하기
 
@@ -280,6 +261,8 @@ Element Number가 16 미만이면 Byte 2는 항상 `0x00`이 된다. Element Num
 
 ### 3단계: Byte 3~8 채우기
 
+남은 여섯 바이트에는 값의 종류와 값이 들어간다.
+
 | 바이트 | 필드 | 값 |
 |---|---|---|
 | Byte 3~4 | DDI(LSB, MSB) | DDI=1 → `0x01 0x00` |
@@ -293,8 +276,8 @@ LSB(Least Significant Byte)는 가장 낮은 자리 바이트, MSB(Most Signific
 33 00 01 00 80 84 1E 00
 ```
 
-![Process Data 8바이트 조립: Byte 1은 상위 니블 0011(Element 하위 4비트)과 하위 니블 0011(Command 3)이 합쳐진 0x33, Byte 2는 Element 상위 8비트 00, Byte 3~4는 DDI 1의 01 00, Byte 5~8은 2,000,000(0x001E8480)을 낮은 자리 바이트부터 실은 80 84 1E 00이다](/images/study-isobus/45-frame-assembly-light.png)
-![Process Data 8바이트 조립: Byte 1은 상위 니블 0011(Element 하위 4비트)과 하위 니블 0011(Command 3)이 합쳐진 0x33, Byte 2는 Element 상위 8비트 00, Byte 3~4는 DDI 1의 01 00, Byte 5~8은 2,000,000(0x001E8480)을 낮은 자리 바이트부터 실은 80 84 1E 00이다](/images/study-isobus/45-frame-assembly-dark.png)
+![Process Data 8바이트 조립](/images/study-isobus/45-frame-assembly-light.png)
+![Process Data 8바이트 조립](/images/study-isobus/45-frame-assembly-dark.png)
 
 그림 아래쪽의 교차하는 화살표가 리틀 엔디언이다. 값의 가장 낮은 자리 바이트 `80`이 Byte 5로, 가장 높은 자리 바이트 `00`이 Byte 8로 간다.
 
@@ -348,14 +331,12 @@ def build_frame(command, element, ddi, value):
     value_bytes = value.to_bytes(4, "little", signed=True)
     return bytes([byte1, byte2]) + ddi_bytes + value_bytes
 
-
 def parse_frame(frame):
     command = frame[0] & 0x0F
     element = (frame[0] >> 4) | (frame[1] << 4)
     ddi = frame[2] | (frame[3] << 8)
     value = int.from_bytes(frame[4:8], "little", signed=True)
     return command, element, ddi, value
-
 
 # 조립: Section 3(Element=3), DDI 1, 200 L/ha
 raw = int(200 * 100 / 0.01)          # 200 L/ha -> 20,000 mm3/m2 -> raw
@@ -377,42 +358,31 @@ print(200 * 0.01 / 100)              # 0.02 (L/ha), 의도한 200의 1/10000
 
 실행하면 주석에 적은 값이 그대로 나온다. 코드 주석의 "해상도"는 이 장의 분해능과 같은 말이다. 마지막 두 줄은 분해능을 빼먹었을 때 200 L/ha가 0.02 L/ha로 읽히는 실수를 보여 준다.
 
-::: tip 정리
-- 물리값 ÷ 분해능 = 원시값. 200 L/ha는 DDI 1에서 2,000,000이다.
-- Byte 1은 위 4비트가 Element 번호의 아래 4비트, 아래 4비트가 명령이다. Byte 2는 Element 번호의 위 8비트다.
-- DDI와 값은 낮은 자리 바이트부터 싣는다. 받은 값에는 분해능을 곱해야 실제 값이 된다.
-:::
-
 ## 6. Setpoint와 Measurement: 목표값과 측정값
 
-이 절은 TC가 내리는 목표값과 작업기가 올리는 측정값을 나눠 보는 이유를 본다. TC가 목표를 내려도 기계가 정확히 그 값을 내지는 못한다. 그래서 둘을 따로 주고받고 비교한다.
+TC가 목표를 내려도 기계가 정확히 그 값을 내지는 못한다. 그래서 목표값과 측정값을 따로 주고받고 비교한다.
 
 TC 프로세스 데이터는 크게 두 가지로 구분된다.
 
-| 구분 | 생성 주체 | 방향 | 의미 |
+| 값의 종류 | 생성 주체 | 방향 | 의미 |
 |------|-----------|------|------|
 | **Setpoint** | TC | TC → 작업기 | TC가 처방 맵에서 조회한 목표 값 |
 | **Measurement** | 작업기 센서 | 작업기 → TC | 작업기가 실제로 측정한 값 |
 
-![Setpoint와 Measurement의 관계: 처방 맵에서 조회한 목표값(DDI 1 = 200 L/ha)이 Value Command로 작업기 ECU에 가고, 유량 센서가 잰 실제값(DDI 2 = 198 L/ha)이 Process Data Value로 TC에 온다. 두 값의 차이가 제어 오차 2 L/ha다](/images/study-isobus/45-setpoint-measurement-light.png)
-![Setpoint와 Measurement의 관계: 처방 맵에서 조회한 목표값(DDI 1 = 200 L/ha)이 Value Command로 작업기 ECU에 가고, 유량 센서가 잰 실제값(DDI 2 = 198 L/ha)이 Process Data Value로 TC에 온다. 두 값의 차이가 제어 오차 2 L/ha다](/images/study-isobus/45-setpoint-measurement-dark.png)
+![Setpoint와 Measurement의 관계](/images/study-isobus/45-setpoint-measurement-light.png)
+![Setpoint와 Measurement의 관계](/images/study-isobus/45-setpoint-measurement-dark.png)
 
 **제어 오차(Control Error)** = Setpoint − Measurement
 
 그림의 예에서 목표는 200 L/ha, 측정은 198 L/ha이므로 제어 오차는 2 L/ha다. 작업기의 제어 시스템은 이 오차를 최소화하도록 밸브 개도량(밸브가 열린 정도), 펌프 속도 등을 조절한다. TC는 오차가 허용 범위를 벗어나면 알람을 발생시킬 수 있다.
 
-오차가 허용 범위를 벗어나면 TC는 ISO 11783-12(진단 서비스를 정하는 표준 문서)에 정의된 <strong>DM1(Diagnostic Message 1)</strong> 진단 코드를 생성할 수 있다. DM1은 지금 발생한 고장을 알리는 진단 메시지다([28장](/study/isobus/28-diagnostics-dm-fmi)). DM1 메시지는 SPN(Suspect Parameter Number, 문제가 된 값의 번호)과 FMI(Failure Mode Indicator, 고장의 종류를 나타내는 번호)를 포함하여 어떤 파라미터가 어떤 방식으로 이상 상태인지 기록한다. 예를 들어 실제 살포량이 목표값 대비 20% 이상 낮으면 "유량 부족" 진단 코드가 발생할 수 있다.
+오차가 얼마나 커야 문제로 볼지는 Part 10에 정해져 있지 않다. 허용 범위와, 그것을 넘었을 때 운전자에게 어떻게 알릴지는 제조사가 정할 일이다. 작업기가 유량계 이상 같은 자기 고장을 알리는 데는 진단 메시지인 DM1을 쓴다([28장](/study/isobus/28-diagnostics-dm-fmi)).
 
 작업기 ECU 내부에서는 <strong>PID(Proportional-Integral-Derivative) 제어 루프</strong>가 오차를 줄이는 방향으로 밸브를 조절한다. P 항은 현재 오차에 즉각적으로 반응하고, I 항은 지속적인 정상 오차(Steady-State Error)를 제거하며, D 항은 오차 변화율에 반응하여 과도한 진동을 억제한다. TC는 Setpoint를 명령할 뿐이며, PID 제어는 전적으로 작업기 ECU(클라이언트 측)가 수행한다.
 
-::: tip 정리
-- Setpoint는 TC가 내리는 목표값, Measurement는 작업기가 잰 실제값이다.
-- 제어 오차 = Setpoint − Measurement. 오차를 줄이는 제어는 작업기 ECU가 한다.
-:::
-
 ## 7. 측정값을 보내는 조건: Trigger Method
 
-이 절은 클라이언트가 측정값을 "언제" 보내는지 정하는 방법을 본다. 측정값을 아무 때나 보내면 버스가 혼잡해진다. 그래서 TC가 조건을 정해 주고, 클라이언트는 그 조건이 될 때만 보낸다.
+측정값을 아무 때나 보내면 버스가 혼잡해진다. 그래서 TC가 조건을 정해 주고, 클라이언트는 그 조건이 될 때만 보낸다.
 
 자동차 운행 기록계에 "1초마다 적어라", "100 m마다 적어라", "속도가 10 km/h 넘게 바뀌면 적어라"처럼 기록 조건을 정하는 것과 같다. 클라이언트가 Measurement 값을 TC에 보고하는 조건을 <strong>Trigger Method</strong>(트리거 방법)라고 한다. TC는 Measurement 명령(Command 4~8)을 보내 클라이언트에 트리거 방법과 그 파라미터(간격·임계값)를 설정한다.
 
@@ -428,21 +398,16 @@ Total은 나머지 넷과 성격이 다르다. Total을 거는 measurement 명�
 
 TC가 트리거 방법을 설정하는 흐름은 다음과 같다.
 
-![트리거 설정 흐름: TC가 Measurement 명령(time interval, DDI 37, Element 1, 100 ms)을 보내고 클라이언트가 PDACK로 수락한 뒤 100 ms마다 현재 유량을 보낸다. 이어 TC가 다른 값(DDI 2, Element 3)에 distance interval 1 m를 걸면 클라이언트가 수락한 뒤 1 m마다 실제 살포량을 보낸다](/images/study-isobus/45-trigger-sequence-light.png)
-![트리거 설정 흐름: TC가 Measurement 명령(time interval, DDI 37, Element 1, 100 ms)을 보내고 클라이언트가 PDACK로 수락한 뒤 100 ms마다 현재 유량을 보낸다. 이어 TC가 다른 값(DDI 2, Element 3)에 distance interval 1 m를 걸면 클라이언트가 수락한 뒤 1 m마다 실제 살포량을 보낸다](/images/study-isobus/45-trigger-sequence-dark.png)
+![TC가 측정 조건을 걸고, 클라이언트가 조건이 맞을 때마다 값을 보내는 흐름](/images/study-isobus/45-trigger-sequence-light.png)
+![TC가 측정 조건을 걸고, 클라이언트가 조건이 맞을 때마다 값을 보내는 흐름](/images/study-isobus/45-trigger-sequence-dark.png)
 
 그림의 PDACK는 클라이언트가 measurement 명령을 받아들였다는 답이다. ISO 11783-10(TC를 정하는 표준 문서) 버전 4부터는 이 답과 측정 시작 시점의 값을 반드시 보내야 한다(10절). 거리 간격 값은 명령 안에서 mm 단위로 실린다(46장).
 
 트리거 방법을 적절히 설정하면 CAN 버스 트래픽을 줄이면서도 필요한 시점에 정확한 데이터를 수집할 수 있다.
 
-::: tip 정리
-- 측정값을 보낼 조건은 TC가 measurement 명령(4~8)으로 정한다: 시간 간격, 거리 간격, 임계값, 변화량.
-- 클라이언트는 조건이 될 때만 Value command(3)로 값을 보낸다.
-:::
-
 ## 8. 흐름 실습: GPS 위치에 따라 살포량 바꾸기
 
-이 절은 지금까지 본 조각(DDI, Element, Value command, 측정값)이 실제 작업에서 어떻게 이어지는지 한 장면으로 본다.
+지금까지 본 조각(DDI, Element, Value command, 측정값)이 실제 작업에서 어떻게 이어지는지 한 장면으로 보자.
 
 ### 시나리오: GPS 기반 살포량 제어
 
@@ -455,8 +420,8 @@ TC가 트리거 방법을 설정하는 흐름은 다음과 같다.
 
 위치 정보는 GNSS(Global Navigation Satellite System, GPS 같은 위성 측위 시스템) 수신기가 NMEA 2000 GNSS Position Data 메시지(PGN 129029)로 보낸다. NMEA 2000은 선박용으로 시작한 CAN 기반 통신 표준이고, ISOBUS는 위치 메시지에 이 PGN을 그대로 쓴다.
 
-![GPS 기반 살포량 제어 순서: GNSS 수신기가 위치를 보내면 TC가 처방 맵에서 구역 A 목표 200 L/ha를 찾아 Value Command로 섹션 3에 보낸다. 클라이언트가 밸브를 조절하고 실제 198 L/ha를 보고하면 TC가 오차 2 L/ha를 정상으로 판단한다. 구역 B에 들어가면 같은 과정을 150 L/ha로 반복하고 실제 151 L/ha가 보고된다](/images/study-isobus/45-rate-control-sequence-light.png)
-![GPS 기반 살포량 제어 순서: GNSS 수신기가 위치를 보내면 TC가 처방 맵에서 구역 A 목표 200 L/ha를 찾아 Value Command로 섹션 3에 보낸다. 클라이언트가 밸브를 조절하고 실제 198 L/ha를 보고하면 TC가 오차 2 L/ha를 정상으로 판단한다. 구역 B에 들어가면 같은 과정을 150 L/ha로 반복하고 실제 151 L/ha가 보고된다](/images/study-isobus/45-rate-control-sequence-dark.png)
+![GPS 기반 살포량 제어 순서](/images/study-isobus/45-rate-control-sequence-light.png)
+![GPS 기반 살포량 제어 순서](/images/study-isobus/45-rate-control-sequence-dark.png)
 
 그림을 위에서부터 읽으면 다음과 같다.
 
@@ -479,17 +444,15 @@ TC가 트리거 방법을 설정하는 흐름은 다음과 같다.
 
 ## 9. 클라이언트가 값을 보내도 되는 경우
 
-지금까지 다룬 예제는 대부분 TC가 먼저 명령이나 요청을 보내고 클라이언트가 응답하는 흐름이었다. 그런데 클라이언트가 스스로 값을 밀어 넣을 수 있는 경로도 있다(7절의 Trigger Method). 이 절은 그 송신 쪽에 표준이 정해 둔 기본 제약을 정리한다. 세부 규칙은 10절에서 본다.
+지금까지 다룬 예제는 대부분 TC가 먼저 명령이나 요청을 보내고 클라이언트가 응답하는 흐름이었다. 그 송신에도 표준이 정해 둔 기본 제약이 있다. 세부 규칙은 10절에서 본다.
 
 ### 핵심 원칙: 요청받은 것만 보낸다
 
 클라이언트는 자기가 가진 값을 임의로 골라 TC에 뿌리지 않는다. 클라이언트가 값을 보낼 수 있는 경로는 다음 세 가지뿐이다.
 
-| 경로 | 트리거 |
-|---|---|
-| Request value 명령 | TC의 1회성 요청(Command 2, 4절) |
-| Default data logging | `RequestDefaultProcessData`(DDI `0xDFFF`)로 활성화된, 클라이언트 스스로 정한 데이터·주기 |
-| 개별 measurement 명령 | TC가 지정한 Trigger Method(Command 4~8, 7절)에 따른 주기적 보고 |
+- Request value 명령: TC가 값을 한 번 달라고 요청했을 때다(Command 2, 4절).
+- Default data logging: TC가 `RequestDefaultProcessData`(DDI `0xDFFF`)를 요청해 켜 두면, 어떤 값을 언제 보낼지는 클라이언트가 정한다.
+- 개별 measurement 명령: TC가 지정한 Trigger Method(Command 4~8, 7절)에 따라 되풀이해 보고한다.
 
 Default data logging은 TC가 특별한 DDI `0xDFFF`(=57343)로 "기록할 값과 주기는 네가 정해서 보내라"고 맡기는 방식이다([47장](/study/isobus/47-tc-totals-logging-peer)). 이 세 경로 밖에서 클라이언트가 임의로 값을 송신하는 것은 표준을 벗어난 동작이다.
 
@@ -497,17 +460,13 @@ Default data logging은 TC가 특별한 DDI `0xDFFF`(=57343)로 "기록할 값�
 
 버스의 전송 용량(대역폭)은 모든 장치가 나눠 쓴다. 그래서 값 하나가 버스를 독차지하지 못하게 상한을 둔다. <strong>연결당·process data variable당 초당 최대 10개 메시지</strong>가 기본 상한이다. process data variable(프로세스 데이터 변수)은 상태를 나타내는 값 하나다. 메시지에서는 Element 번호와 DDI로 가리키므로, 1절 표의 칸 하나라고 보면 된다.
 
-예외적으로 헤드랜드(밭 끝에서 기계를 돌리는 구간) 진입·이탈처럼 work state를 짧게 몰아 제어해야 하는 상황에서는 이 상한을 일시적으로 넘길 수 있다. 이렇게 짧게 몰아 보내는 것을 burst라고 한다. 단 이 예외는 아무 DDI에나 적용되지 않고, <strong>Setpoint/Actual Condensed Work State(2절의 DDI 290 등) 같이 ISO 11783-11 데이터 사전에 명시된 DDI</strong>에 한정된다.
+예외적으로 헤드랜드(밭 끝에서 기계를 돌리는 구간) 진입·이탈처럼 work state를 짧게 몰아 제어해야 하는 상황에서는 이 상한을 일시적으로 넘길 수 있다. 이렇게 짧게 몰아 보내는 것을 burst라고 한다. 단 이 예외는 아무 DDI에나 적용되지 않고, <strong>Setpoint/Actual Condensed Work State(2절의 DDI 290 등) 같이 ISO 11783-11 데이터 사전에 명시된 DDI</strong>에 한정된다. 그런데 지금 사전에는 그런 표시가 붙은 항목이 하나도 없으므로, 언제나 1초 10개를 지키는 편이 안전하다(추론).
 
 <small>근거: ISO 11783-10 6.8 a)</small>
 
 ## 10. 송신 규칙 세부 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
-이 절은 9절의 원칙 밖에서 클라이언트와 TC가 지켜야 할 순서 규칙, 버전 차이, 초기화 의무를 모았다. 여기서 "버전"은 ISO 11783-10의 판(버전 3, 버전 4)을 말한다.
+9절의 원칙 말고도 클라이언트와 TC가 지켜야 할 것이 있다. 순서 규칙, 버전 차이, 초기화 의무다. 여기서 "버전"은 ISO 11783-10의 판(버전 3, 버전 4)을 말한다.
 
 ### measurement 명령 ACK: 응답 전에는 다음 명령 불가
 
@@ -547,7 +506,7 @@ PGN 응답 대기 시간, 요청이 응답 없이 실패했을 때의 재시도 
 
 먼저 짚을 것은, 작업기 ECU가 <strong>서로 다른 두 개의 오브젝트 풀</strong>을 플래시 메모리에 갖고 있다는 점이다. 오브젝트 풀은 화면 요소나 장치 구성 요소 같은 "오브젝트"를 한데 묶은 데이터다. 하나는 VT(Virtual Terminal, 운전석의 화면 단말)에 올리는 VT 오브젝트 풀이고, 다른 하나는 TC에 올리는 DDOP다.
 
-| | VT 오브젝트 풀 | DDOP |
+| 견줄 점 | VT 오브젝트 풀 | DDOP |
 |---|---|---|
 | 정의 | ISO 11783-6 | ISO 11783-10 |
 | 올리는 곳 | Virtual Terminal | Task Controller |
@@ -560,7 +519,7 @@ PGN 응답 대기 시간, 요청이 응답 없이 실패했을 때의 재시도 
 
 여기에 세 번째 데이터가 더해진다. <strong>처방 맵</strong>이다. 처방 맵은 작업기가 아니라 FMIS(Farm Management Information System, 농장 관리 소프트웨어)가 만들어 USB로 들어오고, CAN이 아니라 파일로 전달된다. TASKDATA.XML 안에 TreatmentZone(처리 구역)과 그 구역의 목표값(ProcessDataVariable)이 들어 있고, 격자형 맵은 셀 값이 별도 바이너리 파일에 담긴다([56장](/study/isobus/56-practice-isoxml), [57장](/study/isobus/57-practice-binary-files)).
 
-정리하면 <strong>작업기는 "나를 어떻게 그리는지"와 "나를 어떻게 조작하는지"를, FMIS는 "밭의 어디에 얼마를 뿌릴지"를 각각 들고 온다.</strong> 이 셋이 만나야 가변 살포가 성립한다.
+<strong>작업기는 "나를 어떻게 그리는지"와 "나를 어떻게 조작하는지"를, FMIS는 "밭의 어디에 얼마를 뿌릴지"를 각각 들고 온다.</strong> 이 셋이 만나야 가변 살포가 성립한다.
 
 ### 직접 재생해 보기
 

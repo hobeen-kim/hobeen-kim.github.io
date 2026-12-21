@@ -24,7 +24,7 @@ ROWS = [
     ("msg", "ECU", "Store Version (다음 Load Version을 위해 저장)"),
     ("end",),
     ("note", VT_X, 26, "풀 파싱, 화면 활성화"),
-    ("note", VT_X, 26, "Active Data Mask 표시"),
+    ("note", VT_X, 26, "활성 Data Mask 표시"),
 ]
 STEP = {"msg": 4.6, "note": 4.4, "frame": 3.8, "end": 3.6}
 

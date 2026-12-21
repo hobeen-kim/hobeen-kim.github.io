@@ -33,12 +33,12 @@ next: /study/isobus/34-vt-layout-color
 
 ## 1. 레코드의 머리와 고정 속성
 
-이 절에서는 모든 레코드의 앞부분, 곧 머리(Object ID와 Type)와 고정 속성을 본다. 이 부분을 알면 레코드 하나가 어디서 시작하고 어떤 규칙으로 읽히는지 안다.
+모든 레코드는 머리(Object ID와 Type)와 고정 속성으로 시작한다. 이 부분을 알면 레코드 하나가 어디서 시작하고 어떤 규칙으로 읽히는지 안다.
 
 [32장](/study/isobus/32-vt-object-pool-basics)에서 세 오브젝트를 바이트로 펼쳤다. VT 표준(ISO 11783-6)에는 이런 레코드 형식 표가 오브젝트마다 하나씩, 40개 넘게 있다. 표를 하나씩 외우기 전에 모든 레코드가 공유하는 뼈대를 잡아 두면 처음 보는 오브젝트도 같은 순서로 읽힌다.
 
-![오브젝트 레코드 공통 구조: Object ID 2바이트와 Type 1바이트로 된 머리, AID가 붙은 고정 속성, 목록 개수 바이트 2개, 6바이트(Object ID·X·Y) 자식 항목, 2바이트 8비트 매크로 참조 또는 4바이트 16비트 매크로 참조(v5+), 위치 없는 2바이트 참조 목록](/images/study-isobus/16-record-anatomy-light.png)
-![오브젝트 레코드 공통 구조: Object ID 2바이트와 Type 1바이트로 된 머리, AID가 붙은 고정 속성, 목록 개수 바이트 2개, 6바이트(Object ID·X·Y) 자식 항목, 2바이트 8비트 매크로 참조 또는 4바이트 16비트 매크로 참조(v5+), 위치 없는 2바이트 참조 목록](/images/study-isobus/16-record-anatomy-dark.png)
+![오브젝트 레코드 공통 구조](/images/study-isobus/16-record-anatomy-light.png)
+![오브젝트 레코드 공통 구조](/images/study-isobus/16-record-anatomy-dark.png)
 
 그림의 윗줄이 레코드 하나를 왼쪽부터 오른쪽으로 펼친 모습이다. 머리 3바이트, 타입마다 정해진 고정 속성, 목록 개수 바이트 2개, 자식 목록, 매크로 목록 순이다. 아랫줄은 목록 항목 하나를 확대한 것이다. 목록의 모양은 2절에서 자세히 본다.
 
@@ -51,8 +51,8 @@ next: /study/isobus/34-vt-layout-color
 
 파서(parser)는 바이트를 규칙대로 읽어 의미를 꺼내는 프로그램이다. 아래 그림은 이 장 예제 풀의 앞부분을 파서가 읽어 나가는 모습이다.
 
-![레코드 경계 찾기: 풀의 바이트가 Container 20(22바이트), Soft Key Mask 40(10바이트), Key 41(15바이트), Button 50(19바이트) 순으로 이어진다. 파서는 각 레코드의 세 번째 바이트(Type)를 읽고 그 타입의 길이 식에 목록 개수를 넣어 길이를 구한 뒤, 그만큼 건너뛰어 다음 레코드의 시작(오프셋 22, 32, 47, 66)을 찾는다. 규칙을 모르는 Type을 만나면 길이를 셀 수 없어 그 뒤 경계를 모두 잃는다](/images/study-isobus/33-record-boundaries-light.png)
-![레코드 경계 찾기: 풀의 바이트가 Container 20(22바이트), Soft Key Mask 40(10바이트), Key 41(15바이트), Button 50(19바이트) 순으로 이어진다. 파서는 각 레코드의 세 번째 바이트(Type)를 읽고 그 타입의 길이 식에 목록 개수를 넣어 길이를 구한 뒤, 그만큼 건너뛰어 다음 레코드의 시작(오프셋 22, 32, 47, 66)을 찾는다. 규칙을 모르는 Type을 만나면 길이를 셀 수 없어 그 뒤 경계를 모두 잃는다](/images/study-isobus/33-record-boundaries-dark.png)
+![풀의 바이트가 오브젝트 레코드 네 개로 이어지고, 파서가 Type을 읽어 다음 레코드의 시작을 찾는 모습](/images/study-isobus/33-record-boundaries-light.png)
+![풀의 바이트가 오브젝트 레코드 네 개로 이어지고, 파서가 Type을 읽어 다음 레코드의 시작을 찾는 모습](/images/study-isobus/33-record-boundaries-dark.png)
 
 1. 오프셋 0에서 세 번째 바이트를 읽으니 Type 3(Container)이다. Container 규칙대로 자식 수 2, 매크로 수 0을 읽어 길이 22바이트를 얻는다.
 2. 22바이트를 건너뛴 오프셋 22에서 Type 4(Soft Key Mask)를 읽고, 같은 방법으로 길이 10바이트를 얻는다.
@@ -67,7 +67,7 @@ next: /study/isobus/34-vt-layout-color
 - VT 표준의 레코드 정의 표에서 AID가 `[n]`처럼 대괄호로 싸여 있으면 읽기 전용이라 Get Attribute Value(속성 값을 묻는 명령)로만 읽는다. 대괄호가 없으면 Change Attribute(속성 값을 바꾸는 명령)로 바꿀 수 있다. 이 장의 표도 같은 표기를 쓴다.
 - AID가 아예 없는 필드(목록 개수, Length, 문자열 Value, 비트맵 데이터)는 Change Attribute로 바꿀 수 없다. 문자열은 Change String Value, 목록 항목은 Change List Item 같은 전용 명령을 쓰거나 레코드를 다시 보낸다([35장](/study/isobus/35-vt-pool-transfer-charset)). Change Attribute는 문자열에 쓸 수 없다.
 - <strong>AID 번호와 바이트 순서는 다르다</strong>. Output Number의 Value는 AID `[12]`인데 바이트로는 Offset(AID 7)보다 앞인 Byte 14~17에 있다. AID를 레코드 오프셋으로 착각하면 엉뚱한 바이트를 고친다.
-- 버전에 따라 늘어난 AID도 있다. Button의 Options(AID 6)는 v4부터 있다. v4는 VT 버전 4를 뜻한다.
+- 버전에 따라 늘어난 AID도 있다. Button의 Options 바이트는 처음부터 있었지만, 이 속성을 가리키는 번호(AID 6)와 비트 2~5는 VT 버전 4에서 생겼다. 버전 3 이하에서는 이 바이트에 0, 1, 3만 적을 수 있다.
 
 명령의 바이트 배치는 [37장](/study/isobus/37-vt-command-details)에서 다룬다. 정리하면, 머리 3바이트가 "누구이고 무엇인지"를 알려 주고, 그 뒤 고정 속성은 타입이 정한 순서대로 놓이며, 바꿀 수 있는 속성에만 대괄호 없는 AID가 붙는다.
 
@@ -75,40 +75,30 @@ next: /study/isobus/34-vt-layout-color
 
 ## 2. 가변 목록과 레코드 길이
 
-고정 속성 뒤에는 개수가 레코드마다 다른 목록이 붙는다. 이 절에서는 목록의 세 가지 모양과, 목록 때문에 레코드 길이가 어떻게 달라지는지 본다.
+고정 속성 뒤에는 개수가 레코드마다 다른 목록이 붙는다.
 
 ### 가변 목록 세 가지
 
-| 목록 | 항목 크기 | 쓰는 오브젝트 |
-|---|---|---|
-| 위치 있는 자식 목록 | 6바이트: Object ID + X(signed) + Y(signed) | Working Set, Data Mask, Alarm Mask, Container, Key, Button, Window Mask(free form) |
-| 위치 없는 참조 목록 | 2바이트: Object ID | Soft Key Mask(나열 순서가 곧 키 배치), Input List·Output List(목록 항목), Key Group, Window Mask(type 1 이상의 필수 참조) |
-| 매크로 목록 | 2바이트: Event ID + Macro ID | 마스크·키·입출력 필드·Attribute 오브젝트·Picture Graphic 등 대부분 |
+목록은 세 가지이고, 항목 하나의 크기가 저마다 다르다.
 
-- 위치 있는 자식 목록: 자식 하나마다 Object ID와 X, Y 좌표를 적는다. 좌표는 부모 왼쪽 위 모서리 기준이고, signed(부호 있는 수)라 음수도 된다.
-- 위치 없는 참조 목록: Object ID만 늘어놓는다. 위치는 나열 순서나 VT가 정한다.
-- 매크로 목록: "어떤 이벤트(Event ID)가 일어나면 어떤 매크로(Macro ID)를 실행할지"를 쌍으로 적는다. 이벤트 번호와 이름의 대응은 [38장](/study/isobus/38-vt-macro-input)에서 다룬다.
+- 위치 있는 자식 목록(항목 6바이트): 자식 하나마다 Object ID와 X, Y 좌표를 적는다. 좌표는 부모의 왼쪽 위 모서리 기준이고, signed(부호 있는 수)라 음수도 된다. Working Set, Data Mask, Alarm Mask, Container, Key, Button, Animation, 자유롭게 꾸미는 Window Mask(free form)가 쓴다.
+- 위치 없는 참조 목록(항목 2바이트): Object ID만 늘어놓는다. 위치는 나열 순서나 VT가 정한다. Soft Key Mask(나열한 순서가 곧 키 배치), Input List와 Output List의 목록 항목, Key Group, External Object Definition, 표준 창(Window Mask type 1 이상)의 필수 참조가 쓴다.
+- 매크로 목록(항목 2바이트): "어떤 이벤트(Event ID)가 일어나면 어떤 매크로(Macro ID)를 실행할지"를 쌍으로 적는다. 마스크, 키, 입출력 필드, Attribute 오브젝트, Picture Graphic을 비롯해 대부분의 오브젝트에 있다. 이벤트 번호와 이름의 대응은 [38장](/study/isobus/38-vt-macro-input)에서 다룬다.
 
 매크로 참조에는 두 형식이 있다.
 
-- <strong>8비트 참조</strong>: `Event ID, Macro ID`. v4 이하 VT에서 Macro Object ID는 0~255뿐이다.
-- <strong>16비트 참조</strong>(v5+): `FF, Macro ID 하위, Event ID, Macro ID 상위`. 2바이트 그룹 두 개를 이어 쓴다. Event ID 255는 이벤트가 아니라 "Use Extended Macro Reference" 표지다. 이 4바이트는 "Number of macros to follow"에서 <strong>2개로 센다</strong>.
+- <strong>8비트 참조</strong>: `Event ID, Macro ID`. 버전 4 이하 VT에서 Macro Object ID는 0~255뿐이다.
+- <strong>16비트 참조</strong>(버전 5부터): `FF, Macro ID 하위, Event ID, Macro ID 상위`. 2바이트 그룹 두 개를 이어 쓴다. Event ID 255는 이벤트가 아니라 "Use Extended Macro Reference" 표지다. 이 4바이트는 "Number of macros to follow"에서 <strong>2개로 센다</strong>.
 
 16비트 참조의 예를 하나 들면, On Show(이벤트 3)에 Macro 7000(0x1B58)을 거는 참조는 `FF 58 03 1B`다. `FF`가 "16비트 참조"라는 표지, `58`이 7000의 낮은 바이트, `03`이 이벤트, `1B`가 7000의 높은 바이트다. 이 바이트는 7절의 Alarm Mask 레코드에 그대로 나온다.
 
 배치 순서와 위치에도 함정이 있다.
 
 - 자식(또는 참조) 목록을 모두 나열한 뒤 매크로를 나열한다. Working Set은 그 뒤에 언어 코드(2바이트씩)가 더 이어진다.
-- 개수 바이트 두 개(objects, macros)는 보통 고정 속성 끝에 나란히 있다. 예외가 둘이다. Output String은 가변 길이 Value <strong>뒤에</strong> 매크로 개수가 온다. [32장](/study/isobus/32-vt-object-pool-basics) Output String 표의 맨 끝 바이트(오프셋 30)가 이것이다. Picture Graphic은 매크로 개수가 Byte 17에 고정돼 있지만 매크로 쌍은 비트맵 데이터 뒤에 온다.
-- 매크로 목록이 아예 없는 오브젝트도 있다. Number Variable, String Variable, Object Pointer, Macro, Colour Map, Colour Palette, Working Set Special Controls다. 이들의 이벤트에는 매크로를 걸 수 없다.
-
-정리하면, 목록은 "위치 있는 자식(6바이트)", "위치 없는 참조(2바이트)", "매크로(2바이트, 16비트 참조는 4바이트)" 세 가지이고, 레코드 길이는 고정 부분에 목록 항목 크기를 항목 수만큼 더한 값이다.
+- 개수 바이트 두 개(objects, macros)는 보통 고정 속성 끝에 나란히 있다. 예외도 있다. Output String은 가변 길이 Value <strong>뒤에</strong> 매크로 개수가 온다. [32장](/study/isobus/32-vt-object-pool-basics) Output String 표의 맨 끝 바이트(오프셋 30)가 이것이다. Picture Graphic은 매크로 개수가 Byte 17에 고정돼 있지만 매크로 쌍은 비트맵 데이터 뒤에 온다. Input String도 매크로 개수가 Value와 Enabled 뒤에 오고, Input List는 항목 수(Byte 11)와 매크로 수(Byte 13) 사이에 Options(Byte 12)가 끼어 있다.
+- 매크로 목록이 아예 없는 오브젝트도 있다. 변수(Number Variable, String Variable), 포인터(Object Pointer, External Object Pointer), 색에 관한 것(Colour Map, Colour Palette), 그리고 Macro, Graphics Context, Graphic Data가 그렇다. Extended Input Attributes, Object Label Reference List, External Object Definition, External Reference NAME, Working Set Special Controls도 마찬가지다. 이들의 이벤트에는 매크로를 걸 수 없다.
 
 ### 자주 쓰는 레코드의 길이 (심화)
-
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
 
 VT 표준의 레코드 정의에서 유도한 식이다. n은 자식·항목 수, m은 매크로 개수 바이트 값, L은 문자열 바이트 수, D는 비트맵 데이터 바이트 수, r은 참조 수다.
 
@@ -132,7 +122,7 @@ VT 표준의 레코드 정의에서 유도한 식이다. n은 자식·항목 수
 
 ## 3. 예제 풀과 표 읽는 법
 
-공통 뼈대를 실제 레코드에 적용해 본다. 이 절에서는 4~7절에서 쓸 예제 풀과 바이트 표 읽는 법을 정한다.
+공통 뼈대를 실제 레코드에 적용해 본다. 4~7절에서 쓸 예제 풀과, 바이트 표를 읽는 법부터 정해 두자.
 
 [32장](/study/isobus/32-vt-object-pool-basics) 5절 화면에 "살포 목표량 설정" 기능을 붙인다고 가정하고 자주 쓰는 오브젝트 레코드를 바이트로 만든다. 살포는 비료나 농약을 밭에 뿌리는 일이고, 목표량은 일정 면적에 뿌릴 양이다. 오브젝트끼리는 아래 ID로 서로 참조한다. 레코드에 등장하는 Output String(24, 25, 43, 51, 71)은 풀 어딘가에 있다고 보고 생략한다. 표의 Byte 번호는 1부터 센다(32장 표의 오프셋은 0부터였다).
 
@@ -234,7 +224,7 @@ Button은 마스크 화면 안에 놓이는 버튼이다. 소프트키와 달리
 | 4~7 | `64 00 28 00` | Width(1), Height(2) | 100 × 40 |
 | 8~9 | `07 08` | Background colour(3), Border colour(4) | Silver, Grey |
 | 10 | `02` | Key code(5) | 2 |
-| 11 | `01` | Options(6, v4+) | bit 0 = latchable |
+| 11 | `01` | Options(6, 버전 4부터) | bit 0 = latchable |
 | 12~13 | `01 00` | 자식 수, 매크로 수 | 1, 0 |
 | 14~19 | `33 00 00 00 00 00` | 자식 | Output String 51 @ (0, 0) |
 
@@ -243,13 +233,11 @@ Options 비트는 0 latchable(런타임에 바꾸려 하면 VT가 무시), 1 현
 latchable은 한 번 누르면 눌린 상태로 남고 다시 눌러야 풀리는 버튼(토글 스위치 같은 것)이라는 뜻이다. 이 버튼의 Options `01`은 bit 0만 켜져 있으므로 latchable 버튼이다.
 
 - 이벤트: On Enable·On Disable, On Input Field Selection·De-selection, On Key Press·On Key Release, On Change Background Colour, On Change Size, On Change Child Location·Position, On Change Attribute. Button Activation message는 운전자가 누르고 뗄 때만 나간다. latchable Button의 상태를 Change Attribute로 바꿔도 On Key Press·Release 이벤트(즉 매크로)는 일어나지만 메시지는 없다.
-- AID: Width(1), Height(2), Background colour(3), Border colour(4), Key code(5), Options(6, v4+). 모두 쓰기 가능하다.
+- AID: Width(1), Height(2), Background colour(3), Border colour(4), Key code(5), Options(6, 버전 4부터). 모두 쓰기 가능하다.
 - 자식이 놓이는 곳은 Button Area가 아니라 <strong>Button Face</strong>다. Face는 Area보다 가로·세로 8픽셀 작고, Face의 오프셋은 (0, 0)~(8, 8) 사이에서 VT가 정한다. 자식 좌표는 Face 좌상단 기준이고 Face 밖은 잘린다. No border(bit 5)를 켜야 Face = Area, 오프셋 (0, 0)이 된다. 위 100 × 40 버튼에서 확실히 그려지는 영역은 92 × 32뿐이다. 픽셀 단위로 배치해야 하면 No border를 쓴다.
 - momentary Button에 bit 2·3·5를 조합하고 외형을 실시간으로 바꾸면 라디오 버튼처럼 쓸 수 있다. momentary는 누르는 동안만 눌린 상태인 버튼이다.
 
 Button Area는 테두리를 포함한 버튼 전체 영역이고, Button Face는 테두리 안쪽 면이다. Face가 Area 안 어디서 시작하는지(오프셋)는 VT가 정하므로, 작업기는 자식이 화면 어디에 그려질지 픽셀 단위로 맞출 수 없다. 자식은 Face 크기(위 예에서 92 × 32) 안에 들어가도록 배치한다.
-
-정리하면, Container는 보이지 않는 묶음이라 속성을 전용 명령으로만 바꾸고, Key는 좌표 없이 나열 순서로 자리가 정해지며, Button은 테두리 때문에 자식이 그려지는 영역이 실제 크기보다 작다.
 
 <small>근거: ISO 11783-6 B.4~B.7, B.8.1, Table B.7, B.9, B.11, B.13</small>
 
@@ -275,7 +263,7 @@ Input Number는 운전자가 숫자를 넣는 칸이다. 여기서는 목표량�
 | 26~29 | `00 00 00 00` | Offset(9) | 0 |
 | 30~33 | `0A D7 23 3C` | Scale(10) | 0.01(float) |
 | 34~35 | `02 00` | Number of decimals(11), Format(12) | 2자리, 고정소수 |
-| 36 | `06` | Justification(13) | 수평 오른쪽(2) + 수직 가운데(1 × 4), 수직은 v4+ |
+| 36 | `06` | Justification(13) | 수평 오른쪽(2) + 수직 가운데(1 × 4), 수직은 버전 4부터 |
 | 37 | `01` | Options 2 `[15]` | Enabled, 실시간 편집 꺼짐 |
 | 38 | `00` | 매크로 수 | 0 |
 
@@ -295,8 +283,8 @@ Number Variable 23은 `17 00 15 C4 09 00 00`이다. Object ID 23, Type 21, Value
 - 받은 값은 입력값 ÷ Scale − Offset으로 되돌려 저장한다. 32.5를 입력하면 3250이 Number Variable 23에 들어가고, VT는 이 원시값을 Working Set(VT를 쓰는 작업기 쪽 제어 장치(ECU) 묶음)에 보고한다.
 - Working Set은 풀 업로드나 Change Numeric Value로 Min·Max 밖의 값도 넣을 수 있다. 범위 제한은 운전자 입력에만 걸린다.
 
-![Input Number 값 변환: 위쪽 표시 흐름은 Number Variable 23의 원시값 2500에 (Value + Offset) × Scale을 적용해 화면에 25.00을 보여 준다. 아래쪽 입력 흐름은 운전자가 넣은 32.5가 0 이상 50 이하인지 확인한 뒤 입력값 ÷ Scale − Offset으로 3250을 만들어 Number Variable 23에 저장하고 Working Set에 보고한다](/images/study-isobus/33-input-number-scaling-light.png)
-![Input Number 값 변환: 위쪽 표시 흐름은 Number Variable 23의 원시값 2500에 (Value + Offset) × Scale을 적용해 화면에 25.00을 보여 준다. 아래쪽 입력 흐름은 운전자가 넣은 32.5가 0 이상 50 이하인지 확인한 뒤 입력값 ÷ Scale − Offset으로 3250을 만들어 Number Variable 23에 저장하고 Working Set에 보고한다](/images/study-isobus/33-input-number-scaling-dark.png)
+![저장된 원시값에 Offset을 더하고 Scale을 곱해 화면에 보이고, 입력은 거꾸로 바꿔 저장하는 계산](/images/study-isobus/33-input-number-scaling-light.png)
+![저장된 원시값에 Offset을 더하고 Scale을 곱해 화면에 보이고, 입력은 거꾸로 바꿔 저장하는 계산](/images/study-isobus/33-input-number-scaling-dark.png)
 
 - 이벤트: On Refresh, On Enable·On Disable, On Input Field Selection·De-selection, On ESC, On Change Background Colour, On Change Value, On Entry of Value(Enter, 값이 같아도), On Entry of New Value(값이 바뀌었을 때. 알림 메시지는 On Entry of Value 쪽에서 이미 나갔다), On Change Attribute, On Change Size.
 - AID: Width(1)부터 Justification(13)까지 13개가 쓰기 가능하다. Value `[14]`와 Options 2 `[15]`는 읽기 전용이라 값은 Change Numeric Value로, Enabled 비트는 Enable/Disable Object로 바꾼다. Number Variable의 Value `[1]`도 Change Numeric Value로만 바꾼다.
@@ -331,8 +319,6 @@ Input List는 미리 정한 항목 중 하나를 고르는 칸이다. 여기서�
 
 인덱스(index)는 목록에서 몇 번째 항목인지를 0부터 센 번호다. 위 레코드는 Value가 0이므로 첫 항목(Output String 24)이 선택되어 화면에 보인다.
 
-정리하면, 숫자 입력은 "원시값을 Offset·Scale로 바꿔 보여 주고, 입력은 거꾸로 바꿔 저장"하며, 목록 입력은 0부터 센 인덱스로 고르고 255는 "선택 없음"이다.
-
 <small>근거: ISO 11783-6 4.6.11.3, B.8.4, B.8.5, B.13.2, Table B.15, B.19, B.42</small>
 
 ## 6. 참조와 매크로: Object Pointer, String Variable, Macro
@@ -347,7 +333,7 @@ Object Pointer 26은 `1A 00 1B 14 00`이다. Object ID 26, Type 27, Value `[1]` 
 
 - 이벤트: On Change Value 하나다. 이전 오브젝트를 숨기고 새 오브젝트를 그린 뒤 부모를 refresh한다.
 - AID: Value `[1]`이 읽기 전용이라 가리키는 대상은 Change Numeric Value로 바꾼다.
-- 가리킬 수 있는 타입은 부모에 따라 다르며, 포인터를 거쳐도 부모의 포함 규칙을 어길 수 없다. 포함 규칙은 부모 종류마다 담을 수 있는 자식 종류를 정한 표다(요지는 [ISO 11783-6 정리 부록](/study/isobus/appendix-iso-part06)). 다른 Object Pointer를 가리킬 수 있고, NULL을 가리키면 아무것도 그리지 않는다.
+- 가리킬 수 있는 타입은 부모에 따라 다르며, 포인터를 거쳐도 부모의 포함 규칙을 어길 수 없다. 포함 규칙은 부모 종류마다 담을 수 있는 자식 종류를 정한 표다(요지는 [Part 6 오브젝트 부록](/study/isobus/appendix-iso-part06-objects-1)). 다른 Object Pointer를 가리킬 수 있고, NULL을 가리키면 아무것도 그리지 않는다.
 - 런타임에 잘못된 대상을 가리키게 하면 VT는 즉시 Change Numeric Value response에 "invalid value"를 담아 알리거나, 그 포인터를 담은 마스크를 활성화할 때 Change Active Mask response(또는 VT Change Active Mask message)로 알리고 풀을 지울 수 있다. 어느 쪽인지는 VT마다 다르다.
 
 String Variable은 `ID(2) + Type 22 + Length(2) + Value(Length바이트)`로 끝나고 매크로 목록이 없다. Length는 정의한 뒤 바꿀 수 없고 짧은 문자열은 공백으로 채운다. 값은 Change String Value로 바꾸며 Working Set이 8비트 문자열과 WideString을 오갈 수 있다.
@@ -370,11 +356,9 @@ Macro는 VT 명령을 미리 적어 둔 묶음이다. 이벤트에 걸어 두면
 3. `AF`: 명령 코드 0xAF = 175, Change Attribute다. `20 00` = 대상 Object ID 32, `02` = AID 2(Fill colour), `0E 00 00 00` = 새 값 14(노랑)다.
 
 - 명령은 VT 명령 메시지([37장](/study/isobus/37-vt-command-details))와 같은 형식으로 8바이트 단위로 넣는다. 8바이트보다 짧은 명령은 `FF`로 채운다. VT 명령 가운데 매크로에서 써도 된다고 표준이 표시한 명령만 넣을 수 있다. 기술 데이터 메시지([30장](/study/isobus/30-vt-display-technical-data))와 비휘발성 메모리 명령([31장](/study/isobus/31-vt-connection))은 매크로에 넣을 수 없다.
-- Object ID 범위는 v4 이하 0~255, v5+ 0~65534다. 8비트 참조로 걸 수 있는 매크로는 0~255뿐이므로 256 이상이면 2절의 16비트 참조를 쓴다.
+- Object ID 범위는 버전 4 이하 0~255, 버전 5부터 0~65534다. 8비트 참조로 걸 수 있는 매크로는 0~255뿐이므로 256 이상이면 2절의 16비트 참조를 쓴다.
 - 매크로 안 명령에는 응답 메시지가 나가지 않는다. 예를 들어 매크로의 Change Active Mask는 VT Status message는 일으키지만 Change Active Mask response는 보내지 않는다. 순환 참조는 금지다. 순환 참조는 매크로가 자기 자신을 다시 실행하게 만드는 고리를 말한다.
 - AID는 Type `[0]`뿐이고, 허용 명령은 Execute Macro, Execute Extended Macro, Get Attribute Value다. 매크로가 실행되기 전에 풀과 맞는지(없는 오브젝트를 참조하지 않는지) 확인하는 것은 Working Set 책임이다.
-
-정리하면, Object Pointer는 대상 Object ID 하나만 담은 5바이트 레코드이고, Macro는 8바이트 명령을 이어 붙인 레코드다. 둘 다 바꿀 때는 Change Attribute가 아니라 전용 명령을 쓴다.
 
 <small>근거: ISO 11783-6 4.6.11.4, 4.6.11.5, A.1.3, Table A.2, B.13.3, B.15, B.16, D.1, E.1, Table B.54</small>
 
@@ -395,7 +379,7 @@ Alarm Mask는 경고를 보여 주는 전용 화면이다. 우선순위에 따�
 | 8 | `00` | Acoustic signal(4) | 0 = 최고 우선순위 음 |
 | 9~10 | `01 02` | 자식 수, 매크로 수 | 1, 2(16비트 참조 하나를 2로 센다) |
 | 11~16 | `47 00 0A 00 50 00` | 자식 | Output String 71 @ (10, 80) |
-| 17~20 | `FF 58 03 1B` | 매크로(v5+) | On Show(3) → Macro 7000(0x1B58) |
+| 17~20 | `FF 58 03 1B` | 매크로(버전 5부터) | On Show(3) → Macro 7000(0x1B58) |
 
 마지막 4바이트 `FF 58 03 1B`는 2절에서 본 16비트 참조다. `FF` 표지, Macro ID 낮은 바이트 `58`, 이벤트 `03`(On Show), Macro ID 높은 바이트 `1B`이므로 "화면에 나타나면 Macro 0x1B58 = 7000 실행"이다. 매크로 수 바이트가 1이 아니라 2인 것도 이 참조 하나를 2로 세기 때문이다.
 
@@ -410,7 +394,7 @@ Alarm Mask는 경고를 보여 주는 전용 화면이다. 우선순위에 따�
 - Line Attributes 31: `1F 00 18 00 02 FF FF 00` → Line colour(1) = 0(Black), Line width(2) = 2픽셀, Line art(3) = `0xFFFF`(실선), 매크로 0.
 - Fill Attributes 32: `20 00 19 02 07 FF FF 00` → Fill type(1) = 2(Fill colour로 채움), Fill colour(2) = 7(Silver), Fill pattern(3) = NULL, 매크로 0.
 
-- Line art는 16비트 패턴이다. 1 비트는 선 색으로 칠하고 0 비트는 건너뛰며, 비트 하나가 붓 한 칸 크기다. Line width가 0인 선은 그리지 않는다. `0xFFFF`는 16비트가 모두 1이라 끊김 없는 실선이다.
+- Line art는 16비트 패턴이다. 1 비트는 선 색으로 칠하고 0 비트는 건너뛰며, 비트 하나가 붓 한 칸 크기다. 높은 비트부터 차례로 그린다. Line width가 0인 선은 그리지 않는다. `0xFFFF`는 16비트가 모두 1이라 끊김 없는 실선이다.
 - Fill type은 0 없음, 1 선 색, 2 Fill colour, 3 패턴(Picture Graphic)이다.
 - Fill type을 3으로 바꿀 때는 <strong>Fill pattern을 먼저, Fill type을 나중에</strong> 바꿔야 한다. 순서를 어기면 VT 동작은 예측할 수 없다. Fill type 3인데 패턴이 NULL이면 채우지 않는다.
 - 패턴용 Picture Graphic은 남는 비트가 없어야 한다. 단색이면 폭이 8의 배수, 16색이면 2의 배수여야 하고, 어기면 End of Object Pool response나 VT Change Active Mask message로 오류가 온다.
@@ -441,20 +425,14 @@ Picture Graphic은 비트맵 그림이다. 픽셀 데이터를 그대로 담을 
 - 픽셀은 줄 단위로 왼쪽에서 오른쪽, 위에서 아래로 놓인다. 단색은 1바이트에 8픽셀(MSB가 왼쪽), 4비트 색은 2픽셀(상위 니블이 왼쪽), 8비트 색은 1픽셀이다. 줄 끝의 남는 비트는 0으로 채우고 VT는 무시한다. 10 × 2 흰색 단색이면 `FF C0 FF C0`이다. MSB는 바이트의 가장 높은 비트, 니블은 반 바이트(4비트)다.
 - 데이터가 모자라면 VT는 End of Object Pool response나 VT Change Active Mask message로 오류를 알리고, 남으면 무시한다.
 - RLE는 (반복 횟수, 값) 바이트 쌍이다. 표준에 실린 예는 `00 00 00 00 00 00 03 03 03 01 01 02` → `06 00 03 03 02 01 01 02`이고, 횟수가 0인 쌍의 값은 무시한다. 복잡한 그림은 오히려 커진다. 위 10 × 2 예를 RLE로 바꾸면 4바이트가 `01 FF 01 C0 01 FF 01 C0` 8바이트가 된다. 그럴 땐 raw를 쓰라고 권한다.
-- RLE일 때 Byte 13~16에 압축 전·후 어느 길이를 넣는지 표준은 따로 밝히지 않는다(속성 이름은 "Number of bytes in raw data"). 레코드에 실제로 실린 바이트 수여야 그 뒤 매크로 쌍의 위치를 찾을 수 있으므로 위 예에서는 압축 후 길이 2로 적었다(추론, 확인 필요).
+- RLE일 때 Byte 13~16에 압축 전·후 어느 길이를 넣는지 표준은 따로 밝히지 않는다(속성 이름은 "Number of bytes in raw data"). 레코드에 실제로 실린 바이트 수여야 그 뒤 매크로 쌍의 위치를 찾을 수 있으므로 위 예에서는 압축 후 길이 2로 적었다(추론). 공개된 구현인 AgIsoStack++도 압축한 뒤의 바이트 수로 읽는다.
 - 스케일은 VT가 Width(목표 폭) 기준으로 하고 높이는 비율로 계산한다. 픽셀 단위 정확도가 필요하면 Width = Actual width로 둬 스케일을 막는다. 채우기 패턴으로 쓸 때는 Width와 무관하게 원본 그대로 쓴다.
 - 이벤트: On Refresh(불투명·투명, 깜빡임 옵션 비트가 바뀔 때 등), On Change Attribute.
 - AID: Width(1), Options(2), Transparency colour(3). Options bit 2(RLE)는 런타임에 바꿔도 VT가 무시한다. Actual width `[4]`, Actual height `[5]`, Format `[6]`은 읽기 전용이다.
 
-정리하면, Alarm Mask는 우선순위와 경보음을 속성으로 갖는 경보 화면이고, Line·Fill Attributes는 선과 채우기 설정 묶음이며, Picture Graphic은 비트맵을 raw나 RLE로 담는다. Picture Graphic은 데이터 길이에 따라 매크로 목록 위치가 움직인다.
-
 <small>근거: ISO 11783-6 4.6.16.4, 4.6.20, 4.6.21, B.3, B.10.1, B.12.2, B.14.2~B.14.4, Table B.5, B.40, B.47, B.49</small>
 
 ## 8. AID 요약과 레코드 경계 검산 (심화)
-
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
 
 ### AID 요약
 
@@ -468,7 +446,7 @@ Picture Graphic은 비트맵 그림이다. 픽셀 데이터를 그대로 담을 
 | Container(3) | 없음(Change Attribute 미허용) | Width `[1]`, Height `[2]`, Hidden `[3]` | Hide/Show Object, Change Size |
 | Soft Key Mask(4) | Background colour 1 | 없음 | 없음 |
 | Key(5) | Background colour 1, Key code 2 | 없음 | 없음 |
-| Button(6) | Width 1 ~ Options 6 | 없음 | Enable/Disable Object(v4+) |
+| Button(6) | Width 1 ~ Options 6 | 없음 | Enable/Disable Object(버전 4부터) |
 | Input Number(9) | 1~13 | Value `[14]`, Options 2 `[15]` | Change Numeric Value, Enable/Disable Object |
 | Input List(10) | Width 1, Height 2, Variable reference 3 | Value `[4]`, Options `[5]` | Change Numeric Value, Change List Item |
 | Output String(11) | 1~7(Width ~ Justification) | 없음 | Change String Value |
@@ -522,7 +500,6 @@ alarm = head(70, 2) + u8(12) + u16(NULL) + u8(0) + u8(0) + u8(1) + u8(2) \
 line_attr = head(31, 24) + u8(0) + u8(2) + u16(0xFFFF) + u8(0)
 fill_attr = head(32, 25) + u8(2) + u8(7) + u16(NULL) + u8(0)
 
-
 def rle(data):
     out, i = bytearray(), 0
     while i < len(data):
@@ -533,12 +510,10 @@ def rle(data):
         i += n
     return bytes(out)
 
-
 def picture(oid, width, aw, ah, fmt, options, data):
     # 매크로 개수(Byte 17)는 데이터 앞, 매크로 쌍은 데이터 뒤에 온다
     return head(oid, 20) + u16(width) + u16(aw) + u16(ah) + u8(fmt) + u8(options) \
         + u8(1) + u32(len(data)) + u8(0) + data
-
 
 raw = bytes([0xFF] * 8)                          # 16x4 단색, 한 줄 2바이트
 pg_raw = picture(80, 32, 16, 4, 0, 0x00, raw)
@@ -620,7 +595,7 @@ print("레코드", len(ids), "개,", len(pool), "바이트, 경계 검산 통과
 **답 가이드**
 1. 레코드의 세 번째 바이트(Type)를 읽고, 그 타입의 레코드 규칙대로 필드와 목록 개수를 읽어 길이를 계산한 뒤 그만큼 건너뛴다. 규칙을 모르는 타입이 있으면 그 레코드의 끝을 알 수 없어 뒤 레코드 전체의 경계를 잃는다. 그래서 VT는 기능을 지원하지 않는 오브젝트도 파싱할 수 있어야 한다.
 2. 바꿀 수 없다. 대괄호는 읽기 전용 표시라 Get Attribute Value로 읽기만 하고, Container는 허용 명령 목록에 Change Attribute가 아예 없다. 숨기거나 보이려면 Hide/Show Object 명령을 쓴다.
-3. 16비트 매크로 참조(v5+)는 2바이트 그룹 두 개(4바이트)로 이루어지고, "Number of macros to follow"에서 2개로 센다. `FF`는 이벤트가 아니라 16비트 참조 표지다.
+3. 16비트 매크로 참조(버전 5부터)는 2바이트 그룹 두 개(4바이트)로 이루어지고, "Number of macros to follow"에서 2개로 센다. `FF`는 이벤트가 아니라 16비트 참조 표지다.
 4. 반올림 표시(Options bit 3 = 0)라면 (1234 + 0) × 0.01 = 12.34가 보인다. 다만 float 0.01은 실제로 0.00999999977…이라 계산값이 12.3399997…이므로, Truncate(bit 3 = 1)를 켜면 12.33이 보인다(5절 경고 상자). 입력 12.5는 0~50 범위 안이므로 받아서 12.5 ÷ 0.01 − 0 = 1250으로 저장한다.
 5. Type `0A` = Input List(ID 22), 80 × 30, 변수 참조 NULL이라 레코드의 Value를 쓴다. Value가 `FF`(255) = "선택 없음"이라 화면에는 아무것도 그리지 않는다. 항목은 3개로 세지만 세 번째가 NULL 자리표시자라 보이지도 선택되지도 않는다. 운전자가 고를 수 있는 것은 0번(Output String 24)과 1번(Output String 25) 두 개이고, 255는 운전자가 고를 수 없다. Options `01`이라 활성 상태다.
 :::

@@ -32,7 +32,7 @@ next: /study/isobus/16-tp-connection-rules
 
 ## 1. 8바이트보다 긴 데이터는 어떻게 보내나
 
-이 절에서는 CAN 프레임 하나로 왜 부족한지와, Transport Protocol이 그 문제를 푸는 방법의 큰 그림을 본다.
+긴 데이터를 보내기에 CAN 프레임 하나는 왜 부족하고, Transport Protocol은 그 문제를 어떻게 풀까?
 
 CAN 프레임의 데이터 필드는 <strong>최대 8바이트</strong>이다([4장](/study/isobus/04-can-data-frame) 참고). 단순한 센서 값이나 제어 신호는 8바이트 안에 담을 수 있지만, 다음과 같은 데이터는 그렇지 않다.
 
@@ -41,7 +41,7 @@ CAN 프레임의 데이터 필드는 <strong>최대 8바이트</strong>이다([4
 | DM1 (진단 코드 목록) | 수십~수백 바이트 |
 | VT 오브젝트 풀 (화면 정의) | 수십 KB ~ 수 MB |
 | 소프트웨어 업데이트 펌웨어 | 수 KB ~ 수 MB |
-| 제품 식별 정보(Product ID) | 수십 바이트 |
+| 부품 식별 정보(Component ID) | 수십 바이트 |
 
 DM1은 지금 켜져 있는 고장 코드 목록을 알리는 진단 메시지다([28장](/study/isobus/28-diagnostics-dm-fmi)). VT 오브젝트 풀은 작업기가 트랙터 운전석 화면(VT, Virtual Terminal)에 띄울 화면 구성 전체를 담은 데이터다([32장](/study/isobus/32-vt-object-pool-basics)). KB는 약 1,000바이트, MB는 약 100만 바이트다.
 
@@ -80,20 +80,18 @@ TP는 두 가지 모드를 제공한다.
 
 BAM은 안내 방송과 같다. "지금부터 이런 데이터를 몇 조각으로 나눠 보낸다"고 버스 전체에 알린 뒤 조각을 차례로 흘려보낸다. 필요한 장치는 누구나 받아 가고, 받은 쪽은 아무 대답도 하지 않는다. CMDT는 상대 한 명과 통화하는 것과 같다. "보내도 될까?"라고 묻고, 상대가 "5개까지 보내"라고 허락한 만큼씩 보낸다. 다 받으면 상대가 "잘 받았다"고 알려 준다. 받는 쪽이 감당할 수 있는 만큼만 보내도록 속도를 맞추는 이 장치를 흐름 제어(flow control)라고 한다.
 
-![BAM에서는 송신 ECU가 TP.CM_BAM과 TP.DT를 버스에 내보내면 수신 ECU A, B, C가 모두 받고 응답하지 않으며 DA는 255(전체)다. CMDT에서는 송신 ECU와 수신 ECU 하나만 RTS·TP.DT와 CTS·EndOfMsgACK를 주고받고 다른 ECU는 관여하지 않는다](/images/study-isobus/15-bam-vs-cmdt-light.png)
-![BAM에서는 송신 ECU가 TP.CM_BAM과 TP.DT를 버스에 내보내면 수신 ECU A, B, C가 모두 받고 응답하지 않으며 DA는 255(전체)다. CMDT에서는 송신 ECU와 수신 ECU 하나만 RTS·TP.DT와 CTS·EndOfMsgACK를 주고받고 다른 ECU는 관여하지 않는다](/images/study-isobus/15-bam-vs-cmdt-dark.png)
+![BAM에서는 송신 ECU가 TP.CM_BAM과 TP.DT를 버스에 내보내면 수신 ECU A, B, C가 모두 받고 응답하지 않으며 DA는 255(전체)다](/images/study-isobus/15-bam-vs-cmdt-light.png)
+![BAM에서는 송신 ECU가 TP.CM_BAM과 TP.DT를 버스에 내보내면 수신 ECU A, B, C가 모두 받고 응답하지 않으며 DA는 255(전체)다](/images/study-isobus/15-bam-vs-cmdt-dark.png)
 
 ECU(Electronic Control Unit)는 전자 제어 장치다. 왼쪽 BAM에서는 화살표가 송신 ECU에서 모든 수신 ECU로 한 방향으로만 간다. 오른쪽 CMDT에서는 송신 ECU와 수신 ECU 하나가 양방향으로 주고받는다. 같은 버스에 붙은 다른 ECU도 프레임을 볼 수는 있지만 이 대화에 끼지 않는다. 그림의 DA(Destination Address)는 CAN ID에 든 받는 쪽 주소이고, 255는 "모두"를 뜻하는 전체 주소다([12장](/study/isobus/12-j1939-address-name)).
-
-정리하면 TP는 긴 데이터를 7바이트씩 번호 붙은 패킷으로 나눠 보내는 규칙이고, 모두에게 알리는 BAM과 한 상대와 주고받는 CMDT 두 방식이 있다.
 
 <small>근거: ISO 11783-3 5.10.1, 5.10.2, 5.10.3.1, 5.10.6.3</small>
 
 ## 2. 연락용 프레임과 짐 나르는 프레임: TP.CM과 TP.DT
 
-이 절에서는 TP가 쓰는 두 종류의 프레임을 구별하는 법을 본다. BAM이든 CMDT든 TP가 버스에 내보내는 프레임은 이 두 종류뿐이다.
+TP가 버스에 내보내는 프레임은 두 종류뿐이다. BAM이든 CMDT든 마찬가지다.
 
-Transport Protocol은 <strong>두 가지 PGN</strong>으로 동작한다. PGN(Parameter Group Number)은 CAN ID 안에 들어 있는, 메시지의 종류를 가리키는 번호다([9장](/study/isobus/09-j1939-message)). 택배에 견주면 하나는 송장과 전화 연락이고, 다른 하나는 번호 붙은 상자다.
+두 종류는 <strong>PGN</strong>으로 구별한다. PGN(Parameter Group Number)은 CAN ID 안에 들어 있는, 메시지의 종류를 가리키는 번호다([9장](/study/isobus/09-j1939-message)). 택배에 견주면 하나는 송장과 전화 연락이고, 다른 하나는 번호 붙은 상자다.
 
 | 프레임 | PGN | 하는 일 |
 |---|---|---|
@@ -108,8 +106,8 @@ Transport Protocol은 <strong>두 가지 PGN</strong>으로 동작한다. PGN(Pa
 
 아래 그림처럼 TP 프레임의 데이터 8바이트는 Byte 1부터 Byte 8까지 번호를 붙여 부른다. 바이트 번호는 0이 아니라 1부터 센다.
 
-![TP.CM 메시지(8 byte) 바이트 레이아웃. Byte 1이 Control Byte이고 Byte 2~8은 메시지 종류에 따라 해석이 다르며, Control Byte 0x20은 BAM, 0x10은 RTS, 0x11은 CTS, 0x13은 EndOfMsg, 0xFF는 Abort다](/images/study-isobus/11-tpcm-layout-light.png)
-![TP.CM 메시지(8 byte) 바이트 레이아웃. Byte 1이 Control Byte이고 Byte 2~8은 메시지 종류에 따라 해석이 다르며, Control Byte 0x20은 BAM, 0x10은 RTS, 0x11은 CTS, 0x13은 EndOfMsg, 0xFF는 Abort다](/images/study-isobus/11-tpcm-layout-dark.png)
+![TP.CM 메시지(8 byte) 바이트 레이아웃](/images/study-isobus/11-tpcm-layout-light.png)
+![TP.CM 메시지(8 byte) 바이트 레이아웃](/images/study-isobus/11-tpcm-layout-dark.png)
 
 Control Byte 값과 메시지는 다음과 같이 짝지어진다.
 
@@ -121,7 +119,7 @@ Control Byte 값과 메시지는 다음과 같이 짝지어진다.
 | `0x13` (=19) | EndOfMsgACK: 다 받았다는 확인 | CMDT |
 | `0xFF` (=255) | Abort: 연결을 중간에 끊는다는 통보 | CMDT |
 
-Byte 2~8의 뜻은 메시지마다 다르다. 다만 다섯 메시지 모두 Byte 6~8에 지금 나르는 데이터의 PGN을 넣는다. CAN ID에 든 PGN 60416은 "TP 연락 프레임"이라는 뜻일 뿐이고, 무슨 데이터를 나르는지는 Byte 6~8이 알려 준다. 송장에 "내용물: 제품 식별 정보"라고 적는 것과 같다.
+Byte 2~8의 뜻은 메시지마다 다르다. 다만 다섯 메시지 모두 Byte 6~8에 지금 나르는 데이터의 PGN을 넣는다. CAN ID에 든 PGN 60416은 "TP 연락 프레임"이라는 뜻일 뿐이고, 무슨 데이터를 나르는지는 Byte 6~8이 알려 준다. 송장에 "내용물: 부품 식별 정보"라고 적는 것과 같다.
 
 ### TP.DT (PGN 60160, 0xEB00): 데이터 전송(Data Transfer)
 
@@ -147,22 +145,20 @@ TP.DT의 CAN ID에는 PGN 60160만 있고, 어떤 데이터의 조각인지는 �
 2. Byte 2~3 = C1, C2: 원본의 15, 16번째 바이트다. n번 패킷은 원본의 (n − 1) × 7 + 1번째 바이트부터 담으므로 3번 패킷은 15번째부터다.
 3. Byte 4~8 = `FF` 다섯 개: 원본이 16바이트에서 끝나므로 남는 다섯 자리를 `FF`로 채웠다.
 
-정리하면 TP.CM은 "무엇을 얼마나 보낼지"를 주고받는 연락용 프레임이고, TP.DT는 시퀀스 번호와 데이터 7바이트를 싣는 운반용 프레임이다.
-
 <small>근거: ISO 11783-3 5.10.2.4, 5.10.3.4.1, 5.10.4.1, 5.10.5, Annex B</small>
 
 ## 3. BAM: 버스 전체에 방송하듯 보내기
 
-이 절에서는 받는 쪽을 정하지 않고 보내는 BAM의 순서와 규칙을 본다. 여러 장치가 같은 정보를 받아야 할 때 쓰는 방식이다.
+BAM은 받는 쪽을 정하지 않고 보내는 방식이다. 여러 장치가 같은 정보를 받아야 할 때 쓴다.
 
-BAM은 특정 수신자를 지정하지 않고 <strong>버스 전체에 브로드캐스트</strong>하는 방식이다. 흐름 제어가 없으므로 수신자는 확인 응답(ACK)을 보내지 않는다. 구현이 단순하지만 재전송이 불가능하다.
+<strong>버스 전체에 브로드캐스트</strong>하므로 흐름 제어가 없고, 수신자는 확인 응답(ACK)도 보내지 않는다. 그래서 만들기는 쉽지만, 빠진 것을 다시 보내 달라고 할 수 없다.
 
 쉽게 말하면 "지금부터 200바이트짜리 자료를 29조각으로 나눠 보낸다"고 안내 방송(TP.CM_BAM)을 한 다음, 조각(TP.DT)을 일정한 간격으로 흘려보내는 방식이다. 듣는 쪽은 필요하면 받아 적는다. 한 조각을 놓쳐도 다시 들려 달라고 할 방법이 없다.
 
 ### BAM 흐름
 
-![BAM 흐름. 송신 ECU가 TP.CM_BAM(PGN 60416, 총 크기 200 byte, 패킷 수 29)을 보내고 10~200 ms 대기 뒤 TP.DT #1, #2, #3부터 #N까지 10~200 ms 간격으로 보낸다. 수신 측은 T1 750 ms 안에 다음 패킷이 오지 않으면 재조립을 포기하고, 각 수신 ECU가 응답 없이 따로 재조립한다](/images/study-isobus/15-bam-sequence-light.png)
-![BAM 흐름. 송신 ECU가 TP.CM_BAM(PGN 60416, 총 크기 200 byte, 패킷 수 29)을 보내고 10~200 ms 대기 뒤 TP.DT #1, #2, #3부터 #N까지 10~200 ms 간격으로 보낸다. 수신 측은 T1 750 ms 안에 다음 패킷이 오지 않으면 재조립을 포기하고, 각 수신 ECU가 응답 없이 따로 재조립한다](/images/study-isobus/15-bam-sequence-dark.png)
+![송신 ECU가 BAM 알림을 보내고 10~200 ms 간격으로 데이터 패킷을 이어 보내는 흐름](/images/study-isobus/15-bam-sequence-light.png)
+![송신 ECU가 BAM 알림을 보내고 10~200 ms 간격으로 데이터 패킷을 이어 보내는 흐름](/images/study-isobus/15-bam-sequence-dark.png)
 
 1. 송신 ECU가 TP.CM_BAM을 보낸다. DA는 전체 주소 255이고, 데이터에는 총 크기(200바이트), 총 패킷 수(29개), 나를 데이터의 PGN이 들어 있다.
 2. 10~200 ms 기다린 뒤 TP.DT 1번을 보낸다. ms(밀리초)는 1/1000초다.
@@ -191,11 +187,13 @@ BAM은 특정 수신자를 지정하지 않고 <strong>버스 전체에 브로�
 2. Byte 2~3 = `14 00`: 리틀 엔디언이므로 `0x0014`, 즉 20바이트다.
 3. Byte 4 = `03`: 패킷 3개로 나눠 보낸다. 20 ÷ 7을 올림하면 3이다.
 4. Byte 5 = `FF`: 예약 자리다.
-5. Byte 6~8 = `EB FE 00`: 거꾸로 읽으면 `0x00FEEB` = 65259다. 나르는 데이터는 PGN 65259(제품 식별 정보)다.
+5. Byte 6~8 = `EB FE 00`: 거꾸로 읽으면 `0x00FEEB` = 65259다. 나르는 데이터는 PGN 65259(부품 식별 정보)다.
 
 ### 타이밍 규칙
 
-| 항목 | 값 |
+BAM에서는 받는 쪽이 속도를 늦춰 달라고 할 방법이 없다. 그래서 보내는 간격이 정해져 있다.
+
+| 구간 | 값 |
 |------|----|
 | BAM 후 첫 TP.DT까지 대기 | 10ms ~ 200ms |
 | TP.DT 패킷 간 간격 | 10ms ~ 200ms (최소 10ms는 수신 측이 CAN 하드웨어에서 메시지를 꺼낼 시간 보장) |
@@ -205,22 +203,20 @@ BAM에는 수신 측이 속도를 조절할 수단(흐름 제어)이 없다. 그
 
 BAM에는 닫기 절차도 없다. 송신 측은 마지막 패킷을 보냈을 때, 수신 측은 마지막 패킷을 받았거나 750 ms가 지났을 때 전송이 끝난 것으로 본다. BAM 수신 측은 Abort(중단 통보)도 보낼 수 없다.
 
-정리하면 BAM은 알림 한 번과 데이터 조각들로 끝난다. 받는 쪽은 대답하지 않고, 놓친 조각을 되찾을 수 없다.
-
 <small>근거: ISO 11783-3 5.10.3.2, 5.10.3.5, 5.10.4.1, 5.10.4.6, 5.13.3</small>
 
 ## 4. CMDT: 한 상대와 연결을 맺고 허락받으며 보내기
 
-이 절에서는 받는 장치 하나와 연결을 맺고 보내는 CMDT를 본다. 받는 쪽이 속도를 조절하고 다 받았는지 확인해 주므로 BAM보다 믿을 만하다.
+CMDT는 받는 장치 하나와 연결을 맺고 보내는 방식이다. 받는 쪽이 속도를 조절하고 다 받았는지 확인해 주므로 BAM보다 믿을 만하다.
 
-CMDT는 **특정 수신자와 1:1 연결을 맺고** 흐름 제어를 포함한 데이터 전송을 수행한다. 수신자가 처리 가능한 패킷 수를 제어(CTS)할 수 있어 버퍼 오버플로를 방지한다.
+수신자는 한 번에 받을 수 있는 패킷 수를 CTS로 알린다. 송신자는 허락받은 만큼만 보내므로, 받는 쪽의 버퍼가 넘치지 않는다. 이렇게 받는 쪽에 맞춰 보내는 속도를 조절하는 것이 흐름 제어다.
 
 버퍼(buffer)는 받은 데이터를 잠시 담아 두는 메모리이고, 버퍼 오버플로(overflow)는 이 공간이 넘쳐 데이터를 잃는 일이다. 쉽게 말하면 전화로 긴 주소를 불러 주는 상황이다. 받아 적는 사람이 "다섯 글자씩 불러 줘"라고 하면 다섯 글자를 부르고 기다렸다가, "다음"이라고 하면 이어서 부른다. 다 적으면 "다 받았어"라고 말하고 끊는다.
 
 ### CMDT 흐름
 
-![CMDT 흐름. 송신 ECU(SA=0x23)가 RTS(총 크기 200 byte, 패킷 수 29)를 보내고, 수신 ECU(SA=0x82)가 CTS(허용 패킷 수 5, 시작 시퀀스 1)로 답하면 TP.DT #1~#5를 보낸다. 다시 CTS(허용 패킷 수 5, 시작 시퀀스 6)를 받아 TP.DT #6부터 #29까지 보낸 뒤 수신 ECU가 EndOfMsgACK로 완료를 확인한다](/images/study-isobus/15-cmdt-sequence-light.png)
-![CMDT 흐름. 송신 ECU(SA=0x23)가 RTS(총 크기 200 byte, 패킷 수 29)를 보내고, 수신 ECU(SA=0x82)가 CTS(허용 패킷 수 5, 시작 시퀀스 1)로 답하면 TP.DT #1~#5를 보낸다. 다시 CTS(허용 패킷 수 5, 시작 시퀀스 6)를 받아 TP.DT #6부터 #29까지 보낸 뒤 수신 ECU가 EndOfMsgACK로 완료를 확인한다](/images/study-isobus/15-cmdt-sequence-dark.png)
+![RTS로 묻고 CTS로 허락받은 만큼 패킷을 보내는 일을 되풀이하다가 EndOfMsgACK로 끝나는 흐름](/images/study-isobus/15-cmdt-sequence-light.png)
+![RTS로 묻고 CTS로 허락받은 만큼 패킷을 보내는 일을 되풀이하다가 EndOfMsgACK로 끝나는 흐름](/images/study-isobus/15-cmdt-sequence-dark.png)
 
 SA(Source Address)는 프레임을 보낸 쪽의 주소다. 그림에서 송신 ECU는 `0x23`(=35), 수신 ECU는 `0x82`(=130)이다.
 
@@ -231,6 +227,8 @@ SA(Source Address)는 프레임을 보낸 쪽의 주소다. 그림에서 송신 
 5. 29번까지 다 받으면 수신 ECU가 EndOfMsgACK를 보내고 연결이 닫힌다.
 
 ### CMDT 제어 메시지 Control Byte 값
+
+CMDT에서 오가는 제어 메시지는 첫 바이트(Control Byte)의 값으로 구별한다.
 
 | 메시지 | Control Byte | 설명 |
 |--------|-------------|------|
@@ -283,7 +281,9 @@ Abort(Connection Abort)는 연결을 끝까지 마치지 못하고 끊을 때 �
 
 ### BAM vs CMDT 비교
 
-| 항목 | BAM | CMDT |
+두 방식은 받는 쪽이 하나인지 전부인지, 속도를 조절할 수 있는지에서 갈린다.
+
+| 견줄 점 | BAM | CMDT |
 |------|-----|------|
 | 수신 대상 | 브로드캐스트 (전체) | 특정 장치 (1:1) |
 | 흐름 제어 | 없음 | 있음 (CTS) |
@@ -291,20 +291,18 @@ Abort(Connection Abort)는 연결을 끝까지 마치지 못하고 끊을 때 �
 | 재전송 | 불가 | 가능 (CTS로 누락 패킷부터 재요청, 2회 이하 권장) |
 | 최대 크기 | 1785 byte | 1785 byte |
 
-정리하면 CMDT는 RTS로 묻고, CTS로 허락받은 만큼 TP.DT를 보내고, EndOfMsgACK로 끝난다. 한 상대와는 한 번에 연결 하나만 연다.
-
 <small>근거: ISO 11783-3 5.10.3.3, 5.10.3.4.2, 5.10.4.1~5.10.4.5, 5.10.6.2</small>
 
 ## 5. 중간에 끊기면 어떻게 되나: 타임아웃과 Abort
 
-이 절에서는 CMDT 연결이 정상으로 끝나지 못하는 경우를 본다. 상대가 갑자기 꺼지거나 프레임이 사라져도 양쪽이 끝없이 기다리지 않게 해 주는 장치가 타임아웃과 Abort다.
+CMDT 연결이 언제나 정상으로 끝나지는 않는다. 상대가 갑자기 꺼지거나 프레임이 사라져도 양쪽이 끝없이 기다리지 않게 해 주는 장치가 타임아웃과 Abort다.
 
 타임아웃(timeout)은 "이 시간 안에 다음 프레임이 오지 않으면 끊긴 것으로 본다"는 기다림의 한도다. 전화 통화에서 상대가 한참 아무 말이 없으면 끊긴 줄 알고 전화를 내려놓는 것과 같다. 다만 TP는 그냥 내려놓지 않고, Abort를 보내 "이 연결은 끝났다"고 상대에게 알린다.
 
 ### 세 가지 결말
 
-![RTS 뒤 CMDT 연결의 세 가지 결말. 정상 흐름은 CTS(허용 N, 시작 시퀀스 1), TP.DT #1~#N, 다음 묶음 CTS를 N 패킷씩 반복한 뒤 EndOfMsgACK로 끝난다. 수신 측 오류(버퍼 부족 등)는 수신 ECU가 Abort(오류 코드)를 보내 연결이 끝나고 송신 측이 재시도 여부를 정한다. 타임아웃은 1250 ms 안에 CTS가 오지 않아 송신 ECU가 Abort(타임아웃)를 보낸다](/images/study-isobus/15-cmdt-endings-light.png)
-![RTS 뒤 CMDT 연결의 세 가지 결말. 정상 흐름은 CTS(허용 N, 시작 시퀀스 1), TP.DT #1~#N, 다음 묶음 CTS를 N 패킷씩 반복한 뒤 EndOfMsgACK로 끝난다. 수신 측 오류(버퍼 부족 등)는 수신 ECU가 Abort(오류 코드)를 보내 연결이 끝나고 송신 측이 재시도 여부를 정한다. 타임아웃은 1250 ms 안에 CTS가 오지 않아 송신 ECU가 Abort(타임아웃)를 보낸다](/images/study-isobus/15-cmdt-endings-dark.png)
+![RTS 뒤 CMDT 연결의 세 가지 결말](/images/study-isobus/15-cmdt-endings-light.png)
+![RTS 뒤 CMDT 연결의 세 가지 결말](/images/study-isobus/15-cmdt-endings-dark.png)
 
 1. 정상 흐름: 수신 측이 CTS(허용 패킷 수 N, 시작 시퀀스 1)로 답하고, 송신 측은 N개씩 보낸다. 다음 묶음의 CTS를 되풀이하다가 EndOfMsgACK로 끝난다.
 2. 수신 측 오류(버퍼 부족 등): 수신 측이 Abort(오류 코드)를 보내 연결을 끝낸다. 송신 측은 다시 시도할지 스스로 정한다.
@@ -312,19 +310,19 @@ Abort(Connection Abort)는 연결을 끝까지 마치지 못하고 끊을 때 �
 
 ### 타임아웃 규칙 요약
 
+기다리던 메시지가 오지 않으면 정해진 시간이 지난 뒤 연결을 끊는다. 얼마나 기다릴지는 상황마다 다르다.
+
 | 상황 | 타임아웃 값 | 처리 |
 |------|------------|------|
 | RTS 후 CTS 대기 | 1250ms (T3) | 송신 측 Abort |
 | CTS 후 첫 TP.DT 대기 | 1250ms (T2) | 수신 측 Abort |
-| TP.DT 패킷 간 간격 | 750ms (T1) | 수신 측 Abort |
+| TP.DT 패킷 간 간격 | 750ms (T1) | 수신 측이 CTS로 다시 요청하거나 Abort |
 | 마지막 패킷 송신 후 CTS/EndOfMsgACK 대기 | 1250ms (T3) | 송신 측 Abort |
 | CTS(0) 후 다음 CTS 대기 | 1050ms (T4) | 송신 측 Abort |
-| CTS(0) hold 반복 주기 | 500ms (Th) | 수신 측이 이 주기로 CTS(0) 재송신 |
+| CTS(0) hold 전송 주기 | 500ms (Th) | 수신 측이 이 주기로 CTS(0) 재송신 |
 | BAM TP.DT 패킷 간 | 750ms (T1) | 수신 측 재조립 포기 |
 
-표에서 T1~T4는 기다림의 한도이고, Th는 hold 중인 수신 측이 CTS(0)를 되풀이하는 주기다. 송신 측이 재는 한도(T3, T4)와 수신 측이 재는 한도(T1, T2)가 나뉜다. CMDT에서는 어느 쪽이든 한도를 넘겨 연결을 닫을 때 Abort를 보내고, 사유 코드는 3(타임아웃)이다. BAM 수신 측은 Abort 없이 재조립만 포기한다. 각 타이머가 정확히 언제 시작하고 끝나는지는 [16장](/study/isobus/16-tp-connection-rules)에서 그림과 함께 본다.
-
-정리하면 TP의 모든 기다림에는 한도가 있고, 한도를 넘기면 Abort로 연결을 정리한다. 그래서 상대가 사라져도 연결이 영원히 열린 채로 남지 않는다.
+표에서 T1~T4는 기다림의 한도이고, Th는 hold 중인 수신 측이 CTS(0)를 되풀이하는 주기다. 송신 측이 재는 한도(T3, T4)와 수신 측이 재는 한도(T1, T2)가 나뉜다. CMDT에서는 어느 쪽이든 한도를 넘겨 연결을 닫을 때 Abort를 보내고, 사유 코드는 3(타임아웃)이다. 다만 T1이 지났을 때 수신 측은 연결을 닫지 않고, 빠진 패킷을 다시 보내 달라는 CTS를 보낼 수도 있다. BAM 수신 측은 Abort 없이 재조립만 포기한다. 각 타이머가 정확히 언제 시작하고 끝나는지는 [16장](/study/isobus/16-tp-connection-rules)에서 그림과 함께 본다.
 
 <small>근거: ISO 11783-3 5.10.3.5, 5.10.4.5, 5.13.3</small>
 
@@ -389,7 +387,9 @@ CTS의 Byte 2(`03`)는 RTS의 Byte 4(총 패킷수 `03`)와 Byte 5(`FF`=제한 �
 
 ### 두 방식 비교
 
-| 항목 | BAM | CMDT |
+같은 데이터를 두 방식으로 보냈을 때 프레임 수와 달라지는 점은 다음과 같다.
+
+| 견줄 점 | BAM | CMDT |
 |---|---|---|
 | 총 프레임 수 | 4 (BAM 1 + DT 3) | 6 (RTS 1 + CTS 1 + DT 3 + EndOfMsgACK 1) |
 | 목적지 | Global(브로드캐스트) | 특정 CF(destination-specific) |
@@ -417,7 +417,6 @@ def tp_dt_frames(data: bytes):
         payload = list(chunk) + [0xFF] * (7 - len(chunk))
         frames.append([seq] + payload)
     return frames
-
 
 DATA = b"AGMO*TP100*SN0007*01"
 PGN = 65259                      # Component Identification

@@ -1,4 +1,4 @@
-"""39장: Working Set A·B의 경보가 겹칠 때 단계별 active mask와 VT 화면, 경보음이 나는 시점 (light/dark PNG)."""
+"""39장: Working Set A·B의 경보가 겹칠 때 단계별 활성 마스크와 VT 화면, 경보음이 나는 시점 (light/dark PNG)."""
 from _common import diagram
 
 
@@ -7,7 +7,7 @@ def draw(d):
     X0, CW, GAP = 20, 14.6, 1.0
     cols = [X0 + i * (CW + GAP) for i in range(5)]
 
-    heads = [("처음", "A가 active"),
+    heads = [("처음", "A가 활성"),
              ("1단계", "B: Medium 경보"),
              ("2단계", "A: High 경보"),
              ("3단계", "A: Data Mask로"),
@@ -16,8 +16,8 @@ def draw(d):
         d.text(x + CW / 2, 50.5, h1, size=9.8, weight="bold")
         d.text(x + CW / 2, 47.6, h2, size=8.8, color=P["dim"])
 
-    lanes = [(38.5, "Working Set A의\nactive mask"),
-             (26.5, "Working Set B의\nactive mask"),
+    lanes = [(38.5, "Working Set A의\n활성 마스크"),
+             (26.5, "Working Set B의\n활성 마스크"),
              (12.0, "VT 화면")]
     for y, label in lanes:
         d.text(1.5, y, label, size=9.2, weight="bold", ha="left")

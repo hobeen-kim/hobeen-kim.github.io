@@ -37,8 +37,8 @@ next: /study/isobus/29-vt-basics
 
 표 읽는 법부터 짚는다. Byte 번호는 1부터 센다. 바이트 안의 bit 8이 가장 높은 자리, bit 1이 가장 낮은 자리다. 여러 바이트에 걸친 값은 낮은 자리 바이트가 먼저 온다(리틀 엔디언).
 
-![DM1·DM2의 Byte 1~2는 FF 예약이고, DTC 4바이트 중 Byte 3과 Byte 4는 SPN 하위 16비트, Byte 5의 bit 8~6은 SPN 상위 3비트이고 bit 5~1은 FMI, Byte 6의 bit 8은 CM이고 bit 7~1은 OC임을 60 08 1F 01 예시의 비트값으로 보여 주는 배치도](/images/study-isobus/14-dtc-layout-light.png)
-![DM1·DM2의 Byte 1~2는 FF 예약이고, DTC 4바이트 중 Byte 3과 Byte 4는 SPN 하위 16비트, Byte 5의 bit 8~6은 SPN 상위 3비트이고 bit 5~1은 FMI, Byte 6의 bit 8은 CM이고 bit 7~1은 OC임을 60 08 1F 01 예시의 비트값으로 보여 주는 배치도](/images/study-isobus/14-dtc-layout-dark.png)
+![고장 코드 4바이트 안에 SPN 19비트, FMI 5비트, CM 1비트, 발생 횟수 7비트가 놓인 배치](/images/study-isobus/14-dtc-layout-light.png)
+![고장 코드 4바이트 안에 SPN 19비트, FMI 5비트, CM 1비트, 발생 횟수 7비트가 놓인 배치](/images/study-isobus/14-dtc-layout-dark.png)
 
 | 위치 | 내용 |
 |---|---|
@@ -100,16 +100,13 @@ def pack_dtc(spn, fmi, oc=0x7F, cm=0):
     assert 0 <= spn < 2 ** 19 and 0 <= fmi < 32 and 0 <= oc <= 0x7F
     return bytes([spn & 0xFF, (spn >> 8) & 0xFF, (spn >> 16) << 5 | fmi, cm << 7 | oc])
 
-
 def unpack_dtc(b):
     return {"spn": b[0] | b[1] << 8 | (b[2] >> 5) << 16,
             "fmi": b[2] & 0x1F, "cm": b[3] >> 7, "oc": b[3] & 0x7F}
 
-
 def dm_payload(dtcs):
     body = b"".join(pack_dtc(*d) for d in dtcs) or bytes(4)    # 고장 없음 = Byte 3~6이 0
     return b"\xFF\xFF" + body
-
 
 def frames(pgn, payload, sa):
     if len(payload) <= 8:                                       # 단일 프레임, DLC 8
@@ -123,10 +120,8 @@ def frames(pgn, payload, sa):
         out.append(((7 << 26) | (0xEBFF << 8) | sa, bytes([i + 1]) + chunk))   # TP.DT
     return out
 
-
 def hx(b):
     return " ".join(f"{x:02X}" for x in b)
-
 
 SA = 0x90
 hitch = (1873, 3, 1)          # SPN 1873 rear hitch position, FMI 3 (E.1의 예)
@@ -170,8 +165,8 @@ DTC 2개짜리 DM1은 10 byte라 TP.CM_BAM(제어 바이트 `0x20`, 크기 10, �
 
 아래 그림에서 위 세 줄은 DTC A·B·C가 활성인 구간이고, 맨 아래 줄의 세로 막대는 DM1이 나간 시점이다. 막대 옆의 `{A,B}`는 그 DM1에 실린 활성 DTC 목록이다. 이벤트 송신은 막대 위에, 1초 주기 송신은 막대 아래에 적었고, `x`는 1초 제한 때문에 보고를 미룬 변화다.
 
-![DTC A·B·C의 활성 구간과 DM1 송신 시점을 6초 축에 그린 타임라인: 활성·해제 순간의 이벤트 송신, 1초 주기 송신, 1초 안에 반복된 C의 상태 변화를 다음 주기로 미루는 지점, 마지막 고장이 풀린 뒤 주기 송신이 끝나는 모습](/images/study-isobus/14-dm1-timeline-light.png)
-![DTC A·B·C의 활성 구간과 DM1 송신 시점을 6초 축에 그린 타임라인: 활성·해제 순간의 이벤트 송신, 1초 주기 송신, 1초 안에 반복된 C의 상태 변화를 다음 주기로 미루는 지점, 마지막 고장이 풀린 뒤 주기 송신이 끝나는 모습](/images/study-isobus/14-dm1-timeline-dark.png)
+![DTC A·B·C의 활성 구간과 DM1 송신 시점을 6초 축에 그린 타임라인](/images/study-isobus/14-dm1-timeline-light.png)
+![DTC A·B·C의 활성 구간과 DM1 송신 시점을 6초 축에 그린 타임라인](/images/study-isobus/14-dm1-timeline-dark.png)
 
 - 0 s: A가 활성이 되자마자 `{A}`를 보낸다. 1 s, 2 s는 주기 송신이다.
 - 2.4 s: B가 활성이 된다. 다른 DTC의 상태 변화이므로 주기를 기다리지 않고 `{A,B}`를 보낸다(규칙 3).
@@ -190,7 +185,6 @@ EVENTS = {                                  # 100 ms 단위 시각: (DTC, 활성
     42: ("C", True), 45: ("C", False), 46: ("C", True), 48: ("C", False),
     56: ("B", False),
 }
-
 
 def simulate(events, end=70):
     active, last_reported, pending, sent = set(), {}, set(), []
@@ -218,7 +212,6 @@ def simulate(events, end=70):
             pending.clear()
             sent.append((t / 10, trigger, "".join(sorted(active))))
     return sent
-
 
 for row in simulate(EVENTS):
     print(row)
@@ -279,22 +272,18 @@ UI  -> all  Request(DM3)   ID=0x18EAFF26 DLC=3  CC FE 00
 4. 지워졌는지 확인하려고 DM2를 지정 요청한다(`CB FE 00`). Byte 3~6이 0인 DM2가 오면 기록이 비었다.
 5. 받는 쪽 주소를 `FF`(전역)로 한 DM3 요청이다. 아무도 답하지 않는다.
 
-- Working Set의 member도 독립 CF이므로, member의 고장 기록을 지우려면 master가 아니라 그 member의 SA로 요청해야 한다([26장](/study/isobus/26-isobus-network-mgmt)의 규칙 c).
+- Working Set의 멤버도 독립 CF이므로, 멤버의 고장 기록을 지우려면 마스터가 아니라 그 멤버의 SA로 요청해야 한다([26장](/study/isobus/26-isobus-network-mgmt)의 규칙 c).
 - 전역 DM3에는 아무도 답하지 않으니 진단 UI는 성공 여부를 알 수 없다. 확인이 필요하면 CF마다 DM2를 지정 요청해 비었는지 보거나, 처음부터 CF마다 지정 DM3를 보내 ACK를 받는다(추론).
-
-::: tip 정리
-- DTC는 4 byte다. SPN 19비트는 Byte 3·4와 Byte 5 상위 3비트에, FMI는 Byte 5 하위 5비트에, CM(0)과 OC는 Byte 6에 들어간다. Byte 1·2는 `FF` 예약이다.
-- DM1은 활성·해제 순간과 활성 중 1초마다 보낸다. DTC 하나의 상태 변화는 초당 한 번 넘게 보내지 않는 것이 권고다.
-- DM3는 Request 자체가 명령이다. 지정 요청에는 ACK/NACK이 오고 전역 요청에는 아무것도 오지 않는다.
-:::
 
 <small>근거: ISO 11783-12 B.6, B.7, B.8, Annex E; ISO 11783-3 5.2.8.2, 5.4.3, 5.4.5, 5.10, 5.10.6.2; ISO 11783-5 4.4.4.3; ISO 11783-7 3.3.1, B.23.4</small>
 
 ## 2. FMI 해석
 
-[27장](/study/isobus/27-diagnostics-identification)의 표는 자주 쓰는 FMI만 보였다. 이 절은 FMI 전체를 훑고, 구현자가 FMI를 고를 때 따지는 세 가지를 정리한다. 값이 어느 영역에 있나, 그 파라미터의 방송 값을 어떻게 하나, 논리 판정(rationality) 고장인가. SPN 611~615(System Diagnostic Code)의 쓰임과 FMI별 자세한 해설은 [부록](/study/isobus/appendix-iso-part12)에 있다.
+[27장](/study/isobus/27-diagnostics-identification)의 표는 자주 쓰는 FMI만 보였다. 이제 FMI 전체를 훑는다. 구현하는 사람이 FMI를 고를 때는 세 가지를 따진다. 값이 어느 영역에 있나, 그 파라미터의 방송 값을 어떻게 하나, 논리 판정(rationality) 고장인가. SPN 611~615(System Diagnostic Code)의 쓰임과 FMI별 자세한 해설은 [부록](/study/isobus/appendix-iso-part12)에 있다.
 
 ### FMI 값 한눈에 보기
+
+FMI는 고장의 종류를 번호 하나로 나타낸다. 번호마다 뜻은 다음과 같다.
 
 | FMI | 이름 | 한 줄 풀이 |
 |---|---|---|
@@ -306,7 +295,7 @@ UI  -> all  Request(DM3)   ID=0x18EAFF26 DLC=3  CC FE 00
 | 5 | 전류 낮음 또는 단선 | 전류가 흐르지 않는다 |
 | 6 | 전류 높음 또는 접지 단락 | 전류가 너무 많이 흐른다 |
 | 7 | 기계 장치 무응답 또는 조정 불량 | 전기·전자 쪽 고장이 아닌데 기계가 따라오지 않는다 |
-| 8 | 주파수·펄스 폭·주기 이상 | 주파수나 PWM 신호가 범위를 벗어났다 |
+| 8 | 주파수·펄스 폭·주기 이상 | 주파수나 PWM 신호가 범위를 벗어났거나, 내보내려던 것과 다르게 나간다 |
 | 9 | 갱신 주기 이상 | 네트워크 데이터가 제때 오지 않는다 |
 | 10 | 변화율 이상 | 값은 유효한데 변하는 속도가 비정상이다 |
 | 11 | 원인 미상 | 고장은 확인됐지만 정확한 종류를 모른다 |
@@ -327,8 +316,8 @@ PWM(Pulse Width Modulation)은 켜짐과 꺼짐의 시간 비율로 값을 나�
 
 FMI 0·1·3~6·15~18은 값이 "값의 축"에서 어디에 놓였는지로 정해진다. 체온계에 빗대면 c는 정상 체온, h·i는 약간 낮거나 높은 체온, j·k는 꽤 낮거나 높은 체온, d·e는 위험한 체온이다. f·g는 사람 체온으로 나올 수 없는 값(예: 영하)이라 체온이 아니라 체온계나 배선의 고장을 뜻한다.
 
-![값 축을 낮은 쪽부터 f, d, j, h, c, i, k, e, g 영역으로 나누고 각 영역의 FMI(f는 4/5, d는 1, j는 18, h는 17, c는 정상, i는 15, k는 16, e는 0, g는 3/6)를 표시한 그림. b는 d부터 e까지의 물리적으로 가능한 범위, a는 f부터 g까지 전자 모듈이 잴 수 있는 전체 범위](/images/study-isobus/28-fmi-signal-regions-light.png)
-![값 축을 낮은 쪽부터 f, d, j, h, c, i, k, e, g 영역으로 나누고 각 영역의 FMI(f는 4/5, d는 1, j는 18, h는 17, c는 정상, i는 15, k는 16, e는 0, g는 3/6)를 표시한 그림. b는 d부터 e까지의 물리적으로 가능한 범위, a는 f부터 g까지 전자 모듈이 잴 수 있는 전체 범위](/images/study-isobus/28-fmi-signal-regions-dark.png)
+![신호 값의 축을 아홉 영역으로 나누고, 값이 떨어진 영역마다 쓸 FMI를 적은 그림](/images/study-isobus/28-fmi-signal-regions-light.png)
+![신호 값의 축을 아홉 영역으로 나누고, 값이 떨어진 영역마다 쓸 FMI를 적은 그림](/images/study-isobus/28-fmi-signal-regions-dark.png)
 
 값 축을 낮은 쪽부터 놓으면 아래 순서다. region a는 전자 모듈이 잴 수 있는 전체 범위이고, region b는 응용이 정한 물리적으로 가능한 범위(d부터 e까지)다.
 
@@ -374,17 +363,15 @@ error indicator 값은 ISO 11783-7이 자료형마다 정해 두었다([26장의
 
 Part 12가 rationality 고장에 적용된다고 표시한 FMI는 2, 7, 9, 10, 12, 13, 14, 31이다. 전기 신호의 범위가 아니라 다른 정보와의 모순, 기계의 응답, 갱신 주기, 캘리브레이션처럼 논리로 판정하는 고장이다.
 
-정리하면, FMI를 고를 때는 (1) 값이 범위의 어디에 있는지, (2) 측정을 믿을 수 있어 값을 계속 보내도 되는지, (3) 전기 신호가 아니라 논리로 판정한 고장인지를 차례로 따진다.
-
 <small>근거: ISO 11783-12 Annex E(E.1~E.3); ISO 11783-7 3.3.3</small>
 
 ## 3. Control function functionalities 메시지
 
-CF가 어떤 functionality(UT, AUX-N, TC-GEO처럼 AEF가 정의한 기능 단위)를 몇 세대(generation)로, 어떤 옵션과 함께 지원하는지 알리는 메시지다. 기능 단위 자체는 [AEF Functionality 부록](/study/isobus/appendix-aef-functionalities)에 정리돼 있다.
+CF가 어떤 functionality(UT, AUX-N, TC-GEO처럼 AEF가 정의한 기능 단위)를 몇 세대(generation)로, 어떤 옵션과 함께 지원하는지 알리는 메시지다. 기능 단위 자체는 [AEF 기능 단위](/study/isobus/appendix-aef-functionalities)에 정리돼 있다.
 
 스마트폰 사양표에 "블루투스 5.3, Wi-Fi 6"처럼 기능과 세대를 적듯, CF는 이 메시지로 "UT 3세대, TC-GEO 1세대"처럼 자기 기능을 알린다. AEF(Agricultural Industry Electronics Foundation)는 ISOBUS 적합성 시험을 운영하는 농기계 업계 단체다. 이 절에 나오는 기능 이름은 UT(Universal Terminal, VT 기능), AUX-N(보조 입력, 조이스틱 같은 입력 장치), TC-BAS(기본 TC 기능), TC-GEO(위치 기반 TC 기능), TC-SC(섹션 제어), TECU(트랙터 ECU 기능)다.
 
-| 항목 | 값 |
+| 속성 | 값 |
 |---|---|
 | PGN | 64654 (0xFC8E) |
 | DP / PF / PS | 0 / 252 / 142 |
@@ -393,6 +380,8 @@ CF가 어떤 functionality(UT, AUX-N, TC-GEO처럼 AEF가 정의한 기능 단�
 | 전송 주기 | On request |
 
 ### 구조
+
+앞의 두 바이트 뒤로, 기능 하나마다 같은 모양의 묶음이 이어진다.
 
 | Byte | 내용 |
 |---|---|
@@ -432,17 +421,13 @@ Byte 3부터는 "코드, generation, option byte 수 k, option byte k개"라는 
 | `0x0A` | TC-GEO | 예시 2 |
 | `0x0E` | TECU | 예시 2 |
 
-UT가 `0x01`과 `0x02`로 두 번 나온다. 표준은 차이를 설명하지 않는다. 하지만 `0x01`은 VT(서버)가, `0x02`는 Working Set Master(클라이언트)가 보고하므로 서버용과 클라이언트용 코드가 따로 있는 것으로 보인다(추론, 코드표는 ISOBUS.net에서 확인 필요). AEF가 서버와 클라이언트를 따로 인증한다는 점([AEF Functionality 부록](/study/isobus/appendix-aef-functionalities))과도 맞는다.
+UT가 `0x01`과 `0x02`로 두 번 나온다. `0x01`은 서버인 VT가, `0x02`는 클라이언트인 작업기가 보고하는 코드다. 전체 코드표는 [AEF 기능 단위](/study/isobus/appendix-aef-functionalities)에 있다. AEF가 서버와 클라이언트를 따로 인증하는 것과도 맞는다.
 
 option byte는 비트 플래그일 때도 있고 값일 때도 있다. 비트 플래그는 비트 하나하나가 켜짐/꺼짐으로 항목 하나씩을 나타내는 방식이다. 예시 2에서 AUX-N의 option `00000101`은 오른쪽에서 첫째·셋째 비트가 켜져 function type 0과 2를, TECU의 `00001001`은 Class 1과 Navigation을 뜻한다. 반면 TC-GEO의 option `0x04`는 control channel이 4개라는 값이다. option byte는 functionality마다 따로 해석해야 한다.
 
 Byte 1에 diagnostic protocol 비트를 넣으면 안 된다. Part 12의 예시에는 이전 판 구조의 흔적으로 보이는 표기가 남아 있지만(추론), 지금 판의 Byte 1은 그냥 `FF` 고정이다.
 
 ### 하위 호환 파싱 (심화)
-
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
 
 새 판에서 option byte가 늘어나도 옛 파서가 망가지지 않게 하는 규칙이다.
 
@@ -468,7 +453,6 @@ def encode(functionalities):
         out += bytes([code, generation, len(opts)]) + opts
     return bytes(out.ljust(8, b"\xFF"))                # 8 byte 미만이면 FF로 채운다
 
-
 def decode(data, known_option_bytes=None):
     if data[0] != 0xFF:                                # Byte 1이 FF가 아니면 처리하지 않는다
         return None
@@ -481,10 +465,8 @@ def decode(data, known_option_bytes=None):
         i += 3 + n                                     # 모르는 option byte도 k만큼 건너뛴다
     return result
 
-
 def hx(b):
     return " ".join(f"{x:02X}" for x in b)
-
 
 ex1 = encode([(0x00, 1, []), (0x01, 2, [])])
 ex2 = encode([(0x02, 3, []), (0x06, 1, [0b00000101]), (0x08, 1, []),
@@ -510,17 +492,7 @@ assert decode(bytes.fromhex("00 02 00 01 00 01 02 00")) is None
 예시 3은 묶음이 하나뿐이라 5 byte인데, 8 byte에 못 미쳐 뒤를 `FF FF FF`로 채웠다. 예시 2는 23 byte라 TP로 나간다. `newer`는 TECU의 option byte가 2개로 늘어난 가상의 메시지다. 옛 파서는 option을 1개만 알지만 k = 2만큼 건너뛰므로 다음 묶음(Minimum CF)을 제대로 읽는다.
 :::
 
-정리하면, functionalities 메시지는 `FF`와 개수 N 뒤에 "코드, generation, k, option k개" 묶음을 이어 붙인 가변 길이 메시지다. 파서는 k를 믿고 건너뛰어야 새 판 메시지도 안전하게 읽는다.
-
 <small>근거: ISO 11783-12 B.9, A.9~A.12, 6.5, Annex D</small>
-
-::: details 원문을 가진 독자를 위한 메모
-- 1절의 DM1은 Part 12 B.6, DM2는 B.7, DM3는 B.8이다. FMI 범위 0~31은 Annex E, FMI 31 채움 설명은 E.3.22, 코드 주석의 SPN 1873 예는 E.1이다. 단일 프레임 규칙은 Part 3 5.2.8.2, TP.CM·TP.DT priority는 5.10, BAM을 하나씩만 보내는 규칙은 5.10.6.2, 전역 요청 NACK 금지는 5.4.3, Acknowledgement 메시지는 5.4.5다. 주소 위반 DTC는 Part 5 4.4.4.3, Working Set member 규칙 c)는 Part 7 B.23.4 c)다. 예시 진단 화면은 Part 12 Annex D.1, DM3에 NACK으로 답하는 예는 B.8의 예시 2다. DTC 바이트 순서의 일반 규칙은 Part 7 3.3.1이다.
-- 2절의 신호 범위 영역은 E.2와 Figure E.1, FMI 3~6의 "명령과 반대로 남은 신호"는 E.3.4~E.3.7의 b), FMI 8은 E.3.9, FMI 2와 10은 E.3.3과 E.3.11, FMI 9는 E.3.10, FMI 19는 E.3.20, FMI 31은 E.3.22다. error indicator 값과 범위 초과 시 최솟값·최댓값 규칙은 Part 7 3.3.3과 Table 1이다.
-- E.3.2(FMI 1)의 본문은 "least severe level limits"라고 적었지만, 제목과 region d의 정의는 most severe다. 오기로 보이며 region d·most severe로 읽는다(추론).
-- 3절은 Part 12 B.9, 필드는 A.9(개수), A.10(코드), A.11(generation), A.12(option byte 수)다. 코드와 option의 온라인 데이터베이스 이관은 서문과 A.10에 있다. 보고 규칙은 6.5, 예시 화면은 Annex D.4·D.5다.
-- B.9 예시 1의 제목은 "Diagnostic protocol and functionality message"이고, 예시 2는 Byte 1에 "(See A.6)"을 달아 두었다. 본문 3절의 "이전 판 구조의 흔적"은 이 두 표기를 말한다.
-:::
 
 ::: tip 핵심 정리
 - DTC는 4바이트다. SPN 19비트는 Byte 3·4와 Byte 5 위 3비트에, FMI는 Byte 5 아래 5비트에, CM(0)과 OC는 Byte 6에 들어간다. DM1·DM2의 Byte 1·2는 `FF` 예약이다.
@@ -535,14 +507,14 @@ assert decode(bytes.fromhex("00 02 00 01 00 01 02 00")) is None
 2. (개념) 활성 고장이 하나도 없는 CF에 DM1을 요청하면 어떤 8바이트가 오는가? 이 CF는 평소에 DM1을 주기적으로 보내는가?
 3. (개념) 온도 값이 정상 범위를 조금 넘었다(가장 약한 수준). FMI는 몇이고, 그 파라미터의 방송 값은 어떻게 하나? 센서 선이 전원 쪽에 단락돼 전압이 범위 위로 벗어났다면?
 4. (디코딩·장애 진단) SA `0x90`인 CF가 단일 프레임 DM1 `FF FF 60 08 1F 01 FF FF`를 보내기 시작했다. SPN·FMI·OC를 구하고, 이 CF에 무슨 일이 있었는지와 다음에 확인할 것을 말하라.
-5. (설계) 진단 UI가 모든 CF의 고장 이력을 지우려고 전역 주소로 DM3를 요청했는데 응답이 하나도 없다. 성공한 것인가? 확인하려면 어떻게 하나? Working Set member의 이력은 어떻게 지우나?
+5. (설계) 진단 UI가 모든 CF의 고장 이력을 지우려고 전역 주소로 DM3를 요청했는데 응답이 하나도 없다. 성공한 것인가? 확인하려면 어떻게 하나? Working Set 멤버의 이력은 어떻게 지우나?
 
 **답 가이드**
 1. Byte 3 `51` = 81, Byte 4 `07` = 7이므로 7 × 256 = 1792다. Byte 5 `03` = `000 00011`이라 SPN 위 3비트는 0이고 FMI는 `00011` = 3이다. SPN = 81 + 1792 = 1873(rear hitch position)이다. Byte 6 `01`은 CM 0, OC 1이다. 뒤 히치 위치 신호의 전압이 정상보다 높거나 high 쪽에 단락된 고장이 한 번 일어났다는 뜻이다.
 2. `FF FF 00 00 00 00 FF FF`가 온다. Byte 3~6이 0이면 활성 고장이 없다는 뜻이다. 활성 고장이 없으면 주기 송신 의무가 없으므로 평소에는 보내지 않고, 요청이 올 때만 이렇게 답한다.
 3. 정상 초과·least severe는 region i이므로 FMI 15이고, 실제 값을 계속 방송한다. 전원 쪽 단락으로 전압이 범위 위로 벗어났다면 region g의 FMI 3이고, 방송 값은 error indicator(1 byte면 `FE`)로 바꿔 보낸다.
 4. `SPN = 0x60 | 0x08 << 8 | (0x1F >> 5) << 16 = 0x860 = 2144`, `FMI = 0x1F & 0x1F = 31`, CM = 0, OC = 1이다. 2144 = 2000 + 0x90이므로 1절에서 본 주소 위반 DTC다. 이 CF는 주소 클레임 메시지가 아닌 메시지 중 자기 주소 `0x90`을 SA로 쓴 프레임을 받았다. 즉 다른 CF가 같은 주소를 쓰고 있다. 이 CF는 Address Claimed를 전역으로 다시 보냈을 것이다. 진단 툴은 Request for Address Claimed를 전역으로 보내 `0x90`을 클레임하는 NAME이 둘인지 확인한다.
-5. 알 수 없다. 전역 요청에는 ACK도 NACK도 보내지 않는 것이 규정이라 무응답은 성공도 실패도 뜻하지 않는다. 확인하려면 CF마다 DM2를 지정 요청해 Byte 3~6이 0인지 보거나, 처음부터 CF마다 지정 DM3를 보내 ACK·NACK을 받는다. Working Set member는 독립 CF이므로 master가 아니라 각 member의 SA로 요청해야 한다([26장](/study/isobus/26-isobus-network-mgmt)의 규칙 c).
+5. 알 수 없다. 전역 요청에는 ACK도 NACK도 보내지 않는 것이 규정이라 무응답은 성공도 실패도 뜻하지 않는다. 확인하려면 CF마다 DM2를 지정 요청해 Byte 3~6이 0인지 보거나, 처음부터 CF마다 지정 DM3를 보내 ACK·NACK을 받는다. Working Set 멤버는 독립 CF이므로 마스터가 아니라 각 멤버의 SA로 요청해야 한다([26장](/study/isobus/26-isobus-network-mgmt)의 규칙 c).
 :::
 
 ## 다음 챕터

@@ -26,11 +26,11 @@ def draw(d):
     box(d, 1, 1, TC_Y, TC_H, "2. 6초 대기", "green")
     box(d, 2, 2, TC_Y, TC_H, "3. TC Status\n송신 시작", "green")
     box(d, 3, 9, 41, 4.6, "4. 클라이언트의 DDOP 업로드·초기화 허용 (이후 계속)", "green")
-    box(d, 5, 6, TC_Y, TC_H, "5. 클라이언트\n버전 묻기 (v4)", "green")
+    box(d, 5, 6, TC_Y, TC_H, "5. 클라이언트\n버전 묻기\n(버전 4)", "green")
 
     box(d, 0, 1, CL_Y, CL_H, "1. 주소 클레임 후\n6초 대기", "blue")
     labels = ["2. TC Status\n기다리기", "3. WSM으로\n자기소개", "4. Client Task\n송신 시작",
-              "5. TC 버전\n묻기 (v4)", "6. TC 질문에\n답하기 (v4)", "7. 언어·형식\n요청 (선택)",
+              "5. TC 버전\n묻기 (버전 4)", "6. TC 질문에\n답하기 (버전 4)", "7. 언어·형식\n요청 (선택)",
               "8. 내 DDOP\n있는지 묻기", "9. 활성화\n(없으면\n전송 후)"]
     for i, label in enumerate(labels):
         box(d, i + 2, i + 2, CL_Y, CL_H, label, "blue")

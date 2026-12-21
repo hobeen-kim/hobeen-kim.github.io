@@ -1,6 +1,6 @@
 ---
 title: "표준 정리: Part 12(Diagnostics services)"
-description: "ISO 11783-12(Diagnostics services)에서 ECU 식별, DM 메시지, FMI 코드를 정리한 표준 요약이다."
+description: "장치의 식별 정보와 고장 코드를 주고받는 진단 메시지의 PGN과 바이트 배치, 진단 화면이 보여 줄 정보, FMI 0~31의 뜻을 ISO 11783-12의 절 순서로 정리한다."
 date: 2026-08-21
 tags: [ISOBUS, ISO11783, 표준정리]
 prev: /study/isobus/appendix-iso-part11
@@ -10,482 +10,635 @@ next: /study/isobus/appendix-iso-part13
 # ISO 11783-12: Diagnostics services 정리
 
 ::: info 이 문서에 대해
-ISO 11783-12 표준 원문을 학습 목적으로 재구성한 <strong>비공식 요약·해설</strong>이다. 규범적 판단이 필요할 때는 반드시 원문 표준을 확인해야 한다.
+ISO 11783-12:2019(3판)를 학습 목적으로 다시 정리한 비공식 요약이다. 규범으로 판단해야 할 때는 표준 문서를 확인한다.
 :::
 
-::: tip 처음 읽는다면
-이 페이지는 진단 서비스(Part 12: ECU 식별 정보와 고장 코드를 주고받는 메시지)를 원문의 절 구조대로 요약한 참고 자료다. 진단 메시지의 바이트 배치나 FMI 정의를 확인할 때 펼쳐 본다. 처음이라면 [27장 진단 (1): 진단 개요, ECU 식별, 인증 정보](/study/isobus/27-diagnostics-identification)와 [28장 진단 (2): DM1·DM2·DM3, FMI, Functionalities](/study/isobus/28-diagnostics-dm-fmi)를 먼저 읽는다.
+일하던 작업기가 밭 한가운데에서 멈췄다고 하자. 정비사는 먼저 어느 장치가 고장 났는지 찾아야 하는데, 트랙터와 작업기에는 제조사가 서로 다른 장치가 여럿 붙어 있다. 고장을 알리는 방법이 장치마다 다르다면 정비사는 제조사 수만큼 도구를 들고 다녀야 한다. ISO 11783-12는 네트워크에 붙은 장치가 모두 같은 방법으로 자기가 누구이고 무엇이 고장 났는지 알리게 해서 이 수고를 덜어 준다.
+
+이 페이지는 그 방법을 찾아보는 자료라서 표준의 절 순서를 그대로 따르고, 제목의 괄호 안에 절 번호를 적었다. 진단을 처음 배운다면 [27장](/study/isobus/27-diagnostics-identification)과 [28장](/study/isobus/28-diagnostics-dm-fmi)을 먼저 읽는다.
+
+본문인 1~6절은 무엇을 지원해야 하는지를 정하고, 찾아볼 값은 부속서에 모여 있다. 메시지에 담기는 파라미터는 부속서 A, 메시지의 번호인 PGN과 바이트 배치는 부속서 B, 고장의 종류를 나타내는 번호인 FMI는 부속서 E에서 찾으면 된다. 부속서 C에는 네트워크 구성이, 부속서 D에는 진단 화면의 예가 있다. 부속서 가운데 D만 참고용이고 나머지는 지켜야 하는 규정이다.
+
+표준은 반드시 지킬 것과 권하는 것을 엄격히 가른다. 이 페이지에서도 문장 끝을 보면 어느 쪽인지 알 수 있다.
+
+- "해야 한다", "안 된다": 표준의 요구(shall)
+- "좋다", "권장된다": 권고(should)
+- "해도 된다": 허용(may)
+
+바이트와 비트를 가리킬 때는 둘 다 1부터 센다. 데이터의 첫 바이트가 Byte 1이고, 한 바이트 안에서는 가장 낮은 자리가 Bit 1, 가장 높은 자리가 Bit 8이다.
+
+::: details 이 페이지의 차례
+[[toc]]
 :::
 
-## 개요
+## 적용 범위와 인용 규격 (1, 2절)
 
-ISO 11783-12(3판, 2019-01)는 ISO 11783(ISOBUS) 네트워크의 <strong>진단 시스템</strong>을 정의하는 파트다. 트랙터와 작업기(implement)에 연결된 모든 ECU가 어떤 진단 정보를 제공해야 하는지, 그 정보를 어떤 메시지로 주고받는지를 규정한다. 목적은 명확하다. 운전자나 서비스 기술자가 네트워크에 연결된 장치 중 <strong>어느 유닛이 고장 났는지, 어떤 상태로 오동작 중인지</strong>를 식별할 수 있게 하는 것이다.
+ISO 11783은 농업과 임업에 쓰는 트랙터와 작업기의 장치들이 같은 방법과 형식으로 데이터를 주고받게 하는 표준이다. 센서와 액추에이터, 제어 장치, 저장 장치, 화면이 모두 여기에 든다. 작업기도 트랙터에 얹는 것, 반쯤 얹는 것, 끄는 것부터 스스로 달리는 자주식까지 가리지 않는다. 그 가운데 Part 12가 맡은 것은 네트워크의 진단 시스템이다.
 
-ISO 11783 자체는 ISO 11898(CAN) 기반 통신 시스템이며, 상당 부분이 트럭·버스용으로 개발된 SAE J1939 문서에 기반한다. Part 12의 진단 메시지도 SAE J1939-73(Application layer: Diagnostics)의 DM 메시지 체계를 그대로 가져와 농기계 환경에 맞게 요구사항을 좁힌 구조다.
+진단 정보를 내는 단위는 CF다. CF(Control Function)는 네트워크에서 주소 하나로 메시지를 주고받는 기능 단위이며, 전자 제어 장치인 ECU 한 대에 여럿 들어 있을 수 있다.
 
-:::info 3판(2019)의 주요 변경점
-2판(ISO 11783-12:2014) 대비 변경 사항은 다음과 같다.
+이 정리는 2019년 1월에 나온 3판을 따른다. 2014년의 2판을 기술적으로 개정한 판이고, 크게 세 가지가 달라졌다.
 
-- 모든 파라미터에 SPN(Suspect Parameter Number) 추가
-- Control Function Functionality 파라미터를 온라인 데이터베이스(ISOBUS.net)로 이관
-- 참조 문서 갱신
-:::
+- 파라미터마다 SPN(Suspect Parameter Number)을 붙였다. 파라미터 하나하나를 가리키는 번호다.
+- 기능성(functionality)의 코드와 옵션을 표준 문서에서 빼 온라인 데이터베이스(isobus.net)로 옮겼다. 기능성은 ISOBUS가 사용자에게 제공하는 기능의 단위다.
+- 인용하는 문서를 최신으로 고쳤다.
 
-문서 구성은 본문(1~6절)이 짧고, 실질 내용 대부분이 부속서에 있다.
+ISO 11783은 CAN(ISO 11898) 위에서 움직이고, 몇몇 파트는 트럭과 버스용 통신 규격인 SAE J1939를 바탕으로 한다. 진단도 마찬가지라서 고장을 알리는 메시지는 SAE J1939-73의 것을 가져와 농기계에 필요한 파라미터를 정해 쓴다. Part 12를 관리하는 기관(Maintenance Agency)의 이름과 연락처는 ISO 웹사이트(iso.org/mara)에 있다.
 
-| 구성 | 성격 | 내용 |
+Part 12만으로는 진단을 구현할 수 없어서 다음 문서를 함께 봐야 한다. 연도를 붙이지 않고 인용하므로 각 문서의 최신판이 기준이 된다.
+
+- [Part 1](/study/isobus/appendix-iso-part01): 공통 용어, NAME에 쓰는 코드 값
+- Part 2: 진단 커넥터
+- [Part 3](/study/isobus/appendix-iso-part03): 요청과 확인 응답, 긴 데이터를 나눠 보내는 TP
+- [Part 5](/study/isobus/appendix-iso-part05): CF의 이름인 NAME, 주소를 정하는 주소 클레임
+- [Part 7](/study/isobus/appendix-iso-part07-messages): 적합성 인증 메시지
+- ISO 14229-1: 자동차의 통합 진단 서비스인 UDS(Unified Diagnostic Services)
+- SAE J1939-73: J1939의 진단 메시지
+
+참고 문헌으로는 다음 문서가 실려 있다.
+
+- ISO/IEC 7498: 통신 계층의 참조 모델(OSI)
+- ISO/IEC 8859-1: 문자 집합 Latin 1
+- [Part 9](/study/isobus/appendix-iso-part09): 트랙터 ECU
+- ISO 11898: CAN
+- ISO 14229-3: CAN으로 하는 UDS(UDSonCAN)
+- ISO 14230: K-Line으로 하는 진단 통신(DoK-Line)
+- SAE J1939와 그 디지털 부록(Digital Annex)인 SAE J1939DA
+
+## 용어와 약어 (3, 4절)
+
+용어는 ISO 11783-1, ISO 14229-1, SAE J1939-73의 정의를 함께 쓰고, 이 파트가 따로 정한 것은 셋뿐이다.
+
+**product**(제품)는 OEM, 곧 완성품을 만드는 제조사가 생산한 장치나 ECU를 말한다. ECU가 장치에 달려 나왔으면 그 장치가 제품이고, ECU만 따로 시장에 나왔으면 ECU가 제품이다. 나중에 따로 사서 다는 애프터마켓 ECU가 뒤의 경우다.
+
+**server**(서버)는 작업기 버스에서 클라이언트에게 서비스를 제공하는 CF다. **basic tractor ECU**는 ISO 11783-9가 정한 트랙터 ECU(TECU)에만 해당하는 기능성의 특성을 가리킨다.
+
+고장에 관한 약어는 서로 맞물려 있다. 고장 하나는 DTC(Diagnostic Trouble Code)라는 코드로 나타내고, DTC를 실어 나르는 메시지를 DM(Diagnostic Message)이라고 한다.
+
+DTC 안에는 세 값이 들어 있다. SPN은 무엇이 고장 났는지, FMI(Failure Mode Indicator)는 어떻게 고장 났는지를 가리킨다. OC(Occurrence Count)는 그 고장이 몇 번 일어났는지 센 값이다.
+
+나머지 약어는 대부분 기능성의 이름이다.
+
+- UT(Universal Terminal): 작업기의 화면을 띄우는 기능이다. 이 기능을 맡은 장치는 VT(Virtual Terminal)라고 부른다.
+- AUX-N: 새 방식(AUX new)의 보조 입력 기능이다. 조이스틱 같은 조작기를 작업기의 기능에 이어 쓴다.
+- TC-BAS, TC-GEO, TC-SC: 작업을 기록하고 제어하는 TC(Task Controller)의 기본 기능, 위치 기반 기능, 섹션 제어 기능이다.
+- TECU: 트랙터 ECU의 기능이다.
+
+## 진단 시스템의 기본 요구 (5절)
+
+이 파트의 요구는 한 문장으로 줄일 수 있다. ISO 11783 네트워크에 붙은 장치는 빠짐없이 이 파트가 정한 정보를 제공해야 한다. 그래야 운전자나 정비사가 네트워크 전체를 점검해, 어느 장치가 고장 났거나 잘못 동작하고 있는지 가려낼 수 있다.
+
+## 요구사항 (6절)
+
+### 진단 메시지와 진단 UI (6.1)
+
+요구는 정보를 내는 쪽과 보여 주는 쪽으로 나뉜다. 내는 쪽인 CF는 부속서 B의 진단 메시지와 거기에 딸린 요구를 모두 지원해야 한다. 1판에는 진단 능력을 level 0과 level 1로 나눈 말이 있었지만 지금은 폐기되었다.
+
+보여 주는 쪽은 진단 UI(diagnostic user interface)라고 한다. 운전자나 정비사가 네트워크의 문제를 찾으려면 이 화면이 있어야 하는데, VT가 맡아도 되고 네트워크에 붙은 다른 화면 장치가 맡아도 된다. 6.2부터 나오는 정보는 진단 UI가 사람에게 보여 주어야 한다. 의심스러운 ECU나 센서, 액추에이터의 문제를 이 정보로 가려내기 때문이다.
+
+### 네트워크 정보 (6.2)
+
+문제를 찾을 때 가장 먼저 알아야 할 것은 네트워크에 누가 있는가다. 네트워크에 연결된 CF는 모두 진단 UI에 네트워크 정보를 제공해야 하고, 이것을 모으면 지금 통신하고 있는 모든 CF의 상태를 한눈에 볼 수 있다. 여기에는 다섯 가지가 들어가야 한다.
+
+- CF가 들어 있는 ECU의 부품 번호, 일련번호, 제조사 이름(B.1)
+- CF마다의 NAME(B.4)
+- CF의 소프트웨어 버전과, CF가 필요로 하는 ECU 쪽 소프트웨어의 버전(B.2)
+- 적합성 시험을 한 시험소, 인증 데이터, 시험 연도(B.3)
+- 제품 식별 메시지(B.10)
+
+적합성 시험 데이터는 시험소가 시험 전에 알려 준 값이다. 이런 정보를 얻는 길은 둘이다. 진단 UI는 CF들이 주소를 정할 때 주고받는 메시지를 지켜보면서 누가 어느 주소를 쓰는지 알아내고, 나머지는 CF에 요청해야 한다. 한 ECU에 CF가 여럿 들어 있으면 모두 같은 ECU 식별 정보를 보내야 한다. 그래서 진단 UI는 이 정보가 같은 CF끼리 묶어 어느 CF들이 한 ECU에 있는지 보여 줄 수 있다. 화면의 예는 D.1에 있다.
+
+### 네트워크 통계 (6.3)
+
+장치가 모두 멀쩡해도 버스가 지나치게 붐비거나 배선이 나쁘면 통신이 끊길 수 있다. 그래서 네트워크 상태를 보여 주는 진단 UI는 자기의 네트워크 연결로 버스의 통계도 직접 재야 한다. 하드웨어가 지원하면 적어도 다음 세 가지를 보여야 한다.
+
+- 버스 부하
+- 메시지를 보내거나 받는 동안 찾아낸 CAN 오류
+- 네트워크 메시지의 수
+
+하드웨어로 잴 수 있으면 250 ms~5 s 동안의 평균 버스 전압도 넣는 것이 좋다. 화면의 예는 D.2에 있다.
+
+### CF 정보 (6.4)
+
+누가 있는지 알았으면 다음은 그 CF가 어떤 고장을 겪고 있는가다. 각 CF는 다음 정보를 진단 UI에 제공해야 한다.
+
+- 그 CF를 진단할 때 쓰는 프로토콜(B.5)
+- 지금 활성인 고장 코드(active DTC)의 SPN과 FMI(B.6)
+- 전에 활성이었던 고장 코드(previously active DTC)의 SPN과 FMI(B.7)
+- 알 수 있다면 고장이 일어난 횟수
+
+프로토콜은 ISO 11783의 진단이든 다른 진단이든 그 CF에 필요한 것을 밝힌다. 전에 활성이었던 고장 코드를 지우는 기능도 요구되면 지원해야 한다(B.8). 진단 UI는 부속서 B의 메시지로 CF에 SPN과 FMI를 요청해 보여 주어야 하고, 이와 나란히 네트워크 상태를 보는 화면도 제공해야 한다. 화면의 예는 D.3에, FMI의 뜻은 부속서 E에 있다.
+
+### 기능성 보고 (6.5)
+
+작업기를 바꿔 달았더니 섹션 제어가 되지 않는다면, 고장이 아니라 트랙터나 작업기에 그 기능이 없는 것일 수도 있다. 그래서 각 CF는 활성 상태인 기능성을 세대(generation)와 옵션까지 모두 진단 UI에 알려야 한다. 진단 UI는 이 정보를 Control function functionalities 메시지(B.9)로 요청해야 한다.
+
+기능성이 있는데도 쓸 수 없을 때는 까닭에 따라 알릴지 말지가 갈린다. 연결된 시스템에 상대가 없어서 못 쓰는 기능성은 알려야 하고, CF 안에서 꺼 둔 기능성은 알리면 안 된다. minimum CF(모든 CF가 갖추는 기본 기능성), TC-GEO, TC-SC를 가진 작업기의 CF1을 예로 들어 보자.
+
+- 이 작업기를 TC-SC 서버가 없는 트랙터에 연결했다. TC-SC는 작업기에 있고 지금 시스템에서 쓸 수 없을 뿐이므로, CF1은 세 기능성을 모두 알린다.
+- 고객이 TC-GEO만 사서 TC-SC를 ECU에서 꺼 두었다. CF1은 minimum CF와 TC-GEO만 알린다.
+
+진단 UI에 나타낼 화면의 예는 D.4와 D.5에 있다.
+
+이 절에는 제한도 하나 적혀 있다. Diagnostic protocol 메시지(B.5)는 진단에만 쓰는 것이라, CF가 이것을 보고 작업 중의 동작을 정하면 안 된다. 기능성을 다루는 절에 놓인 문장이라 어느 메시지를 말하는지 헷갈리기 쉬워서 "표준 안에서 엇갈리는 곳"에 따로 적었다.
+
+### 서비스 툴로 이어지는 진단 (6.6)
+
+진단 UI로 할 수 있는 일은 문제를 ECU 하나의 CF 하나로 좁히는 데까지다. 그다음에는 그 CF가 쓰는 프로토콜을 지원하는 서비스 툴을 ISO 11783-2가 정한 진단 커넥터로 네트워크에 연결한다. 그리고 화면에 나온 고장 코드를 실마리 삼아 서비스 툴로 원인을 찾는다.
+
+### 문자 집합 (6.7)
+
+부품 번호나 제조사 이름은 사람이 읽는 문자열이라, 쓸 수 있는 문자를 정해 두지 않으면 화면에서 깨질 수 있다. 이 파트는 ISO/IEC 8859-1, 곧 Latin 1의 문자를 쓴다. Latin 1의 값 256개 가운데 191개는 화면에 찍히는 그래픽 문자이고, 나머지 65개(0~31, 127~159)는 제어 문자다. 이 파트에서 "ASCII"나 "printable ASCII"라고 하면 앞의 191개를 뜻한다. 따로 적은 것이 없으면 ASCII 파라미터에는 이 191개만 쓸 수 있다.
+
+## 부속서 A: 진단 정보의 파라미터
+
+부속서 B의 메시지에 담기는 값의 정의다. 모두 장치가 재거나 가지고 있는 값을 알리는 측정값(Measured)이다. SPN이 TBD인 파라미터는 아직 번호가 정해지지 않은 것이다.
+
+문자열을 담는 파라미터에는 공통 규칙이 있다. 문자 하나가 1바이트이고, 쓸 수 있는 값은 32~126과 160~255다. 길이는 고정되지 않고 최댓값만 정해져 있다. 메시지에서는 값과 값 사이를 `*`로 끊으므로 `*`를 값 안에 쓰면 안 된다.
+
+### ECU를 알아보는 값 (A.1, A.2, A.5, A.7, A.8, A.13)
+
+네트워크에 붙어 있는 실물 ECU에 관한 값이다. 정비사가 부품을 주문하거나 제조사에 문의할 때 쓴다.
+
+| 파라미터 | 담긴 것 | SPN |
+|---|---|---:|
+| ECU part number (A.1) | 부품 번호 | 2901 |
+| ECU serial number (A.2) | 일련번호 | 2902 |
+| ECU manufacturer name (A.5) | 제조사 이름 | 4304 |
+| ECU location (A.7) | 트랙터나 작업기에서 달린 위치 | 2903 |
+| ECU type (A.8) | I/O 같은 능력에 따른 종류 | 2904 |
+| ECU hardware ID (A.13) | 하드웨어 버전 | 6714 |
+
+길이는 앞의 다섯이 200자까지, ECU hardware ID가 200바이트까지다. 문자 하나가 1바이트라서 실제 한계는 같다.
+
+이 가운데 둘은 설명이 더 필요하다. ECU manufacturer name은 정비사가 읽고 알아볼 수 있게 적은 이름이다. 제조사 코드를 등록할 때 쓴 이름을 그대로 써도 되고, 상표를 넣거나 장치를 조립한 OEM의 이름을 함께 적어도 된다. 어디에 도움을 청할지 알려 주는 것이 이 값의 목적이다.
+
+ECU hardware ID는 ECU의 하드웨어 버전을 그 하드웨어의 적합성 시험 성적서와 이어 주는 값이다. 여기에는 `*`뿐 아니라 `#`도 쓰면 안 된다. `#`은 나중에 쓰려고 남겨 두었다.
+
+### 소프트웨어를 알아보는 값 (A.3, A.4)
+
+Software identification(SPN 234)은 CF의 소프트웨어와, 그 CF가 필요로 하는 ECU 쪽 소프트웨어의 버전을 적은 문자열이다. 200자까지 쓸 수 있다. 소프트웨어는 보통 여러 조각이라서 문자열도 두 단계로 나눈다.
+
+큰 단위는 필드이고 `*`로 끊는다. 필드가 하나뿐이어도 마지막 필드 뒤에는 `*`를 붙여야 한다. 필드 하나에 소프트웨어 모듈이 여럿이면 `#`으로 끊는다. 필드의 마지막 모듈 뒤에는 `#`을 붙여도 되고 붙이지 않아도 된다. 두 문자가 모두 구분에 쓰이므로, 이 파라미터의 값 안에는 `*`와 `#`을 쓰면 안 된다.
+
+이렇게 나눈 필드의 수를 세는 값이 Number of software identification fields(SPN 965)다. 1바이트이고 0~250을 나타낼 수 있지만, 실제로 쓰는 범위는 0~125다.
+
+### 진단 프로토콜 (A.6)
+
+Diagnostic protocol identification은 CF가 ISO 11783의 진단 말고 어떤 진단 프로토콜을 더 지원하는지 나타내는 8비트 값이다. SPN은 TBD다.
+
+| 값 | 켜진 비트 | 더 지원하는 프로토콜 |
 |---|---|---|
-| 1~5절 | 본문 | 적용 범위, 참조 문서, 용어, 약어, 일반 설명 |
-| 6절 | 본문 | 진단 요구사항 (네트워크 정보·통계, CF 정보, Functionality 등) |
-| Annex A | normative | 진단 정보 파라미터 정의 (SPN 포함) |
-| Annex B | normative | 진단 정보 메시지 정의 (PGN, DM1/DM2 등) |
-| Annex C | normative | Network configuration |
-| Annex D | informative | 네트워크 설정 화면 예시 (진단 UI 화면) |
-| Annex E | normative | FMI(Failure Mode Indicator) 정의 |
+| `0x00` | 없음 | 없음 |
+| `0x01` | Bit 1 | J1939-73 |
+| `0x02` | Bit 2 | ISO 14230(KWP 2000) |
+| `0x04` | Bit 3 | ISO 14229-3(UDS on CAN) |
+| `0x08`~`0x80` | Bit 4~8 | 예약 |
 
-## 1~2. 적용 범위와 참조 문서
+KWP 2000은 ISO 15765-3의 전송 프로토콜과 함께 쓴다. 표준은 여러 프로토콜을 지원할 때의 값을 따로 적지 않았다. 다만 프로토콜마다 비트가 하나씩 따로 있으므로, 지원하는 비트를 함께 켜는 것으로 읽는 것이 자연스럽다(추론).
 
-Part 12의 적용 범위는 ISO 11783 네트워크의 진단 시스템이다. ISO 11783 시리즈 전체가 다루는 대상은 농업·임업용 트랙터와 장착형·반장착형·견인형·자주식 작업기이고, 센서·액추에이터·제어 요소·정보 저장·표시 장치 간 데이터 전송 방법과 형식을 표준화한다.
+### 기능성 (A.9~A.12)
 
-인용 규격(normative references)은 다음과 같다.
+Control function functionalities 메시지(B.9)를 이루는 네 값이다. 모두 1바이트이고 SPN은 TBD다.
 
-| 규격 | 내용 |
+| 파라미터 | 담긴 것 | 범위 |
+|---|---|---|
+| Number of functionalities (A.9) | 메시지에 담은 기능성의 수 | 1~255 |
+| Functionalities (A.10) | 기능성의 코드 | 0~255 |
+| Functionality generation (A.11) | 그 기능성의 세대 | 1~255 |
+| Number of option bytes (A.12) | 뒤따르는 옵션 바이트의 수 | 0~255 |
+
+코드마다 어떤 기능성인지는 isobus.net의 온라인 데이터베이스에 있다. 옵션 바이트는 그 기능성의 어떤 옵션을 지원하는지 알리는 바이트다. 뒤쪽에 0인 바이트만 남으면 그 바이트들은 보내지 말고 개수에도 넣지 않아야 한다. 옵션 바이트가 없는 기능성은 개수를 0으로 적어야 한다.
+
+### 제품을 알아보는 값 (A.14~A.16)
+
+Product identification 메시지(B.10)에 담기는 값이고, 저마다 50자까지 쓸 수 있다.
+
+| 파라미터 | 담긴 것 | SPN |
+|---|---|---:|
+| Product identification code (A.14) | 제품마다의 번호 | 6699 |
+| Product identification brand (A.15) | 상표 | 6700 |
+| Product identification model (A.16) | 모델 | 6701 |
+
+code는 제조사가 매기며, 제품에 붙은 명판의 번호에 해당한다. 차량이면 차대번호(VIN)와 같을 수 있고, VT처럼 따로 쓰는 장치라면 ECU의 식별 번호와 같을 수 있다. code와 brand를 합치면 전 세계에서 제품 하나만 가리켜야 한다. model은 한 brand 안에서 제품을 가려내는 값이다.
+
+## 부속서 B: 진단 메시지
+
+모든 CF가 지원해야 하는 메시지는 열 가지다. 일부는 SAE J1939의 메시지를 바탕으로 담을 파라미터만 정했고, 둘은 정의를 다른 파트에 맡겼다. PGN과 길이를 모으면 다음과 같다.
+
+| 메시지 | PGN | PF, PS | 길이 |
+|---|---|---|---|
+| ECU identification information | 64965(`0xFDC5`) | 253, 197 | 가변 |
+| Software identification | 65242(`0xFEDA`) | 254, 218 | 가변 |
+| ISOBUS certification | 64834(`0xFD42`) | 253, 66 | 8바이트 |
+| ISO 11783 NAME | 60928(`0xEE00`) | 238, 255 | 8바이트 |
+| Diagnostic protocol | 64818(`0xFD32`) | 253, 50 | 8바이트 |
+| DM1 | 65226(`0xFECA`) | 254, 202 | 가변 |
+| DM2 | 65227(`0xFECB`) | 254, 203 | 가변 |
+| DM3 | 65228(`0xFECC`) | 254, 204 | 데이터 없음 |
+| Control function functionalities | 64654(`0xFC8E`) | 252, 142 | 8바이트 이상 |
+| Product identification | 64653(`0xFC8D`) | 252, 141 | 가변 |
+
+DP는 모두 0이고 기본 우선순위는 6이다. DM3만은 Part 12에 PGN밖에 적혀 있지 않은데, 요청하는 것 자체가 명령이라 따로 보낼 프레임이 없기 때문이다. 표에 적은 PF와 PS는 PGN에서 구한 값이다.
+
+대부분은 요청받을 때만 보낸다. 고장을 알리는 DM1은 요청이 없어도 보내고, NAME은 CF가 주소를 정할 때도 보낸다. 응답이 8바이트를 넘으면 여러 프레임으로 나눠 보내는 TP를 쓴다. 이때 모두에게 보낼지 요청한 쪽에만 보낼지는 [27장](/study/isobus/27-diagnostics-identification)에 정리했다.
+
+### ECU identification information (B.1)
+
+이 CF가 어떤 ECU 안에 있는지 알리는 메시지다. SAE J1939DA의 같은 메시지를 바탕으로 했다. 한 ECU 안의 CF는 모두 같은 ECU 식별 정보를 보내야 한다.
+
+데이터는 여섯 값을 정해진 순서로 이어 붙인 문자열이다. 값마다 뒤에 `*`를 하나씩 붙이고, 마지막 값 뒤에도 붙인다.
+
+1. ECU part number (A.1)
+2. ECU serial number (A.2)
+3. ECU location (A.7)
+4. ECU type (A.8)
+5. ECU manufacturer name (A.5)
+6. ECU hardware ID (A.13)
+
+값의 길이가 저마다 달라 바이트 번호로는 값을 찾을 수 없다. 받는 쪽은 `*`를 만날 때마다 끊어 순서대로 읽는다.
+
+### Software identification (B.2)
+
+CF의 소프트웨어 버전과, CF가 필요로 하는 ECU 쪽 소프트웨어의 버전을 알리는 메시지다. 이것도 SAE J1939DA의 같은 메시지를 바탕으로 했다. Byte 1에 필드의 수(A.3)를 넣고, Byte 2부터 문자열(A.4)을 넣는다.
+
+표준이 드는 첫째 예는 필드가 세 개인 CF다. 모듈은 첫 필드에 넷, 둘째 필드에 둘, 셋째 필드에 하나 있다. Byte 1은 `0x03`이고 그 뒤의 문자열은 다음과 같다.
+
+```text
+VT1.5#Module1 3.1#Module2 2.0#Module3 2.0#*OpSys XY MMDDYY2.12#Spooler 2.0#*Bootloader 2.12*
+```
+
+둘째 예는 필드가 네 개이고, 모듈이 차례로 셋, 하나, 둘, 하나다. Byte 1은 `0x04`다.
+
+```text
+SW-PN 654321,01.00#CFPN1234a#LG-MK901243#*SW-456789,050421A#*SW-456789,050436B#LG-LK123-20050421#*LB-LH456*
+```
+
+두 예 모두 맨 끝에 `*`가 있다. 앞쪽 필드는 마지막 모듈 뒤에 `#`을 붙였고 맨 뒤 필드는 붙이지 않았는데, 둘 다 맞는 형식이다. 그러니 받는 쪽은 `#`이 있을 때와 없을 때를 모두 읽을 수 있게 만든다. 실제 문자열에는 줄바꿈이 들어가지 않는다.
+
+### ISOBUS certification (B.3)
+
+어떤 적합성 시험을 받았는지 알리는 메시지다. Part 12는 ISO 11783-7을 따르라고만 정했고, 메시지의 정의는 [Part 7 메시지 정리](/study/isobus/appendix-iso-part07-messages)의 B.27에 있다. 이름도 거기서는 ISOBUS compliance certification message다. 비트를 하나씩 읽는 예와 2판, 3판의 형식 차이는 [27장](/study/isobus/27-diagnostics-identification)에 있다.
+
+### ISO 11783 NAME (B.4)
+
+CF가 어떤 산업의 어떤 장비에서 무슨 일을 하는지는 NAME에 적혀 있다. NAME은 ISO 11783-5를 따라야 한다. Industry, Device class, Function 코드는 그 CF가 보낸 주소 클레임 메시지에 들어 있고, 어느 주소의 CF인지는 그 메시지를 보낸 주소로 안다. 코드의 값은 ISO 11783-1이 정하며, 지금은 isobus.net의 데이터베이스에서 찾는다.
+
+### Diagnostic protocol (B.5)
+
+서비스 툴을 고르려면 CF가 어떤 진단 프로토콜을 쓰는지 알아야 한다. 각 CF는 이 메시지로 지원하는 프로토콜을 알려야 한다. 버스가 여럿이라면 이 메시지가 오가는 그 버스에서 쓸 수 있는 프로토콜을 알린다. Byte 1에 Diagnostic protocol identification(A.6)을 넣는다. Byte 2~8은 ISO가 나중에 배정하려고 남겨 둔 예약 바이트다.
+
+### DM1: 지금 활성인 고장 (B.6)
+
+지금 일어나고 있는 고장의 DTC만 담아 알리는 메시지다. SAE J1939-73의 DM1을 바탕으로 했다. 고장은 빨리 알려야 하므로 CF가 요청을 기다리지 않고 스스로 보내며, 보내는 때가 다음과 같이 정해져 있다.
+
+- DTC가 활성이 되면 보내고, 그 뒤로는 1초에 한 번씩 보낸다.
+- 1초 이상 활성이던 고장이 비활성이 되면, 바뀐 상태를 알리는 DM1을 보내야 한다. 그다음부터는 그 고장 때문에 DM1을 보내지 않는다.
+- 1초의 주기 안에 다른 DTC의 상태가 바뀌면 새 DM1을 보낸다.
+- 하나라도 활성인 동안에는 가능하면 매초 보내야 하고, 요청받았을 때도 보내야 한다. ISO 11783-3의 시간 제약 때문에 보낼 수 없으면 다음 1초 간격에 보내기 시작한다.
+
+접촉이 불안정한 고장은 아주 빠르게 켜졌다 꺼지기를 되풀이한다. 그때마다 DM1을 보내면 버스가 메시지로 넘친다. 그래서 DTC 하나의 상태 변화는 1초에 한 번까지만 보내는 것이 좋다. 예를 들어 1초 안에 두 번 켜졌다 꺼진 DTC라면, 활성이 되었다고 알리는 메시지 하나와 다음 주기에 비활성이 되었다고 알리는 메시지 하나로 끝난다.
+
+데이터는 예약 바이트 둘과 DTC 4바이트로 이루어진다.
+
+| 위치 | 내용 |
 |---|---|
-| ISO 11783-1 | 시리즈 일반 표준 (모바일 데이터 통신) |
-| ISO 11783-2 | Physical layer |
-| ISO 11783-3 | Data link layer |
-| ISO 11783-5 | Network management (NAME, address claim) |
-| ISO 11783-7 | Implement messages application layer |
-| ISO 14229-1 | UDS (Unified Diagnostic Services) Part 1 |
-| SAE J1939-73 | Application layer: Diagnostics |
+| Byte 1, 2 | 예약, `0xFF` |
+| Byte 3 | SPN의 낮은 8비트 |
+| Byte 4 | SPN의 둘째 바이트 |
+| Byte 5, Bit 8~6 | SPN의 가장 높은 3비트 |
+| Byte 5, Bit 5~1 | FMI |
+| Byte 6, Bit 8 | SPN conversion method, 0 |
+| Byte 6, Bit 7~1 | Occurrence count(OC) |
 
-## 3~4. 용어와 약어
+발생 횟수를 모르면 OC에 `0x7F`를 넣어야 한다. 활성인 고장이 없으면 Byte 3~6을 모두 0으로 해야 한다.
 
-정의된 용어는 3개뿐이다.
+활성인 DTC가 둘 이상이면 TP로 보내야 한다. 이때 Byte 1과 2는 맨 앞에 한 번만 나오고, DTC마다 Byte 3~6의 4바이트가 되풀이된다. 그래서 DTC가 n개면 길이는 2 + 4n바이트가 된다. DTC를 비트 단위로 풀어 읽는 예는 [28장](/study/isobus/28-diagnostics-dm-fmi)에 있다.
 
-| 용어 | 정의 |
-|---|---|
-| product | OEM이 생산한 장치 또는 ECU. 장치에 내장되어 출하되면 그 장치가 product이고, ECU 단독으로 시장에 나오면(애프터마켓 등) ECU 자체가 product다 |
-| basic tractor ECU | ISO 11783-9 TECU에 특화된 functionality 특성 |
-| server | mobile implement bus에서 client에게 서비스를 제공하는 control function |
+### DM2: 전에 활성이었던 고장 (B.7)
 
-주요 약어는 다음과 같다.
+지금은 사라졌지만 전에 활성이었던 고장의 DTC만 담는 메시지다. 그 장치가 어떤 고장을 겪어 왔는지 네트워크의 다른 장치에 알리는 데 쓴다. SAE J1939-73의 DM2를 바탕으로 했다. 보낼 때는 발생 횟수가 0이 아닌 것을 하나도 빠짐없이 담아야 한다.
 
-| 약어 | 의미 |
-|---|---|
-| CF | control function |
-| DM | diagnostic message |
-| DTC | diagnostic trouble code |
-| FMI | failure mode indicator |
-| OC | occurrence count |
-| PG / PGN | parameter group / parameter group number |
-| TECU | tractor ECU functionality |
-| UT / VT | universal terminal / virtual terminal |
-| AUX-N | AUX new functionality |
-| TC-BAS / TC-GEO / TC-SC | task controller basic / geo / section control functionality |
+DM1과 달리 요청받을 때만 보낸다. 이 PGN을 지원하지 않는 CF는 NACK을 보내야 한다(PGN 59392, [10장](/study/isobus/10-j1939-request-ack)).
 
-## 5. 일반 설명
+바이트 배치와 값을 채우는 규칙은 DM1과 같다. 발생 횟수를 모르면 `0x7F`를 넣고, 알릴 고장이 없으면 Byte 3~6을 0으로 한다. TP를 쓰는 조건은 한 프레임으로 보낼 수 없을 때만이라고 다르게 적혀 있지만 결과는 같다. DTC가 둘이면 10바이트가 되어 한 프레임에 들어가지 않기 때문이다.
 
-이 문서가 규정하는 표준 진단 시스템의 핵심 요구는 하나다. <strong>ISO 11783 네트워크에 연결된 모든 유닛은 이 문서에 정의된 정보를 제공해야 한다.</strong> 그래야 운전자·서비스 기술자가 네트워크 진단을 수행해 고장 유닛 또는 오동작 상태의 유닛을 특정할 수 있다.
+### DM3: 지난 고장 지우기 (B.8)
 
-## 6. 요구사항
+고친 고장의 기록이 그대로 남아 있으면 나중에 새로 생긴 고장과 구별하기 어렵다. DM3는 이 기록을 지우게 하는 PGN이다. 따로 보낼 데이터는 없고, 이 PGN을 요청하는 것이 곧 지우라는 명령이다. 요청을 받은 CF는 전에 활성이었던 DTC(DM2)에 관한 진단 정보를 모두 지워야 한다. 지금 활성인 DTC에 관한 데이터는 그대로 남는다.
 
-### 6.1 ISO 11783 diagnostics
+다 지웠거나 지울 고장이 없으면 ACK을 보내야 하고, 요청을 들어줄 수 없으면 NACK을 보내야 한다. 둘 다 Acknowledgement(PGN 59392)다. 다만 요청이 모두에게(global) 온 것이면 ACK도 NACK도 보내지 않는다.
 
-- 이 문서는 control function의 진단 능력을 규정한다. 1판에 있던 "level 0" / "level 1" 진단 구분은 <strong>폐기(obsolete)</strong>되었다.
-- 모든 CF는 Annex B에 정의된 <strong>ISO 11783 진단 정보 메시지 전부와 그 파생 요구사항</strong>을 지원해야 한다. 메시지의 파라미터는 Annex A에 정의된다.
-- 운전자·서비스 기술자가 네트워크의 문제를 진단할 수 있는 <strong>진단 사용자 인터페이스(diagnostic user interface)</strong>가 필요하다. 이 UI는 VT(virtual terminal)가 제공할 수도 있고, 네트워크에 연결된 다른 형태의 UI일 수도 있다. 이하 6.2~6.5의 정보는 이 UI를 통해 사용자에게 제공되어야 한다.
+운전자나 정비사가 지우기를 시작하면 진단 UI나 서비스 툴이 요청을 보낸다. 요청에는 Request(PGN 59904)를 쓰고, 요청하는 PGN으로 65228을 적는다. 그 뒤의 결과는 누구에게 요청했는지, 지금 지울 수 있는지에 따라 셋으로 갈린다.
 
-### 6.2 Network information
+1. ECU 하나에 요청했고 지금 지울 수 있다. ECU는 기록을 지우고 ACK을 보낸다.
+2. ECU 하나에 요청했는데, 지우기를 지원하지만 지금은 할 수 없다. ECU는 NACK을 보낸다.
+3. 모두에게 요청했다. 지울 수 있는 ECU는 모두 지우지만 아무도 응답하지 않는다. 요청한 쪽은 지워졌는지 이 요청만으로는 알 수 없다.
 
-네트워크에 연결된 모든 CF는 진단 UI에 네트워크 정보를 제공해야 한다. 이 정보는 동작 중인 네트워크에 연결된 모든 CF의 상태 개요가 된다. 포함해야 하는 항목은 다음과 같다.
+### Control function functionalities (B.9)
 
-| 항목 | 설명 |
-|---|---|
-| ECU 식별 | CF를 담고 있는 ECU의 part number, serial number, 제조사명 |
-| NAME | ISO 11783-5에 정의된 각 CF의 NAME |
-| 소프트웨어 버전 | 각 CF의 SW 버전(들)과 CF가 요구하는 ECU 관련 SW 버전들 |
-| 적합성 시험 데이터 | 시험 수행 기관(랩), 인증 데이터, 시험 연도 |
-| 제품 식별 | product identification message |
-
-진단 UI는 address claim 과정의 메시지를 모니터링해 정보를 수집하고, 추가 정보는 CF에 요청(request)해서 얻는다. <strong>같은 ECU 안의 모든 CF는 동일한 ECU identification 정보를 보내야 한다.</strong> 전형적인 네트워크 상태 화면 예시는 Annex D에 있다.
-
-### 6.3 Network statistics
-
-네트워크 상태를 표시하는 진단 UI는 자신의 네트워크 연결을 이용해 <strong>버스 통계도 직접 측정</strong>해야 한다.
-
-- 최소 요구(하드웨어가 지원하는 경우): bus load, 송수신 중 검출된 CAN error, network message count
-- 권장(하드웨어가 지원하는 경우): 250 ms ~ 5 s 구간의 평균 bus voltage
-
-### 6.4 Control function information
-
-각 CF는 특정 ECU의 문제·고장을 판단할 수 있도록 추가 고장 정보를 진단 UI에 제공해야 한다.
-
-| 항목 | 설명 |
-|---|---|
-| 진단 프로토콜 | non-ISO 11783 또는 ISO 11783 진단에 필요한 그 CF의 특정 프로토콜 |
-| active DTC | 현재 활성 고장 코드 (SPN + FMI) |
-| previously active DTC | 과거 활성이었던 고장 코드 (SPN + FMI) |
-| fault occurrences | 고장 발생 횟수 (가용한 경우) |
-
-- CF는 previously active DTC의 <strong>클리어(clear)</strong>도 지원해야 한다(요구되는 경우).
-- 진단 UI는 Annex B의 메시지로 SPN·FMI 정보를 요청한다. FMI 각각의 정의는 Annex E에 있다.
-
-### 6.5 Functionalities
-
-각 CF는 자신의 <strong>활성(active) functionality 정보</strong>를 진단 UI에 제공해야 한다. 여기에는 모든 활성 functionality와 그 generation·option이 포함된다. 보고 범위의 원칙이 중요하다.
-
-- 구현되어 있으나 <strong>비활성</strong>인 functionality → 추가 구현은 가능하지만 보고 대상 아님
-- ECU에 존재하지만 <strong>시스템에서 현재 사용 불가</strong>한 functionality → 보고한다
-- ECU에 존재하지만 <strong>CF에서 현재 비활성화</strong>된 functionality → 보고하지 않는다
-
-:::details 보고 범위 예시
-- 예시 1: 시스템에서 사용 불가한 경우: 작업기 ECU의 CF1이 minimum CF, TC-GEO, TC-SC functionality를 가진다. 이 작업기가 TC-SC 서버가 없는 트랙터에 연결되면 TC-SC는 "존재하지만 시스템에서 사용 불가"다. 이때 CF1은 minimum CF, TC-GEO, <strong>TC-SC까지 모두</strong> functionality 정보 메시지로 보고한다.
-- 예시 2: CF에서 비활성화된 경우: 같은 구성에서 고객이 TC-GEO만 구매해 TC-SC가 ECU에서 disabled 상태라면, CF1은 minimum CF와 TC-GEO만 보고한다.
-:::
-
-진단 UI는 Annex B의 control function functionalities 메시지로 functionality·generation·option 정보를 요청한다. <strong>diagnostic protocol 메시지는 진단 목적 전용이며, CF가 런타임 동작 구성에 사용해서는 안 된다.</strong>
-
-### 6.6 Control function diagnostics
-
-진단 정보 화면에서 문제가 특정 ECU의 특정 CF로 좁혀지면, 그 CF가 사용하는 프로토콜을 지원하는 <strong>서비스 툴</strong>을 ISO 11783-2에 규정된 진단 커넥터를 통해 네트워크에 연결한다. 이후 표시된 DTC를 기반으로 서비스 툴로 문제를 해결하는 흐름이다.
-
-### 6.7 ISO Latin 1 문자 집합
-
-ISO/IEC 8859-1(Latin 1)에는 191개의 그래픽 문자와 65개의 제어 문자(0~31, 127~159)가 있다. 이 문서에서 "ASCII", "printable ASCII"는 이 <strong>191개 그래픽 문자 집합</strong>을 가리키며, 별도 명시가 없으면 ASCII 파라미터에는 이 191개 문자만 허용된다.
-
-## Annex A: 진단 정보 파라미터 정의 (normative)
-
-Annex B 메시지들에 실리는 파라미터의 정의다. 문자열 파라미터의 공통 형식은 "가변 길이, ASCII(1 byte), 문자당 32~126·160~255 범위(비인쇄 문자 제외)"이며, 구분자로 쓰이는 문자는 값에 사용할 수 없다.
-
-| 절 | 파라미터 | 길이 | SPN | 비고 |
-|---|---|---|---|---|
-| A.1 | ECU part number | 가변, 최대 200자 | 2901 | `*` 사용 금지 (구분자) |
-| A.2 | ECU serial number | 가변, 최대 200자 | 2902 | `*` 사용 금지 |
-| A.3 | Number of software identification fields | 1 byte | 965 | 범위 0~250, 운용 범위 0~125 |
-| A.4 | Software identification | 가변, 최대 200자 | 234 | `*`, `#` 사용 금지 (아래 참조) |
-| A.5 | ECU manufacturer name | 가변, 최대 200자 | 4304 | `*` 사용 금지 |
-| A.6 | Diagnostic protocol identification | 8 bits | TBD | 비트필드 (아래 참조) |
-| A.7 | ECU location | 가변, 최대 200자 | 2903 | 트랙터·작업기 상의 물리적 위치. `*` 금지 |
-| A.8 | ECU type | 가변, 최대 200자 | 2904 | ECU 능력 분류(예: I/O). `*` 금지 |
-| A.9 | Number of functionalities | 1 byte | TBD | 범위 1~255 |
-| A.10 | Functionalities | 1 byte | TBD | 값 0~255, ISOBUS 온라인 DB(ISOBUS.net) 참조 |
-| A.11 | Functionality generation | 1 byte | TBD | 범위 1~255 |
-| A.12 | Number of option bytes | 1 byte | TBD | 범위 0~255 (아래 참조) |
-| A.13 | ECU hardware ID | 가변, 최대 200 bytes | 6714 | HW 버전 ↔ 적합성 시험 성적서 연결용. `*` 금지, `#` 예약 |
-| A.14 | Product identification code | 가변, 최대 50자 | 6699 | `*` 구분. VIN과 같을 수 있음 |
-| A.15 | Product identification brand | 가변, 최대 50자 | 6700 | `*` 구분 |
-| A.16 | Product identification model | 가변, 최대 50자 | 6701 | `*` 구분 |
-
-주요 파라미터 해설:
-
-- <strong>Software identification (A.4)</strong>: CF의 소프트웨어와, CF가 요구하는 ECU 관련 소프트웨어 버전들의 식별 문자열이다. software identification field 사이의 구분자는 `*`이며, <strong>필드가 하나뿐이어도 마지막 필드 끝에 `*`가 필요하다</strong>. 한 field 안의 개별 소프트웨어 모듈은 `#`으로 구분하고, 마지막 모듈 뒤 `#`은 선택이다.
-- <strong>Diagnostic protocol identification (A.6)</strong>: CF가 ISO 11783 외에 추가로 지원하는 진단 프로토콜을 나타내는 비트필드다.
-
-| 값 (비트) | 의미 |
-|---|---|
-| 00000000 | 추가 진단 프로토콜 없음 |
-| 00000001 | J1939-73 |
-| 00000010 | ISO 14230 (KWP 2000, ISO 15765-3 transport protocol 사용) |
-| 00000100 | ISO 14229-3 (UDS on CAN) |
-| 그 외 비트 | ISO 할당 예약 |
-
-- <strong>Number of option bytes (A.12)</strong>: 한 functionality가 지원하는 option을 나타내는 후속 바이트 수다. option byte 뒤쪽의 0인 바이트(trailing zero)는 모두 생략하고 개수에도 세지 않는다. option byte가 없는 functionality는 0으로 설정한다.
-- <strong>Product identification (A.14~A.16)</strong>: 제조사가 부여하는 제품 식별로, 제품 명판의 번호에 해당한다. 차량이면 VIN과 같을 수 있고, VT 같은 독립 시스템이면 ECU 식별 번호와 같을 수 있다. <strong>code + brand 조합은 전 세계에서 유일해야 하고</strong>, model은 brand 내에서 제품을 유일하게 식별한다.
-
-## Annex B: 진단 정보 메시지 정의 (normative)
-
-CF가 지원해야 하는 진단 메시지들의 PGN·형식 정의다. 상당수가 SAE J1939 / J1939-73에 정의된 메시지를 기반으로 하되, ISO 11783에서 요구하는 파라미터를 지정한 것이다.
-
-### B.1 ECU identification information (PGN 64965)
-
-SAE J1939DA와 같은 메시지 기반이며, ECU 관련 식별 정보를 나른다. <strong>한 ECU 내 모든 CF는 동일한 ECU identification 정보를 보내야 한다.</strong> 필드 간 구분자는 ASCII `*`다.
-
-| 항목 | 값 |
-|---|---|
-| 전송 주기 | On request |
-| 데이터 길이 | 가변 |
-| Data page / PDU format / PDU specific | 0 / 253 / 197 |
-| 기본 우선순위 | 6 |
-| PGN | 64965 (0x00FDC5) |
-
-데이터 구성(각 필드 뒤에 `*` 구분자): ECU part number → ECU serial number → ECU location → ECU type → ECU manufacturer name → ECU hardware ID 순서다.
-
-### B.2 Software identification (PGN 65242)
-
-CF의 소프트웨어 버전(들)과 CF가 요구하는 ECU 관련 소프트웨어 버전을 알리는 메시지다. 역시 SAE J1939DA 기반이다.
-
-| 항목 | 값 |
-|---|---|
-| 전송 주기 | On request |
-| 데이터 길이 | 가변 |
-| Data page / PDU format / PDU specific | 0 / 254 / 218 |
-| 기본 우선순위 | 6 |
-| PGN | 65242 (0x00FEDA) |
-
-- Byte 1: software identification field 수 (A.3)
-- Byte 2~n: software identification 문자열 (A.4)
-
-:::details 소프트웨어 식별 문자열 구조 예시
-field 3개짜리 CF(첫 field에 모듈 4개, 둘째에 2개, 셋째에 1개)라면 Byte 1은 0x03이고, 문자열은 `VT1.5#Module1 3.1#Module2 2.0#Module3 2.0#*OpSys XY MMDDYY2.12#Spooler 2.0#*Bootloader 2.12*` 형태가 된다. `#`이 모듈 구분, `*`이 field 구분이며 마지막 field 뒤에도 `*`가 붙는다.
-:::
-
-### B.3 ISOBUS certification
-
-ISOBUS certification 메시지는 ISO 11783-7의 규정을 따른다. 해당 메시지는 Part 7 B.27의 ISOBUS compliance certification message(PGN 64834, 0xFD42, On request, 8 bytes)이며, 비트 배치와 2판·3판 형식 차이는 [27장 진단 (1): 진단 개요, ECU 식별, 인증 정보](/study/isobus/27-diagnostics-identification)에 정리했다.
-
-### B.4 ISO 11783 NAME
-
-ISO 11783-5의 규정을 따른다. industry, device class, function 코드는 해당 CF가 보낸 address claim 메시지에 실려 있으며, 코드 값 자체는 ISO 11783-1에 규정된다. 즉 진단 UI는 address claim에서 NAME 정보를 얻는다.
-
-### B.5 Diagnostic protocol (PGN 64818)
-
-각 CF는 자신이 지원하는 진단 프로토콜을 알리기 위해 이 메시지를 보내야 한다.
-
-| 항목 | 값 |
-|---|---|
-| 전송 주기 | On request |
-| 데이터 길이 | 8 bytes |
-| Data page / PDU format / PDU specific | 0 / 253 / 50 |
-| 기본 우선순위 | 6 |
-| PGN | 64818 (0x00FD32) |
-
-- Byte 1: diagnostic protocol identification (A.6)
-- Byte 2~8: ISO 할당 예약
-
-### B.6 Active diagnostic trouble codes: DM1 (PGN 65226)
-
-SAE J1939-73의 DM1과 같은 메시지 기반으로, <strong>현재 활성인 DTC</strong>만을 전달한다.
-
-<strong>전송 규칙</strong>이 이 메시지의 핵심이다.
-
-- DTC가 활성 고장이 되는 순간 전송하고, 이후 <strong>1초에 1회</strong> 주기로 전송한다.
-- 1초 이상 활성이었던 고장이 비활성이 되면, 상태 변화를 반영한 DM1을 한 번 더 보내고 그 오류에 대한 DM1은 중단한다.
-- 1초 갱신 주기 내에 다른 DTC의 상태가 바뀌면 새 DM1을 즉시 보낸다.
-- 고빈도 간헐 고장으로 인한 메시지 폭주를 막기 위해 <strong>DTC당 초당 1회 이하의 상태 변화만 전송</strong>하도록 권고한다(should). 1초 안에 활성/비활성이 두 번 바뀐 DTC는 활성화를 알리는 메시지 한 번, 다음 주기 전송에서 비활성을 알리는 메시지 한 번으로 처리된다.
-- 하나 이상의 오류가 활성인 동안 가능하면 매초 전송하고, 요청(request)에도 응답한다. ISO 11783-3 타이밍 제약으로 전송이 불가하면 다음 1초 간격에 전송을 시작한다.
-
-| 항목 | 값 |
-|---|---|
-| 데이터 길이 | 가변 |
-| Data page / PDU format / PDU specific | 0 / 254 / 202 |
-| 기본 우선순위 | 6 |
-| PGN | 65226 (0x00FECA) |
-
-데이터 형식(DTC 1개 기준):
+CF가 지원하는 기능성과 그 세대, 옵션을 모두 알리는 메시지다. 기능성마다 옵션의 양이 다르므로 메시지는 길이가 고정되지 않은 묶음을 이어 붙인 모양이 된다.
 
 | 바이트 | 내용 |
 |---|---|
-| 1, 2 | Reserved, 0xFF로 설정 |
-| 3 | SPN 하위 8비트 |
-| 4 | SPN 두 번째 바이트 |
-| 5 (bits 8–6) | SPN 상위 3비트 |
-| 5 (bits 5–1) | FMI |
-| 6 (bit 8) | SPN conversion method (0으로 설정) |
-| 6 (bits 7–1) | Occurrence count |
+| 1 | `0xFF` |
+| 2 | 담은 기능성의 수 (A.9) |
+| 3 | 첫째 기능성의 코드 (A.10) |
+| 4 | 첫째 기능성의 세대 (A.11) |
+| 5 | 뒤따르는 옵션 바이트의 수 (A.12) |
+| 6~n | 첫째 기능성의 옵션, 있을 때만 |
+| n+1부터 | 둘째 기능성부터 같은 묶음 |
 
-- occurrence count를 알 수 없으면 0x7F로 설정한다.
-- <strong>활성 고장이 없으면 Byte 3~6을 0으로</strong> 설정해 보낸다.
-- 활성 DTC가 2개 이상이면 ISO 11783-3의 transport protocol을 사용해야 한다. 이때 Byte 1~2(reserved)는 반복하지 않고, DTC마다 Byte 3~6 형식이 반복된다.
+Byte 3부터 n까지가 기능성 하나의 몫이고, 기능성이 더 있으면 이 묶음을 그만큼 되풀이해야 한다. 옵션 바이트에는 지원하는 옵션의 비트를 켠다. 비트마다의 뜻은 isobus.net의 Functionality/Option list에 있다. 전체가 8바이트를 넘으면 TP로 보내야 하고, 8바이트보다 짧으면 남는 바이트를 `0xFF`로 채워야 한다.
 
-### B.7 Previously active diagnostic trouble codes: DM2 (PGN 65227)
+받는 쪽은 먼저 Byte 1을 본다. `0xFF`가 아니면 그 메시지를 처리하면 안 된다. 그리고 판이 바뀌어 옵션 바이트가 늘어나더라도 읽을 수 있어야 하므로, 다음 두 규칙도 지켜야 한다.
 
-SAE J1939-73의 DM2와 같은 메시지 기반으로, <strong>과거에 활성이었던(previously active) DTC</strong>만을 전달한다. 송신 컴포넌트의 진단 이력을 네트워크의 다른 컴포넌트에 알리는 용도이며, 데이터에는 과거 활성 DTC 목록과 각각의 occurrence count가 담긴다. 이 메시지를 보낼 때는 <strong>occurrence count가 0이 아닌 모든 previously active DTC를 전부 포함</strong>해야 한다.
+- ISO가 나중에 배정하려고 남겨 둔 값이 나와도 오류로 처리하지 않고 읽는다.
+- 옵션 바이트가 아는 것보다 많으면, 모르는 바이트는 무시하고 아는 바이트만 읽는다.
 
-| 항목 | 값 |
-|---|---|
-| 전송 주기 | <strong>On request only</strong> (주기 전송 없음) |
-| 데이터 길이 | 가변 |
-| Data page / PDU format / PDU specific | 0 / 254 / 203 |
-| 기본 우선순위 | 6 |
-| PGN | 65227 (0x00FECB) |
+표준은 예를 셋 든다. 첫째는 UT 세대 2와 minimum CF 세대 1을 지원하는, 버전 3의 VT다.
 
-- PGN을 지원하지 않는 경우 <strong>NACK</strong>이 요구된다 (ISO 11783-3, PGN 59392 Acknowledgement).
-- 바이트 배치는 DM1과 동일하다: Byte 1~2 reserved(0xFF), Byte 3~5에 19비트 SPN + 5비트 FMI, Byte 6에 conversion method(0) + occurrence count. occurrence count 미상 시 0x7F, 고장 없음 시 Byte 3~6을 0으로 설정한다.
-- DM1과 달리 transport protocol은 "DTC 2개 이상"이 아니라 <strong>단일 프레임으로 보낼 수 없을 때만</strong> 사용한다. transport protocol에서 Byte 1~2는 반복하지 않고 DTC마다 Byte 3~6이 반복된다.
+```text
+FF 02  00 01 00  01 02 00
+```
 
-### B.8 Diagnostic data clear/reset previously active DTCs: DM3 (PGN 65228)
+`02`는 기능성이 둘이라는 뜻이다. `00 01 00`은 minimum CF(코드 `0x00`)의 세대 1이고 옵션 바이트가 없다. `01 02 00`은 UT(코드 `0x01`)의 세대 2이고 역시 옵션 바이트가 없다. 전체가 꼭 8바이트라 채울 자리도 없다.
 
-DM3는 별도 데이터가 아니라 <strong>요청(request)에 의해 동작하는 클리어 명령</strong>이다. 이 PG가 요청되면 previously active DTC(DM2)에 관한 진단 정보가 모두 삭제된다. <strong>active DTC 관련 데이터는 영향받지 않는다.</strong>
+둘째는 작업기의 CF들을 대표하는 Working Set Master가 기능성 여섯 개를 알리는 예다. 23바이트라서 TP로 보낸다.
 
-| 항목 | 값 |
-|---|---|
-| PGN | 65228 (0x00FECC) |
+```text
+FF 06  02 03 00  06 01 01 05  08 01 00  0A 01 01 04  0E 01 01 09  00 01 00
+```
 
-응답 규칙:
+`FF 06` 뒤를 기능성마다 끊어 읽으면 다음과 같다. 묶음의 첫 바이트가 코드, 둘째가 세대, 셋째가 뒤따르는 옵션 바이트의 수다.
 
-- 클리어 완료 시, 또는 지울 고장이 없을 때 → positive acknowledgement (ISO 11783-3, PGN 59392)
-- 클리어 요청을 지원하지만 지금 수행할 수 없을 때 → negative acknowledgement
-- 요청이 <strong>global address로 전송된 경우 → 어떤 ACK/NACK도 보내지 않는다</strong> (설계자 주의사항)
-
-:::details DM3 요청 흐름 예시
-- 예시 1: 정상 클리어: 진단 UI 또는 서비스 툴이 특정 ECU에 Request PGN 59904로 PGN 65228을 요청 → ECU가 클리어를 수행하고 PGN 65228에 대한 positive Acknowledgement(PGN 59392)로 응답한다.
-- 예시 2: 수행 불가: ECU가 클리어 요청 자체는 지원하지만 지금 수행할 수 없는 상태 → negative Acknowledgement로 응답한다.
-- 예시 3: 전체 클리어: 진단 UI가 global address로 PGN 65228을 요청 → 가능한 모든 ECU가 진단 데이터를 지우지만, global 요청이므로 <strong>아무도 ACK/NACK을 보내지 않는다</strong>.
-:::
-
-### B.9 Control function functionalities (PGN 64654)
-
-CF가 지원하는 모든 functionality와 그 generation, functionality option을 식별하는 메시지다.
-
-| 항목 | 값 |
-|---|---|
-| 전송 주기 | On request |
-| 데이터 길이 | 가변, 최소 8 bytes |
-| Data page / PDU format / PDU specific | 0 / 252 / 142 |
-| 기본 우선순위 | 6 |
-| PGN | 64654 (0x00FC8E) |
-
-<strong>하위 호환성 규칙</strong>: 이 메시지는 향후 업데이트로 functionality의 option byte 수가 늘어날 수 있으므로, 수신자는 다음 규칙으로 파싱해야 한다.
-
-- ISO 할당 예약(reserved) functionality 특성 값은 오류 없이 파싱해야 한다.
-- 이 문서에 규정된 것보다 option byte 수가 크면, 수신 CF는 정의되지 않은 option byte를 무시하고 아는 option byte만 파싱한다.
-
-데이터 구성:
-
-| 바이트 | 내용 | 참조 |
+| 묶음 | 기능성(코드)과 세대 | 옵션 |
 |---|---|---|
-| 1 | 0xFF 고정. 수신자는 Byte 1이 0xFF가 아니면 메시지를 처리하지 않아야 한다 | - |
-| 2 | 이 메시지에 보고되는 functionality 수 | A.9 |
-| 3 | 첫 번째 functionality | A.10 |
-| 4 | 첫 번째 functionality의 generation | A.11 |
-| 5 | 첫 번째 functionality의 option byte 수 | A.12 |
-| 6 … n | 첫 번째 functionality의 option (제공 시). 비트로 지원 option 표시 | ISOBUS.net의 Functionality/Option list |
-| n+1 이후 | 두 번째 이후 functionality마다 (functionality, generation, option byte 수, option byte들) 반복 | - |
+| `02 03 00` | UT(`0x02`), 세대 3 | 없음 |
+| `06 01 01 05` | AUX-N(`0x06`), 세대 1 | function type 0과 2 |
+| `08 01 00` | TC-BAS(`0x08`), 세대 1 | 없음 |
+| `0A 01 01 04` | TC-GEO(`0x0A`), 세대 1 | control channel 4개 |
+| `0E 01 01 09` | TECU(`0x0E`), 세대 1 | Class 1, Navigation |
+| `00 01 00` | minimum CF(`0x00`), 세대 1 | 없음 |
 
-- 8바이트를 초과하면 transport protocol로 전송하고, 8바이트 미만이면 남는 바이트를 0xFF로 채운다.
+규칙에는 옵션의 비트를 켠다고만 되어 있지만, 이 예에는 옵션 바이트를 쓰는 두 방식이 함께 나온다. AUX-N의 `05`는 2진수로 00000101이고, 켜진 비트가 function type 0과 2를 가리킨다. TECU의 `09`도 00001001에서 켜진 비트가 Class 1과 Navigation을 가리킨다. 그러나 TC-GEO의 `04`는 비트가 아니라 control channel의 수를 그대로 적은 것이다. 옵션 바이트는 기능성마다 읽는 방식이 다르다는 뜻이다.
 
-:::details functionality 메시지 인코딩 예시
-- 예시 1: UT generation 2 + minimum CF generation 1인 VT: `FF 02 00 01 00 01 02 00`. Byte 2=0x02(functionality 2개), (0x00 minimum CF, gen 1, option 0개), (0x01 UT, gen 2, option 0개).
-- 예시 2: UT gen 3, AUX-N gen 1(function type 0·2), TC-BAS gen 1, TC-GEO gen 1(control channel 4개), TECU gen 1(Class 1·Navigation), minimum CF gen 1을 갖춘 Working Set Master: functionality 6개가 위 반복 구조로 23바이트에 걸쳐 인코딩된다 (transport protocol 사용). AUX-N은 option byte 1개(00000101 = function type 0, 2), TC-GEO는 option byte 1개(0x04 = control channel 수), TECU는 option byte 1개(00001001 = Class 1, Navigation)를 가진다.
-- 예시 3: minimum CF generation 1만 따르는 proprietary CF: `FF 01 00 01 00 FF FF FF`. 8바이트 미만이므로 나머지를 0xFF로 채운다.
-:::
+셋째는 minimum CF 세대 1만 지키는 독자 규격(proprietary)의 CF다. 5바이트면 되므로 나머지 세 바이트를 `FF`로 채웠다.
 
-functionality 코드 값 자체(원문 예시에 나오는 것: 0x00 minimum CF, 0x01 UT(예시 1의 VT가 보고), 0x02 UT(예시 2의 Working Set Master가 보고), 0x06 AUX-N, 0x08 TC-BAS, 0x0A TC-GEO, 0x0E TECU 등)와 option 비트 정의는 이 문서가 아니라 <strong>ISOBUS 온라인 데이터베이스(www.ISOBUS.net)의 Functionality/Option list</strong>에서 관리된다. 3판에서 온라인 DB로 이관된 부분이 바로 이것이다.
+```text
+FF 01  00 01 00  FF FF FF
+```
 
-### B.10 Product identification (PGN 64653)
+### Product identification (B.10)
 
-각 CF는 자신이 사용된 <strong>제품(product)</strong> 정보를 제공해야 한다. 서비스 기술자는 이 정보로 어떤 CF가 어떤 제품에 속하는지 알 수 있고, 딜러·제조사에 문의할 때 제품 식별에도 쓴다.
+CF가 어느 제품에 쓰였는지 알리는 메시지다. 정비사는 이것으로 어떤 CF들이 한 제품에 속하는지 안다. 운전자나 정비사가 판매점이나 제조사에 문의할 때 제품이 무엇인지 밝히는 데도 쓴다. 그래서 한 제품의 CF는 이 PGN을 요청받으면 모두 같은 제품 식별 정보로 응답해야 한다.
 
-| 항목 | 값 |
-|---|---|
-| 전송 주기 | On request |
-| 데이터 길이 | 가변 |
-| Data page / PDU format / PDU specific | 0 / 252 / 141 |
-| 기본 우선순위 | 6 |
-| PGN | 64653 (0x00FC8D) |
+데이터는 code(A.14), brand(A.15), model(A.16)의 순서로 이어 붙인 문자열이고, 값마다 뒤에 `*`를 붙인다. 표준은 식별 코드가 1234567890ABC인 Brand B의 제품을 예로 든다.
 
-- 데이터 구성(각 필드 뒤에 `*` 구분자): product identification code (A.14) → product identification brand (A.15) → product identification model (A.16). 예를 들어 Brand B의 모델 1926i, 식별 코드 1234567890ABC라면 `1234567890ABC*Brand B*1962i*` 형태다(원문 그대로 옮겼다. 설명의 1926i와 바이트열의 1962i가 다른데, 둘 중 하나는 원문 오기다).
-- <strong>한 제품의 모든 CF는 이 PGN 요청에 동일한 product identification 정보로 응답</strong>해야 한다.
-- 향후 버전에서 `*` 구분 필드가 추가될 수 있으며, 이 문서 기준으로 구현된 CF는 최소한 이 문서에 규정된 정보를 인코딩할 수 있어야 한다.
+```text
+1234567890ABC*Brand B*1962i*
+```
 
-## Annex C: Network configuration (normative)
+나중에 나올 판에서는 `*`로 끊은 값이 더 붙을 수 있다. 이 판에 맞춰 만든 CF는 적어도 여기서 정한 세 값을 담아 보낼 수 있어야 한다. 받는 쪽은 넷째 값이 있더라도 오류로 보지 말고 건너뛰는 편이 안전하다(추론).
 
-### C.1 네트워크 구성
+## 부속서 C: 네트워크 구성
 
-Figure C.1은 진단 시스템과 ISO 11783 진단 커넥터 연결을 지원해야 하는 네트워크 구성 예를 보여준다. 구성 요소를 텍스트로 정리하면 다음과 같다.
+### 진단 시스템이 지원할 구성의 예 (C.1)
 
-- <strong>Product 1</strong>: 트랙터 또는 자주식 작업기. 내부에 tractor ECU CF, OEM 설치 ECU(CF1·CF2 포함), tractor bus의 ECU 1~n, ISO 11783 bus가 있다.
-- <strong>Product 2</strong>: ISO 11783 aftermarket ECU (CF n 포함). ISO 11783 bus에 연결된다.
-- <strong>implement CF</strong>: breakaway connector 너머 작업기 측에서 ISO 11783 bus에 연결된다.
-- <strong>진단 툴</strong>: diagnostic tool interface를 거쳐 <strong>ISO 11783 diagnostic connector</strong>로 네트워크에 접속한다. 진단 커넥터는 tractor bus와 ISO 11783 bus 양쪽에 접근할 수 있는 지점에 위치한다.
+진단은 작업기 하나가 아니라 이어진 장비 전체에서 되어야 한다. 표준은 진단 시스템과 진단 커넥터 연결을 지원해야 하는 네트워크의 예를 그림으로 보여 준다. 아래는 그 구성을 옮긴 것이다.
 
-요지는 OEM ECU든 애프터마켓 ECU든 작업기 ECU든, 모두 진단 커넥터를 통해 접근 가능한 하나의 진단 체계 안에 있어야 한다는 것이다.
+![트랙터 버스와 ISO 11783 버스에 모두 닿는 진단 커넥터에 진단 툴이 연결된 네트워크 구성](/images/study-isobus/27-diagnostic-network-light.png)
+![트랙터 버스와 ISO 11783 버스에 모두 닿는 진단 커넥터에 진단 툴이 연결된 네트워크 구성](/images/study-isobus/27-diagnostic-network-dark.png)
 
-### C.2 진단 커넥터
+제품 1은 트랙터나 자주식 작업기다. 그 안에 트랙터 버스와 ISO 11783 버스가 있고, 트랙터 ECU의 CF가 두 버스에 함께 붙어 있다. 트랙터 버스에는 트랙터 자체의 ECU들이 붙는다. ISO 11783 버스에는 OEM이 달아 둔 ECU와 나중에 단 애프터마켓 ECU가 붙는데, 그림의 OEM ECU처럼 한 ECU에 CF가 둘 들어 있기도 하다. 애프터마켓 ECU는 트랙터에 달려 있어도 따로 산 제품이라 제품 2가 된다. 작업기의 CF는 작업기 연결 커넥터 너머에서 ISO 11783 버스에 붙는다.
+
+그림의 진단 툴은 6.6에서 말한 서비스 툴 같은 정비 장비이고, 툴 인터페이스를 거쳐 진단 커넥터에 연결한다. 이 커넥터에는 두 버스가 모두 이어져 있어서, 한자리에서 트랙터 버스와 ISO 11783 버스를 다 볼 수 있다.
+
+### 진단 커넥터 (C.2)
 
 진단 커넥터와 그 설치는 ISO 11783-2를 따라야 한다.
 
-## Annex D: 네트워크 설정 화면 예시 (informative)
+## 부속서 D: 진단 화면의 예
 
-진단 UI가 어떤 화면을 제공해야 하는지 감을 주는 예시 모음이다. informative이므로 화면 구성 자체는 강제가 아니다.
+6절에서 요구한 정보를 진단 UI가 어떻게 보여 줄 수 있는지 그려 본 예다. 참고로 실은 것이라 화면을 이대로 만들어야 하는 것은 아니다.
 
-| 절 | 화면 | 표시 내용 |
+### 네트워크 정보 화면 (D.1)
+
+네트워크 정보(6.2)를 CF마다 한 줄로 보여 준다. 한 줄은 두 칸으로 되어 있다. 왼쪽 칸에는 주소와 함께 NAME에서 온 Industry, Device Class, Function, Function Instance, ECU Instance가 있다. 오른쪽 칸에는 제조사, 부품 번호, 일련번호, 소프트웨어 버전, 인증서의 번호와 날짜가 있다. 예로 나온 CF는 여섯이다.
+
+| CF | Function | Function Instance | 주소 |
+|---|---:|---|---|
+| VT | 29 | 0 | 38 |
+| TECU | 134 | 0 | 240 |
+| 둘째 VT | 29 | 1 | 248 |
+| Rate Control 셋 | 128 | 0, 1, 2 | 250, 251, 252 |
+
+두 VT와 TECU는 제조사, 부품 번호, 일련번호가 모두 같다. 6.2에서 말한 대로 식별 정보가 같은 CF끼리 묶으면, 이 세 CF가 ECU 한 대에 들어 있다는 것이 드러난다.
+
+### 네트워크 통계 화면 (D.2)
+
+네트워크 통계(6.3)를 보여 준다. CAN_H와 CAN_L의 전압(예에서는 2.52 V와 2.48 V), 버스 부하(7.6 %), 네트워크 메시지의 수가 나오고, 그 아래에 오류의 횟수가 종류별로 나온다. 종류는 Stuff, Form, Ack, Bit 1, Bit 2, CRC의 여섯 가지다. Bit 1과 Bit 2가 어떻게 다른지는 표준에 설명이 없다.
+
+### 네트워크 진단 화면 (D.3)
+
+CF 정보(6.4)를 보여 준다. CF마다 NAME의 칸과 주소가 나오고, 그 옆에 진단 프로토콜과 활성 DTC의 SPN, FMI, 발생 횟수가 붙는다. 진단 프로토콜은 예에서 SAE J1939-73과 ISO 15765가 나온다. DTC가 둘인 CF에는 옆 칸도 둘이다.
+
+### 연결된 시스템의 기능성 화면 (D.4)
+
+지금 연결된 시스템에 구성되어 있는 기능성과 그 세대를 보여 준다(6.5). 예에서는 UT 세대 3, AUX-N 세대 2, TC-BAS 세대 1, TC-GEO 세대 1에 표시가 되어 있고 AUX-O, TC-SC, TECU에는 X가 있다. X는 달려 있지 않거나 쓸 수 없다는 뜻이다. 화면의 기능성 이름은 예일 뿐 이 파트가 정한 것은 아니다.
+
+### 작업기의 기능성 화면 (D.5)
+
+트랙터와 작업기가 저마다 지원하는 기능성의 세대를 나란히 보여 준다(6.5). 어느 쪽이 모자란지 바로 알 수 있는 화면이다. 예에서 UT는 트랙터가 세대 4, 작업기가 세대 3이고, AUX-N은 트랙터가 세대 4, 작업기가 세대 2다. TC-BAS와 TC-GEO는 양쪽 모두 세대 1이다. D.4의 예와 견주어 보면 연결된 시스템의 세대는 둘 가운데 낮은 쪽인데, 예에서 읽은 것일 뿐 규정으로 적혀 있지는 않다.
+
+### 맞지 않는 기능성을 알리는 화면 (D.6)
+
+작업기에 필요한 기능성과 시스템이 지원하는 기능성이 맞지 않을 때 운전자에게 띄우는 경고 화면(alarm mask)이다. 예에서는 필요한 것이 AUX-N의 type 2 입력인데 지원하는 것은 AUX-O의 type 0 입력이다. 그래서 "Functionality Not Compatible"이라는 문구 아래에 두 내용을 나란히 적었다.
+
+## 부속서 E: FMI의 뜻
+
+### FMI를 고르는 기준 (E.1)
+
+같은 고장을 CF마다 다른 FMI로 알리면 정비사는 번호를 믿을 수 없다. 부속서 E는 FMI마다 뜻을 정해 두어 모두 같은 기준으로 고르게 한다.
+
+SPN 하나에 모든 FMI가 맞는 것은 아니다. 예를 들어 리어 히치 위치(SPN 1873)를 진단하는 CF가 전압에 관한 FMI 3과 4를 쓴다면, 전류에 관한 FMI 5와 6은 쓰지 않을 것이다.
+
+### 신호 범위의 영역 (E.2)
+
+FMI의 설명에는 세 낱말이 되풀이해 나온다. Data는 물리적인 상태를 전압, 전류, PWM 신호, 데이터 스트림으로 전자 모듈에 전하는 정보다. PWM은 켜짐과 꺼짐의 시간 비율로 값을 나타내는 신호다. Real world는 그런 신호로 잴 수 있는 기계의 값이나 운전 조건을 말한다. Signal range는 신호의 값이 놓일 수 있는 범위이고, 낮은 쪽부터 높은 쪽까지 여러 영역으로 나뉜다.
+
+![낮은 값에서 높은 값까지 f, d, j, h, c, i, k, e, g로 나눈 신호 범위와 영역마다의 FMI](/images/study-isobus/28-fmi-signal-regions-light.png)
+![낮은 값에서 높은 값까지 f, d, j, h, c, i, k, e, g로 나눈 신호 범위와 영역마다의 FMI](/images/study-isobus/28-fmi-signal-regions-dark.png)
+
+영역 a는 전자 모듈이 잴 수 있는 범위 전체이고, b는 응용이 정한, 물리적으로 나올 수 있는 범위다. b의 가운데에 정상 범위인 c가 있고, 거기서 멀어지는 정도에 따라 양쪽이 세 단계로 나뉜다. 가장 약함(least severe), 중간(moderately severe), 가장 심함(most severe)의 순서다. 정상보다 낮은 쪽은 h, j, d이고 높은 쪽은 i, k, e다.
+
+b를 벗어난 f와 g에는 실제로 나올 수 없는 값이 놓인다. 그래서 이런 값은 신호선이 닿으면 안 되는 곳에 닿은 것, 곧 단락의 표시로 본다. f는 전압이 낮은 쪽에, g는 높은 쪽에 단락되었다는 뜻이다.
+
+### FMI 목록 (E.3)
+
+고장이 났다고 해서 그 파라미터를 평소에 보내던 메시지까지 멈추는 것은 아니다. 그래서 FMI에는 고장의 뜻과 함께, 메시지에 그 값을 어떻게 담아 보낼지도 대부분 정해져 있다. 값을 믿을 수 있으면 그대로 보내고, 믿을 수 없으면 값 대신 error indicator를 보낸다. error indicator는 오류 때문에 올바른 값을 줄 수 없다는 표시이며, 1바이트 파라미터라면 `0xFE`다.
+
+| FMI | 고장의 뜻 | 보내는 값 |
+|---:|---|---|
+| 0 | 정상보다 높음, 가장 심함 | 그대로 |
+| 1 | 정상보다 낮음, 가장 심함 | 그대로 |
+| 2 | 데이터가 튀거나 틀림 | error indicator |
+| 3 | 전압이 높음, 높은 쪽 단락 | error indicator |
+| 4 | 전압이 낮음, 낮은 쪽 단락 | error indicator |
+| 5 | 전류가 낮음, 단선 | error indicator |
+| 6 | 전류가 높음, 접지 단락 | error indicator |
+| 7 | 기계가 응답하지 않거나 조정이 틀어짐 | 정하지 않음 |
+| 8 | 주파수, 펄스 폭, 주기가 이상함 | error indicator |
+| 9 | 갱신 주기가 이상함 | 정하지 않음 |
+| 10 | 변하는 속도가 이상함 | 그대로 |
+
+나머지 번호는 다음과 같다. 15~18은 0, 1과 성격이 같고 벗어난 정도만 다르다.
+
+| FMI | 고장의 뜻 | 보내는 값 |
+|---:|---|---|
+| 11 | 원인을 알 수 없음 | error indicator |
+| 12 | ECU나 부품이 불량 | 해당하면 error indicator |
+| 13 | 보정이 맞지 않음 | 정하지 않음 |
+| 14 | 특별 지시를 따라야 함 | 정하지 않음 |
+| 15 | 정상보다 높음, 가장 약함 | 그대로 |
+| 16 | 정상보다 높음, 중간 | 그대로 |
+| 17 | 정상보다 낮음, 가장 약함 | 그대로 |
+| 18 | 정상보다 낮음, 중간 | 그대로 |
+| 19 | 네트워크로 받은 값이 오류 | 정하지 않음 |
+| 20~30 | 예약 | 해당 없음 |
+| 31 | SPN이 가리키는 상태가 있음 | 정하지 않음 |
+
+"정하지 않음"은 그 고장이 메시지에 담는 값과 바로 이어질 수도, 아닐 수도 있어서 표준이 처리 방법을 두지 않았다는 뜻이다. 13번에는 이런 설명도 없다. 아래에서는 성격이 같은 FMI끼리 모아 자세한 뜻을 적는다. 괄호 안의 영어는 표준의 이름이다.
+
+#### 정상 범위를 벗어난 값: FMI 0, 1, 15~18 (E.3.1, E.3.2, E.3.16~E.3.19)
+
+신호는 멀쩡하고 값도 유효한데(Data valid), 실제 상태가 정상보다 높거나(above normal) 낮은(below normal) 경우다. 재는 데에는 문제가 없으므로 값은 평소처럼 계속 보낸다. 번호는 벗어난 방향과 정도로 갈린다.
+
+| 벗어난 정도 | 정상보다 높음 | 정상보다 낮음 |
 |---|---|---|
-| D.1 | Network information screen | 네트워크의 CF 목록. CF마다 NAME 구성 요소(Industry, Device Class, Function, Function Instance, ECU Instance, Address)와 제조사·part number·serial number·SW 버전·적합성 인증(인증 ID + 날짜)을 표시 (6.2 대응) |
-| D.2 | Network statistics screen | CAN_H/CAN_L 전압, bus load(%), network message count, CAN 에러 카운트(Stuff/Form/Ack/Bit 1/Bit 2/CRC error) (6.3 대응) |
-| D.3 | Network diagnostic screen | CF별 고장 목록. CF의 NAME 정보와 함께 진단 프로토콜(예: SAE J1939-73, ISO 15765), active DTC의 SPN·FMI·occurrence count 표시 (6.4 대응) |
-| D.4 | Connected system functionalities screen | 현재 연결된 시스템에 구성된 functionality(UT, AUX-O, AUX-N, TC-BAS, TC-GEO, TC-SC, TECU 등)와 각 generation을 체크리스트로 표시 (6.5 대응) |
-| D.5 | Implement capable functionalities screen | functionality별로 트랙터 측 실제 지원 generation과 작업기 측 실제 지원 generation을 나란히 비교 표시 (6.5 대응) |
-| D.6 | Functionality alarm mask | 비호환 경고 화면. 요구 functionality(예: AUX-N type 2 입력)와 실제 가용 functionality(예: AUX-O type 0 입력)를 대비해 "Functionality Not Compatible" 알람을 띄우는 예 |
+| 가장 약함 | FMI 15, 영역 i | FMI 17, 영역 h |
+| 중간 | FMI 16, 영역 k | FMI 18, 영역 j |
+| 가장 심함 | FMI 0, 영역 e | FMI 1, 영역 d |
 
-## Annex E: Failure mode indicator 정의 (normative)
+단계를 가르는 한계값은 파라미터마다 미리 정해 둔다. 표준의 이름도 이 구분을 따른다. 예를 들어 FMI 0은 Data valid but above normal operation range, most severe level이다.
 
-### E.1~E.2 개요와 신호 범위 모델
+#### 전압과 전류의 고장: FMI 3~6 (E.3.4~E.3.7)
 
-FMI 사용 시 일관성을 위해 각 FMI의 의미를 정의한다. <strong>모든 FMI가 모든 SPN에 적용 가능한 것은 아니다.</strong> 예를 들어 SPN 1873(rear hitch position) 같은 입력을 진단하는 CF는 FMI 3·4(전압 계열)를 쓸 수 있고, 그 경우 FMI 5·6(전류 계열)은 쓰지 않는다.
+신호 자체가 물리적으로 나올 수 없는 범위에 있는 경우다. 잰 값을 믿을 수 없으므로 error indicator로 바꿔 보낸다. 네 번호에는 저마다 뜻이 하나 더 있다. CF가 명령했는데 전자 제어 모듈 바깥의 신호가 반대 상태로 남아 있는 경우이며, 이때도 값은 error indicator로 바꾼다.
 
-FMI 설명에 쓰이는 기본 용어는 다음과 같다.
+| FMI | 신호가 한계를 벗어남 | 명령과 반대로 남음 |
+|---:|---|---|
+| 3 | 전압이 한계보다 높음, 영역 g | 낮추라고 했는데 높음 |
+| 4 | 전압이 한계보다 낮음, 영역 f | 높이라고 했는데 낮음 |
+| 5 | 전류가 한계보다 낮음, 영역 f | 켜라고 했는데 꺼져 있음 |
+| 6 | 전류가 한계보다 높음, 영역 g | 끄라고 했는데 켜져 있음 |
 
-- <strong>Data</strong>: 전압·전류·PWM·데이터 스트림 형태로 전자 모듈에 전달되는, 물리적 상태에 관한 정보
-- <strong>Real world</strong>: 전압·전류·PWM·데이터 스트림으로 측정 가능한 기계적 파라미터 또는 운전 조건
-- <strong>Signal range</strong>: 신호 값 축을 영역(region)으로 나눈 모델. FMI가 어느 영역의 이상인지를 가리키는 기준이 된다.
+표준의 이름은 다음과 같다.
 
-신호 범위 영역 모델(Figure E.1)은 값 축을 낮은 쪽부터 f–d–j–h–c–i–k–e–g 순으로 배치한다.
+- FMI 3: Voltage above normal or shorted to high source
+- FMI 4: Voltage below normal or shorted to low source
+- FMI 5: Current below normal or open circuit
+- FMI 6: Current above normal or grounded circuit
 
-| Region | 의미 |
-|---|---|
-| a | 전자 모듈이 측정 가능한 전체 신호 입력 범위 |
-| b | 애플리케이션이 정의한, 물리적으로 가능한 전체 신호 범위 |
-| c | 해당 실측정의 정상(normal) 범위 |
-| d / e | 정상 미만 / 초과, <strong>most severe</strong> 수준 |
-| j / k | 정상 미만 / 초과, moderately severe 수준 |
-| h / i | 정상 미만 / 초과, least severe 수준 |
-| f | 물리적으로 가능한 범위보다도 낮음 → low source로의 단락(short) 시사 |
-| g | 물리적으로 가능한 범위보다도 높음 → high source로의 단락 시사 |
+#### 주파수와 펄스 폭의 고장: FMI 8 (E.3.9)
 
-### E.3 FMI 목록
+FMI 8(Abnormal frequency or pulse width or period)은 주파수 신호나 PWM 신호를 위한 번호다. 주파수나 듀티비가 정해 둔 한계, 곧 영역 b를 벗어났을 때 쓴다. CF가 내보내는 신호라면, 주파수나 듀티비가 실제로 나가는 신호와 맞지 않을 때도 쓴다. 값은 error indicator로 바꿔 보낸다. 표준은 FMI 4나 5를 쓸 상황이면 이 번호도 따져 보라고 덧붙였다.
 
-| FMI | 의미 | Region / 비고 |
-|---|---|---|
-| 0 | Data valid but above normal, most severe | Region e. 데이터 방송은 정상 지속 |
-| 1 | Data valid but below normal, most severe | Region d. 데이터 방송은 정상 지속 |
-| 2 | Data erratic, intermittent or incorrect | 값이 error indicator로 대체됨. rationality 계열 |
-| 3 | Voltage above normal or shorted to high source | Region g. error indicator로 대체 |
-| 4 | Voltage below normal or shorted to low source | Region f. error indicator로 대체 |
-| 5 | Current below normal or open circuit | Region f. error indicator로 대체 |
-| 6 | Current above normal or grounded circuit | Region g. error indicator로 대체 |
-| 7 | Mechanical system not responding or improperly adjusted | 전기·전자 고장이 아닌 기계적 원인. rationality 계열 |
-| 8 | Abnormal frequency or pulse width or period | 주파수·duty가 Region b 밖. FMI 4·5와 함께 고려 |
-| 9 | Abnormal update rate | 네트워크 수신 데이터의 갱신 주기가 기대치 밖. rationality 계열 |
-| 10 | Abnormal rate of change | 값은 유효하나 변화율이 정상 범위 밖. 방송은 정상 지속. rationality 계열 |
-| 11 | Root cause not known | 고장은 검출됐으나 정확한 원인 미상. error indicator로 대체 |
-| 12 | Bad intelligent unit or component | ECU 교체가 필요한 내부 고장. rationality 계열 |
-| 13 | Out of calibration | 캘리브레이션 불량(SW 캘리브레이션 구버전 또는 기계 서브시스템 캘리브레이션 이탈). 신호 범위 모델과 무관 |
-| 14 | Special instructions | 고장을 소수 후보로만 좁힐 수 있는 경우. 제조사 절차 참조 필요 (아래 참조) |
-| 15 | Data valid but above normal, least severe | Region i. 방송 정상 지속 |
-| 16 | Data valid but above normal, moderately severe | Region k. 방송 정상 지속 |
-| 17 | Data valid but below normal, least severe | Region h. 방송 정상 지속 |
-| 18 | Data valid but below normal, moderately severe | Region j. 방송 정상 지속 |
-| 19 | Received network data in error | 네트워크로 받은 값이 error indicator(0xFE, ISO 11783-3 참조)로 대체되어 있음. 고장 위치는 데이터를 <strong>송신한 모듈 쪽</strong>(센서 직결 모듈)이지 수신 모듈이 아님 |
-| 20–30 | Reserved | 향후 할당 예약 |
-| 31 | Condition exists | SPN이 가리키는 상태가 존재함. 적용할 FMI가 없거나 SPN 이름 자체가 컴포넌트+고장 모드를 설명하는 경우. SPN도 not available이면 "not available" 의미 |
+#### 값이 이상하게 변하거나 앞뒤가 맞지 않음: FMI 2, 10 (E.3.3, E.3.11)
 
-주요 FMI 해설:
+FMI 2(Data erratic, intermittent or incorrect)에는 두 가지가 들어 있다. 하나는 현실에서 있을 수 없는 속도로 변하는 값이다. 재는 장치나 그 연결이 잘못되어야만 나오는 값이므로 error indicator로 바꿔 보낸다. 다른 하나는 틀린 데이터로, 받지 못한 데이터와 FMI 3~6에 들지 않는 잘못된 데이터가 여기에 든다. 시스템의 다른 정보와 맞지 않는 값도 틀린 데이터로 볼 수 있다.
 
-- <strong>FMI 2 (erratic/incorrect)</strong>: erratic·intermittent는 현실 세계에서 불가능한 속도로 변하는 측정값으로, 측정 장치나 그 연결의 이상이 원인이다. incorrect는 수신되지 않은 데이터와 FMI 3~6 상황에 해당하지 않는 모든 잘못된 데이터를 포함하며, 시스템의 다른 정보와 모순되는 데이터도 포함한다(rationality 고장).
-- <strong>FMI 3~6 (전압·전류 계열)</strong>: 각각 (a) 신호가 사전 정의된 한계 밖(Region f/g)인 경우와, (b) CF가 명령한 상태와 반대로 유지되는 외부 신호(예: low로 명령했는데 high 유지, on으로 명령했는데 전류 off 유지)인 경우 모두를 포함한다.
-- <strong>FMI 14 (Special instructions)</strong>: 온보드 시스템이 고장을 단일 지점이 아닌 소수 후보로만 격리할 수 있을 때 사용한다. 서비스 기술자의 추가 진단 작업이 필요하며 보통 제조사가 그 절차를 제공한다. 용례는 (a) 배출가스 관련 진단에서 센서 범위 이탈인지 실제 값의 경계 상황인지 구분 불가한 경우, (b) 구형 SPN 611~615에서 상호작용하는 복수 회로 중 수리 대상 특정이 필요한 경우다.
+FMI 10(Abnormal rate of change)도 값이 너무 빠르게 변하는 고장이지만 값 자체는 유효하다고 본다. 제대로 움직이는 시스템이라면 넘지 않을 변화 속도의 한계를 넘은 것이고, 신호 범위로 보면 영역 c의 바깥이다. 값이 유효하므로 그대로 보낸다.
 
-:::info System Diagnostic Codes (SPN 611~615)
-SPN 611~615는 특정 현장 교체 부품(field-replaceable component)에 귀속시킬 수 없는 고장을 나타내는 "System Diagnostic Code"다. 진단 정보를 특정 컴포넌트+고장 모드로 표현할 수 없을 때만 사용해야 하며(제조사 정의 코드는 표준화 관점에서 바람직하지 않으므로), 표준 SPN/FMI 형식을 유지하기 때문에 표준 진단 툴·전자 대시보드 등이 그대로 읽을 수 있다는 장점이 있다. 사용 사유로는 컴포넌트 단위 고장 격리 비용이 정당화되지 않는 경우, 새로운 차량 전체 진단 개념·전략 개발 중인 경우가 있다. 이들 SPN은 컴포넌트 특정적이지 않아 FMI 0~13, 15~31이 의미를 갖기 어려우므로 <strong>보통 FMI 14와 함께</strong> 쓰고, 기술자를 제조사 트러블슈팅 매뉴얼로 안내하는 것이 목적이다.
+#### 네트워크로 받는 값의 고장: FMI 9, 19 (E.3.10, E.3.20)
+
+스마트 센서나 스마트 액추에이터는 자기 값을 네트워크로 직접 보낸다. FMI 9(Abnormal update rate)는 이런 데이터가 CF가 기대하거나 요구하는 주기로 오지 않을 때 쓴다. 신호 범위로 보면 영역 c의 바깥이다. CF 스스로 시스템이 요구하는 주기로 보내지 못하게 만드는 오류도 여기에 든다.
+
+FMI 19(Received network data in error)는 데이터는 왔지만 값이 error indicator로 바뀌어 있을 때 쓴다. 이때 고장 난 곳은 받은 쪽이 아니다. 실제 신호를 재는 부품은 그 데이터를 네트워크에 내보낸 모듈에 배선되어 있으므로, 원인은 보낸 쪽에 있다. 신호 범위로 보면 영역 f와 g에 해당한다.
+
+#### 기계와 부품의 고장: FMI 7, 11, 12, 13 (E.3.8, E.3.12~E.3.14)
+
+FMI 7(Mechanical system not responding or improperly adjusted)은 기계 장치가 제대로 응답하지 않거나 조정이 잘못되어 생긴 고장이다. 전기나 전자 쪽의 고장이 아니라고 어느 정도 확신할 수 있을 때 쓴다.
+
+FMI 11(Root cause not known)은 어떤 하위 시스템에 고장이 난 것은 알아냈지만 정확히 무엇인지 모를 때 쓴다.
+
+FMI 12(Bad intelligent unit or component)는 내부 진단 결과 ECU를 바꿔야 하는 고장이다. 여기서 ECU는 마이크로프로세서와 거기에 딸린 부품, 회로를 한데 넣은 장치를 말한다. 이 번호를 받으면 두 가지를 짐작할 수 있다. 고장을 알려 왔으니 통신하는 부분은 멀쩡하고, 제조사가 보기에 이 고장에는 ECU보다 작게 떼어 고칠 부품이 없다. CF 바깥의 연결이나 시스템 때문에 생길 수 없는 내부 고장 코드는 모두 이 번호로 알린다. 메시지에 담는 값과 관계가 있으면 error indicator로 바꾼다.
+
+FMI 13(Out of calibration)은 보정이 잘못되어 생긴 고장이다. CF가 쓰려는 보정값이 오래된 것일 때도, 기계 쪽의 보정이 틀어졌을 때도 쓴다. 신호 범위의 영역과는 관계가 없다.
+
+#### FMI 14와 SPN 611~615 (E.3.15)
+
+FMI 14(Special instructions)는 장치가 고장의 원인을 후보 몇 개까지는 좁혔지만 하나로 짚지 못했을 때 쓴다. 정비사가 직접 진단을 마저 해야 하는 고장이고, 그 방법은 보통 제조사가 안내한다. 쓰는 경우는 둘이다.
+
+- 배출가스에 관한 진단에서, 센서가 범위를 벗어난 것인지 실제 값이 진단 영역의 경계에 있는 것인지 가릴 수 없을 때
+- 예전부터 쓰던 SPN 611~615에서, 서로 영향을 주는 둘 이상의 회로 가운데 어느 것을 고쳐야 하는지 가려야 할 때
+
+SPN 611~615는 System Diagnostic Code라고 하며, 현장에서 바꿔 끼울 수 있는 부품 하나로 묶을 수 없는 고장을 나타낸다. 어떤 진단 시스템이든 고장 난 곳을 정확히 짚는 것이 목표지만 늘 그럴 수는 없다. 이 번호들은 그럴 때 제조사가 부품을 특정하지 않은 채 진단 정보를 알릴 수 있게 해 준다. SPN과 FMI로 된 표준 형식은 그대로라서 표준 진단 도구, 전자 계기판, 위성 시스템처럼 SPN과 FMI를 읽어 들이는 장치도 그대로 쓸 수 있다.
+
+그렇다고 마음껏 써도 되는 것은 아니다. 제조사가 뜻을 정하는 코드는 표준화에 바람직하지 않으므로, 진단 정보를 특정 부품과 고장 모드로 나타낼 수 없을 때만 쓸 수 있다. 쓸 만한 까닭으로는 세 가지를 든다.
+
+- 부품 하나하나까지 고장을 가려내는 비용이 정당화되지 않는다.
+- 차량 전체를 진단하는 새 개념을 개발하고 있다.
+- 부품을 특정하지 않는 새 진단 전략을 개발하고 있다.
+
+이 SPN에는 가리키는 부품이 없어서 FMI 0~13과 15~31을 붙여도 뜻이 거의 없다. 그래서 보통 FMI 14를 붙인다. 정비사에게 제조사의 고장 수리 설명서에서 그 코드를 찾아보라고 알리는 셈이다. FMI 14도 신호 범위의 영역과는 관계가 없다.
+
+#### 상태를 알리는 번호: FMI 31, 예약된 번호 (E.3.21, E.3.22)
+
+FMI 31(Condition exists)은 SPN이 가리키는 상태가 실제로 있다는 뜻이다. 맞는 FMI가 없을 때, 또는 SPN의 이름이 이미 부품과 비표준 고장 모드까지 말해 줄 때 쓴다. SPN이 값 없음(not available)이면 FMI 31도 값 없음을 뜻한다. 데이터를 다 보내고 패킷의 남은 자리를 1로 채웠을 때 이런 조합이 나온다. FMI 20~30은 나중에 배정하려고 남겨 둔 번호다.
+
+#### 논리로 판정하는 고장
+
+FMI 2, 7, 9, 10, 12, 13, 14, 31에는 rationality 고장에 쓴다는 설명이 따로 붙어 있다. 전압이나 전류가 한계를 넘었는지로 아는 고장이 아니라, 다른 정보와 맞지 않거나 기계가 따라오지 않는 것처럼 앞뒤를 따져서 알아내는 고장을 말한다.
+
+## 표준 안에서 엇갈리는 곳
+
+Part 12는 짧지만 판을 거치며 고친 흔적이 남아, 설명과 예가 서로 맞지 않는 곳이 있다. 구현이나 시험에 영향을 줄 수 있는 것부터 적는다.
+
+### functionalities 메시지의 Byte 1 (B.9)
+
+규칙은 Byte 1을 `0xFF`로 하라고 정하고, 받는 쪽도 다른 값이면 처리하지 못하게 한다. 그런데 첫째 예에는 "Diagnostic protocol and functionality message"라는 다른 이름이 붙어 있고, 둘째 예는 Byte 1의 설명으로 진단 프로토콜 파라미터(A.6)를 가리킨다. 진단 프로토콜과 기능성을 한 메시지에 담던 때의 흔적으로 보인다(추론). 지금 판에서는 Byte 1에 진단 프로토콜을 넣으면 안 되고, 프로토콜은 Diagnostic protocol 메시지(B.5)로 알린다.
+
+### 진단에만 쓰라는 메시지 (6.5)
+
+기능성을 다루는 6.5의 마지막 문장은 diagnostic protocol 메시지를 진단에만 쓰고 CF의 동작을 정하는 데 쓰지 말라고 한다. 문장이 놓인 자리를 보면 functionalities 메시지를 말하는 것 같지만, 글자 그대로는 B.5의 메시지다. functionalities 메시지에는 같은 금지가 적혀 있지 않다. 그래도 진단 UI가 요청하는 정보로 정의된 메시지이므로, 상대의 능력에 맞춰 동작을 바꾸려면 VT나 TC의 프로토콜이 저마다 정한 버전 확인 절차를 쓰는 편이 안전하다(추론).
+
+### UT의 코드 (B.9)
+
+UT의 코드가 VT의 예에서는 `0x01`이고 Working Set Master의 예에서는 `0x02`다. 표준에는 까닭이 적혀 있지 않지만, 번호 목록을 보면 풀린다. UT의 코드는 서버와 클라이언트가 따로여서, 화면을 제공하는 VT는 서버의 `0x01`을 쓰고 그 화면을 쓰는 Working Set Master는 클라이언트의 `0x02`를 쓴다. 다른 기능의 코드는 [AEF 기능 단위](/study/isobus/appendix-aef-functionalities)에 있다.
+
+### 둘째 예의 TC-BAS (B.9)
+
+Working Set Master의 예는 설명에 UT, AUX-N, TC-GEO, TECU, minimum CF만 적었는데, 바이트에는 TC-BAS 세대 1까지 여섯이 들어 있다. Byte 2의 `06`도 여섯이므로 바이트 쪽이 맞다.
+
+### 시험 연도 (6.2와 ISO 11783-7 A.29.1)
+
+6.2는 적합성 시험 데이터에 시험한 연도를 넣으라고 한다. 이 데이터를 실어 나르는 인증 메시지에는 시험한 연도가 없고, 시험에 쓴 시험 프로토콜의 발행 연도가 있다. 그러니 화면에 시험한 해로 표시하면 틀릴 수 있다.
+
+### FMI 1의 설명 (E.3.2)
+
+제목은 가장 심한 수준(most severe)이고 가리키는 영역도 가장 심한 d인데, 설명에는 least severe의 한계로 판단한다고 되어 있다. 가장 약한 수준에는 FMI 17이 따로 있으므로, 설명 쪽이 잘못 적힌 것으로 보고 most severe로 읽는다(추론).
+
+### error indicator를 정한 문서 (E.3.20)
+
+FMI 19의 설명은 error indicator의 값을 ISO 11783-3에서 찾으라고 한다. 하지만 이 값을 자료형마다 정한 곳은 ISO 11783-7의 3.3.3이다. 1바이트면 `0xFE`, 2바이트면 `0xFExx`, 4바이트면 `0xFExxxxxx`, 문자열이면 `0x00`이다. `xx`에는 어떤 값이 와도 된다.
+
+### DM2에서 고장이 없을 때 (B.7)
+
+DM2는 전에 활성이었던 고장을 담는 메시지인데, Byte 3~6을 0으로 하는 조건은 DM1과 똑같이 "활성인 고장이 없을 때"라고 적혀 있다. DM2에서는 전에 활성이었던 고장이 없을 때로 읽어야 뜻이 통한다(추론).
+
+### 예시와 표기
+
+- Product identification의 예는 설명에서 모델을 1926i라고 하고 데이터에는 `1962i`를 적었다. 둘 가운데 하나는 잘못 적은 것이다.
+- Software identification의 둘째 예에 나오는 `LG-LK123-20050421`에서, 숫자 사이의 선은 표준에 하이픈보다 긴 문자(U+2013)로 찍혀 있다. Latin 1에 없는 문자라 실제로는 보낼 수 없으므로 이 페이지는 하이픈(`0x2D`)으로 적었다.
+- 네트워크 정보 화면의 예에서 마지막 Rate Control은 ECU Instance가 1이라 앞의 둘과 다른 ECU인데, 일련번호는 셋이 같다. ECU가 다르면 일련번호도 달라야 하므로 예의 값이 서로 맞지 않는다.
+- 서문은 모든 파라미터에 SPN을 더했다고 하지만 A.6과 A.9~A.12의 다섯 파라미터는 아직 TBD다.
+
+::: tip 핵심 정리
+- 네트워크에 붙은 CF는 모두 부속서 B의 진단 메시지 열 가지를 지원해야 한다. 진단 UI는 이 정보를 모아 네트워크 정보, 통계, CF의 고장, 기능성을 보여 준다.
+- 식별 정보는 값마다 뒤에 `*`를 붙인 문자열이다. 쓸 수 있는 문자는 Latin 1의 그래픽 문자 191개이고, 소프트웨어 모듈은 `#`으로 끊는다.
+- DM1은 고장이 활성인 동안 1초마다, 상태가 바뀌면 그때도 보낸다. DM2는 요청받을 때만 보내고, DM3는 요청 자체가 지난 고장을 지우라는 명령이다.
+- DTC는 4바이트다. SPN 19비트, FMI 5비트, SPN conversion method 1비트, 발생 횟수 7비트가 차례로 들어간다.
+- functionalities 메시지는 `FF`와 기능성의 수 뒤에 코드, 세대, 옵션 바이트의 수, 옵션 바이트를 묶어 되풀이한다. 코드와 옵션의 뜻은 isobus.net에 있다.
+- FMI를 고를 때는 값이 어느 영역에 있는지, 그 값을 믿을 수 있는지를 본다. 믿을 수 없는 값은 error indicator로 바꿔 보낸다.
 :::
-
-## Bibliography
-
-참고 문헌(informative)으로 ISO/IEC 7498(OSI 참조 모델), ISO/IEC 8859-1(Latin 1), ISO 11783-9(Tractor ECU), ISO 11898(CAN), ISO 14229-3(UDSonCAN), ISO 14230(KWP, DoK-Line), SAE J1939, SAE J1939DA(Digital Annex)가 열거된다.
-
-## 정리: Part 12 진단 메시지 한눈에 보기
-
-| 메시지 | PGN | 전송 | 내용 |
-|---|---|---|---|
-| ECU identification information | 64965 (0xFDC5) | On request | ECU part no·serial no·location·type·제조사명·HW ID (`*` 구분) |
-| Software identification | 65242 (0xFEDA) | On request | SW 식별 field 수 + SW 식별 문자열 (`*`·`#` 구분) |
-| Diagnostic protocol | 64818 (0xFD32) | On request | 추가 지원 진단 프로토콜 비트필드 |
-| DM1 (active DTC) | 65226 (0xFECA) | 상태 변화 시 + 활성 중 1 Hz | 현재 활성 DTC (SPN+FMI+OC) |
-| DM2 (previously active DTC) | 65227 (0xFECB) | On request only | 과거 활성 DTC 목록 (OC≠0 전부) |
-| DM3 (clear DTC) | 65228 (0xFECC) | Request로 트리거 | previously active DTC 클리어. active는 불변 |
-| Control function functionalities | 64654 (0xFC8E) | On request | functionality + generation + option (ISOBUS.net DB 참조) |
-| Product identification | 64653 (0xFC8D) | On request | 제품 code·brand·model (`*` 구분) |
-
-여기에 address claim(NAME, ISO 11783-5)과 ISOBUS certification(ISO 11783-7)을 더하면 6.2~6.5가 요구하는 진단 UI 정보가 모두 채워진다. DTC의 고장 모드 의미는 Annex E의 FMI 0~31 정의를 따르고, functionality 코드·option 정의만 온라인 DB(ISOBUS.net)에서 관리된다는 점이 3판 구조의 특징이다.

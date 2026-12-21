@@ -1,1698 +1,1134 @@
 ---
 title: "표준 정리: Part 7(Implement messages)"
-description: "ISO 11783-7(Implement messages application layer)에서 트랙터-작업기 메시지와 파라미터, Amendment 1 변경 사항을 정리한 표준 요약이다."
+description: "트랙터와 작업기의 메시지에 담기는 값(파라미터)의 길이, 분해능, 범위, 상태 코드, SPN을 ISO 11783-7의 1~3절과 부속서 A의 순서로 정리한다."
 date: 2026-08-21
 tags: [ISOBUS, ISO11783, 표준정리]
-prev: /study/isobus/appendix-iso-part06
-next: /study/isobus/appendix-iso-part08
+prev: /study/isobus/appendix-iso-part06-messages
+next: /study/isobus/appendix-iso-part07-messages
 ---
 
-# ISO 11783-7: Implement messages application layer 정리
+# ISO 11783-7: Implement messages 파라미터 정리
 
 ::: info 이 문서에 대해
-ISO 11783-7 표준 원문을 학습 목적으로 재구성한 <strong>비공식 요약·해설</strong>이다. 규범적 판단이 필요할 때는 반드시 원문 표준을 확인해야 한다.
+ISO 11783-7:2015(3판)의 1~3절과 부속서 A를 학습 목적으로 다시 정리한 비공식 요약이다. 규범으로 판단해야 할 때는 표준 문서를 확인한다. 지금의 최신판은 [2022년 12월에 나온 4판](https://www.iso.org/standard/78295.html)이며, 거기서 무엇이 바뀌었는지는 이 페이지에 담지 못했다.
 :::
 
-::: tip 처음 읽는다면
-이 페이지는 트랙터-작업기 메시지(Part 7: 속도, 히치, PTO, 밸브, 조명 같은 메시지와 그 안의 값)를 원문의 절 구조대로 요약한 참고 자료다. 분량이 커서 처음부터 읽기보다, 특정 메시지의 바이트 배치나 파라미터 범위를 찾아볼 때 펼쳐 본다. 처음이라면 [23장 트랙터-작업기 메시지 (1): 읽는 법과 시간·속도·위치](/study/isobus/23-implement-messages-basics)를 먼저 읽고, [24장 트랙터-작업기 메시지 (2): 히치·PTO·밸브와 작업기의 트랙터 제어](/study/isobus/24-hitch-pto-valve-control)와 [25장 트랙터-작업기 메시지 (3): 언어 설정, 안전 메시지, Part 7 요약](/study/isobus/25-settings-safety-messages)으로 이어 간다.
+트랙터가 "초속 2.5 m로 달리고 있다"고 알리거나 작업기가 "후방 히치를 64 %까지 올려 달라"고 부탁할 때, 버스에 실제로 실리는 것은 숫자 몇 개다. 받는 쪽이 이 숫자를 제대로 읽으려면 값이 몇 바이트인지, 숫자 1이 얼마를 뜻하는지, 어떤 숫자가 고장이나 값 없음을 뜻하는지를 미리 약속해 두어야 한다. 트랙터와 작업기가 주고받는 메시지에서 이 약속을 정해 둔 표준이 ISO 11783-7이다.
+
+표준은 메시지에 담기는 값 하나하나를 파라미터라고 부르고, 그 정의를 부속서 A에 모아 두었다. 이 페이지는 모든 메시지에 걸치는 규칙(1~3절)과 부속서 A를 표준의 절 순서대로 정리한 것이다. 파라미터가 메시지의 몇 번째 바이트에 실리는지와 2018년 개정(Amd1)의 자세한 내용은 [메시지와 2018년 개정](/study/isobus/appendix-iso-part07-messages)에 있다.
+
+찾아보는 자료이므로, 트랙터와 작업기의 메시지를 처음 배운다면 [23장](/study/isobus/23-implement-messages-basics), [24장](/study/isobus/24-hitch-pto-valve-control), [25장](/study/isobus/25-settings-safety-messages)을 먼저 읽는다.
+
+문장 끝은 표준이 요구하는 세기를 그대로 옮긴 것이다. "해야 한다"와 "안 된다"는 요구(shall), "좋다"와 "권장된다"는 권고(should), "해도 된다"는 허용(may)이다. 바이트와 비트는 1부터 센다. 데이터의 첫 바이트가 Byte 1이고, 한 바이트에서 가장 낮은 자리가 Bit 1, 가장 높은 자리가 Bit 8이다.
+
+::: warning 자동 제어에는 주의가 필요하다
+Part 7의 메시지로 작업기를 자동으로 제어할 때는 조심해야 한다. 전원이나 통신이 끊겼을 때 작업기가 안전한 상태로 들어가는 동작(safe mode)은 ISO 11783-9가 정하며, [22장](/study/isobus/22-tractor-ecu)과 [Part 9 정리](/study/isobus/appendix-iso-part09)에서 다룬다.
 :::
 
-## 개요
-
-ISO 11783-7은 ISO 11783 시리즈(총 14개 파트) 중 <strong>작업기(implement) 메시지 애플리케이션 계층</strong>을 정의하는 파트다. 트랙터와 작업기 사이, 그리고 작업기끼리 주고받는 메시지 집합을 규정한다. 문서 버전은 3판(2015-03-15)이며, 2판(2009)을 기술적으로 개정해 대체했다.
-
-ISO 11783 전체는 ISO 11898-1(CAN) 기반의 농업·임업 장비용 직렬 데이터 네트워크를 규정한다. 트럭·버스용으로 개발된 SAE J1939 문서군과 공동으로 작성되어, J1939를 만족하는 전자 장치를 최소한의 변경으로 농기계에 쓸 수 있게 설계되었다. CAN 프로토콜 관련 특허(Robert Bosch GmbH)가 걸려 있을 수 있다는 점이 서문에 명시되어 있다.
-
-:::warning 안전 주의
-이 파트에 정의된 메시지로 작업기를 자동 제어할 때는 주의가 필요하다. 안전 모드(safe-mode) 동작은 ISO 11783-9(Tractor ECU)를 따른다.
+::: details 이 페이지의 차례
+[[toc]]
 :::
 
-문서의 본문(1~3장)은 짧고, 실질 내용 대부분은 부속서에 있다.
+## 적용 범위와 인용 규격 (1, 2절)
 
-| 구성 | 성격 | 내용 |
+ISO 11783은 농업과 임업에 쓰는 트랙터와 작업기를 제어하고 서로 통신하게 하는 직렬 데이터 네트워크를 정한다. 작업기는 트랙터에 얹는 것, 반쯤 얹는 것, 끄는 것, 스스로 달리는 것을 모두 포함한다. 목적은 기계에 실린 ECU(전자 제어 장치)들이 표준화된 방법으로 통신하는 개방형 시스템을 만드는 것이다. 그래서 센서, 액추에이터, 제어 장치, 정보를 저장하고 보여 주는 장치가 어느 기계에 달려 있든 데이터를 같은 방법과 형식으로 주고받게 한다.
+
+그 가운데 Part 7이 맡은 것은 작업기 메시지의 응용 계층이다. 응용 계층은 메시지에 무엇을 담아 주고받을지 정하는 층이다. 그래서 Part 7에는 트랙터와 작업기 사이에, 그리고 연결된 작업기끼리 주고받는 메시지의 종류와 내용이 모여 있다. 이 페이지가 따르는 것은 2009년의 2판을 기술적으로 개정해 대체한 3판(2015년 3월)이다.
+
+네트워크의 바탕은 CAN을 정한 ISO 11898-1이다. 여러 파트는 트럭과 버스, 건설 기계와 농기계에 함께 쓰려고 만든 SAE J1939 문서에 뿌리를 둔다. 덕분에 트럭과 버스용 J1939 규격을 만족하는 전자 장치를 조금만 고쳐 농기계와 임업 기계에 쓸 수 있다. 다만 CAN 프로토콜에는 Robert Bosch GmbH의 특허가 걸려 있을 수 있다.
+
+정의 가운데 일부는 다른 규격에 맡겨 두었다. ISO 11783-1은 연도를 붙여 인용하므로 2007년판만 해당하고, 나머지는 각 규격의 최신판이 기준이 된다. 규격마다 맡긴 내용은 다음과 같다.
+
+- ISO 639: 언어 코드(A.23.1)
+- ISO 11783-1:2007: 용어의 정의(3.2), 새 파라미터를 신청하는 방법(3.3.4), 제조사 코드(A.29.4)
+- ISO 11783-3: PGN의 형식과 긴 데이터의 전송
+- ISO 11783-5: NAME의 형식(A.24.2)
+- ISO 11783-6: Working Set(A.24)
+- ISO 11783-9: safe mode, 정속 주행에 쓸 속도(A.26.2)
+- ISO 11783-10: 기준점과 좌표계(3.4, A.18)
+- ISO 11783-12: 장치가 갖춘 기능을 알리는 방법(A.29)
+- IEC 61162-3: 항법 위치 파라미터(A.18)
+
+2018년 개정은 여기에 국가 코드를 정한 ISO 3166-1을 더했다.
+
+Part 7의 본문은 몇 쪽뿐이고 내용은 거의 부속서에 있다. 규범 부속서는 본문과 똑같이 지켜야 하는 부분이고, 참고 부속서는 이해를 돕는 자료다.
+
+| 부속서 | 성격 | 내용 |
 |---|---|---|
-| 1~3장 | 본문 | 적용 범위, 인용 표준, 일반 요구사항(신호 특성, 메시지 포맷, 파라미터 범위) |
-| Annex A | normative | 파라미터 정의(시간, 속도, 히치, PTO, 유압 밸브, 조명 등 수백 개) |
-| Annex B | normative | Parameter group(PGN별 메시지 정의, 전송 주기·우선순위) |
-| Annex C | informative | 트랙터 제어 메시지 예시 |
-| Annex D | informative | 작업기에 의한 트랙터 기능 제어 구현 |
+| A | 규범 | 파라미터의 정의 |
+| B | 규범 | 메시지의 PGN, 주기, 바이트 배치 |
+| C | 참고 | 트랙터 제어 메시지의 예 |
+| D | 참고 | 작업기가 트랙터의 기능을 제어하는 방법 |
 
-### 1장 Scope
+부속서 B부터는 [메시지와 2018년 개정](/study/isobus/appendix-iso-part07-messages)에서 다룬다.
 
-이 파트는 네트워크의 implement messages application layer를 기술한다. 트랙터와 부착·견인·자주식 작업기 사이의 통신에 쓰는 메시지 집합을 규정하고, 센서·액추에이터·제어 요소·정보 저장/표시 장치 간 데이터 전송 방법과 포맷을 표준화하는 것이 목적이다.
+## 모든 메시지에 걸치는 규칙 (3절)
 
-### 2장 Normative references
+### 메시지가 다루는 정보 (3.1)
 
-ISO 639(언어 코드), ISO 11783-1/-3/-5/-6/-9/-10/-12, IEC 61162-3(NMEA 2000, 항법 데이터)이 필수 인용 표준이다. 항법 위치 파라미터를 IEC 61162-3에 위임하는 점이 특징이다.
+Part 7의 메시지는 두 가지 일을 하려고 만들었다. 작업기가 일하는 데 필요한 기본 정보를 트랙터에서 받게 하는 것과, 둘이 손발을 맞추는 데 필요한 만큼만 제어를 하게 하는 것이다. 다루는 정보는 시각, 대지 속도, 거리, 항법, PTO(동력 인출축), 3점 히치, 일반 프로세스 데이터, 조명의 여덟 가지다.
 
-## 3장 일반 요구사항과 권고
+일부 메시지는 정해진 주기로 되풀이해서 보내고, 나머지는 요청을 받았을 때만 보낸다. 메시지마다 언제 보내야 하는지는 부속서 B가 정한다.
 
-### 3.1 General: 메시지 집합의 범위
+### 값은 얼마나 새로워야 하는가 (3.2)
 
-이 파트의 메시지 집합은 작업기가 트랙터로부터 필요로 하는 기본 정보 제공과, 트랙터-작업기 간 협조를 위한 제한적 제어를 지원하도록 설계되었다. 다루는 정보 범주는 다음과 같다.
+이 네트워크는 한 CF가 가진 최신 데이터를 다른 CF가 쓸 수 있게 하려고 설계되었다. CF(Control Function)는 버스에서 주소 하나로 메시지를 주고받는 기능 단위다. ECU 한 대에 여럿 들어 있을 수 있어서, 데이터를 받는 CF는 같은 ECU에 있을 수도 있고 다른 ECU에 있을 수도 있다.
 
-- 시간(time)
-- 대지 속도(ground speed)
-- 이동 거리(distance)
-- 항법(navigation)
-- PTO(power take-off) 파라미터
-- 3점 히치(three-point hitch)
-- 일반 프로세스 데이터
-- 조명(lighting) 기능 파라미터
+최신이라고 해도 잰 지 오래된 값이라면, 받는 쪽은 이미 지나간 상태를 보고 움직이게 된다. 그래서 신호를 잰 때부터 그 데이터를 보낼 때까지 걸리는 시간은 데이터에 정해진 전송 주기의 2배를 넘지 않는 것이 권장된다. 100 ms마다 보내는 속도라면, 잰 지 200 ms가 지나지 않은 값을 보내라는 권고다.
 
-메시지 중 일부는 고정 주기로 반복 송신되고, 일부는 요청(request) 시에만 송신된다. 메시지별 전송 요건은 Annex B에, 파라미터 정의는 Annex A에 있다.
+### 바이트와 비트를 채우는 순서 (3.3.1)
 
-### 3.2 Signal characterization
+메시지 하나에는 파라미터가 여럿 실린다. 이렇게 묶인 파라미터들을 파라미터 그룹이라 하고, PGN(Parameter Group Number)이 그룹의 이름표 노릇을 한다. 그룹 안의 파라미터는 문자이거나, 정해진 범위 안의 숫자이거나, 비트 하나 이상으로 나타내는 기능의 상태다.
 
-ISO 11783 네트워크는 어떤 ECU 안의 CF(control function)가 가진 최신 데이터를 같은/다른 ECU의 다른 CF가 쓸 수 있게 하는 것이 설계 의도다. CF·ECU 용어 정의는 ISO 11783-1을 따른다. <strong>신호의 물리적 취득 시점부터 송신까지의 지연은 해당 데이터의 반복 주기의 2배를 넘지 않을 것</strong>이 권고된다.
+자리를 채우는 순서는 세 가지로 정해져 있다.
 
-### 3.3 Message format
+- 문자는 맨 왼쪽 글자부터 보낸다.
+- 두 바이트 이상인 숫자는 낮은 자리 바이트부터 보내야 한다.
+- 값이 바이트 경계에 걸치면 낮은 자리 비트를 번호가 낮은 바이트에 넣고, 남은 높은 자리 비트를 그다음 바이트의 Bit 1부터 채운다.
 
-#### 3.3.1 기본 규칙
+마지막 규칙은 그림으로 보면 쉽다. 아래는 5비트 값 `10101`이 Byte 7과 Byte 8에 걸쳐 들어간 모습이다.
 
-- PGN(parameter group number)이 파라미터 그룹의 라벨 역할을 한다.
-- 그룹 내 각 파라미터는 문자(character), 스케일된 수치 데이터, 또는 1비트 이상의 기능 상태로 표현된다.
-- 문자열은 왼쪽 문자부터 전송한다.
-- 2바이트 이상의 수치 파라미터는 <strong>LSB(least significant byte) 먼저</strong> 전송한다(리틀 엔디언).
-- 파라미터가 바이트 경계에 걸치면 하위 비트를 하위 바이트에, 나머지 상위 비트를 다음 바이트의 첫 비트부터 배치한다.
+![5비트 값 10101의 아래 세 비트가 Byte 7 Bit 8~6에, 위 두 비트가 Byte 8 Bit 2~1에 들어간 모습](/images/study-isobus/23-p7-bit-numbering-light.png)
+![5비트 값 10101의 아래 세 비트가 Byte 7 Bit 8~6에, 위 두 비트가 Byte 8 Bit 2~1에 들어간 모습](/images/study-isobus/23-p7-bit-numbering-dark.png)
 
-#### 3.3.2 데이터 타입: Command vs Measured
+값의 아래 세 비트 `101`이 Byte 7에 먼저 들어가고, 남은 두 비트 `10`이 Byte 8의 맨 아래로 간다. 받는 쪽은 Byte 8에서 꺼낸 비트를 앞에, Byte 7에서 꺼낸 비트를 뒤에 놓아 `10101`을 되살린다. 한 바이트보다 긴 값도 방법은 같다. 값의 길이와 시작하는 자리에 따라 다음과 같이 나뉜다.
 
-모든 파라미터는 command 또는 measured 중 하나로 분류된다.
-
-| 타입 | 의미 | 예 |
+| 값의 길이와 자리 | 낮은 번호 바이트 | 높은 번호 바이트 |
 |---|---|---|
-| Command | 송신 CF가 요구하는 목표 상태·설정값. 명령 수행의 확인은 보장되지 않는다 | PTO 체결, 보조 밸브 확장, 전조등 상향, 후방 히치 이동 |
-| Measured | 송신 CF가 측정·관찰한 파라미터의 현재 값 | 대지 속도, 히치 위치, PTO 체결 상태, 작업기 in-work 상태 |
+| 5비트, 경계에 걸침 | Byte 7 Bit 8~6에 아래 3비트 | Byte 8 Bit 2~1에 위 2비트 |
+| 10비트, 경계에서 끝남 | Byte 1 Bit 8~7에 아래 2비트 | Byte 2 전체에 위 8비트 |
+| 12비트, 경계에서 시작함 | Byte 7 전체에 아래 8비트 | Byte 8 Bit 4~1에 위 4비트 |
 
-:::info 트랙터는 명령을 자동 실행하지 않는다
-command는 "요청"이다. 트랙터는 받은 명령을 그대로 실행할 의무가 없고, 다른 트랙터 제어·운전 조건과 함께 고려해 <strong>트랙터 제어 시스템이 적절하다고 판단할 때만</strong> 실행한다. 제어 명령은 시스템에 운동·동력의 변화를 일으키므로 안전 판단이 트랙터 쪽에 남아 있는 구조다.
-:::
+어느 경우든 값의 아래쪽 비트가 번호가 낮은 바이트에 있다. 그래서 8바이트를 낮은 자리 바이트부터 이은 큰 수 하나로 보면 어떤 값이든 같은 계산으로 꺼낼 수 있고, 그 코드는 [23장](/study/isobus/23-implement-messages-basics)에 있다.
 
-#### 3.3.3 Parameter ranges: 값 범위 규약
+### 명령과 측정값 (3.3.2)
 
-전송 신호의 유효성 판정 범위(J1939와 동일한 관례)는 다음과 같다.
+히치 위치에 적힌 64 %는 "64 %로 맞추라"는 말일 수도 있고 "지금 64 %다"라는 말일 수도 있다. 그래서 파라미터마다 명령(Command)인지 측정값(Measured)인지가 정해져 있다.
 
-| 범위 이름 | 1 byte | 2 bytes | 4 bytes | ASCII |
-|---|---|---|---|---|
-| Valid signal | 0~250 (00~FA) | 0~64 255 (0000~FAFF) | 0~4 211 081 215 (…~FAFFFFFF) | 1~254 |
-| Parameter-specific indicator | 251 (FB) | 64 256~64 511 (FBxx) | FBxxxxxx | 없음 |
-| Reserved(향후 indicator) | 252~253 (FC~FD) | 64 512~65 023 | FCxxxxxx~FDxxxxxx | 없음 |
-| Error indicator | 254 (FE) | 65 024~65 279 (FExx) | FExxxxxx | 0 |
-| Not available/not installed/take no action | 255 (FF) | 65 280~65 535 (FFxx) | FFxxxxxx | 255 |
+명령은 보내는 CF가 바라는 상태나 설정값이다. PTO를 체결해 돌리라, 보조 밸브로 실린더를 뻗으라, 상향등을 켜라, 후방 히치를 움직이라는 것이 여기에 든다. 다만 명령이 이루어졌는지 확인해 준다는 보장은 없다. 밸브를 여닫는 솔레노이드를 켜라고 명령해도, 솔레노이드가 제 일을 해냈는지는 재지 않을 수 있다.
 
-2비트 이산(discrete) 파라미터의 값 규약:
+측정값은 보내는 CF가 재거나 살펴본 지금의 값이다. 대지 속도, 히치 위치, PTO가 체결되어 있는지, 작업기가 작업 중인지가 그렇다.
 
-| 값 | Measured | Command |
-|---|---|---|
-| 00 | Disabled (Off, passive 등) | 기능 끄기 명령 |
-| 01 | Enabled (On, active 등) | 기능 켜기 명령 |
-| 10 | Error indicator | Reserved |
-| 11 | Not available / not installed | Don't care(현 상태 유지) |
+트랙터가 받은 명령을 무조건 실행하는 것은 아니다. 제어 명령은 기계를 움직이거나 동력을 넣는 일이고, 트랙터 안의 여러 시스템이 내는 명령과 같은 때에 들어올 수도 있다. 그래서 명령마다 트랙터의 다른 제어와 운전 조건을 함께 따져야 하고, 트랙터의 제어 시스템이 알맞다고 판단할 때만 실행해야 한다.
 
-에러 규칙: CF 고장으로 유효 데이터를 못 보내면 error indicator를 값 대신 넣는다. 단, <strong>측정값이 유효한데 정의된 범위를 초과한 경우에는 error indicator를 쓰지 않고</strong> 최소/최대 파라미터 값으로 잘라서 보낸다. 유효 여부를 판정할 수 없으면 error indicator를 보낸다.
+부속서 A에는 이 둘 말고 추정값(Estimated)이라고 적힌 것도 있다. 재지 않고 짐작한 값이며, 보조 밸브의 유량(A.21)이 대표적이다.
 
-예약 비트는 향후 호환성을 위해 원칙적으로 all 1("Not Available")로 채운다. 다만 Part 7 특유의 단일 비트 파라미터(기능 가용성 비트 등)는 메시지 정의에 따라 기본값이 0("not supported")인 경우가 있으므로 각 메시지 정의의 기대값을 따라야 한다.
+### 값의 범위와 특수값 (3.3.3)
 
-#### 3.3.4 파라미터 그룹 확장
+센서가 고장 났거나 그런 기능이 아예 없어도 메시지에서 그 자리만 빼고 보낼 수는 없다. 그래서 쓸 수 있는 숫자 가운데 맨 위쪽을 떼어, 진짜 값이 아니라는 신호로 남겨 두었다. 받는 쪽은 숫자를 단위가 붙은 값으로 바꾸기 전에, 그 숫자가 어느 구역에 드는지부터 본다.
 
-파라미터 그룹의 미정의 바이트는 향후 새 파라미터로 교체될 수 있다. 기존 그룹에 넣을 수 없으면 새 파라미터 그룹을 정의한다. 추가 절차는 ISO 11783-1을 따른다.
-
-### 3.4 Implement configuration offsets
-
-트랙터/작업기 연결 구성과 기준점(reference point) 간 오프셋은 항법 파라미터와 프로세스 데이터 메시지의 implement configuration에 사용된다. 상세는 ISO 11783-10을 따른다.
-
-## Annex A: 파라미터 정의 (normative)
-
-Annex A는 Part 7 메시지에 실리는 개별 파라미터를 정의한다. 각 파라미터는 데이터 길이, 분해능(resolution), 동작 범위, 타입(measured/command), SPN(suspect parameter number)으로 기술된다. 이하 주요 파라미터를 절 구조에 따라 정리한다.
-
-### A.1~A.4 시간·날짜 파라미터
-
-| 파라미터 | 길이 | 분해능·범위 | 타입 | SPN |
-|---|---|---|---|---|
-| Time (UTC)(A.1) | 3 bytes | Byte1: 0,25 s/bit (0~59,75 s), Byte2: 1 min/bit (0~59), Byte3: 1 h/bit (0~23) | Measured | 959/960/961 |
-| Date(A.2) | 3 bytes | Byte1: 1 month/bit (1~12), Byte2: 0,25 d/bit (0,25~31,75 d), Byte3: 1 y/bit, 1985년 오프셋 (1985~2235) | Measured | 963/962/964 |
-| Local minute offset(A.3) | 1 byte | 1 min/bit, −125 min 오프셋, −59~59 min | Measured | 1601 |
-| Local hour offset(A.4) | 1 byte | 1 h/bit, −125 h 오프셋, −23~23 h | Measured | 1602 |
-
-- 날짜의 day 필드가 0,25일 단위인 점에 주의: 값 1~4가 1일, 5~8이 2일을 뜻한다. month=0, day=0은 null이다.
-- Local offset은 UTC에 더해서 지역 시각을 만드는 값이다. 본초자오선 동쪽(날짜변경선까지)이 양수, 서쪽이 음수다.
-- <strong>Local hour offset = 125 (FA)이면 Time/Date 파라미터 자체가 UTC가 아니라 지역 시각</strong>이라는 의미다. 124(F9)는 "UTC이며 오프셋 미제공", −23~23은 "UTC + 지역 오프셋 제공", 그 외 범위는 시간 기준 불명으로 해석한다(Table A.1).
-- 두 offset 파라미터 모두 2004-10-15 기술 정오표에서 SAE와 조화되면서 정의가 바뀌었다(구판: 0 오프셋, 0~59 min / −24 h 오프셋).
-
-### A.5~A.11 기계 속도·거리·방향·키 스위치
-
-| 파라미터 | 길이 | 분해능 | 범위 | 타입 | SPN |
-|---|---|---|---|---|---|
-| Ground-based machine speed(A.5) | 2 bytes | 0,001 m/s/bit | 0~64,255 m/s | Measured | 1859 |
-| Ground-based machine distance(A.6) | 4 bytes | 0,001 m/bit | 0~4 211 081,215 m | Measured | 1860 |
-| Ground-based machine direction(A.7) | 2 bits | 00=Reverse, 01=Forward, 10=Error, 11=N/A | - | Measured | 1861 |
-| Wheel-based machine speed(A.8) | 2 bytes | 0,001 m/s/bit | 0~64,255 m/s | Measured | 1862 |
-| Wheel-based machine distance(A.9) | 4 bytes | 0,001 m/bit | 0~4 211 081,215 m | Measured | 1863 |
-| Wheel-based machine direction(A.10) | 2 bits | A.7과 동일 코딩 | - | Measured | 1864 |
-| Key switch state(A.11) | 2 bits | 00=Off, 01=not Off, 10=Error, 11=N/A | - | Measured | 1865 |
-
-- ground-based는 레이더 등 대지 기준 센서 측정값, wheel-based는 바퀴/테일샤프트 회전수로 계산한 값이다. 슬립이 있으면 두 값이 달라지므로 작업기는 용도에 맞게 선택한다.
-- 거리 파라미터는 최대값(4 211 081,215 m)을 넘으면 0으로 리셋 후 다시 누적한다.
-- 방향 파라미터는 속도가 0이면 마지막 진행 방향을 유지해 보고한다. 방향은 차체(chassis) 기준이며, 운전석이 뒤로 돌아가도(reversed operator station) 바뀌지 않는다.
-- Key switch state는 트랙터/파워 유닛의 키 스위치 상태다. 엔진 시동 중 발생하는 순간적 전원 차단 같은 것은 반영하지 않는다.
-
-### A.12~A.14 전원 유지 파라미터
-
-| 파라미터 | 길이 | 내용 | 타입 | SPN |
-|---|---|---|---|---|
-| Maximum time of tractor power(A.12) | 1 byte | 현재 부하 기준 남은 전원 공급 가능 시간. 1 min/bit, 0~250 min. 추정치일 수 있음 | Measured | 1866 |
-| Maintain ECU power(A.13) | 2 bits | 01 = 앞으로 2 s 더 ECU_PWR 유지 요청, 00 = 더 이상 불필요 | Command | 1867 |
-| Maintain actuator power(A.14) | 2 bits | 01 = 앞으로 2 s 더 PWR(액추에이터 전원) 유지 요청, 00 = 더 이상 불필요 | Command | 1868 |
-
-키 오프 후에도 작업기 ECU가 셧다운 처리(설정 저장 등)를 끝낼 때까지 트랙터 ECU에 전원 유지를 요청하는 메커니즘이다. 2초 단위로 계속 갱신 요청하는 구조다.
-
-### A.15~A.17 작업기 상태 파라미터
-
-모두 2비트, Measured이며 코딩은 01=해당 상태 성립, 00=불성립, 10=Error, 11=N/A 규약을 따른다.
-
-| 파라미터 | 의미 | SPN |
-|---|---|---|
-| Implement transport state(A.15) | 작업기를 운반(transport)해도 되는 상태인지 | 1869 |
-| Implement park state(A.16) | 작업기를 트랙터/파워 유닛에서 분리해도 되는 상태인지 | 1870 |
-| Implement ready-to-work state(A.17) | 작업기가 연결되어 필드 작업 준비가 되었는지 | 1871 |
-
-### A.18 Navigation location parameters
-
-항법 위치 파라미터는 자체 정의하지 않고 <strong>IEC 61162-3(NMEA 2000)</strong>의 것을 그대로 사용한다. 위치는 트랙터/작업기의 NRP(Navigation Reference Point) 기준으로 보고한다. NRP와 좌표계 정의는 ISO 11783-10에 있다. GNSS 수신기만 있으면 안테나 위치가 NRP일 수 있고, roll/pitch 보정이 되어 있으면 지면 투영점일 수도 있다.
-
-### A.19 히치 파라미터
-
-3점 히치(front/rear) 관련 파라미터군이다. 위치는 전체 스트로크의 백분율로 표현한다: 0 % = 최하단, 100 % = 최상단.
-
-| 파라미터 | 길이 | 분해능·범위 | 타입 | SPN |
-|---|---|---|---|---|
-| Front hitch position(A.19.1) | 1 byte | 0,4 %/bit, 0~100 % | Measured | 1872 |
-| Rear hitch position(A.19.2) | 1 byte | 0,4 %/bit, 0~100 % | Measured | 1873 |
-| Front hitch position command(A.19.3) | 1 byte | 0,4 %/bit, 0~100 % | Command | 1874 |
-| Rear hitch position command(A.19.4) | 1 byte | 0,4 %/bit, 0~100 % | Command | 1875 |
-| Front hitch in-work indication(A.19.5) | 2 bits | 00=out-of-work, 01=in-work | Measured | 1876 |
-| Rear hitch in-work indication(A.19.6) | 2 bits | 00=out-of-work, 01=in-work | Measured | 1877 |
-
-in-work indication은 히치가 조정 가능한 전환 임계값(switching threshold) 아래(in-work)인지 위(out-of-work)인지를 나타낸다. 임계값 결정 방법은 표준화되어 있지 않고 제조사 재량이다.
-
-#### A.19.7~A.19.10 견인력(draft) 파라미터
-
-| 파라미터 | 길이 | 분해능·범위 | 타입 | SPN |
-|---|---|---|---|---|
-| Front draft(A.19.7) | 2 bytes | 10 N/bit, −320 000 N 오프셋, −320 000~322 550 N | Measured | 1878 |
-| Rear draft(A.19.8) | 2 bytes | 동일 | Measured | 1879 |
-| Front nominal lower link force(A.19.9) | 1 byte | 0,8 %/bit, −100 % 오프셋, −100~100 % | Measured | 1880 |
-| Rear nominal lower link force(A.19.10) | 1 byte | 동일 | Measured | 1881 |
-
-- draft는 작업기가 히치에 가하는 겉보기 수평력이다. 양수 = 트랙터 진행 방향과 반대로 작용하는 힘(즉 견인 저항).
-- nominal lower link force는 로어 링크의 힘 센서에서 얻는 견인력 지표다. draft와 대략 선형 관계이며 히치 위치가 고정이면 비례한다고 볼 수 있다. draft control의 원시 데이터로 쓰인다.
-
-#### A.19.11~A.19.12 Hitch position limit status
-
-Front(SPN 5150)/Rear(SPN 5151) 히치의 <strong>지속형(persistent) 위치 명령</strong>에 대해 Tractor ECU가 현재 어떤 제한을 걸고 있는지 보고하는 3비트 measured 파라미터다.
-
-| 값 | 의미 |
-|---|---|
-| 000 | Not limited |
-| 001 | Operator limited/controlled: 요청 실행 불가 |
-| 010 | Limited High: 더 낮은 명령값만 반영됨 |
-| 011 | Limited Low: 더 높은 명령값만 반영됨 |
-| 100~101 | Reserved |
-| 110 | Non-recoverable fault |
-| 111 | Not available (파라미터 미지원) |
-
-- Limited High/Low는 일시적일 수 있다. 예: 큰 setpoint 변경이 램프 레이트로 제한되는 동안 이 비트를 세워 제어값 응답 지연에 의한 windup(및 오버슛)을 막는다.
-- non-recoverable fault는 <strong>작업기 관점에서</strong> 회복 불가라는 뜻이다. 트랙터 안에서 운전자가 조치하면 해소되어 "Operator limited/controlled"로 바뀔 수 있다.
-
-#### A.19.13~A.19.14 Hitch exit/reason code
-
-Front(SPN 5816)/Rear(SPN 5819) 히치가 원격 명령을 받을 수 없는 이유, 또는 가장 최근에 원격 명령 수용을 중단한 이유를 나타내는 6비트 measured 파라미터다. 이 코드 체계는 이후 PTO·보조 밸브에도 거의 동일하게 반복된다.
-
-| 값 | 의미 |
-|---|---|
-| 000000 | No reason / all clear |
-| 000001 | 요구되는 운전자 존재/주의(presence/awareness) 수준 미검출 |
-| 000010 | 작업기가 기능 제어를 해제(released)함 |
-| 000011 | 운전자가 기능을 override |
-| 000100 | 운전자 조작기가 유효 위치에 있지 않음 |
-| 000101 | Remote command timeout |
-| 000110 | Remote command 범위 초과/무효 |
-| 000111 | 기능 미교정(not calibrated) |
-| 001000 | Operator control fault |
-| 001001 | Function fault |
-| 010100 | 유압유 부족(hydraulic oil level too low) |
-| 010101 | Hitch locked out |
-| 110001~111101 | Manufacturer specific |
-| 111110 | Error |
-| 111111 | Not available (파라미터 미지원) |
-| 나머지 | Reserved |
-
-### A.20 PTO 파라미터
-
-PTO(power take-off) 관련 파라미터는 front/rear 대칭으로 정의된다.
-
-#### 속도 파라미터 (A.20.1~A.20.6)
-
-모두 2 bytes, 0,125 (1/min)/bit, 0~8 031,875 1/min 범위로 동일하다.
-
-| 파라미터 | 타입 | SPN(front/rear) |
-|---|---|---|
-| PTO output shaft speed(A.20.1/A.20.2) | Measured | 1882 / 1883 |
-| PTO output shaft speed set point (현재 설정값 보고)(A.20.3/A.20.4) | Measured | 1884 / 1885 |
-| PTO output shaft speed set point: Command(A.20.5/A.20.6) | Command | 1886 / 1887 |
-
-:::info 기존 트랙터의 PTO 속도 유효성
-체결 클러치 앞단에서 PTO 속도를 측정하는 기존 트랙터에서는 PTO가 체결(engaged)된 동안에만 속도가 유효하고, 해제 시에는 not available이 된다.
-:::
-
-#### 상태·모드 파라미터 (A.20.7~A.20.18)
-
-모두 2비트이며, measured는 00=해제/540 모드, 01=체결/1 000 모드, 10=Error, 11=N/A, command는 00/01=기능 명령, 10=Reserved, 11=Don't care 규약이다.
-
-| 파라미터 | 의미 | 타입 | SPN(front/rear) |
+| 구역 | 1바이트 | 2바이트 | 4바이트 |
 |---|---|---|---|
-| PTO engagement(A.20.7/A.20.8) | PTO 체결/해제 상태 | Measured | 1888 / 2408 |
-| PTO mode(A.20.9/A.20.10) | 00=540 r/min 모드, 01=1 000 r/min 모드 | Measured | 1889 / 1890 |
-| PTO economy mode(A.20.11/A.20.12) | 이코노미 모드 체결 여부 | Measured | 1891 / 1892 |
-| PTO engagement: Command(A.20.13/A.20.14) | 체결/해제 명령 | Command | 1893 / 1894 |
-| PTO mode: Command(A.20.15/A.20.16) | 540/1 000 모드 선택 명령 | Command | 1895 / 1896 |
-| PTO economy mode: Command(A.20.17/A.20.18) | 이코노미 모드 체결/해제 명령 | Command | 1897 / 1898 |
+| 유효한 값 | `0x00`~`0xFA` | `0x0000`~`0xFAFF` | `0x00000000`~`0xFAFFFFFF` |
+| 파라미터별 지시값 | `0xFB` | `0xFBxx` | `0xFBxxxxxx` |
+| 예약 | `0xFC`~`0xFD` | `0xFC00`~`0xFDFF` | `0xFC000000`~`0xFDFFFFFF` |
+| 오류 | `0xFE` | `0xFExx` | `0xFExxxxxx` |
+| 값 없음 | `0xFF` | `0xFFxx` | `0xFFxxxxxx` |
 
-economy mode는 더 낮은 엔진 회전수에서 540 또는 1 000 r/min PTO 속도를 내는 모드다.
+길이가 얼마든 가장 높은 자리 바이트 하나가 구역을 정하고, `xx` 자리에는 어떤 값이 와도 된다. 가장 높은 자리 바이트가 `0xFA`까지면 유효한 값이고, 그보다 크면 모두 특수값이다. 같은 범위를 10진수로 적으면 다음과 같다.
 
-#### 요청 상태·제한 상태·이유 코드 (A.20.19~A.20.28)
+| 구역 | 1바이트 | 2바이트 | 4바이트 |
+|---|---:|---:|---:|
+| 유효한 값 | 0~250 | 0~64,255 | 0~4,211,081,215 |
+| 파라미터별 지시값 | 251 | 64,256~64,511 | 4,211,081,216~4,227,858,431 |
+| 예약 | 252~253 | 64,512~65,023 | 4,227,858,432~4,261,412,863 |
+| 오류 | 254 | 65,024~65,279 | 4,261,412,864~4,278,190,079 |
+| 값 없음 | 255 | 65,280~65,535 | 4,278,190,080~4,294,967,295 |
 
-트랙터 ECU가 작업기의 PTO 요청 처리 결과를 피드백하는 파라미터군이다. 히치와 같은 패턴이 반복된다.
+파라미터별 지시값은 파라미터마다 따로 뜻을 정해 쓰는 자리다. Heartbeat 번호가 251을 카운터의 처음 값으로 쓰는 것이 그런 예다(A.34). 예약은 앞으로 새 지시값을 정할 때 쓰려고 비워 둔 자리다. 구역을 나누는 방법은 SAE J1939와 같다.
 
-<strong>Request status</strong> (2비트, Measured)는 일시적(transient/one-shot) 요청에 대한 상태다.
+값 없음 구역은 여러 뜻을 함께 맡는다. 측정값이라면 값이 없거나(not available) 그런 기능이 달려 있지 않다는 뜻이고, 명령이라면 요청하는 것이 없으니 지금 상태로 두라는 뜻이다.
 
-| 파라미터 | SPN |
+ASCII 문자만 규칙이 다르다. 1~254가 글자이고 0이 오류, 255가 값 없음이며, 지시값과 예약 구역은 없다.
+
+#### 2비트 상태 값
+
+켜짐과 꺼짐 같은 상태는 대개 2비트로 나타낸다. 2비트면 네 가지를 적을 수 있어, 두 상태에 오류와 값 없음까지 담긴다. 다만 같은 숫자라도 측정값인지 명령인지에 따라 뜻이 달라진다.
+
+| 값 | 측정값 | 명령 |
+|---|---|---|
+| `00` | 꺼짐, 비활성 | 기능을 끄라 |
+| `01` | 켜짐, 활성 | 기능을 켜라 |
+| `10` | 오류 | 예약 |
+| `11` | 값 없음, 달려 있지 않음 | 상관없음, 지금대로 두라 |
+
+부속서 A의 2비트 파라미터는 거의 모두 이 표를 따른다. 그래서 아래에서는 `00`과 `01`의 뜻만 적고, `10`과 `11`은 이 표와 다를 때만 밝힌다.
+
+#### 오류 값을 보내는 때
+
+오류 값(error indicator)이 있으면 센서나 하위 시스템, CF에 문제가 생겨 지금은 유효한 데이터가 없다는 것을 곧바로 알릴 수 있다. 언제 쓰고 언제 쓰지 않는지는 이렇게 정해져 있다.
+
+- CF가 고장 나서 유효한 값을 보낼 수 없으면 그 자리에 오류 값을 넣어야 한다.
+- 재거나 계산한 값이 유효하지만 정해진 범위를 벗어났으면 오류 값을 쓰면 안 된다. 범위의 가장 작은 값이나 가장 큰 값으로 보내야 한다.
+- 재거나 계산한 값이 유효한지 센서가 판단할 수 없으면 오류 값을 보내야 한다.
+
+둘째 규칙대로라면, 히치 위치를 계산한 결과가 101 %일 때 보낼 값은 오류(`0xFE`)가 아니라 100 %(`0xFA`)다.
+
+#### 예약 비트
+
+메시지에서 아직 뜻이 정해지지 않은 비트는 모두 1로 채운다. 그러면 나중에 그 자리에 새 파라미터가 들어와도, 옛 장치가 채운 1이 값 없음으로 읽힌다.
+
+예외가 하나 있다. Part 7에는 어떤 기능을 갖추었는지를 1비트씩 나열하는 메시지가 있고, 여기서는 0이 "지원하지 않음"이다. 예약 비트를 1로 채우면 나중에 그 자리가 어떤 기능의 비트로 정해졌을 때, 옛 장치가 그 기능을 갖춘 것처럼 보인다. 그래서 이런 메시지에는 예약 비트의 기본값이 0인 것이 있으며, 어느 쪽인지는 메시지 정의에서 확인한다(A.27).
+
+### 파라미터를 더하는 방법 (3.3.4)
+
+뜻을 정하지 않은 바이트가 남아 있는 파라미터 그룹이 여럿 있어서, 나중에 새 파라미터가 그 자리를 채울 수 있다. 기존 그룹에 넣을 수 없으면 새 파라미터 그룹을 정의해도 된다. 2018년 개정에서는 두 방법을 모두 썼다. 고분해능 유량은 보조 밸브 메시지의 예약 바이트에 들어갔고, 히치 자세는 새 메시지로 만들어졌다. 파라미터나 PGN을 더해 달라고 신청하는 방법은 ISO 11783-1에 있다.
+
+### 작업기 구성과 기준점 (3.4)
+
+작업기가 트랙터에 어떤 꼴로 연결되어 있고 그 연결부가 두 기계의 기준점에서 얼마나 떨어져 있는지는 두 곳에 쓰인다. 하나는 항법 파라미터이고, 다른 하나는 프로세스 데이터 메시지로 알리는 작업기 구성이다. 기준점과 거리를 정하는 방법은 ISO 11783-10에 있고, [23장](/study/isobus/23-implement-messages-basics)에서 그림과 함께 설명한다.
+
+## 부속서 A: 파라미터 정의
+
+부속서 A는 파라미터마다 길이, 분해능, 범위, 타입, SPN을 정한다. 타입은 앞에서 본 명령과 측정값의 구분이다. SPN(Suspect Parameter Number)은 파라미터에 붙은 번호로, 고장 코드에서 어느 값에 문제가 있는지 가리킬 때도 쓴다([28장](/study/isobus/28-diagnostics-dm-fmi)).
+
+메시지에 실린 숫자를 **원시값**이라고 한다. 원시값 1이 나타내는 크기가 **분해능**이고, 분해능을 곱한 다음 더하는 수가 **오프셋**이다. 단위가 붙은 물리값은 언제나 다음 식으로 나온다.
+
+```text
+물리값 = 원시값 × 분해능 + 오프셋
+```
+
+예를 들어 견인력(A.19.7)은 10 N/bit에 오프셋이 −320,000 N이므로, 원시값 32,320은 32,320 × 10 − 320,000 = 3,200 N이 된다. 원시값은 음수가 될 수 없어서, 0보다 작은 값도 나타내야 하는 파라미터에는 이렇게 음수 오프셋이 붙는다. 아래에서 오프셋을 따로 적지 않은 값은 오프셋이 0이다.
+
+범위의 끝도 대개 여기서 나온다. 1바이트의 유효한 원시값은 250까지이므로, 0.4 %/bit인 값은 250 × 0.4 = 100 %에서 끝난다.
+
+### 여러 절이 함께 쓰는 상태 코드
+
+작업기가 트랙터에 명령을 보내면 트랙터는 그 명령을 어떻게 다루고 있는지 상태 코드로 알린다. 히치, PTO, 밸브, 가이던스, 속도, 구동 전략이 저마다 이 코드를 두지만 값의 뜻은 거의 같다. 그래서 여기에 한 번 모아 적고, 뒤의 절에는 SPN과 다른 점만 적는다.
+
+어느 코드로 결과를 알리는지는 명령의 성질에 달렸다. 히치 위치 명령은 제한에 걸려도 버려지지 않고, 제한이 풀리면 목표를 향해 다시 움직인다. 이런 **지속형 명령**(persistent)의 결과는 limit status로 알린다. PTO 체결 명령은 그 순간 들어줄 수 없으면 그대로 버려진다. 이런 **일회성 명령**(transient)의 결과는 request status로 알린다.
+
+히치든 PTO든 작업기처럼 트랙터 밖에서 보낸 명령을 **원격 명령**(remote command)이라고 한다. 트랙터가 원격 명령을 받지 않을 때 그 이유는 exit/reason code가 알린다. 작업기가 이 코드들을 보고 어떻게 움직여야 하는지는 [24장](/study/isobus/24-hitch-pto-valve-control)에서 다룬다.
+
+#### limit status
+
+지속형 명령에 지금 어떤 제한이 걸려 있는지 알리는 3비트 측정값이다. 대부분 TECU(트랙터 ECU)가 알리고, 가이던스만 조향 시스템이 알린다.
+
+| 값 | 이름 | 뜻 |
+|---|---|---|
+| `000` | Not limited | 제한 없음 |
+| `001` | Operator limited/controlled | 요청을 실행할 수 없음 |
+| `010` | Limited high | 더 낮은 명령에만 반응함 |
+| `011` | Limited low | 더 높은 명령에만 반응함 |
+| `100`, `101` | Reserved | 예약 |
+| `110` | Non-recoverable fault | 복구할 수 없는 고장 |
+| `111` | Not available | 파라미터를 지원하지 않음 |
+
+Limited high는 위쪽 한계에 걸려 더 올리라는 명령이 통하지 않는 상태이고, Limited low는 아래쪽 한계에 걸린 반대의 상태다. 둘 다 잠깐만 나타나기도 한다. 목표를 크게 바꾸면 트랙터는 정해진 기울기로 천천히 따라가는데, 목표에 닿을 때까지 이 상태를 세워 둘 수 있다. 그러면 작업기의 제어기가 아직 모자란다고 여겨 명령을 계속 키우는 일(windup)과, 그 탓에 목표를 지나치는 일(overshoot)을 막을 수 있다.
+
+Non-recoverable fault는 작업기 쪽에서 볼 때 복구할 수 없다는 뜻이다. 트랙터 안에서 운전자가 조치하면 문제가 풀려 `001`로 바뀔 수 있다.
+
+#### request status
+
+일회성 명령을 받아들였는지 알리는 2비트 측정값이다.
+
+| 값 | 이름 | 뜻 |
+|---|---|---|
+| `00` | External request accepted | 받아들였고, 그 뒤 운전자 개입 없음 |
+| `01` | Control override | 가장 최근의 요청을 무시함 |
+| `10` | Error | 오류 |
+| `11` | Not available | 파라미터를 지원하지 않음 |
+
+`01`은 운전자나 트랙터 시스템이 우선하면서 외부의 요청을 버렸다는 뜻이다. 버려진 요청은 조건이 풀려도 저절로 실행되지 않고, 작업기가 명령을 새로 보내야 이루어진다.
+
+#### exit/reason code
+
+지금 원격 명령을 받을 수 없는 이유, 또는 가장 최근에 받기를 멈춘 이유를 알리는 6비트 측정값이다. 다음 코드는 모든 기능이 함께 쓴다.
+
+| 값 | 이유 |
 |---|---|
-| Front PTO engagement request status(A.20.19) | 5152 |
-| Front PTO mode request status(A.20.20) | 5153 |
-| Front PTO economy mode request status(A.20.21) | 5154 |
-| Rear PTO engagement request status(A.20.23) | 5156 |
-| Rear PTO mode request status(A.20.24) | 5157 |
-| Rear PTO economy mode request status(A.20.25) | 5158 |
+| `000000` | 이유 없음, 모두 정상(all clear) |
+| `000001` | 필요한 수준의 운전자 재석이나 주의가 감지되지 않음 |
+| `000010` | 작업기가 제어를 놓음 |
+| `000011` | 운전자가 직접 조작함(override) |
+| `000100` | 운전자 조작 장치가 유효한 위치에 있지 않음 |
+| `000101` | 원격 명령 타임아웃 |
+| `000110` | 원격 명령이 범위를 벗어났거나 무효임 |
+| `000111` | 기능이 보정(calibration)되지 않음 |
+| `001000` | 운전자 조작 장치의 고장 |
+| `001001` | 기능의 고장 |
+| `110001`~`111101` | 제조사가 정한 이유 |
+| `111110` | 오류 |
+| `111111` | 파라미터를 지원하지 않음 |
 
-공통 코딩: 00 = 외부 요청 수락(운전자 개입 없음), 01 = Control override(운전자/트랙터 시스템 override로 최근 외부 요청 무시됨), 10 = Error, 11 = Not available.
+그 사이의 `001010`~`110000`에는 기능마다 다른 이유가 들어간다. 뜻이 정해진 것은 아래가 전부이고 나머지는 예약이다.
 
-<strong>Shaft speed limit status</strong> (3비트, Measured): 지속형 속도 명령에 대한 제한 상태. 코딩은 hitch position limit status(A.19.11)와 같다. Front는 A.20.22 (SPN 5155), Rear는 A.20.26 (SPN 5159).
-
-<strong>Exit/reason code</strong> (6비트, Measured): PTO가 원격 명령을 받지 못하는 이유. 코딩은 hitch exit/reason code와 거의 동일하되 010100이 "Invalid PTO gear"인 점만 다르다. Front는 A.20.27 (SPN 5817), Rear는 A.20.28 (SPN 5820).
-
-### A.21 보조 밸브(auxiliary valve) 파라미터
-
-#### A.21.1 밸브 번호 규약
-
-- 보조 유압 밸브는 0번부터 시작해 장치의 최대 밸브 수까지 순차 번호를 붙인다.
-- 트랙터의 보조 밸브에는 이 번호에 대응하는 라벨을 물리적으로 표기해야 한다. 브로드캐스트되는 밸브 번호는 작업기/장비가 실제 연결된 밸브의 라벨 번호와 일치해야 한다.
-- 밸브 번호는 밸브의 위치나 장착 방식과 무관하다.
-- "power beyond" 기술을 쓰는 시스템에서는 <strong>0번 밸브가 power beyond 제어 밸브</strong>를 가리킨다.
-
-#### A.21.2~A.21.14 밸브 0번 파라미터 (이후 밸브 1~15에 동일 패턴 반복)
-
-Annex A는 밸브 0번에 대해 아래 파라미터 세트를 정의하고, 이후 절에서 나머지 밸브에 같은 정의를 반복한다.
-
-| 파라미터 | 길이 | 분해능·범위 | 타입 | SPN(밸브 0) |
-|---|---|---|---|---|
-| Extend port measured flow(A.21.2) | 1 byte | 1 %/bit, −125 % 오프셋, −125~125 % | Measured | 1899 |
-| Retract port measured flow(A.21.3) | 1 byte | 동일 | Measured | 1900 |
-| Extend port estimated flow(A.21.4) | 1 byte | 동일 | Estimated | 1901 |
-| Retract port estimated flow(A.21.5) | 1 byte | 동일 | Estimated | 1902 |
-| Valve state(A.21.6) | 4 bits | 아래 코딩 | Measured | 1903 |
-| Extend port pressure(A.21.7) | 2 bytes | 5 kPa/bit, 0~321 275 kPa | Measured | 1904 |
-| Retract port pressure(A.21.8) | 2 bytes | 동일 | Measured | 1905 |
-| Return port pressure(A.21.9) | 1 byte | 16 kPa/bit, 0~4 000 kPa | Measured | 1906 |
-| Port flow: Command(A.21.10) | 1 byte | 0,4 %/bit, 0~100 % | Command | 1907 |
-| Valve state: Command(A.21.11) | 4 bits | 아래 코딩 | Command | 1908 |
-| Fail safe mode: Command(A.21.12) | 2 bits | 00=Block, 01=Float | Command | 1909 |
-| Fail safe mode(A.21.13) | 2 bits | 00=Block, 01=Float | Measured | 1910 |
-| Measured flow limit status(A.21.14) | 3 bits | limit status 공통 코딩 | Measured | - |
-
-flow 값의 의미: 0 % = 흐름 없음, 100 % = 최대 흐름, −100 % = 이 포트를 통해 트랙터로 되돌아오는 최대 흐름. estimated flow는 밸브 명령 위치에서 추정한 값이므로 <strong>피드백 제어에 쓸 때 주의</strong>가 필요하다(실측 아님).
-
-<strong>Valve state 코딩</strong> (measured / command):
-
-| 값 | Measured (A.21.6) | Command (A.21.11) |
+| 값 | 기능 | 이유 |
 |---|---|---|
-| 0000 | Blocked | Block |
-| 0001 | Extend | Extend |
-| 0010 | Retract | Retract |
-| 0011 | Floating | Float |
-| 0100~1101(cmd는 ~1110) | Reserved | Reserved |
-| 1110 | Error indication | - |
-| 1111 | Not available | Don't care |
+| `010100` | 히치, 보조 밸브, 가이던스 | 유압유가 너무 적음 |
+| `010100` | PTO | PTO 기어가 맞지 않음 |
+| `010101` | 히치 | 히치가 잠김 |
+| `010101` | 보조 밸브 | 밸브가 잠김 |
+| `010101` | 가이던스 | 유압유가 너무 차가움 |
+| `010110` | 가이던스, 속도, 구동 전략 | 변속 기어가 명령을 허용하지 않음 |
+| `010111` | 가이던스 | 차속이 너무 느림 |
+| `011000` | 가이던스 | 차속이 너무 빠름 |
+| `011001` | 가이던스 | 다른 가이던스 시스템이 작동 중임 |
+| `011010` | 가이던스 | 제어 장치가 진단 모드임 |
 
-상태 의미: Blocked = 밸브 닫힘, 유량 없음(압력은 걸려 있을 수 있음). Floating = 제어 유량 없이 밸브 포트가 탱크에 직결되어 액추에이터가 미는 대로 유체가 드나드는 상태. Extend = extend 포트에서 유량 제어, 유체는 retract 포트로 복귀. Retract = 그 반대. float가 켜지면 작업기가 구동하는 대로 트랙터와 유체가 오갈 수 있다.
+같은 값이라도 기능에 따라 뜻이 다르므로, 코드를 읽을 때는 어느 기능의 코드인지부터 본다. `010100`은 PTO에서만 기어 문제이고 나머지에서는 유압유 문제다. `010110`은 기어를 주차에 둔 때처럼, 지금의 변속 기어로는 원격 명령을 받을 수 없다는 뜻이다.
 
-#### A.21.14~A.21.16 밸브 0 상태 보고 파라미터
+### 시각과 날짜 (A.1~A.4)
 
-- Measured flow limit status(A.21.14, SPN 5160), Estimated flow limit status(A.21.15, SPN 5161): 지속형 flow 명령에 대한 제한 상태. 3비트, 코딩은 limit status 공통(000=Not limited ~ 111=N/A).
-- Exit/reason code: A.21.16 (SPN 5800): 6비트. 히치의 exit/reason code와 동일 체계이되 010101이 "Valve locked out"이다.
+작업 기록에 시각을 남기려면 모든 장치가 같은 시계를 보아야 한다. Time/Date 메시지(PGN 65254)는 세계 공통 시각인 UTC와, UTC를 그 지역의 시각으로 바꾸는 데 필요한 차이를 함께 싣는다. 여기에 담기는 네 파라미터는 모두 측정값이다. 시각(A.1)과 날짜(A.2)는 3바이트씩이고, 바이트마다 SPN이 따로 있다.
 
-#### A.21.17~A.21.32 밸브 1~15
+| 값 | 분해능 | 범위 | SPN |
+|---|---|---|---:|
+| 초(A.1 Byte 1) | 0.25 s/bit | 0~59.75 s | 959 |
+| 분(A.1 Byte 2) | 1 min/bit | 0~59 min | 960 |
+| 시(A.1 Byte 3) | 1 h/bit | 0~23 h | 961 |
+| 월(A.2 Byte 1) | 1개월/bit | 1~12월 | 963 |
+| 일(A.2 Byte 2) | 0.25일/bit | 0.25~31.75일 | 962 |
+| 연도(A.2 Byte 3) | 1년/bit | 1985~2235년 | 964 |
 
-이 파트는 <strong>밸브 0번과 15번의 파라미터만 명시</strong>하고, 밸브 1~14는 데이터 구조·정의가 동일하며 밸브 번호와 SPN만 다르다고 규정한다(A.21.17). 밸브 15의 파라미터(A.21.18~A.21.32)는 밸브 0과 완전히 같은 세트다: measured/estimated flow(SPN 2335~2338), valve state(2339), extend/retract/return port pressure(2340~2342), port flow command(2343), state command(2344), fail safe mode command/measured(2345/2346), measured/estimated flow limit status(5190/5191), exit/reason code(5815).
+날짜에는 잘못 읽기 쉬운 곳이 있다. 일은 하루를 넷으로 나눈 단위라서 원시값 1~4가 첫째 날, 5~8이 둘째 날이다. 원시값을 4로 나눠 올림하면 날짜가 나온다. 월은 1이 1월이고, 연도는 오프셋이 1985년이라 0이 1985년, 1이 1986년이다. 연도의 0은 이렇게 뜻이 있지만 월과 일의 0은 값이 없다는 뜻(null)이다. SPN도 일이 962, 월이 963이라 바이트 순서와 거꾸로다.
 
-#### A.21.33~A.21.50 General-purpose valve 파라미터
+지역 시각은 UTC에 두 값을 더해 구한다. local minute offset이 분을, local hour offset이 시를 맡는다. 두 값 모두 1바이트이고, 본초자오선에서 날짜변경선까지 동쪽은 양수, 서쪽은 음수다.
 
-특정 번호에 묶이지 않은 범용(general-purpose) 밸브에 대해 같은 패턴의 파라미터를 별도 SPN으로 정의한다. 밸브 0/15와 다른 점은 assembly 관련 파라미터가 추가된다는 것이다.
+| 파라미터 | 분해능과 오프셋 | 범위 | SPN |
+|---|---|---|---:|
+| 지역 분 오프셋(A.3) | 1 min/bit, −125 min | −59~59 min | 1601 |
+| 지역 시 오프셋(A.4) | 1 h/bit, −125 h | −23~23 h | 1602 |
 
-| 파라미터 | 길이 | 분해능·범위 | 타입 | SPN |
-|---|---|---|---|---|
-| Extend/Retract port measured flow(A.21.33/34) | 1 byte | 1 %/bit, −125 % 오프셋 | Measured | 2937/2938 |
-| Extend/Retract port estimated flow(A.21.35/36) | 1 byte | 동일 | Measured(추정값) | 2939/2940 |
-| Valve state(A.21.37) | 4 bits | 밸브 상태 공통 코딩 | Measured | 2932 |
-| Extend/Retract port pressure(A.21.38/39) | 2 bytes | 5 kPa/bit, 0~321 275 kPa | Measured | 2941/2942 |
-| Return port pressure(A.21.40) | 1 byte | 16 kPa/bit, 0~4 000 kPa | Measured | 2943 |
-| Port flow: Command(A.21.41) | 1 byte | 0,4 %/bit, 0~100 % | Command | 2944 |
-| Valve state: Command(A.21.42) | 4 bits | 공통 코딩 | Command | 2933 |
-| Fail safe mode: Command / Measured(A.21.43/44) | 2 bits | 00=Block, 01=Float | Command/Measured | 2935/2934 |
-| Load sense pressure(A.21.45) | 2 bytes | 5 kPa/bit | Measured | 4086 |
-| Pilot pressure(A.21.46) | 1 byte | 16 kPa/bit, 0~4 000 kPa | Measured | 4087 |
-| Valve assembly load sense pressure(A.21.47) | 2 bytes | 5 kPa/bit | Measured | 4088 |
-| Valve assembly supply pressure(A.21.48) | 2 bytes | 5 kPa/bit | Measured | 4089 |
-| Measured / Estimated limit status(A.21.49/50) | 3 bits | limit status 공통 코딩 | Measured | 5192/5193 |
+UTC보다 9시간 빠른 한국이라면 시 오프셋의 원시값은 9에 125를 더한 134가 된다.
 
-- load sense pressure는 해당 밸브의 work port A/B 중 현재 측정 압력의 최대값이다.
-- valve assembly load sense pressure는 2개 이상 밸브로 구성될 수 있는 밸브 어셈블리의 집합 load sense 압력 중 최대값이고, assembly supply pressure는 어셈블리로 들어오는 유압 공급 포트 압력이다.
+시 오프셋은 일을 하나 더 맡는다. 함께 온 시각과 날짜는 UTC여야 하지만, 이 값이 125(원시값 `0xFA`)면 지역 시각이 들어 있다는 뜻이다. 이렇게 범위를 벗어난 값까지 읽는 방법은 다음과 같다.
 
-### A.22 조명(lighting) 파라미터
-
-조명 파라미터는 조명 종류별로 <strong>Command / Measured 쌍</strong>으로 정의되는 2비트 파라미터의 나열이다. 코딩은 전부 동일하다.
-
-| 값 | Command | Measured |
-|---|---|---|
-| 00 | Deactivate | Deactivated |
-| 01 | Activate | Activated |
-| 10 | Reserved | Fault detected |
-| 11 | Don't care | Not available |
-
-조명 종류별 SPN(A.22.1~A.22.19, 계속됨):
-
-| 조명 | Command SPN | Measured SPN |
-|---|---|---|
-| High-beam headlights | 2347 | 2348 |
-| Low-beam headlights | 2349 | 2350 |
-| Alternate headlights | 2351 | 2352 |
-| Tractor front low-mounted work lights | 2353 | 2354 |
-| Tractor front high-mounted work lights | 2355 | 2356 |
-| Tractor underside-mounted work lights | 2357 | 2358 |
-| Tractor rear low-mounted work lights | 2359 | 2360 |
-| Tractor rear high-mounted work lights | 2361 | 2362 |
-| Tractor side low-mounted work lights | 2363 | 2364 |
-
-alternate headlights는 low-beam만 있는 대체 위치 램프로, 로더나 제설기 장착 시 주 전조등이 가려지는 경우를 위한 것이다.
-
-나머지 조명(A.22.20~A.22.62)도 같은 Command/Measured 쌍 구조다.
-
-| 조명 | Command SPN | Measured SPN | 비고 |
+| 시 오프셋 | 원시값 | 시각과 날짜 | 지역 오프셋 |
 |---|---|---|---|
-| Tractor side high-mounted work lights | 2365 | 2366 | |
-| Left-turn signal lights | 2367 | 2368 | 트랙터 + 연결된 모든 작업기의 좌측 방향지시등 |
-| Right-turn signal lights | 2369 | 2370 | 우측 방향지시등 |
-| Left stop lights | 2371 | 2372 | 트랙터·작업기의 좌측 제동등 |
-| Right stop lights | 2373 | 2374 | 우측 제동등 |
-| Centre stop lights | 2375 | 2376 | 중앙 제동등 |
-| Tractor marker (position) lights | 2377 | 2378 | 전방 포지션등, 후방 적색 테일등, 측면 황색 러닝등, 번호판등, 계기·스위치 백라이트 포함 |
-| Implement marker (position) lights | 2379 | 2380 | 작업기 쪽 동일 구성 |
-| Tractor clearance lights | 2381 | 2382 | 상부 장착 clearance·centre ID 램프 |
-| Implement clearance lights | 2383 | 2384 | |
-| Rotating beacon light | 2385 | 2386 | slow-moving vehicle 표시등. activate 시 컨트롤러가 저속 차량 표시 기능에 맞게 조명을 조작해야 함 |
-| Tractor front fog lights | 2387 | 2388 | |
-| Rear fog lights | 2389 | 2390 | 트랙터/작업기 후방 안개등 |
-| Back-up lights and alarm horn | 2391 | 2392 | 후진등 및 후진 경보 |
-| Implement OEM option 1 light | 2395 | 2396 | 탱크 점검등·주입등 등 OEM 특수 목적 조명 |
-| Implement OEM option 2 light | 2397 | 2398 | |
-| Implement left forward work lights | 2597 | 2598 | 작업기 좌측단의 전방향 작업등 |
-| Implement right forward work lights | 2406 | 2407 | |
-| Implement left-facing work lights | 2399 | 2400 | 작업기 좌측단 바깥을 비추는 작업등 |
-| Implement right-facing work lights | 2401 | 2402 | |
-| Implement rear work lights | 2405 | 2394 | 트럭의 후진등에 해당 |
-| Daytime running lights | 2403 | 2404 | 주간주행등. 주로 도로 주행용 |
+| −125~−24 | `0x00`~`0x65` | 기준을 알 수 없음 | 알 수 없음 |
+| −23~23 | `0x66`~`0x94` | UTC | 두 오프셋을 씀 |
+| 24~123 | `0x95`~`0xF8` | 기준을 알 수 없음 | 알 수 없음 |
+| 124 | `0xF9` | UTC | 제공하지 않음 |
+| 125 | `0xFA` | 지역 시각 | 제공하지 않음 |
+| 126~130 | `0xFB`~`0xFF` | 기준을 알 수 없음 | 알 수 없음 |
 
-조명 관련 나머지 파라미터:
+그래서 받는 쪽은 시각을 쓰기 전에 시 오프셋부터 본다. 분 오프셋은 시각과 날짜가 UTC로 올 때만 쓴다.
 
-- <strong>Lighting data message request(Command)</strong>, A.22.63 (SPN 2393, 2 bits): 모든 조명 컨트롤러에 전체 조명 상태를 담은 lighting data 메시지 송신을 요청. 01 = data requested.
-- <strong>Background illumination level(Command)</strong>, A.22.64 (SPN 1487, 1 byte, 0,4 %/bit, 0~100 %): 계기·조작부 백라이트 밝기 설정.
+두 오프셋의 정의는 2004년 10월 15일의 기술 정오표에서 SAE와 맞추면서 바뀐 것이다. 그 전에는 분 값에 더하는 수가 0이라 0~59 min만 나타냈고, 시 값에 더하는 수는 −24 h라 −24~23 h를 나타냈다. 옛 정의를 따르는 장비가 섞여 있으면 같은 숫자를 서로 다른 시각으로 읽게 된다.
 
-### A.23 언어·단위 파라미터 (language command)
+### 속도, 거리, 방향 (A.5~A.10)
 
-운전자가 원하는 언어·표시 형식·단위계를 네트워크의 모든 CF에 전파하는 command 파라미터군이다. VT 등 표시 장치가 이를 따라 표시를 통일한다.
+씨나 비료를 정해진 양만큼 뿌리려면 기계가 얼마나 빨리, 얼마나 멀리 가고 있는지 알아야 한다. 트랙터는 이것을 두 가지 방법으로 재서 따로 알린다. Ground-based는 레이더 같은 센서로 땅을 기준으로 잰 실제 값이고, Ground-based speed and distance(PGN 65097)에 실린다. Wheel-based는 바퀴나 테일샤프트(바퀴 쪽으로 동력을 보내는 축)의 회전수로 계산한 값이고, Wheel-based speed and distance(PGN 65096)에 실린다. 바퀴가 헛돌면 바퀴로 계산한 값이 실제보다 커져 두 값이 달라지므로, 작업기는 쓰임에 맞는 쪽을 골라 쓴다.
+
+| 파라미터 | 형식 | 절(Ground, Wheel) | SPN(Ground, Wheel) |
+|---|---|---|---|
+| 속도(machine speed) | 2바이트, 0.001 m/s/bit | A.5, A.8 | 1859, 1862 |
+| 거리(machine distance) | 4바이트, 0.001 m/bit | A.6, A.9 | 1860, 1863 |
+| 방향(machine direction) | 2비트 | A.7, A.10 | 1861, 1864 |
+
+여섯 파라미터 모두 측정값이다. 속도는 0~64.255 m/s이고, 높은 자리 바이트의 1이 0.256 m/s이므로 그 바이트만 보고도 어림할 수 있다. 거리는 0~4,211,081.215 m이며, 이 값을 넘으면 0으로 되돌려 다시 쌓아야 한다. 그래서 두 시점 사이의 거리를 구할 때는 0으로 돌아간 경우까지 따진다.
+
+방향은 `00`이 후진, `01`이 전진이다. 앞과 뒤는 차체가 보통 달리는 방향을 기준으로 정하므로, 운전석을 뒤로 돌려도 바뀌지 않는다. 운전자가 보기에 거꾸로 가는지는 A.31이 따로 알린다.
+
+멈춰 있는 동안에는 마지막으로 달린 방향을 그대로 알리는데, 언제 바뀌는지가 조금 다르다. Ground-based 방향은 다른 방향이 감지되어야 바뀐다. Wheel-based 방향은 다른 방향이 선택되고 체결되기만 해도 바뀐다. 선 채로 후진 기어를 넣은 트랙터라면 두 값이 서로 다를 수 있다는 뜻이다(추론).
+
+2018년 개정은 Ground-based를 바퀴가 헛도는 영향을 받지 않는 센서로 잰 값으로 다시 정의하고, 레이더 말고도 GPS, LIDAR, 고정된 물체의 추적을 예로 들었다.
+
+### 키 스위치와 전원 유지 (A.11~A.14)
+
+운전자가 키를 끄면 작업기 ECU에 들어오던 전원도 곧 끊긴다. 작업기는 그 전에 밸브를 닫고 설정을 저장해야 하므로, 키가 꺼졌다는 것을 알아야 하고 시간이 모자라면 전원을 더 달라고 부탁해야 한다. 이 네 파라미터가 그 일을 맡는다. 앞의 둘은 트랙터가 알리는 측정값으로 Wheel-based speed and distance(PGN 65096)에 실리고, 뒤의 둘은 작업기가 보내는 명령으로 Maintain power(PGN 65095)에 실린다.
+
+| 파라미터 | 형식과 값 | SPN |
+|---|---|---:|
+| Key switch state(A.11) | 2비트, `00` 꺼짐, `01` 꺼지지 않음 | 1865 |
+| Maximum time of tractor power(A.12) | 1바이트, 1 min/bit, 0~250 min | 1866 |
+| Maintain ECU power(A.13) | 2비트, `01`이면 ECU_PWR 2 s 더 | 1867 |
+| Maintain actuator power(A.14) | 2비트, `01`이면 PWR 2 s 더 | 1868 |
+
+Key switch state는 트랙터나 동력 장치의 키 스위치 상태다. 엔진 시동을 걸 때처럼 예기치 않게 전원이 끊기는 일은 나타내지 않는다. Maximum time of tractor power는 지금의 부하로 전원을 얼마나 더 줄 수 있는지 알리며, 재지 않고 추정한 값이어도 된다.
+
+나머지 둘은 앞으로 2 s 동안 전원을 끊지 말아 달라고 TECU에 하는 요청이다. ECU_PWR은 작업기의 ECU와 센서에 주는 전원이고, PWR은 밸브나 모터 같은 액추에이터에 주는 전원이다. `00`은 전원이 더 필요하지 않다는 뜻이다. 한 번 요청해서 얻는 시간이 2 s뿐이므로, 정리가 더 오래 걸리면 되풀이해서 보낸다. 키를 끈 뒤 전원이 꺼지기까지의 순서는 [22장](/study/isobus/22-tractor-ecu)에 있다.
+
+### 작업기 상태 (A.15~A.17)
+
+작업기를 떼거나 도로로 옮겨도 되는지는 작업기 자신이 가장 잘 안다. 그래서 작업기는 세 가지 상태를 2비트 측정값으로 알리고, 이 값들도 Maintain power(PGN 65095)에 실린다.
+
+| 파라미터 | `01`의 뜻 | SPN |
+|---|---|---:|
+| Implement transport state(A.15) | 운반해도 됨 | 1869 |
+| Implement park state(A.16) | 트랙터에서 분리해도 됨 | 1870 |
+| Implement ready-to-work state(A.17) | 연결되어 작업할 준비가 됨 | 1871 |
+
+`00`은 셋 다 그렇지 않다는 뜻이다. 준비를 넘어 지금 작업하고 있는지는 A.33이 알린다.
+
+### 항법 위치 (A.18)
+
+위치를 알리는 파라미터는 Part 7이 새로 만들지 않았다. 선박 전자 장비용 표준인 IEC 61162-3(NMEA 2000)의 것을 그대로 써야 한다.
+
+위치가 기계의 어느 점을 가리키는지는 정해져 있다. 항법 파라미터에는 트랙터나 작업기의 NRP(Navigation Reference Point) 위치를 담아야 한다. 위성 항법(GNSS) 수신기만 있으면 안테나의 위치가 NRP일 수 있다. 기계가 좌우(roll)나 앞뒤(pitch)로 기운 만큼 위치를 보정한다면, 기계 아래의 지면에 투영한 점이 NRP일 수도 있다. NRP와 기계의 좌표계는 ISO 11783-10이 정한다.
+
+### 히치 (A.19)
+
+3점 히치는 트랙터의 앞이나 뒤에 작업기를 매달아 올리고 내리는 장치다. 지금의 상태는 전방 히치가 Secondary or front hitch status(PGN 65094)에, 후방 히치가 Primary or rear hitch status(PGN 65093)에 실린다. 작업기가 보내는 위치 명령은 두 히치의 것이 모두 Hitch and PTO commands(PGN 65090) 하나에 실린다. 전방과 후방의 파라미터는 형식과 뜻이 같고 SPN만 다르다.
+
+#### 위치와 위치 명령 (A.19.1~A.19.4)
+
+히치의 높이는 움직일 수 있는 전체 거리의 백분율로 적는다. 0 %가 끝까지 내린 자리이고 100 %가 끝까지 올린 자리다. 네 파라미터 모두 1바이트, 0.4 %/bit, 0~100 %다.
+
+| 파라미터 | 절(전방, 후방) | SPN(전방, 후방) |
+|---|---|---|
+| 위치(position) | A.19.1, A.19.2 | 1872, 1873 |
+| 위치 명령(position command) | A.19.3, A.19.4 | 1874, 1875 |
+
+위치는 측정값이다. 위치 명령에서 0은 명령이 없다는 뜻이 아니라 끝까지 내리라는 뜻이므로, 움직일 생각이 없는 히치의 자리에는 `0xFF`를 넣는다.
+
+#### 작업 위치 표시 (A.19.5, A.19.6)
+
+히치가 기준 높이보다 아래에 있는지 위에 있는지를 알리는 2비트 측정값(in-work indication)이다. `01`이면 기준보다 아래에 있어 작업 위치이고, `00`이면 위에 있어 작업 위치가 아니다. SPN은 전방이 1876, 후방이 1877이다. 기준 높이(switching threshold)는 조정할 수 있지만 정하는 방법은 표준화되어 있지 않아 제조사가 정한다.
+
+#### 견인력 (A.19.7~A.19.10)
+
+밭을 가는 작업기는 흙의 저항만큼 트랙터를 뒤로 잡아당긴다. 작업기가 히치에 주는 이 겉보기 수평력이 견인력(draft)이다. 표준은 견인력을 힘의 단위 그대로 알리는 draft와, 3점 히치의 하부 링크에서 재어 견인력을 가늠하게 하는 nominal lower link force를 따로 둔다. 모두 측정값이다.
+
+| 파라미터 | 형식 | SPN(전방, 후방) |
+|---|---|---|
+| draft(A.19.7, A.19.8) | 2바이트, 10 N/bit | 1878, 1879 |
+| nominal lower link force(A.19.9, A.19.10) | 1바이트, 0.8 %/bit | 1880, 1881 |
+
+draft는 오프셋이 −320,000 N이고 범위가 −320,000~322,550 N이다. 하부 링크 힘은 오프셋이 −100 %이고 범위가 −100~100 %다. 둘 다 양수가 트랙터의 진행 방향과 반대로 작용하는 힘, 곧 작업기가 뒤로 당기는 힘이다. 2018년 개정은 부호의 기준이 차체의 전진 방향이며 운전석을 뒤로 돌려도 바뀌지 않는다고 분명히 했다. 다만 고친 것은 A.19.7~A.19.9이고, 후방 하부 링크 힘(A.19.10)의 정의는 그대로 두었다.
+
+하부 링크 힘은 보통 하부 링크에 단 힘 센서에서 얻고, 견인력을 제어할 때 원자료로 쓴다. 견인력과 거의 직선 관계로 볼 수 있으며, 히치 높이가 한 자리로 정해져 있으면 비례할 수 있다.
+
+#### 원격 명령의 상태 (A.19.11~A.19.14)
+
+히치 위치 명령은 지속형이라서 결과를 limit status로 알린다.
+
+| 파라미터 | 절(전방, 후방) | SPN(전방, 후방) |
+|---|---|---|
+| position limit status | A.19.11, A.19.12 | 5150, 5151 |
+| exit/reason code | A.19.13, A.19.14 | 5816, 5819 |
+
+값의 뜻은 앞의 "여러 절이 함께 쓰는 상태 코드"에 있다. 히치의 exit/reason code에는 유압유가 너무 적다는 `010100`과 히치가 잠겼다는 `010101`이 더 있다.
+
+### PTO (A.20)
+
+PTO(Power Take-Off)는 트랙터 엔진의 회전력을 작업기로 넘겨주는 축이다. 지금의 상태는 전방 PTO가 Secondary or front PTO output shaft(PGN 65092)에, 후방 PTO가 Primary or rear PTO output shaft(PGN 65091)에 실린다. 명령은 히치 명령과 함께 Hitch and PTO commands(PGN 65090)에 실린다. 여기서도 전방과 후방은 SPN만 다르다.
+
+#### 축 회전수 (A.20.1~A.20.6)
+
+PTO 출력축이 1분에 몇 번 도는지를 나타내는 값이다. 여섯 파라미터 모두 2바이트, 0.125 r/min/bit, 0~8,031.875 r/min이다.
+
+| 파라미터 | 절(전방, 후방) | SPN(전방, 후방) |
+|---|---|---|
+| 회전수(output shaft speed) | A.20.1, A.20.2 | 1882, 1883 |
+| 설정값(speed set point) | A.20.3, A.20.4 | 1884, 1885 |
+| 설정값 명령(set point command) | A.20.5, A.20.6 | 1886, 1887 |
+
+앞의 두 줄은 측정값이다. 실제로 잰 회전수와 트랙터가 지금 목표로 삼은 회전수를 따로 알리므로, 둘을 견주면 목표에 닿았는지 알 수 있다.
+
+기존 트랙터 가운데는 체결 클러치보다 앞쪽에서 회전수를 재는 것이 있다. 이런 트랙터의 회전수는 PTO가 체결되어 있을 때만 유효하고, 분리되어 있으면 값 없음이 된다.
+
+#### 체결과 모드 (A.20.7~A.20.18)
+
+PTO 축은 클러치로 잇고 끊는다. 축을 이어 돌리는 것이 체결이고, 도는 빠르기에는 540 r/min과 1,000 r/min의 두 모드가 있다. 이코노미 모드는 엔진을 더 천천히 돌리면서 PTO를 540 r/min이나 1,000 r/min으로 돌리는 방식이다. 세 가지 모두 2비트이며 측정값과 명령이 따로 있다.
+
+| 파라미터 | 절(전방, 후방) | SPN(전방, 후방) |
+|---|---|---|
+| 체결(engagement) | A.20.7, A.20.8 | 1888, 2408 |
+| 모드(mode) | A.20.9, A.20.10 | 1889, 1890 |
+| 이코노미 모드(economy mode) | A.20.11, A.20.12 | 1891, 1892 |
+| 체결 명령(engagement command) | A.20.13, A.20.14 | 1893, 1894 |
+| 모드 명령(mode command) | A.20.15, A.20.16 | 1895, 1896 |
+| 이코노미 모드 명령(economy mode command) | A.20.17, A.20.18 | 1897, 1898 |
+
+체결과 이코노미 모드는 `00`이 분리, `01`이 체결이다. 모드는 `00`이 540 r/min, `01`이 1,000 r/min이다. 명령도 값의 뜻이 같다. SPN은 대체로 차례대로 이어지지만 후방 PTO의 체결 상태만 2408로 떨어져 있다.
+
+#### 원격 명령의 상태 (A.20.19~A.20.28)
+
+체결과 두 모드의 명령은 일회성이라 저마다 request status가 있고, 회전수 설정은 지속형이라 limit status로 알린다.
+
+| 파라미터 | 절(전방, 후방) | SPN(전방, 후방) |
+|---|---|---|
+| 체결 request status | A.20.19, A.20.23 | 5152, 5156 |
+| 모드 request status | A.20.20, A.20.24 | 5153, 5157 |
+| 이코노미 모드 request status | A.20.21, A.20.25 | 5154, 5158 |
+| 회전수 limit status | A.20.22, A.20.26 | 5155, 5159 |
+| exit/reason code | A.20.27, A.20.28 | 5817, 5820 |
+
+PTO의 exit/reason code에는 PTO 기어가 맞지 않는다는 `010100`만 더 있다. 히치에서 잠김을 뜻하는 `010101`은 PTO에서 예약이다.
+
+### 보조 밸브와 범용 밸브 (A.21)
+
+보조 밸브는 트랙터의 유압유를 작업기의 실린더나 모터로 보내는 밸브다. 유압유가 드나드는 포트가 둘 있어서, extend 포트로 내보내면 retract 포트로 돌아오고 retract 포트로 내보내면 extend 포트로 돌아온다. 이름대로 실린더를 뻗는 쪽이 extend, 오므리는 쪽이 retract다.
+
+표준은 보조 밸브 0번과 15번, 그리고 범용 밸브(general-purpose valve)에 거의 같은 파라미터를 되풀이해 정의한다. 범용 밸브는 제어기가 내장된 유압 밸브로, 받는 쪽 주소를 정해 보내는 메시지를 쓴다. 값의 형식이 셋 모두 같으므로 아래에서는 종류별로 한 번만 설명하고, 절 번호와 SPN은 끝에 한 표로 모았다. 이 값들을 싣는 메시지는 [메시지와 2018년 개정](/study/isobus/appendix-iso-part07-messages)의 B.11~B.17과 B.25에 있다.
+
+#### 밸브 번호 (A.21.1, A.21.17)
+
+작업기의 호스를 어느 밸브에 꽂았는지를 트랙터와 작업기가 다르게 알고 있으면 엉뚱한 밸브가 움직인다. 그래서 번호를 붙이는 규칙이 정해져 있다.
+
+- 보조 유압 밸브의 번호는 0부터 시작해 장치에 달린 밸브 수만큼 차례로 늘어난다.
+- 트랙터의 보조 밸브에는 이 번호를 적은 라벨을 붙여야 한다.
+- 보조 밸브 메시지에 싣는 번호는 작업기나 장비를 실제로 연결한 밸브의 라벨 번호와 같아야 한다.
+- 번호는 밸브의 위치나 장착 방법을 나타내지 않는다.
+- power beyond 기술을 쓰는 시스템에서는 0번을 power beyond 제어 밸브로 써야 한다.
+
+power beyond는 보통 트랙터 펌프의 유압을 작업기 쪽 밸브로 바로 넘기는 연결을 가리키는 말인데, 표준은 그 뜻을 따로 정의하지 않는다.
+
+표준이 파라미터를 적어 둔 보조 밸브는 0번과 15번뿐이다. 1~14번은 데이터의 구조와 내용이 같고 밸브 번호와 SPN만 다르다고 정하면서, 그 SPN은 싣지 않았다.
+
+#### 유량
+
+유량은 최대 유량의 백분율로 적는다. 잰 값과 짐작한 값, 명령하는 값이 따로 있다.
+
+측정 유량과 추정 유량은 포트마다 하나씩 있다. 1바이트, 1 %/bit에 오프셋이 −125 %라서 −125~125 %를 나타낸다. 0 %는 흐름이 없다는 뜻이고, 100 %는 그 포트로 가장 많이 나간다는 뜻이다. −100 %는 거꾸로 그 포트로 가장 많이 돌아온다는 뜻이며, 돌아가는 곳은 보조 밸브라면 트랙터, 범용 밸브라면 밸브다.
+
+추정 유량은 재지 않고 제어기가 알리는 값으로, 밸브에 명령한 위치를 근거로 짐작한 것일 수 있다. 피드백 제어에 쓸 때는 이 점을 조심하는 것이 좋다.
+
+유량 명령은 포트를 가리지 않고 하나뿐이며, 1바이트, 0.4 %/bit, 0~100 %다. 0 %가 흐름 없음, 100 %가 최대 유량이고 음수는 없다. 어느 포트로 내보낼지는 밸브 상태 명령으로 정하고, 유압유는 반대쪽 포트를 거쳐 트랙터로 돌아온다. 2018년 개정은 유량을 더 촘촘하게 적는 2바이트 파라미터와, 그 값을 쓰는지 알리는 파라미터를 A.21.51~A.21.59로 더했다.
+
+#### 밸브 상태
+
+밸브가 지금 어떤 상태인지, 또는 어떤 상태로 바꾸라는 것인지를 4비트로 적는다.
+
+| 값 | 측정값 | 명령 |
+|---|---|---|
+| `0000` | Blocked | Block |
+| `0001` | Extend | Extend |
+| `0010` | Retract | Retract |
+| `0011` | Floating | Float |
+| `0100`~`1101` | 예약 | 예약 |
+| `1110` | 오류 | 예약 |
+| `1111` | 값 없음 | 상관없음 |
+
+Block은 밸브가 닫혀 유압유가 드나들지 않는 상태이고, 압력은 걸려 있을 수 있다. Extend는 extend 포트에서 흐름을 조절하고 유압유가 retract 포트로 돌아오는 상태이며, Retract는 그 반대다. Float에서는 흐름을 조절하지 않고 두 포트를 유압유 탱크에 바로 잇는다. 그래서 액추에이터가 움직이는 대로 유압유가 드나든다.
+
+`1110`과 `1111`은 밸브에 따라 조금 다르게 적혀 있다. 맨 끝의 "표준 안에서 엇갈리는 곳"에 정리했다.
+
+#### 압력
+
+포트에서 잰 공칭 압력을 알리는 측정값이다. extend 포트와 retract 포트의 압력은 2바이트, 5 kPa/bit, 0~321,275 kPa이고, return 포트의 압력은 1바이트, 16 kPa/bit, 0~4,000 kPa이다.
+
+범용 밸브에는 압력 파라미터가 네 가지 더 있고, General-purpose valve load sense pressure(PGN 1792)에 함께 실린다. 범위는 앞과 같아 2바이트면 0~321,275 kPa, 1바이트면 0~4,000 kPa이다.
+
+| 파라미터 | 형식 | SPN |
+|---|---|---:|
+| load sense pressure(A.21.45) | 2바이트, 5 kPa/bit | 4086 |
+| pilot pressure(A.21.46) | 1바이트, 16 kPa/bit | 4087 |
+| assembly load sense pressure(A.21.47) | 2바이트, 5 kPa/bit | 4088 |
+| assembly supply pressure(A.21.48) | 2바이트, 5 kPa/bit | 4089 |
+
+load sense pressure는 밸브의 작업 포트 A와 B에서 지금 잰 압력 가운데 큰 값이고, pilot pressure는 pilot 공급 포트의 압력이다. 뒤의 둘은 밸브를 둘 이상 묶을 수 있는 밸브 어셈블리(valve assembly)의 값이다. assembly load sense pressure는 어셈블리의 load sense 압력들 가운데 가장 큰 값이고, assembly supply pressure는 유압이 어셈블리로 들어오는 포트의 압력이다.
+
+#### fail safe mode
+
+`00`이 Block, `01`이 Float인 2비트 값이며, 명령과 측정값이 하나씩 있다. 이름으로 보면 고장에 대비해 정해 두는 상태인데, 어떤 때 그 상태로 들어가는지는 표준이 정하지 않는다.
+
+#### 원격 명령의 상태와 SPN 모음
+
+유량 명령은 지속형이라 limit status로 결과를 알리며, 측정 유량과 추정 유량에 하나씩 따로 있다. 보조 밸브의 exit/reason code에는 유압유가 너무 적다는 `010100`과 밸브가 잠겼다는 `010101`이 더 있다. 범용 밸브의 exit/reason code는 2015년판에 없고, 2018년 개정이 5비트 값으로 더했다.
+
+지금까지 본 파라미터의 절 번호와 SPN은 다음과 같다.
+
+| 파라미터 | 절(0번, 15번, 범용) | SPN(0번, 15번, 범용) |
+|---|---|---|
+| extend 포트 측정 유량 | A.21.2, A.21.18, A.21.33 | 1899, 2335, 2937 |
+| retract 포트 측정 유량 | A.21.3, A.21.19, A.21.34 | 1900, 2336, 2938 |
+| extend 포트 추정 유량 | A.21.4, A.21.20, A.21.35 | 1901, 2337, 2939 |
+| retract 포트 추정 유량 | A.21.5, A.21.21, A.21.36 | 1902, 2338, 2940 |
+| 밸브 상태 | A.21.6, A.21.22, A.21.37 | 1903, 2339, 2932 |
+| extend 포트 압력 | A.21.7, A.21.23, A.21.38 | 1904, 2340, 2941 |
+| retract 포트 압력 | A.21.8, A.21.24, A.21.39 | 1905, 2341, 2942 |
+| return 포트 압력 | A.21.9, A.21.25, A.21.40 | 1906, 2342, 2943 |
+| 유량 명령 | A.21.10, A.21.26, A.21.41 | 1907, 2343, 2944 |
+| 밸브 상태 명령 | A.21.11, A.21.27, A.21.42 | 1908, 2344, 2933 |
+| fail safe mode 명령 | A.21.12, A.21.28, A.21.43 | 1909, 2345, 2935 |
+| fail safe mode | A.21.13, A.21.29, A.21.44 | 1910, 2346, 2934 |
+| 측정 유량 limit status | A.21.14, A.21.30, A.21.49 | 5160, 5190, 5192 |
+| 추정 유량 limit status | A.21.15, A.21.31, A.21.50 | 5161, 5191, 5193 |
+| exit/reason code | A.21.16, A.21.32, A.21.60 | 5800, 5815, 9730 |
+
+맨 아랫줄의 A.21.60은 2018년 개정에서 생긴 절이고, 나머지는 모두 2015년판에 있다.
+
+### 조명 (A.22)
+
+트랙터는 자기와 작업기의 등을 켜고 끄라고 명령하고, 조명 제어기는 등이 실제로 어떤지 알린다. 그래서 조명 파라미터는 명령과 측정값이 둘씩 짝을 이룬다. 명령은 Lighting command(PGN 65089)에, 측정값은 Lighting data(PGN 65088)에 실린다. 모두 2비트이고 값의 뜻은 어느 등이나 같다.
+
+| 값 | 명령 | 측정값 |
+|---|---|---|
+| `00` | 끄라 | 꺼짐 |
+| `01` | 켜라 | 켜짐 |
+| `10` | 예약 | 고장 감지 |
+| `11` | 상관없음 | 값 없음 |
+
+측정값의 `10`은 등의 고장을 감지했다는 뜻이다. 등을 감지하는 기능이 있는 조명 제어기는 끊어진 전구도 알려야 하며, 이때 이 값을 쓴다.
+
+#### 전조등과 안개등
+
+기계의 앞을 비추거나, 안개 속이나 낮에 기계가 눈에 띄게 하는 등이다.
+
+| 조명 | 절(명령, 측정값) | SPN(명령, 측정값) |
+|---|---|---|
+| 상향등(High-beam headlights) | A.22.1, A.22.2 | 2347, 2348 |
+| 하향등(Low-beam headlights) | A.22.3, A.22.4 | 2349, 2350 |
+| 대체 전조등(Alternate headlights) | A.22.5, A.22.6 | 2351, 2352 |
+| 트랙터 앞 안개등(Tractor front fog lights) | A.22.41, A.22.42 | 2387, 2388 |
+| 뒤 안개등(Rear fog lights) | A.22.43, A.22.44 | 2389, 2390 |
+| 주간 주행등(Daytime running lights) | A.22.61, A.22.62 | 2403, 2404 |
+
+대체 전조등은 로더나 제설기를 달아 원래 전조등이 가려질 때 쓰려고 다른 자리에 단 등이고, 하향등만 있다. 뒤 안개등은 트랙터의 것이나 작업기의 것, 또는 둘 다를 가리킨다. 주간 주행등은 트랙터나 스스로 달리는 차량의 등으로, 보통 도로를 달리는 차량에만 쓴다.
+
+#### 신호등과 표시등
+
+다른 차에 자기의 움직임과 크기를 알리는 등이다.
+
+| 조명 | 절(명령, 측정값) | SPN(명령, 측정값) |
+|---|---|---|
+| 왼쪽 방향 지시등(Left-turn signal lights) | A.22.21, A.22.22 | 2367, 2368 |
+| 오른쪽 방향 지시등(Right-turn signal lights) | A.22.23, A.22.24 | 2369, 2370 |
+| 왼쪽 정지등(Left stop lights) | A.22.25, A.22.26 | 2371, 2372 |
+| 오른쪽 정지등(Right stop lights) | A.22.27, A.22.28 | 2373, 2374 |
+| 가운데 정지등(Centre stop lights) | A.22.29, A.22.30 | 2375, 2376 |
+| 트랙터 차폭등(Tractor marker lights) | A.22.31, A.22.32 | 2377, 2378 |
+| 작업기 차폭등(Implement marker lights) | A.22.33, A.22.34 | 2379, 2380 |
+| 트랙터 윤곽등(Tractor clearance lights) | A.22.35, A.22.36 | 2381, 2382 |
+| 작업기 윤곽등(Implement clearance lights) | A.22.37, A.22.38 | 2383, 2384 |
+| 회전 경광등(Rotating beacon light) | A.22.39, A.22.40 | 2385, 2386 |
+| 후진등과 경보음(Back-up lights and alarm horn) | A.22.51, A.22.52 | 2391, 2392 |
+
+방향 지시등과 정지등은 트랙터와 연결된 작업기의 등을 함께 다룬다. 차폭등에는 앞의 위치등, 뒤의 빨간 미등, 옆의 호박색 주행등, 번호판등이 들고, 계기와 스위치의 뒤 조명까지 함께 켜고 끈다. 윤곽등은 높은 곳에 단 등이며, 트랙터에서는 가운데 식별등(centre ID light)도 여기에 든다.
+
+회전 경광등은 천천히 달리는 차량임을 알리는 등으로, 트랙터나 작업기 또는 둘 모두에 단다. 켜라는 명령을 받은 조명 제어기는 저속 차량 표시가 되도록 조명을 알맞게 다루는 것이 좋다. 후진등과 딸린 경보음은 필요에 따라 한쪽만 다루거나 함께 다룬다.
+
+#### 트랙터 작업등
+
+밤에 밭을 비추는 등이며, 달린 자리와 높이에 따라 나뉜다.
+
+| 조명 | 절(명령, 측정값) | SPN(명령, 측정값) |
+|---|---|---|
+| 앞 아래쪽(front low-mounted) | A.22.7, A.22.8 | 2353, 2354 |
+| 앞 위쪽(front high-mounted) | A.22.9, A.22.10 | 2355, 2356 |
+| 밑면(underside-mounted) | A.22.11, A.22.12 | 2357, 2358 |
+| 뒤 아래쪽(rear low-mounted) | A.22.13, A.22.14 | 2359, 2360 |
+| 뒤 위쪽(rear high-mounted) | A.22.15, A.22.16 | 2361, 2362 |
+| 옆 아래쪽(side low-mounted) | A.22.17, A.22.18 | 2363, 2364 |
+| 옆 위쪽(side high-mounted) | A.22.19, A.22.20 | 2365, 2366 |
+
+표준의 이름은 앞에 Tractor, 뒤에 work lights가 붙는다. 앞 아래쪽 등이라면 Tractor front low-mounted work lights다.
+
+#### 작업기 작업등
+
+작업기에 단 작업등은 비추는 방향으로 나뉘고, 작업기마다 다르게 쓰는 등이 둘 있다.
+
+| 조명 | 절(명령, 측정값) | SPN(명령, 측정값) |
+|---|---|---|
+| 뒤 작업등(rear work lights) | A.22.45, A.22.46 | 2405, 2394 |
+| OEM 옵션 1 등(OEM option 1 light) | A.22.47, A.22.48 | 2395, 2396 |
+| OEM 옵션 2 등(OEM option 2 light) | A.22.49, A.22.50 | 2397, 2398 |
+| 왼쪽 앞 작업등(left forward work lights) | A.22.53, A.22.54 | 2597, 2598 |
+| 오른쪽 앞 작업등(right forward work lights) | A.22.55, A.22.56 | 2406, 2407 |
+| 왼쪽 옆 작업등(left-facing work lights) | A.22.57, A.22.58 | 2399, 2400 |
+| 오른쪽 옆 작업등(right-facing work lights) | A.22.59, A.22.60 | 2401, 2402 |
+
+왼쪽 앞과 오른쪽 앞 작업등은 작업기의 양쪽 끝 가까이에서 앞을 비추고, 왼쪽 옆과 오른쪽 옆 작업등은 작업기 끝보다 바깥을 비춘다. 뒤 작업등은 트럭의 후진등에 해당하며, 명령과 측정값의 SPN이 이어지지 않으므로 옮겨 적을 때 조심한다. OEM 옵션 등은 탱크를 살피거나 채울 때처럼 작업기마다 다른 쓰임에 맞춰 완성 장비 제조사(OEM)가 다는 등이다.
+
+#### 상태 요청과 배경 조명 (A.22.63, A.22.64)
+
+Lighting data message request(A.22.63, SPN 2393)는 Lighting command의 맨 끝 두 비트에 실리는 명령이다. `01`이면 모든 조명 제어기에, 모든 등의 상태를 담은 Lighting data를 보내 달라는 요청이다. `00`이면 요청이 없다는 뜻이다.
+
+Background illumination level(A.22.64, SPN 1487)은 계기와 조작부의 밝기를 정하는 명령이다. 1바이트, 0.4 %/bit, 0~100 %이고, Background lighting level command(PGN 53248)에 따로 실린다.
+
+### 언어와 단위 (A.23.1~A.23.5)
+
+화면의 글이 어느 언어로 나오는지, 거리가 km로 보이는지 마일로 보이는지는 Language command(PGN 65039)가 정한다. 운전자가 고른 설정을 모든 CF에 알리면 Virtual Terminal(VT) 같은 표시 장치가 그대로 따르는 방식이라, 여기에 담기는 파라미터는 모두 명령이다. 2비트인 값에서 `11`은 아무 조치도 하지 말라는 뜻이라, 받은 쪽은 지금 설정을 그대로 쓴다.
+
+#### 언어와 표기 형식 (A.23.1~A.23.4)
+
+화면의 글과 숫자를 어떻게 적을지는 네 파라미터가 나누어 정한다.
+
+| 파라미터 | 형식 | SPN |
+|---|---|---:|
+| Language code(A.23.1) | 2바이트, 두 글자 언어 코드 | 2410 |
+| Decimal symbol(A.23.2) | 2비트, 소수점 기호 | 2411 |
+| Date format(A.23.3) | 1바이트, 날짜 형식 | 2412 |
+| Time format(A.23.4) | 2비트, 시간 형식 | 2413 |
+
+언어는 ISO 639의 두 글자 코드를 7비트 ISO Latin 1 문자로 적어야 한다. 영어는 `en`, 독일어는 `de`, 프랑스어는 `fr`, 네덜란드어는 `nl`이다. 소수점 기호는 `00`이 쉼표, `01`이 마침표다. 시간 형식은 `00`이 24시간, `01`이 오전과 오후를 나누는 12시간이다.
+
+날짜 형식은 일(dd), 월(mm), 연도(yyyy)를 늘어놓는 순서다. 2026년 12월 21일을 예로 들면 다음과 같이 보인다.
+
+| 값 | 형식 | 표시 예 |
+|---|---|---:|
+| 0 | ddmmyyyy | 21122026 |
+| 1 | ddyyyymm | 21202612 |
+| 2 | mmyyyydd | 12202621 |
+| 3 | mmddyyyy | 12212026 |
+| 4 | yyyymmdd | 20261221 |
+| 5 | yyyyddmm | 20262112 |
+
+6~250은 예약이다. 2018년 개정은 언어 코드를 소문자로 쓰게 하고, 같은 언어의 방언을 가르는 국가 코드(A.23.1.2, SPN 9731)를 더했다.
+
+#### 단위 (A.23.5)
+
+단위는 여덟 가지로 나누어 저마다 2비트로 정한다. `00`은 언제나 미터법이다. 영국식(Imperial)과 미국식(US)을 가르지 않는 다섯 가지는 `01` 하나로 묶고 `10`을 예약으로 둔다.
+
+| 단위 | `00` 미터법 | `01` Imperial, US | SPN |
+|---|---|---|---:|
+| 거리(distance, A.23.5.2) | km, m | 마일, 피트 | 2414 |
+| 면적(area, A.23.5.3) | ha, m² | 에이커, 제곱피트 | 2415 |
+| 온도(temperature, A.23.5.6) | °C, K | °F | 5194 |
+| 압력(pressure, A.23.5.7) | kPa, Pa | psi | 5195 |
+| 힘(force, A.23.5.8) | N | 파운드힘 | 5196 |
+
+부피와 질량에는 갤런과 톤처럼 이름이 같아도 영국과 미국에서 크기가 다른 단위가 있다. 그래서 이 둘과, 나머지 단위의 체계를 정하는 단위계는 `01`과 `10`을 나누어 쓴다.
+
+| 단위 | `00` 미터법 | `01` Imperial | `10` US |
+|---|---|---|---|
+| 부피(volume, A.23.5.4) | 리터 | 영국 갤런 | 미국 갤런 |
+| 질량(mass, A.23.5.5) | t, kg | long ton, 파운드 | short ton, 파운드 |
+| 단위계(units system, A.23.5.9) | 미터법 | Imperial | US |
+
+SPN은 부피가 2416, 질량이 2417, 단위계가 5197이다. 단위계는 표시할 단위 전체, 또는 앞의 일곱 가지에 들지 않는 단위를 어느 체계로 보일지 정한다.
+
+### 전송 주기 (A.23.6, A.23.7)
+
+같은 메시지를 더 자주 받고 싶거나 덜 받고 싶은 쪽은 보내는 쪽에 주기를 바꿔 달라고 요청할 수 있다. 이때 오가는 두 값은 모두 2바이트, 1 ms/bit, 0~64,255 ms다. 어느 메시지의 주기인지는 함께 실린 PGN이 가리킨다.
+
+Repetition rate command(A.23.6, SPN 2418)는 바라는 주기를 적는 명령으로, Request for repetition rate(PGN 52224)에 실린다. 0은 기본 주기로 보내 달라는 뜻이고, 65,535(`0xFFFF`)는 주기를 바꿔 달라는 것이 아니라는 뜻이다. Repetition rate(A.23.7, SPN 5198)는 보내는 쪽이 실제로 쓰는 주기를 알리는 측정값으로, Response for repetition rate(PGN 65038)에 실린다.
+
+### Working Set (A.24)
+
+작업기 한 대가 여러 CF로 이루어져 있으면 그 CF들을 Working Set으로 묶고, 하나가 마스터가 되어 묶음을 대표한다. 받는 쪽이 이 묶음을 알아보도록 마스터가 두 가지를 알린다.
+
+| 파라미터 | 형식 | SPN |
+|---|---|---:|
+| Number of members in working set(A.24.1) | 1바이트, 1~250 | 2409 |
+| NAME of working set member(A.24.2) | 8바이트, NAME 하나 | 2845 |
+
+첫째는 멤버의 수다. 마스터 자신도 세며, Working Set Master 메시지(PGN 65037)에 실린다. 둘째는 멤버 하나의 NAME이고, Working Set Member 메시지(PGN 65036)에 실린다. NAME은 ISO 11783-5가 정한 64비트 이름으로 0~2⁶⁴ − 1의 값이며, 그 멤버가 주소를 클레임할 때 쓴 것과 같다.
+
+어느 Working Set인지는 마스터의 NAME으로 가린다. 이 메시지들에 마스터의 NAME은 적혀 있지 않지만, 주소 클레임에서 NAME과 주소가 이어져 있으므로 보낸 주소(SA)로 찾으면 된다. 한 멤버가 한 번에 둘 이상의 Working Set에 들면 안 되며, 같은 멤버인지는 CF가 아니라 NAME으로 가린다.
+
+### 작업기 운용 상태와 정지 (A.25)
+
+#### 운용 상태 명령 (A.25.1)
+
+Implement operating state command(SPN 5139)는 트랙터가 연결된 작업기에 어떤 상태로 들어가라고 지시하는 2비트 명령이고, 같은 이름의 메시지(PGN 64771)에 실린다.
+
+| 값 | 지시 |
+|---|---|
+| `00` | 작업 상태(field working)로 바꾸라 |
+| `01` | 운반 상태(transport)로 바꾸라 |
+| `10` | 주차 상태(park)로 바꾸라 |
+| `11` | 조치하지 말라 |
+
+다른 2비트 명령에서는 예약인 `10`이 여기서는 뜻이 있는 값이다. 작업기가 실제로 어떤 상태인지는 A.15~A.17과 A.33이 알린다.
+
+#### 시작과 정지 스위치 (A.25.2)
+
+Implement Start/Stop operations(SPN 5203)는 작업기의 동작을 시작하거나 허용하는 스위치, 또는 그런 일을 하는 운전자 입력의 상태다. "Master ON/OFF" 스위치라고도 부른다. 2비트 측정값이며 `00`이 정지나 금지, `01`이 시작이나 허용이다. 운전자가 스위치를 켜서 `01`이 되기도 하고, 작업기를 작업 위치에 놓은 결과로 되기도 한다. Wheel-based speed and distance(PGN 65096)에 실린다.
+
+#### 전체 작업기 정지 (A.25.3, A.25.4)
+
+위험한 순간에 작업기마다 정지 버튼을 찾을 여유는 없으므로, 모든 작업기를 한 번에 멈추는 스위치가 따로 있다. Stop all implement operations(A.25.3, SPN 5140)는 이 스위치나 같은 일을 하는 운전자 입력의 상태를 알리는 2비트 측정값이다. `00`이 정지, `01`이 모든 작업기의 동작 허용이고, All implements stop operations switch state(PGN 64770)에 실린다.
+
+이 스위치가 멈추는 것은 운전자가 손으로 켠 기능만이 아니다. VT, 보조 입력, TECU, Task Controller(TC), Sequence Control 마스터가 메시지로 켠 기능까지 모두 곧바로 멈춘다. 멈추는 범위가 넓은 만큼 지켜야 할 요구도 많다.
+
+- 운전자가 언제든 쓸 수 있어야 한다.
+- 다른 어떤 입력과도 독립되어 있고, 작업기가 동작하는 동안 쓸 수 있는 운전자 위치마다 있다.
+- 위치와 조작 방법은 ISO 15077의 요구를 지켜야 한다.
+- 모두 멈춘 뒤 스위치가 다시 허용으로 바뀌어도 작업기가 바로 다시 움직이지는 않는다. 다시 시작하는 일은 Master ON/OFF 스위치 같은 수단으로만 해야 한다.
+- 작업기는 멈추는 일을 이 입력에만 맡기면 안 된다. 시작과 정지를 맡는 전용 스위치, VT의 소프트키나 버튼, 정지 기능을 맡긴 보조 입력처럼 평소에 멈출 수단을 따로 갖추어야 한다.
+
+같은 메시지에는 정지가 몇 번 있었는지도 실린다. Stop all implement operations transition number(A.25.4, SPN 7443)는 전원을 켠 뒤 이 상태가 허용(`01`)에서 정지(`00`)로 바뀐 횟수를 세는 1바이트 측정값이다. 다른 1바이트 값과 달리 0~255를 모두 횟수로 쓰며, 가장 큰 값을 알린 다음에는 0으로 돌아간다. 상태만 보면 짧게 눌렀다 뗀 정지를 놓칠 수 있지만, 횟수가 늘어난 것을 보면 그 사이에 정지가 있었음을 알 수 있다([25장](/study/isobus/25-settings-safety-messages)).
+
+### 트랙터 제어 (A.26)
+
+작업기나 TC가 자기를 끄는 트랙터의 속도, 히치, PTO를 조절해 전체 성능을 끌어올리려고 만든 파라미터다.
+
+::: warning 새 설계에는 쓰면 안 된다
+제어 모드 명령(A.26.2)은 3판에서 폐기(deprecated)되어 새 설계에 쓰면 안 된다. 이 절의 값을 싣는 두 메시지(PGN 65035, 65034)도 함께 폐기되었다. 아래 내용은 옛 장비의 로그를 읽을 때 필요하다.
+:::
+
+작업기는 Tractor control mode command(PGN 65035)에 제어 모드(A.26.2)와 목표값(A.26.3), 한계값(A.26.8)을 담아 보낸다. 트랙터는 Tractor control command tractor response(PGN 65034)로 지금의 모드(A.26.4), 목표값(A.26.5), 한계값(A.26.6), 제한 상태(A.26.7)를 알린다. 트랙터는 모드마다 어떤 제약이 있는지 스스로 판단해야 하고, 알맞을 때만 명령을 받아들여야 한다.
+
+#### 제어 모드의 코드 (A.26.2.1, A.26.4)
+
+제어 모드는 동력과 속도, 바퀴가 헛도는 정도(슬립)를 알맞게 맞추고 진행 방향을 제어하는 여러 방법에 번호를 붙인 것이다. 작업기와 TC가 명령할 수도 있고, 운전자가 VT에 뜬 TECU 화면에서 정할 수도 있다. 명령(SPN 5204)과 응답(SPN 5213)이 모두 5비트인데, 같은 모드라도 코드가 다르다. 응답에서는 정속 주행을 어떤 속도로 하는지까지 나누어 알리기 때문이다.
+
+| 속도와 슬립을 다루는 모드 | 명령 | 응답 |
+|---|---:|---:|
+| 원격 제어 끔 | `00000` | `00000` |
+| 정속 주행 | `00001` | `00001`~`00011` |
+| 전방 히치 슬립 제어 | `00010` | `00100` |
+| 후방 히치 슬립 제어 | `00011` | `00101` |
+| 전방 PTO 슬립 제어 | `00100` | `00110` |
+| 후방 PTO 슬립 제어 | `00101` | `00111` |
+| 속도를 낮추는 슬립 제어 | `00110` | `01000` |
+| 보조 밸브 슬립 제어 | `00111` | `01001` |
+
+전방 히치부터 응답의 코드가 명령보다 둘씩 큰 것은, 응답에서 정속 주행이 코드 셋을 차지하기 때문이다. 나머지 모드에서도 정속 주행과 묶인 것은 응답 코드가 셋이라, 뒤로 갈수록 차이가 벌어진다.
+
+| 동력과 힘을 다루는 모드 | 명령 | 응답 |
+|---|---:|---:|
+| 최대 견인 동력 | `01000` | `01010` |
+| PTO 회전수 유지 | `01001` | `01011` |
+| PTO 회전수 유지와 정속 주행 | `01010` | `01100`~`01110` |
+| 최소 엔진 회전수 | `01011` | `01111` |
+| 엔진 이코노미와 정속 주행 | `01100` | `10000`~`10010` |
+| 전방 PTO 토크 | `01101` | `10011` |
+| 후방 PTO 토크 | `01110` | `10100` |
+| 전방 견인력 | `01111` | `10101` |
+| 후방 견인력 | `10000` | `10110` |
+
+응답의 코드가 셋인 자리는 차례로 대지, 바퀴, 항법 기준 속도를 쓴다는 뜻이다. 예를 들어 응답 `01101`은 PTO 회전수를 유지하면서 바퀴 기준 속도로 정속 주행을 하고 있다는 것이다. `11111`은 명령에서 상관없음, 응답에서 값 없음이고, 표에 없는 나머지 코드는 예약이다. A.26.4.2~A.26.4.10은 응답의 코드를 모드별로 나누어 다시 적은 절이라 값이 이 표와 같다.
+
+#### 모드마다 하는 일 (A.26.2.2~A.26.2.10)
+
+정속 주행(cruise control)에서는 트랙터가 대지 속도를 일정하게 유지한다. 이 속도는 바퀴, 대지, 항법 가운데 어느 것으로든 계산할 수 있으며, 지금 조건에서 무엇이 가장 정확한지는 트랙터가 판단한다.
+
+슬립 제어(slip control)는 바퀴나 궤도의 슬립을 제한해, 트랙터와 흙이 맞닿는 곳에서 잃는 동력을 줄이는 모드다. 무엇을 조절하느냐에 따라 방법이 나뉘고 장단점도 다르다.
+
+| 슬립 제어 방법 | 조절하는 것 | 작업 깊이 |
+|---|---|---|
+| 후방 히치 | 히치에 단 작업기의 깊이 | 일정하지 않음 |
+| 전방 히치 | 앞에 단 작업기의 깊이 | 일정하지 않음 |
+| 보조 밸브 | 끄는 작업기의 깊이 | 일정하지 않음 |
+| 전방 PTO, 후방 PTO | PTO 회전수 | 일정하게 할 수 있음 |
+| 속도 낮추기(reduce speed) | 대지 속도 | 일정함 |
+
+작업기의 깊이를 조절하는 세 방법은 견인력을 줄이는 대신 작업 깊이가 들쭉날쭉해진다. 그 가운데 후방 히치에는 무게를 트랙터 뒤쪽으로 옮기는 효과도 있다. 2륜 구동(2WD)과 앞바퀴를 보조로 굴리는 MFWD 트랙터에서는 뒤 구동 바퀴에 실리는 무게가 늘어 견인 성능이 좋아진다. 4륜 구동(4WD)과 궤도형 트랙터에서는 이 효과가 거의 없다. 전방 히치와 보조 밸브로는 쓸모 있는 무게 이동이 생기지 않는다.
+
+PTO 방법은 파워 해로(power harrow)처럼 PTO 회전수에 따라 견인력이 줄어드는 작업기에 쓴다. 깊이를 일정하게 지키면서, PTO와 견인봉의 동력을 더한 전체 출력을 가장 크게 할 수 있다. 다만 PTO 회전수를 엔진 회전수와 따로 조절할 수 있어야 한다. 그러지 못하면 엔진을 알맞지 않은 회전수로 돌리게 된다. 속도를 낮추는 방법은 깊이가 일정한 대신 최대 출력보다 낮게 일한다.
+
+최대 견인 동력(maximum draft power) 모드는 변속비를 번갈아 바꾸는 파워트레인 전략이다. 엔진 회전수가 어느 정도 떨어지면 속도를 낮추고, 회전수가 최대 출력점을 되찾거나 넘어서면 속도를 높인다. PTO 회전수 유지(constant PTO speed) 모드는 PTO를 일정한 회전수로 돌리며, 정속 주행과 묶어 쓸 수도 있다.
+
+최소 엔진 회전수(minimum engine speed) 모드는 소음과 연료 소비를 줄이려고 엔진 회전수, 스로틀 위치, 기어비를 바꾼다. 엔진 이코노미(engine economy) 모드도 같은 셋을 바꾸지만, 연료를 가장 적게 쓰는 것이 목적이다.
+
+PTO 토크(PTO torque) 모드는 PTO로 돌리는 작업기를 과부하에서 지킨다. 견인력(draft force) 모드는 히치 슬립 제어처럼 작업기의 깊이를 조절해 견인력을 줄인다. 작업 깊이가 일정하지 않은 것도, 후방 히치에서만 무게가 뒤로 옮겨 가는 것도 같다.
+
+#### 목표값 (A.26.3, A.26.5)
+
+모드를 켤 때는 얼마로 맞출지도 함께 보낸다. 명령하는 값과 트랙터가 알리는 값이 짝을 이루며, 명령의 이름에는 앞에 Commanded가, 응답의 이름에는 뒤에 set point가 붙는다. 속도라면 Commanded vehicle speed와 Vehicle speed set point다.
+
+| 목표값 | 형식 | 절(명령, 응답) | SPN(명령, 응답) |
+|---|---|---|---|
+| 속도(vehicle speed) | 2바이트, 0.001 m/s/bit | A.26.3.2, A.26.5.2 | 5205, 5214 |
+| PTO 회전수(PTO speed) | 2바이트, 0.125 r/min/bit | A.26.3.3, A.26.5.3 | 5206, 5215 |
+| 히치 위치(hitch position) | 1바이트, 0.4 %/bit | A.26.3.4, A.26.5.4 | 5207, 5216 |
+| PTO 토크(PTO torque) | 1바이트, 0.4 %/bit | A.26.3.5, A.26.5.5 | 5208, 5217 |
+| 견인력(draft force) | 명령과 응답이 다름 | A.26.3.7, A.26.5.8 | 5212, 5222 |
+
+속도는 0~64.255 m/s, PTO 회전수는 0~8,031.875 r/min, 히치 위치와 PTO 토크는 0~100 %다. 견인력만 형식이 갈린다. 명령은 1바이트, 1,000 N/bit에 오프셋이 −100,000 N이라 −100,000~150,000 N을 나타낸다. 응답은 2바이트, 10 N/bit에 오프셋이 −320,000 N이라 −320,000~322,550 N을 나타낸다. 그러니 원시값끼리 비교하지 말고 N으로 바꿔서 견준다.
+
+속도의 목표값은 바퀴, 대지, 항법 기준 속도에 함께 쓰고, 나머지는 전방과 후방이 파라미터 하나를 함께 쓴다. 어느 쪽의 값인지는 같이 보낸 모드로 가리면 된다(추론). 명령에는 기본값도 정해져 있어, PTO 회전수만 850이고 나머지는 0이다.
+
+응답에만 있는 값이 하나 더 있다. Maximum slip set point(A.26.5.6, SPN 5218)는 이름이 최대 슬립이지만, 정의는 슬립 제어에서 정해진 보조 밸브의 최대 유량이다. 1바이트, 0.4 %/bit, 0~100 %이고 재거나 추정한 값이다. 어느 밸브인지는 밸브 번호로 나타내고, 어느 포트인지는 다음에 볼 보조 밸브 슬립 제어 명령에서 정한다.
+
+#### 보조 밸브 슬립 제어의 배치 (A.26.3.6, A.26.5.7)
+
+보조 밸브로 슬립을 제어할 때는 목표값 2바이트에 세 가지를 나누어 담는다. 명령과 응답의 배치가 같다.
+
+| 자리 | 내용 | 절(명령, 응답) | SPN(명령, 응답) |
+|---|---|---|---|
+| Byte 1 | 유량, 0.4 %/bit, 0~100 % | A.26.3.6.2, A.26.5.7.1 | 5209, 5219 |
+| Byte 2 Bit 8~5 | 밸브 상태 | A.26.3.6.3, A.26.5.7.2 | 5210, 5220 |
+| Byte 2 Bit 4~1 | 밸브 번호, 0~15 | A.26.3.6.4, A.26.5.7.3 | 5211, 5221 |
+
+유압유를 어느 쪽으로 흘릴지는 밸브 상태로 나타낸다. 그 코드는 보조 밸브의 상태 명령(A.21)과 같고, 응답에서도 이 코드를 쓴다. 명령의 유량과 번호, 응답의 유량은 기본값이 0이다. 응답의 유량은 재거나 추정한 값이다. 여기에 적은 밸브 번호는 아래 유량 한계값에도 그대로 쓰인다.
+
+#### 한계값과 제한 상태 (A.26.6~A.26.8)
+
+작업기는 목표값과 함께 넘지 말아야 할 한계도 명령할 수 있고, 트랙터는 지금 쓰는 한계를 알린다. 모두 1바이트다. 이름은 Draft force limit set point처럼 짓고, 명령이면 뒤에 command를 붙인다.
+
+| 한계값 | 분해능 | 절(명령, 응답) | SPN(명령, 응답) |
+|---|---|---|---|
+| 견인력 | 1 kN/bit | A.26.8.2, A.26.6.2 | 5228, 5223 |
+| PTO 토크 | 0.4 %/bit | A.26.8.3, A.26.6.3 | 5229, 5224 |
+| PTO 최대 토크 | 30 N·m/bit | A.26.8.4, A.26.6.4 | 5230, 5225 |
+| 보조 밸브 유량(auxiliary valve flow) | 0.4 %/bit | A.26.8.5, A.26.6.5 | 5231, 5226 |
+
+견인력은 오프셋이 −100 kN이고 범위가 −100~150 kN이다. PTO 최대 토크(absolute maximum PTO torque)는 540 r/min으로 돌 때의 토크를 비율이 아니라 절대값으로 적은 것이고, 범위가 0~7,500 N·m이다. 나머지 둘은 0~100 %다. 유량 한계가 어느 밸브의 것인지는 유량 명령에 적은 번호를 따르며, 응답의 유량 한계는 재거나 추정한 값이다.
+
+지속형 명령에 걸린 제한은 Tractor control limit status(A.26.7, SPN 5227)로 알리고, 값의 뜻은 공통 limit status와 같다.
+
+### 트랙터 기능 확인 (A.27)
+
+트랙터마다 알려 줄 수 있는 값과 받아 줄 수 있는 명령이 다르다. 그래서 작업기나 TC는 원하는 기능을 Required tractor facilities(PGN 65032)로 알리고, 트랙터는 갖춘 기능을 Tractor facility response(PGN 65033)로 알린다. 두 메시지는 같은 비트 배치를 쓰며, 여기에 쓰는 파라미터도 요청과 응답이 짝을 이룬다. 다만 표준의 요청 메시지 정의에는 전방 히치와 전방 PTO의 기능을 나열하는 Byte 6이 빠져 있어, 이 바이트는 응답의 배치로 읽는다(추론).
+
+| 파라미터 | 길이 | 절(요청, 응답) | SPN(요청, 응답) |
+|---|---|---|---|
+| TECU 클래스 | 2비트 | A.27.2, A.27.4 | 5232, 5234 |
+| 기능 하나(facility) | 1비트 | A.27.3, A.27.5 | 5233, 5235 |
+| 상태 보고 | 1비트 | A.27.7, A.27.8 | 7445, 7444 |
+
+TECU 클래스는 `00`이 class 1, `01`이 class 2, `10`이 class 3이다. `00`이 클래스가 없다는 뜻이 아니라는 점에 주의한다. `11`은 요청에서는 클래스를 요청하지 않는다는 뜻이고, 응답에서는 값 없음이다. 클래스마다 무엇을 갖추어야 하는지는 [22장](/study/isobus/22-tractor-ecu)에 있다.
+
+기능은 하나에 1비트씩 쓴다. 요청에서는 `1`이 필요함, `0`이 필요하지 않음이고, 응답에서는 `1`이 있음, `0`이 없음이다. 상태 보고(limit/request status reporting) 비트도 같은 방식으로 읽는다. 요청의 `1`은 limit status와 request status를 트랙터의 상태 메시지에 실어 달라는 뜻이고, 응답의 `1`은 그렇게 할 수 있다는 뜻이다.
+
+Tractor facility reserved bit indicator(A.27.6, SPN 5236)는 메시지의 예약 비트를 무엇으로 채웠는지 알리는 측정값이다. `0`이면 0으로, `1`이면 1로 채웠다는 뜻이다. 이런 값까지 두는 것은 옛 판 때문이다. 기능을 나열하는 메시지에서는 예약 비트가 0이어야 하는데, 옛 판에는 이 예외가 적혀 있지 않아 다른 메시지처럼 1로 채우는 장치가 있을 수 있다. 받는 쪽은 이 비트를 먼저 보아야 예약 비트의 1을 기능이 있다는 뜻으로 잘못 읽지 않는다.
+
+### 가이던스 (A.28)
+
+가이던스(guidance)는 기계가 정해진 경로를 따라가도록 자동으로 조향하는 기능이다. 경로를 정하는 가이던스 시스템과 바퀴를 움직이는 조향 시스템이 따로 있어서 둘이 메시지를 주고받는다. 가이던스 시스템의 명령은 Guidance system command(PGN 44288)에, 조향 시스템의 상태는 Guidance machine status(PGN 44032)에 실린다.
+
+#### 곡률 (A.28.1, A.28.2)
+
+조향은 바퀴의 각도가 아니라 **곡률**로 명령한다. 곡률은 지금 돌고 있는 원의 반지름을 뒤집은 값이라서, 급하게 돌수록 커지고 곧게 가면 0이다. 반지름 50 m로 돈다면 1 ÷ 0.05 km = 20 km⁻¹이다. 앞으로 가면서 운전자의 오른쪽으로 도는 것이 양수다.
+
+| 파라미터 | 타입 | SPN |
+|---|---|---:|
+| Curvature command(A.28.1) | 명령 | 5237 |
+| Estimated curvature(A.28.2) | 측정값 | 5238 |
+
+둘 다 2바이트, 0.25 km⁻¹/bit에 오프셋이 −8,032 km⁻¹이고, 범위는 −8,032~8,031.75 km⁻¹다. 오프셋이 있으므로 곧게 가라는 명령의 원시값은 0이 아니라 32,128(`0x7D80`)이다. Curvature command는 조향 시스템이 따라야 하는, 지면 위에서 본 경로의 곡률이다. Estimated curvature는 지금 돌고 있는 곡률을 조향 시스템이 추정한 값이다.
+
+#### 조향을 맡겨도 되는지 알리는 상태 (A.28.3~A.28.7)
+
+곡률만 주고받아서는 지금 조향을 맡겨도 되는지 알 수 없다. 이를 알리는 2비트 값이 다섯 가지 있다. 첫째만 가이던스 시스템이 보내는 명령이고, 나머지는 조향 시스템이 알리는 측정값이다.
+
+| 파라미터 | `01`의 뜻 | SPN |
+|---|---|---:|
+| Curvature command status(A.28.3) | 조향하려 함(intended to steer) | 5239 |
+| Request reset command status(A.28.4) | 되돌려야 함 | 5240 |
+| Steering input position status(A.28.5) | 수동 조향이 맞는 위치에 있음 | 5241 |
+| Steering system readiness(A.28.6) | 조향 시스템이 준비됨 | 5242 |
+| Mechanical system lockout(A.28.7) | 잠금 스위치가 작동함 | 5243 |
+
+Curvature command status는 가이던스 시스템이 이 명령으로 정말 조향하려는 것인지를 알리고, `00`이면 조향할 뜻이 없다. 명령이지만 `11`이 상관없음이 아니라 값 없음이다. Request reset command status는 이 값을 `01`에서 `00`으로 되돌려 달라고 조향 시스템이 요구하는 신호다.
+
+나머지 셋은 조향 시스템 쪽의 상태를 알린다. Steering input position status는 손으로 하는 조향이 중립처럼 가이던스가 동작하기에 맞는 위치에 있는지를 나타낸다. Steering system readiness는 가이던스를 막을 결함이 없는지를, Mechanical system lockout은 운전자가 자동 조향을 끄는 잠금 스위치의 상태를 나타낸다. 2018년 개정은 여기에 차량이 갖춘 가이던스 시작 스위치의 상태(A.28.10, SPN 9726)를 더했다.
+
+#### 원격 명령의 상태 (A.28.8, A.28.9)
+
+지속형 가이던스 명령에 걸린 제한은 Guidance limit status(SPN 5726)로 알린다. 히치나 PTO와 달리 TECU가 아니라 조향 시스템이 건 제한이다. 명령을 받지 않는 이유는 Guidance system command exit/reason code(SPN 5725)로 알리는데, 유압유의 양과 온도, 변속 기어, 차속까지 있어 기능별 코드가 가장 많다.
+
+### 적합성 인증 (A.29)
+
+장치가 어떤 적합성 시험을 어디에서 받았는지는 ISOBUS compliance certification 메시지(PGN 64834)로 알린다. 여기에 담기는 값은 모두 측정값이다.
 
 | 파라미터 | 길이 | 값 | SPN |
-|---|---|---|---|
-| Language code(A.23.1) | 2 bytes | ISO 639 2문자 코드(7-bit ISO Latin 1). 예: en, de, fr, nl | 2410 |
-| Decimal symbol(A.23.2) | 2 bits | 00=콤마, 01=포인트, 11=No action | 2411 |
-| Date format(A.23.3) | 1 byte | 0=ddmmyyyy, 1=ddyyyymm, 2=mmyyyydd, 3=mmddyyyy, 4=yyyymmdd, 5=yyyyddmm, 6~250=Reserved | 2412 |
-| Time format(A.23.4) | 2 bits | 00=24 h, 01=12 h(am/pm), 11=No action | 2413 |
+|---|---|---|---:|
+| 시험 규격 발행 연도(A.29.1) | 6비트 | 2000~2061년 | 4313 |
+| 시험 규격 개정 번호(A.29.2) | 5비트 | 0~30 | 4314 |
+| 시험소 종류(A.29.3) | 2비트 | 아래 표 | 4315 |
+| 시험소 ID(A.29.4) | 11비트 | 제조사 코드 | 4316 |
+| 인증 참조 번호(A.29.18) | 16비트 | 0~64,255 | 4330 |
+| 메시지 형식(A.29.19) | 1비트 | 0 또는 1 | 7446 |
 
-<strong>단위계 파라미터</strong> (A.23.5, 모두 2 bits, Command). 공통적으로 00=Metric, 01=Imperial, 11=No action이고, volume/mass만 Imperial(01)과 US(10)를 구분한다.
+발행 연도(publication year)는 1년/bit에 오프셋이 2000년이다. 한 해에 시험 규격이 여러 번 개정되면 연도 뒤에 개정 번호(revision)를 붙여 가린다. 시험소 ID(laboratory ID)는 시험을 한 시험소의 제조사 코드이고, 스스로 인증한 CF라면 주소 클레임에 든 제조사 코드와 같다. 이 코드는 위원회가 배정하며 목록은 ISO 11783-1:2007에 있다. 인증 참조 번호(reference number)는 시험소가 붙인 번호다. 시험소 ID와 CF의 제조사 번호를 함께 쓰면 그 시험소에 있는 시험 파일 하나를 가려낼 수 있다.
 
-| 단위 | 값 구성 | SPN |
+#### 2판과 3판의 차이 (A.29.2, A.29.3, A.29.19)
+
+개정 번호와 시험소 종류(laboratory type)는 3판에서 길이와 뜻이 바뀌었다. 그래서 받는 쪽은 메시지 형식(message revision)부터 본다. `1`이면 3판과 그 뒤의 형식이고, `0`이면 2판의 형식이다. 2판의 메시지에서는 이 자리가 0으로 채우는 예약 비트였으므로, 옛 장치가 보낸 메시지는 저절로 2판의 형식으로 읽힌다.
+
+3판의 개정 번호는 5비트이고 0~30의 숫자를 그대로 쓴다. 2판에서는 3비트로 연도 뒤에 붙는 글자를 나타냈다. `000`은 글자가 없는 첫 판이고 `001`, `010`, `011`이 차례로 A, B, C다. `100`~`110`은 예약, `111`은 값 없음이다. 시험소 종류는 다음과 같이 달라졌다.
+
+| 시험소 종류 | 3판(2비트) | 이전(3비트) |
 |---|---|---|
-| Distance units(A.23.5.2) | Metric(km, m) / Imperial·US(mile, ft) | 2414 |
-| Area units(A.23.5.3) | Metric(ha, m²) / Imperial·US(acre, ft²) | 2415 |
-| Volume units(A.23.5.4) | Metric(L) / Imperial(gallon) / US(gallon) | 2416 |
-| Mass units(A.23.5.5) | Metric(t, kg) / Imperial(long ton, lb) / US(short ton, lb) | 2417 |
-| Temperature units(A.23.5.6) | Metric(°C, K) / Imperial·US(°F) | 5194 |
-| Pressure units(A.23.5.7) | Metric(kPa, Pa) / Imperial·US(psi) | 5195 |
-| Force units(A.23.5.8) | Metric(N) / Imperial·US(lbf) | 5196 |
-| Units system(A.23.5.9) | 위에 명시되지 않은 그 외 단위의 표시 체계: Metric/Imperial/US | 5197 |
+| 인증받지 않은 시험소, 자체 인증 | `00` | `000` |
+| AEF가 인증한 시험소 | `01` | 없음 |
+| 유럽(EU)이 인증한 시험소 | 없음 | `001` |
+| 북미(NA)가 인증한 시험소 | 없음 | `010` |
+| 예약 | `10` | `011`~`110` |
+| 값 없음(인증받지 않음) | `11` | `111` |
 
-### A.23.6~A.23.7 Repetition rate
+시험소를 인증하는 곳이 지역별로 나뉘어 있다가 AEF 하나로 모인 것이 가장 큰 변화다. AEF(Agricultural Industry Electronics Foundation)는 ISOBUS 제품의 시험과 인증을 맡은 산업 단체다.
 
-특정 PGN 메시지의 송신 주기를 제어·보고하는 파라미터다.
+#### 폐기된 시험 종류 비트 (A.29.5~A.29.17)
 
-| 파라미터 | 길이 | 분해능·범위 | 타입 | SPN |
-|---|---|---|---|---|
-| Repetition rate: Command(A.23.6) | 2 bytes | 1 ms/bit, 0~64 255 | Command | 2418 |
-| Repetition rate(A.23.7) | 2 bytes | 1 ms/bit, 0~64 255 | Measured | 5198 |
+3판 전에는 어떤 역할의 시험을 받았는지를 1비트씩 나열했다. 역할을 정의하고 알리는 방법이 ISO 11783-12로 옮겨 가면서 이 비트들은 모두 폐기되었다. 옛 장치의 메시지에서는 `0`이 인증되지 않음, `1`이 인증 시험을 했다는 뜻이다.
 
-command 값 0은 "기본 주기 사용", 65 535는 "변경 요청 없음"을 뜻한다.
+| 시험 대상 | 절 | SPN |
+|---|---|---:|
+| Minimum CF | A.29.5 | 4317 |
+| TECU Class 1 | A.29.6 | 4318 |
+| TECU Class 2 | A.29.7 | 4319 |
+| TECU Class 3 | A.29.8 | 4320 |
+| Class 3 ECU | A.29.9 | 4321 |
+| Virtual terminal | A.29.10 | 4322 |
+| VT working set master | A.29.11 | 4323 |
+| VT working set member | A.29.12 | 4324 |
+| Task controller | A.29.13 | 4325 |
+| TC working set master | A.29.14 | 4326 |
+| TC working set member | A.29.15 | 4327 |
+| File server | A.29.16 | 4328 |
+| GPS receiver | A.29.17 | 4329 |
 
-### A.24 Working set 파라미터
+지금 장치가 자기 역할을 알리는 방법은 [27장](/study/isobus/27-diagnostics-identification)에 있다.
 
-| 파라미터 | 길이 | 내용 | 타입 | SPN |
-|---|---|---|---|---|
-| Number of members in working set(A.24.1) | 8 bits | working set의 멤버 수. 1~250 | - | 2409 |
-| NAME of working set member(A.24.2) | 8 bytes | ISO 11783-5 형식의 NAME. 0~2^64−1 | Measured | 2845 |
+### 기계 선택 속도 (A.30)
 
-- working set은 <strong>working set master의 NAME</strong>으로 식별되며, 이 NAME은 이 파라미터를 담은 메시지의 source address(SA)와 연결된다.
-- 한 멤버(특정 NAME으로 식별, CF가 아님)는 동시에 하나의 working set에만 속할 수 있다.
-- 멤버의 NAME은 그 멤버가 source address를 claim할 때 사용한 NAME과 동일해야 한다. 상세는 ISO 11783-1과 -6을 따른다.
+속도를 재는 방법이 여럿이면 작업기는 어느 값을 믿을지 고르기 어렵다. 기계 선택 속도(machine selected speed)는 바퀴, 대지, 항법 기준 속도 가운데 자기의 속도를 가장 잘 나타낸다고 기계가 판단한 값 하나다. 측정값은 Machine selected speed(PGN 61474)에, 명령은 Machine selected speed command(PGN 64835)에 실린다.
 
-### A.25 Implement operating state 파라미터
+#### 고른 속도와 거리, 방향 (A.30.1~A.30.3)
 
-| 파라미터 | 길이 | 타입 | SPN |
-|---|---|---|---|
-| Implement operating state: Command(A.25.1) | 2 bits | Command | 5139 |
-| Implement Start/Stop operations(A.25.2) | 2 bits | Measured | 5203 |
-| Stop all implement operations(A.25.3) | 2 bits | Measured | 5140 |
-| Stop all implement operations transition number(A.25.4) | 1 byte | Measured | 7443 |
+형식은 A.5~A.10에서 본 속도, 거리, 방향과 같다.
 
-- <strong>Implement operating state: Command</strong>: 연결된 작업기 시스템의 운용 상태를 설정한다. 00 = field working state, 01 = transport state, 10 = park state, 11 = take no action. (A.15~A.17의 measured 상태와 대응하는 command다.)
-- <strong>Implement Start/Stop operations</strong>: 작업기 동작을 시작/허용하는 스위치·운전자 입력의 상태. 작업기가 작업 위치에 놓였거나 운전자가 스위치를 ON에 둔 결과일 수 있다. "Master ON/OFF" 스위치라고도 부른다. 00 = stop/disable, 01 = start/enable.
-- <strong>Stop all implement operations</strong>: VT, auxiliary control input, TECU, task controller, sequence control master의 조작·메시지 명령으로 활성화된 <strong>모든 기능을 즉시 정지</strong>시키는 운전자 입력 상태. 00 = stop, 01 = permit all implements to operation ON.
+| 파라미터 | 형식 | SPN |
+|---|---|---:|
+| Machine selected speed(A.30.1) | 2바이트, 0.001 m/s/bit | 4305 |
+| Machine selected distance(A.30.2) | 4바이트, 0.001 m/bit | 4306 |
+| Machine selected direction(A.30.3) | 2비트, `00` 후진, `01` 전진 | 4309 |
 
-:::warning Stop all implement operations의 안전 요건
-- 이 스위치는 운전자가 <strong>언제나</strong> 접근 가능해야 하며, 작업기 운용 중 사용 가능한 모든 운전자 위치에 각각 존재해야 한다. 배치·조작은 ISO 15077 요구사항을 따라야 한다.
-- 이 스위치로 전체 정지가 발생한 뒤 "permit" 상태가 되어도 작업기가 <strong>바로 재시작되지 않는다.</strong> 재시작은 start/stop("Master ON/OFF") 스위치 등 별도 수단으로만 해야 한다.
-- 작업기는 정지 수단을 이 입력에만 의존해서는 안 되고, 전용 start/stop 스위치·VT 소프트키·정지 기능에 할당된 auxiliary input 등 <strong>정상 정지 수단을 별도로 제공</strong>해야 한다.
-:::
+속도는 0~64.255 m/s이고 높은 자리 바이트의 1이 0.256 m/s이며, 기본값은 0이다. 거리는 고른 속도를 바탕으로 구한 실제 이동 거리이고, 여기서도 4,211,081.215 m를 넘으면 0으로 되돌려 다시 쌓아야 한다. 방향은 차체 기준이라 운전석을 돌려도 바뀌지 않는다.
 
-- <strong>Transition number</strong>: 전원 인가 후 Stop all implement operations 파라미터가 Permit(01)→Stop(00)으로 전이한 횟수. 0~255, 최대값 보고 후 다음 전이에서 0으로 리셋. 수신 측이 정지 이벤트 누락을 감지할 수 있게 한다.
+#### 속도원 (A.30.4)
 
-### A.26 트랙터 제어(tractor control) 파라미터
+지금 알리는 속도가 어디에서 온 것인지는 Machine selected speed source(SPN 4308)가 3비트로 알린다.
 
-연결된 작업기나 task controller가 견인 트랙터의 동작을 제어하고 시스템 전체 성능을 최적화하는 데 쓰는 파라미터군이다. <strong>트랙터는 각 제어 모드의 제약을 스스로 판단해 적절한 경우에만 명령을 승인(acknowledge)해야 한다.</strong>
+| 값 | 속도원 |
+|---|---|
+| `000` | 바퀴 기준(wheel-based) |
+| `001` | 대지 기준(ground-based) |
+| `010` | 항법 기준(navigation-based) |
+| `011` | 혼합(blended) |
+| `100` | 모의(simulated) |
+| `101`, `110` | 예약 |
+| `111` | 값 없음 |
 
-#### A.26.2 Tractor control mode commands (구판 방식, deprecated)
+혼합과 모의는 속도원 하나에서 그대로 온 값이 아니다. 혼합 속도는 운전자나 제조사가 정한 논리에 따라 여러 속도원을 조합한 것이다. 이를테면 대지 기준 속도가 0.5 m/s보다 느려지면 바퀴 기준 속도로 바꿔 보낸다. 모의 속도는 기계가 실제로 움직이지 않을 때도 작업기를 동작시킬 수 있도록 시스템이 만들어 낸 속도다.
 
-:::warning 3판에서 deprecated
-A.26.2의 트랙터 제어 모드 명령은 3판(2015)부터 <strong>deprecated이며 신규 설계에 사용해서는 안 된다.</strong> 아래 내용은 기존 시스템 이해를 위한 것이다.
-:::
+#### 속도와 방향 명령 (A.30.5~A.30.7)
 
-작업기·task controller·운전자(VT의 Tractor ECU 인터페이스)가 Tractor ECU의 선택적 기능 제어 모드를 설정하는 5비트 command(SPN 5204)다. 동력·속도·슬립 최적화와 진행 방향 제어의 조합을 달성한다.
+작업기는 속도의 목표값과 방향, 그리고 자기에게 허용되는 가장 빠른 속도를 트랙터에 보낼 수 있다. 셋 다 타입이 명령이고, 이름 앞에 Machine selected가 붙는다.
+
+| 파라미터 | 형식 | SPN |
+|---|---|---:|
+| speed set point command(A.30.5) | 2바이트, 0.001 m/s/bit | 4310 |
+| direction command(A.30.6) | 2비트, `00` 후진, `01` 전진 | 4312 |
+| speed set point limit(A.30.7) | 2바이트, 0.001 m/s/bit | 4311 |
+
+목표값은 고른 속도원으로 잰 속도를 얼마로 맞추라는 값이다. 두 속도 모두 0~64.255 m/s이고 기본값은 0이다. 방향 명령은 명령인데도 `10`이 오류, `11`이 값 없음이다.
+
+#### 원격 명령의 상태 (A.30.8, A.30.9)
+
+TECU가 지속형 속도 명령에 건 제한은 Machine selected speed limit status(SPN 4307)로 알린다. 원격 명령을 받지 않는 이유는 Machine selected speed exit/reason code(SPN 5818)로 알리며, 기능별 코드는 변속 기어를 가리키는 `010110` 하나뿐이다.
+
+### 운전석 반전 (A.31)
+
+전진과 후진은 차체를 기준으로 알리므로, 운전석을 뒤로 돌려 앉은 운전자에게는 전진이 뒤로 가는 것처럼 느껴진다. Operator direction reversed(SPN 5244)는 알린 방향이 운전자가 보기에 거꾸로인지를 나타내는 2비트 값이다. `00`이면 그대로이고 `01`이면 거꾸로다. Wheel-based speed and distance(PGN 65096)에 실리므로 같은 메시지의 방향(A.10)과 함께 읽는다. 타입은 명령으로 적혀 있지만 TECU가 알리는 값이고, `10`과 `11`도 측정값처럼 오류와 값 없음이다.
+
+### 구동 전략 (A.32)
+
+구동 전략(drive strategy)은 연료를 아끼는 쪽과 엔진 토크에 여유를 두는 쪽 사이에서 무엇을 앞세울지 정하는 트랙터의 운전 방식이다. 모드 하나를 고르는 것이 아니라, 우선순위(Drive strategy priority) 1부터 4까지 네 칸에 모드를 차례로 적는다. 트랙터는 지금의 순서를 Drive strategy status(PGN 64717)로 알리고, 작업기는 바꾸고 싶은 순서를 Drive strategy command(PGN 64718)로 요청한다.
+
+| 우선순위 | 절(현재, 요청) | SPN(현재, 요청) |
+|---|---|---|
+| 1, 가장 높음 | A.32.1, A.32.7 | 5727, 5733 |
+| 2 | A.32.2, A.32.8 | 5728, 5734 |
+| 3 | A.32.3, A.32.9 | 5729, 5735 |
+| 4, 가장 낮음 | A.32.4, A.32.10 | 5730, 5736 |
+
+현재 값은 측정값이고 요청은 명령이다. 칸마다 1바이트로 다음 모드 가운데 하나를 적는다.
 
 | 값 | 모드 |
 |---|---|
-| 00000 | Disable remote control |
-| 00001 | Enable cruise control |
-| 00010 / 00011 | Enable front / rear hitch slip control |
-| 00100 / 00101 | Enable front / rear PTO slip control |
-| 00110 | Enable reduce speed slip control |
-| 00111 | Enable auxiliary valve slip control |
-| 01000 | Enable maximum draft power control |
-| 01001 / 01010 | Enable constant PTO speed control / + cruise control 조합 |
-| 01011 | Enable minimum engine speed control |
-| 01100 | Enable combined engine economy, cruise control |
-| 01101 / 01110 | Enable front / rear PTO torque control |
-| 01111 / 10000 | Enable front / rear draft force control |
-| 10001~11110 | Reserved |
-| 11111 | Don't care |
+| `0x00` | 최대 견인 동력 |
+| `0x01` | PTO 회전수 유지 |
+| `0x02` | 바퀴 속도와 PTO 회전수의 비율(wheel speed/PTO speed ratio) |
+| `0x03` | 최소 엔진 회전수 |
+| `0x04` | 엔진 이코노미 |
+| `0x05` | 최대 유압 동력(maximum hydraulic power) |
+| `0x06` | 최대 전기 동력(maximum electric power) |
+| `0x07`~`0xEC` | 예약 |
+| `0xED`~`0xFC` | 제조사가 정한 모드 |
+| `0xFD` | 요청한 모드를 지원하지 않음 |
+| `0xFE` | 오류 또는 예약 |
+| `0xFF` | 값 없음 또는 상관없음 |
 
-주요 모드 해설:
+`0xFD`는 트랙터가 알리는 현재 값에서만 뜻이 있고, 요청에서는 예약이다. 제조사가 정한 모드는 표준에 없는 모드를 쓰는 트랙터를 위한 자리다. 트랙터는 그 모드를 그대로 알릴 수 있고, 작업기는 같은 번호를 요청해 그 모드에 맞출 수 있다.
 
-- <strong>Cruise control</strong>: 트랙터가 고정 대지 속도를 유지한다. 속도원(wheel/ground/navigation)은 현재 운용 조건에서 가장 정확한 측정을 트랙터가 스스로 선택한다(ISO 11783-9 참조).
-- <strong>Slip control</strong>: 트랙터-토양 접촉면 동력 손실을 줄이기 위해 구동륜 슬립을 제한하는 명령들. 전략별 장단점이 있다.
-  - Rear hitch slip control: 히치 장착 작업기의 작업 깊이를 조정해 견인력을 줄이고 하중을 트랙터 후방으로 이전한다. 2WD·MFWD에서는 후륜 하중 증가로 견인력이 개선되지만 4WD·트랙형에서는 효과가 거의 없다. 깊이 조정 때문에 작업 깊이가 일정하지 않게 된다.
-  - Front hitch slip control / Auxiliary valve slip control: 전방 장착/견인식 작업기의 깊이를 조정해 견인력을 줄이지만 유효한 하중 이전은 없다. 역시 깊이가 불규칙해진다.
-  - Front/rear PTO slip control: PTO 속도를 조정해 견인 저항을 줄인다(파워 해로처럼 PTO 속도에 따라 견인 저항이 줄어드는 작업기용). 일정한 작업 깊이와 총 출력(PTO+드로바) 극대화가 가능하지만, 엔진 속도와 독립적으로 PTO 속도를 조정할 수 있어야 한다.
-  - Reduce speed slip control: 차량의 대지 속도를 낮춰 견인 요구를 줄인다. 깊이는 일정하지만 최대 출력보다 낮게 운용된다.
-- <strong>Maximum draft power mode</strong>: 변속비를 교대로 바꿔(엔진 rpm이 일정 수준 떨어지면 감속, 회복·초과하면 증속) 견인 동력을 최대화하는 파워트레인 전략.
-- <strong>Constant PTO speed mode</strong>: 일정 PTO 속도 제어. cruise control과의 조합 모드도 있다.
-- <strong>Minimum engine speed mode</strong>: 소음·연료 소비를 줄이도록 엔진 속도·스로틀·기어비를 조정.
-- <strong>Economy engine control mode</strong>: 최소 연료 소비를 목표로 엔진 속도·스로틀·기어비 조정(cruise와 조합).
-- <strong>PTO torque control mode</strong>: PTO 구동 작업기를 과부하로부터 보호.
-- <strong>Draft force control</strong>: 히치 장착 작업기의 작업 깊이를 조정해 견인력을 낮추고 하중을 후방 이전(rear) / 하중 이전 없이 견인력만 감소(front).
+순서를 바꿔 달라는 요청은 일회성이다. 받아들여졌는지는 Drive strategy request state(A.32.5, SPN 5731)로, 원격 명령을 받지 않는 이유는 Drive strategy exit/reason code(A.32.6, SPN 5732)로 알린다. 값의 뜻은 공통 표의 request status, exit/reason code와 같고, 기능별 코드는 여기서도 `010110` 하나뿐이다.
 
-#### A.26.3 Tractor control command value parameters
+Restore operator drive strategy setting request(A.32.11, SPN 5737)는 작업기가 보내는 2비트 명령이다. `01`이면 구동 전략을 운전자의 설정으로 되돌려 달라는 요청이고, 되돌리기를 바라지 않으면 `00`을 보낸다. `10`과 `11`은 오류와 값 없음이다. 표준은 되돌릴 상태를 자동 제어가 끝나기 전의 상태라고만 적었는데, 이름으로 보면 자동 제어를 시작하기 전에 운전자가 쓰던 설정을 가리킨다(추론).
 
-제어 모드 명령과 함께 작업기가 Tractor ECU에 보내는 목표값(set point) 파라미터다.
+### 작업 중 상태 (A.33)
 
-| 파라미터 | 길이 | 분해능·범위 | 기본값 | SPN |
-|---|---|---|---|---|
-| Commanded vehicle speed(A.26.3.2) | 2 bytes | 0,001 m/s/bit, 0~64,255 m/s | 0 | 5205 |
-| Commanded PTO speed(A.26.3.3) | 2 bytes | 0,125 1/min/bit, 0~8 031,875 1/min | 850 | 5206 |
-| Commanded hitch position(A.26.3.4) | 1 byte | 0,4 %/bit, 0~100 % | 0 | 5207 |
-| Commanded PTO torque(A.26.3.5) | 1 byte | 0,4 %/bit, 0~100 % | 0 | 5208 |
-| Commanded auxiliary valve slip control(A.26.3.6) | 2 bytes | 아래 구조 | - | - |
-| Commanded draft force(A.26.3.7) | 1 byte | 1 000 N/bit, −100 000 N 오프셋, −100 000~150 000 N | 0 | 5212 |
+Implement in-work state(SPN 7447)는 작업기가 트랙터나 동력 장치에 연결되어 지금 작업하고 있는지를 알리는 2비트 측정값이다. `00`이 작업 중 아님, `01`이 작업 중이다. A.17이 작업할 준비가 되었는지를 알린다면 이 값은 실제로 작업하고 있는지를 알리고, 둘 다 Maintain power(PGN 65095)에 실린다. 트랙터가 히치 높이로 가리는 작업 위치 표시(A.19.5, A.19.6)와 달리, 작업기가 스스로 알리는 상태다.
 
-Commanded auxiliary valve slip control(2 bytes)의 구조:
+### Heartbeat 시퀀스 번호 (A.34)
 
-| 필드 | 위치 | 내용 | SPN |
-|---|---|---|---|
-| Auxiliary valve flow | Byte 1 | slip control 기능 내 flow 목표값. 0,4 %/bit, 0~100 % | 5209 |
-| Auxiliary valve state | Byte 2, bits 8~5 | 0000=Block, 0001=Extend, 0010=Retract, 0011=Float, 1111=Don't care | 5210 |
-| Auxiliary valve number | Byte 2, bits 4~1 | 대상 밸브 번호 0~15 (limit 값에도 동일 번호 사용) | 5211 |
+Heartbeat(PGN 61668)는 어떤 CF가 보내는 메시지와 값이 온전히 전해지고 있는지를 받는 쪽이 판단하게 해 주는 메시지다. 여기에 담기는 것은 보낼 때마다 1씩 늘어나는 1바이트 번호(SPN 7345)뿐이다. 타입은 현재 값(Current Value)으로 적혀 있다.
 
-#### A.26.4 Tractor control mode command response parameters
-
-Tractor ECU가 현재 설정된 선택 기능 제어 모드를 <strong>보고</strong>하는 5비트 measured 파라미터(SPN 5213)다. command(A.26.2)와 달리 cruise control이 속도원별로 세분되어 있어 코드 표가 다르다.
-
-| 값 | 모드 |
+| 값 | 뜻 |
 |---|---|
-| 00000 | Disable remote control |
-| 00001 / 00010 / 00011 | Ground / Wheel / Navigation speed cruise control |
-| 00100 / 00101 | Front / Rear hitch slip control |
-| 00110 / 00111 | Front / Rear PTO slip control |
-| 01000 | Reduce speed slip control |
-| 01001 | Auxiliary valve slip control |
-| 01010 | Maximum draft power control |
-| 01011 | Constant PTO speed control |
-| 01100 / 01101 / 01110 | Constant PTO speed + ground/wheel/navigation speed cruise |
-| 01111 | Minimum engine speed control |
-| 10000 / 10001 / 10010 | Engine economy + ground/wheel/navigation speed cruise |
-| 10011 / 10100 | Front / Rear PTO torque control |
-| 10101 / 10110 | Front / Rear draft force control |
-| 10111~11110 | Reserved |
-| 11111 | Not available |
+| 0~250 | 1씩 늘어나는 정상 번호 |
+| 251 | 카운터의 처음 값 |
+| 252, 253 | 예약 |
+| 254 | 오류 |
+| 255 | 값 없음 |
 
-A.26.4.2~A.26.4.10은 이 표의 부분집합을 모드 계열별(cruise, slip, max draft power, constant PTO speed, min engine speed, economy, PTO torque, draft control)로 나눠 다시 기술한 것이다.
+받는 CF는 252나 253이 담긴 Heartbeat를 무시해야 한다. 번호를 검사하는 방법과 어긋났을 때 할 일은 [메시지와 2018년 개정](/study/isobus/appendix-iso-part07-messages)의 B.33과 [25장](/study/isobus/25-settings-safety-messages)에 있다.
 
-#### A.26.5 Tractor control value response parameters
+번호를 처리하다 문제가 생기면 그 까닭을 고장 코드로 알릴 수 있다. 오류 상태가 되었거나 기능이 줄어든 까닭을 보내는 쪽도 받는 쪽도 알릴 수 있고, 이때 고장의 종류를 나타내는 번호(FMI)로는 다음 네 가지를 쓴다.
 
-트랙터가 수락해 적용 중인 목표값을 보고하는 measured 파라미터군이다. command 값 파라미터(A.26.3)와 1:1 대응한다.
-
-| 파라미터 | 길이 | 분해능·범위 | 타입 | SPN |
-|---|---|---|---|---|
-| Vehicle speed set point(A.26.5.2) | 2 bytes | 0,001 m/s/bit, 0~64,255 m/s | Measured | 5214 |
-| PTO speed set point(A.26.5.3) | 2 bytes | 0,125 1/min/bit, 0~8 031,875 1/min | Measured | 5215 |
-| Hitch position set point(A.26.5.4) | 1 byte | 0,4 %/bit, 0~100 % | Measured | 5216 |
-| PTO torque set point(A.26.5.5) | 1 byte | 0,4 %/bit, 0~100 % | Measured | 5217 |
-| Maximum slip set point(A.26.5.6) | 1 byte | 0,4 %/bit, 0~100 % | Measured/Estimated | 5218 |
-| Auxiliary valve slip control(A.26.5.7) | 2 bytes | 아래 구조 | Measured | - |
-
-- Maximum slip set point는 slip control 기능 내에서 확정된(settled) 보조 밸브의 최대 flow를 보고한다. 대상 밸브는 valve number로, 포트 선택은 auxiliary valve slip control mode command 안에서 지정된다.
-- Auxiliary valve slip control(response)의 구조는 command(A.26.3.6)와 동일: Byte 1 = valve flow(SPN 5219, 0,4 %/bit, Measured/Estimated), Byte 2 bits 8~5 = valve state(SPN 5220), bits 4~1 = valve number(SPN 5221, 0~15).
-
-
-## A.26.5.8~A.26.8 Tractor 제어 세트포인트·리밋 파라미터 (계속)
-
-### A.26.5.8 Draft force set point
-
-전방 또는 후방 lower link의 견인력(draft force) 명령 세트포인트 값을 보고하는 파라미터다.
-
-| 항목 | 값 |
+| FMI | 고장의 종류 |
 |---|---|
-| Data length | 2 bytes |
-| Resolution | 10 N/bit |
-| Offset | −320 000 N |
-| Data range | −320 000 N ~ 322 550 N |
-| Unit | Newton |
-| Type | Measured |
-| SPN | 5222 |
+| 10 | 비정상적인 변화율(Abnormal Rate of Change) |
+| 11 | 원인을 모름(Root Cause not Known) |
+| 12 | 장치나 부품 불량(Bad Intelligent Device or Component) |
+| 19 | 받은 데이터의 오류(Received Network Data in Error) |
 
-### A.26.6 Tractor control limit parameters
+## 2018년 개정이 바꾼 파라미터
 
-임플리먼트가 Tractor ECU에 명령한 세트포인트에 대해, 트랙터 컨트롤러가 적용 중인 리밋 값 설정을 보고하는 파라미터 그룹이다.
+지금까지의 내용은 2015년판을 따른다. 그 가운데 다음은 2018년 개정에서 바뀌거나 새로 생겼고, 형식과 SPN은 [메시지와 2018년 개정](/study/isobus/appendix-iso-part07-messages)에 있다.
 
-| 절 | 파라미터 | 길이 | Resolution | Offset | Range | Type | SPN |
-|---|---|---|---|---|---|---|---|
-| A.26.6.2 | Draft force limit set point | 1 byte | 1 kN/bit | −100 kN | −100~150 kN | Measured | 5223 |
-| A.26.6.3 | PTO torque limit set point | 1 byte | 0,4 %/bit | 0 % | 0~100 % | Measured | 5224 |
-| A.26.6.4 | Absolute maximum PTO torque limit set point 540 rpm | 1 byte | 30 N·m/bit | 0 | 0~7 500 N·m | Measured | 5225 |
-| A.26.6.5 | Auxiliary valve flow limit set point | 1 byte | 0,4 %/bit | 0 % | 0~100 % | Measured/Estimated | 5226 |
+- A.5, A.6: 대지 기준 속도와 거리를 재는 센서의 정의를 넓힘
+- A.19.7~A.19.9: 견인력의 부호를 차체의 전진 방향 기준으로 다시 적음
+- A.19.15~A.19.50: 히치가 좌우로 기운 각도(roll), 앞뒤로 기운 각도(pitch), 좌우로 튼 각도(yaw)를 재고 명령하는 값을 더함
+- A.21.51~A.21.60: 고분해능 유량과 범용 밸브의 exit/reason code를 더함
+- A.23.1: 언어 코드를 다시 적고 국가 코드를 더함
+- A.28.10: 가이던스 시작 스위치의 상태를 더함
+- A.35: 운전자가 제자리에 있는지, 주의를 기울이고 있는지 알리는 값을 더함
 
-- A.26.6.5의 auxiliary valve 번호는 auxiliary valve flow command로 지정된다. slip control 기능 내에서 확정된 유량 리밋을 뜻한다.
+## 표준 안에서 엇갈리는 곳
 
-### A.26.7 Tractor control limit status
+정의를 그대로 따르려 해도 두 곳의 내용이 서로 달라 하나를 골라야 하는 자리가 있다. 다른 제조사의 장치와 연결할 때 어긋나기 쉬우므로, 무엇을 골랐는지와 그 까닭을 함께 적는다.
 
-지속형(persistent) 명령 파라미터에 대해 Tractor ECU의 현재 리밋 상태를 보고한다. 3 bits, Type: Measured, SPN 5227.
+### 예약 비트 표시의 길이 (A.27.6과 B.24.3)
 
-| 값 | 의미 |
-|---|---|
-| 000 | Not limited |
-| 001 | Operator limited/controlled (요청을 수행할 수 없음) |
-| 010 | Limited high (더 낮은 명령 값만 변화를 만든다) |
-| 011 | Limited low (더 높은 명령 값만 변화를 만든다) |
-| 100~101 | Reserved |
-| 110 | Non-recoverable fault |
-| 111 | Not available (파라미터 미지원) |
+예약 비트를 무엇으로 채웠는지 알리는 값은 정의에 2비트로 적혀 있다. 그런데 메시지 배치에는 Byte 8의 Bit 1 한 자리만 잡혀 있고, 정해진 값도 0과 1뿐이다. 1비트로 읽으면 된다.
 
-:::info 해석 포인트
-Limited high/low 상태는 일시적일 수 있다. 예를 들어 큰 세트포인트 변경이 ramp rate로 제한되는 동안 이 상태를 유지해, 제어량 응답 지연으로 인한 windup(및 후속 overshoot)을 막는 용도로 쓴다. Non-recoverable fault는 <strong>임플리먼트 관점</strong>에서 복구 불가라는 뜻이다. 트랙터 쪽에서 운전자가 조치하면 "Operator limited/controlled" 상태로 바뀔 수 있다.
+### Steering system readiness의 자리 (A.28.6과 B.26.2)
+
+조향 시스템이 준비되었는지 알리는 값은 정의만 있고, 이 값을 실어야 할 Guidance machine status의 배치에는 나오지 않는다. ISO 11783-9는 가이던스를 지원하는 트랙터가 이 값을 제공하도록 요구하므로, 어딘가에는 실려야 한다. 그 메시지의 Byte 3에서 Bit 4~3만 비어 있어 이 자리로 본다(추론). 다른 근거는 [메시지와 2018년 개정](/study/isobus/appendix-iso-part07-messages)의 끝에 있다.
+
+### 견인력 모드의 전방과 후방 (A.26.2.1과 A.26.2.10)
+
+제어 모드의 목록에서는 `01111`이 전방 견인력, `10000`이 후방 견인력이다. 그런데 두 모드를 하나씩 설명하는 절에서는 후방의 코드 `10000`에 전방이라는 이름을, 전방의 코드 `01111`에 후방이라는 이름을 붙였다. 번호와 설명은 목록과 맞고 이름만 서로 바뀐 것이어서 이 페이지는 목록을 따랐다. 응답 코드에서도 전방(`10101`)이 후방(`10110`)보다 앞선다.
+
+### 타입이 실제 쓰임과 다른 값
+
+명령인지 측정값인지를 적은 타입이 내용과 맞지 않는 파라미터가 있다. 이런 값은 타입보다 누가 보내는지를 보고 판단하는 편이 안전하다(추론).
+
+- A.27.7: 작업기가 보내는 요청인데 측정값으로 적혀 있다.
+- A.31, A.32.5: 트랙터가 알리는 상태인데 명령으로 적혀 있다.
+- A.21.35, A.21.36: 보조 밸브의 추정 유량은 추정값으로 적었는데, 뜻이 같은 범용 밸브의 값은 측정값으로 적혀 있다.
+
+### 밸브 상태의 `1110`과 `1111` (A.21)
+
+보조 밸브 0번의 상태 명령은 `1110`까지 예약으로 적었지만, 15번(A.21.27)과 범용 밸브(A.21.42)의 명령에는 `1110`이 아예 빠져 있다. 뜻이 정해지지 않은 값이므로 예약으로 보면 된다. `1111`도 다르다. 보조 밸브의 측정 상태에서는 값 없음인데, 범용 밸브의 측정 상태(A.21.37)에는 상관없음(Don't care)으로 적혀 있다. 재서 알리는 값에 상관없음은 어울리지 않으므로 여기서도 값 없음으로 읽는다(추론).
+
+### 기계 선택 속도의 범위 (A.30.1, A.30.5, A.30.7)
+
+A.5와 A.8은 속도의 범위를 0~64.255 m/s로 적었는데, 기계 선택 속도의 세 파라미터는 0~64,255에 단위를 m/s로 적었다. 분해능이 0.001 m/s/bit이므로 64,255는 유효한 원시값의 끝이고, 물리값으로는 64.255 m/s다.
+
+### Working Set 멤버의 수 (A.24.1과 B.23.4)
+
+멤버 수의 범위는 1~250이다. 그런데 Working Set이 더는 필요 없을 때 마스터는 멤버 수를 0으로 적어 보내야 한다. 받는 쪽은 0을 범위를 벗어난 값으로 버리지 말고, 그 Working Set을 없애라는 뜻으로 읽는다.
+
+### 옛 형식의 시험소 종류 (A.29.3과 B.27)
+
+3판 이전의 정의는 3비트인데, 표준에 함께 실린 3판 이전의 메시지 배치는 이 값에 2비트(Byte 2의 Bit 3~2)만 준다. 2비트로는 `100`부터 `111`까지를 담을 수 없으므로, 옛 장치가 값 없음을 어떻게 적어 보냈는지 이 표준만으로는 알 수 없다.
+
+### 표기가 어긋난 곳
+
+- 3.3.1: 비트 배치를 그린 그림에 Big Endian이라는 말이 붙어 있다. 번호가 높은 바이트를 왼쪽에 그렸다는 뜻일 뿐, 보내는 순서는 낮은 자리 바이트부터다.
+- 3.3.3: 4바이트 값 없음 구역의 끝이 10진수로 4,294,967,294로 적혀 있다. 함께 적힌 16진수 `0xFFxxxxxx`의 끝은 4,294,967,295다.
+- A.20.27, A.20.28: exit/reason code의 예약 구간이 일곱 자리 `0010011`에서 끝난다. `010011`로 읽는다.
+- A.20.28: 후방 PTO의 코드인데 후방 히치가 명령을 받지 않는 이유라고 설명한다.
+- A.23.1: 언어 코드를 두고 국가 코드라고 적었다. 2018년 개정이 언어 코드로 바로잡았다.
+- A.26.5.3: PTO 회전수의 오프셋이 `0,1/min`으로 적혀 있다. 짝이 되는 명령처럼 0 r/min으로 읽는다.
+- A.26.6.2, A.26.8.2: 견인력 한계의 분해능과 범위는 kN인데 단위에는 N이라고 적혀 있다.
+- A.26.8: 작업기가 보내는 명령인데, 설명에는 값을 알리는 파라미터라고 적혀 있다.
+
+::: tip 핵심 정리
+- 두 바이트 이상인 숫자는 낮은 자리 바이트부터 보낸다. 가장 높은 자리 바이트가 `0xFA`보다 크면 진짜 값이 아니라 특수값이다.
+- 물리값은 원시값 × 분해능 + 오프셋이다. 유효하지만 범위를 벗어난 값은 오류가 아니라 범위의 끝값으로 보낸다.
+- 2비트 값 `11`은 측정값이면 값 없음, 명령이면 지금대로 두라는 뜻이다.
+- 지속형 명령의 결과는 limit status로, 일회성 명령의 결과는 request status로, 명령을 받지 않는 이유는 exit/reason code로 알린다. `010100` 이후의 이유는 기능마다 다르다.
+- 전방과 후방, 명령과 측정값은 대부분 형식이 같고 SPN만 다르다. 트랙터 제어의 견인력 목표값은 명령과 응답의 형식이 다르다.
+- 트랙터 제어 모드(A.26.2)와 인증의 시험 종류 비트(A.29.5~A.29.17)는 3판에서 폐기되었다.
 :::
-
-### A.26.8 Tractor control limit command parameters
-
-임플리먼트가 트랙터 컨트롤러에 명령하는 리밋 값(command) 파라미터 그룹이다. A.26.6과 같은 물리량이지만 Type이 Command다.
-
-| 절 | 파라미터 | 길이 | Resolution | Offset | Range | SPN |
-|---|---|---|---|---|---|---|
-| A.26.8.2 | Draft force limit set point command | 1 byte | 1 kN/bit | −100 kN | −100~150 kN | 5228 |
-| A.26.8.3 | PTO torque limit set point command | 1 byte | 0,4 %/bit | 0 % | 0~100 % | 5229 |
-| A.26.8.4 | Absolute maximum PTO torque limit set point 540 r/min command | 1 byte | 30 N·m/bit | 0 | 0~7 500 N·m | 5230 |
-| A.26.8.5 | Auxiliary valve flow limit set point command | 1 byte | 0,4 %/bit | 0 % | 0~100 % | 5231 |
-
-## A.27 Tractor facility parameters
-
-Tractor ECU의 기능(facility)을 요청하고 보고하는 데 쓰는 파라미터들이다.
-
-| 절 | 파라미터 | 길이 | Type | SPN | 값 정의 |
-|---|---|---|---|---|---|
-| A.27.2 | Tractor ECU class request | 2 bits | Command | 5232 | 00=TECU class 1, 01=class 2, 10=class 3, 11=Not requested |
-| A.27.3 | Tractor facility request | 1 bit | Command | 5233 | 0=Facility not required, 1=Facility required |
-| A.27.4 | Tractor ECU class response | 2 bits | Measured | 5234 | 00=class 1, 01=class 2, 10=class 3, 11=Not available |
-| A.27.5 | Tractor facility response | 1 bit | Measured | 5235 | 0=Facility not available, 1=Facility available |
-| A.27.6 | Tractor facility reserved bit indicator | 2 bits | Measured | 5236 | 0=Reserved bits are 0, 1=Reserved bits are 1 |
-| A.27.7 | Tractor facility request – Limit/request status reporting | 1 bit | Measured | 7445 | 0=보고 불요, 1=보고 요구 |
-| A.27.8 | Tractor facility response – Limit/request status reporting | 1 bit | Measured | 7444 | 0=보고 불가, 1=보고 가능 |
-
-:::tip A.27.6 reserved bit indicator가 존재하는 이유
-표준 준수 규칙상 reserved bit는 1로 채워야 하는데, 과거 판에서는 tractor facility bit에 대한 예외를 명시하지 않았다. 구버전 장비와의 하위 호환을 판별하기 위해 "이 메시지의 reserved bit가 0인지 1인지"를 알려주는 파라미터가 별도로 필요했다.
-:::
-
-A.27.7/A.27.8은 트랙터의 상태 메시지에 포함되는 limit status·request status 파라미터(A.19.11, A.20.19 등)의 보고를 요구/지원하는지 나타낸다.
-
-## A.28 Guidance commands
-
-자동 조향(guidance) 관련 파라미터 그룹이다. Guidance 시스템(경로 계산 주체)과 machine steering system(조향 실행 주체) 간의 명령·상태 교환에 쓴다.
-
-### A.28.1 Curvature command / A.28.2 Estimated curvature
-
-- <strong>Curvature command</strong> (SPN 5237, Command): guidance 시스템이 조향 시스템에 요구하는 지면 기준 목표 경로 곡률. 순간 선회 반경의 역수로 표현하며, 전진 중 운전자 기준 오른쪽 선회가 양수다.
-- <strong>Estimated curvature</strong> (SPN 5238, Measured): 조향 시스템이 추정한 현재 선회 곡률. 부호 규약은 동일하다.
-
-| 항목 | 값 (두 파라미터 공통) |
-|---|---|
-| Data length | 2 bytes |
-| Resolution | 0,25 km⁻¹/bit, offset −8 032 km⁻¹ |
-| Data range | −8 032 ~ 8 031,75 km⁻¹ |
-
-### A.28.3 Curvature command status
-
-guidance 시스템이 이 명령으로 조향을 제어하려는 의도가 있는지 나타낸다. 2 bits, Type: Command, SPN 5239.
-
-| 값 | 의미 |
-|---|---|
-| 00 | Not intended to steer |
-| 01 | Intended to steer |
-| 10 | Reserved |
-| 11 | Not available |
-
-### A.28.4 Request reset command status
-
-조향 시스템이 guidance 시스템에게 Curvature command status를 "Intended to steer"에서 "Not intended to steer"로 되돌리라고 요청하는 파라미터다. 2 bits, Measured, SPN 5240. 00=Reset not required, 01=Reset required, 10=Error indication, 11=Not available.
-
-### A.28.5 Steering input position status
-
-수동 조향(스티어링 휠)이 guidance 동작에 적합한 위치(예: 중립)에 있는지를 조향 시스템이 알린다. 2 bits, Measured, SPN 5241. 00=Not the correct position, 01=Correct position, 10=Error indication, 11=Not available.
-
-### A.28.6 Steering system readiness
-
-조향 시스템이 guidance 동작을 막을 결함 없이 준비됐는지 알린다. 2 bits, Measured, SPN 5242. 00=System is not ready, 01=System is ready, 10=Error indication, 11=Not available.
-
-### A.28.7 Mechanical system lockout
-
-운전자가 자동 조향 기능을 물리적으로 차단할 수 있는 lockout 스위치의 상태다. 2 bits, Measured, SPN 5243. 00=Not active, 01=Active, 10=Error indication, 11=Not available.
-
-### A.28.8 Guidance limit status
-
-지속형 guidance 명령에 대한 조향 시스템의 현재 리밋 상태다. 3 bits, Measured, SPN 5726. 값 정의는 A.26.7 Tractor control limit status와 동일하다(000=Not limited ~ 111=Not available). 마찬가지로 ramp rate 제한 중 일시적으로 Limited high/low가 될 수 있고, non-recoverable fault는 임플리먼트 관점의 판단이다.
-
-### A.28.9 Guidance system command exit/reason code
-
-guidance 시스템이 원격 명령을 현재 받을 수 없는 이유, 또는 가장 최근에 원격 명령 수용을 중단한 이유를 나타낸다. 6 bits, Measured, SPN 5725.
-
-| 값 | 의미 |
-|---|---|
-| 000000 | No reason/all clear |
-| 000001 | 요구되는 운전자 재석(presence/awareness) 미감지 |
-| 000010 | 임플리먼트가 기능 제어를 해제 |
-| 000011 | 운전자 override |
-| 000100 | 운전자 컨트롤이 유효 위치가 아님 |
-| 000101 | Remote command timeout |
-| 000110 | Remote command 범위 초과/무효 |
-| 000111 | 기능 미보정(not calibrated) |
-| 001000 | 운전자 컨트롤 fault |
-| 001001 | 기능 fault |
-| 001010~010011 | Reserved |
-| 010100 | 유압유 레벨 과소 |
-| 010101 | 유압유 온도 과소 |
-| 010110 | 변속 기어 상태가 원격 명령 불허(주차 등) |
-| 010111 | 차속 과소 |
-| 011000 | 차속 과대 |
-| 011001 | 다른 guidance 시스템 활성 |
-| 011010 | 제어 유닛 진단 모드 |
-| 011011~110000 | Reserved |
-| 110001~111101 | Manufacturer specific |
-| 111110 | Error |
-| 111111 | Not available |
-
-## A.29 ISOBUS compliance certification parameters
-
-ISOBUS 적합성 인증 메시지에 실리는 파라미터들이다. 3판(2015)에서 기능성(functionality) 통신 방식이 ISO 11783-12로 옮겨가면서 상당수 파라미터가 deprecated 됐다.
-
-### 핵심 파라미터
-
-| 절 | 파라미터 | 길이 | SPN | 비고 |
-|---|---|---|---|---|
-| A.29.1 | Compliance test protocol publication year | 6 bits | 4313 | 1 year/bit, 2000년 offset, 범위 2000~2061 |
-| A.29.2 | Compliance test protocol revision | 5 bits(3판)/3 bits(2판) | 4314 | 아래 참조 |
-| A.29.3 | Certification laboratory type | 2 bits(3판)/3 bits(2판) | 4315 | 아래 참조 |
-| A.29.4 | Compliance certification laboratory ID | 11 bits | 4316 | 시험 수행 랩의 manufacturer code. self-certified CF면 address claim PGN의 manufacturer code와 일치. ISO 11783-1:2007 Table B.6 기준 |
-| A.29.18 | Compliance certification reference number | 16 bits | 4330 | 인증 랩이 부여한 참조 번호. Lab ID·CF Manufacturer ID와 조합해 시험 파일을 고유 식별 |
-| A.29.19 | ISOBUS Compliance Certification message revision | 1 bit | 7446 | 0=2판 형식, 1=3판 이후 형식 |
-
-<strong>A.29.2 revision 해석</strong>: A.29.19가 "1"(3판 이후)이면 5 bits, 1/bit, 0~30의 숫자 revision suffix다. "0"(2판)이면 3 bits로 알파벳 suffix를 표현한다. 000=First revision(무suffix), 001=Second(A), 010=Third(B), 011=Fourth(C), 100~110=Reserved, 111=Not available.
-
-<strong>A.29.3 laboratory type 해석</strong>: 3판 기준 2 bits. 00=Non-certified laboratory/self-certification, 01=AEF certified laboratory, 10=Reserved, 11=Not available. 3판 이전에는 3 bits로 000=self-test, 001=EU certified, 010=NA certified, 011~110=Reserved, 111=Not available이었다.
-
-### Deprecated된 certification type 비트들 (A.29.5~A.29.17)
-
-3판부터 기능성 정의·통신 방식 변경(ISO 11783-12 참조)으로 모두 deprecated 됐다. 각각 1 bit, Measured이며 0=Not certified, 1=Certification test performed.
-
-| 절 | 대상 | SPN |
-|---|---|---|
-| A.29.5 | Minimum CF | 4317 |
-| A.29.6 | TECU Class 1 | 4318 |
-| A.29.7 | TECU Class 2 | 4319 |
-| A.29.8 | TECU Class 3 | 4320 |
-| A.29.9 | Class 3 ECU | 4321 |
-| A.29.10 | Virtual terminal | 4322 |
-| A.29.11 | VT working set master | 4323 |
-| A.29.12 | VT working set member | 4324 |
-| A.29.13 | Task controller | 4325 |
-| A.29.14 | TC working set master | 4326 |
-| A.29.15 | TC working set member | 4327 |
-| A.29.16 | File server | 4328 |
-| A.29.17 | GPS receiver | 4329 |
-
-## A.30 Selected speed control parameters
-
-머신이 여러 속도 소스 중 스스로 선택한 "대표 속도"와 관련된 파라미터 그룹이다. Machine selected speed 계열은 트랙터가 wheel/ground/navigation 기반 속도 중 현재 상황을 가장 잘 대표한다고 판단한 값을 하나로 제공한다.
-
-### A.30.1 Machine selected speed
-
-| 항목 | 값 |
-|---|---|
-| Data length | 2 bytes |
-| Default value | 0 |
-| Resolution | 0,001 m/s/bit (상위 바이트 0,256 m/s/bit) |
-| Offset | 0 m/s |
-| Data range | 0 ~ 64 255 |
-| Type | Measured |
-| SPN | 4305 |
-
-### A.30.2 Machine selected distance
-
-Machine selected speed 값을 적분한 실제 주행 거리. 4 bytes, 0,001 m/bit, 0~4 211 081,215 m, Measured, SPN 4306. 최대값을 넘으면 0으로 리셋 후 다시 누적한다.
-
-### A.30.3 Machine selected direction
-
-머신의 현재 주행 방향. 2 bits, Measured, SPN 4309. 00=Reverse, 01=Forward, 10=Error indication, 11=Not available. Forward/Reverse는 <strong>섀시의 정상 주행 방향</strong> 기준이며, 운전석이 반전돼도 바뀌지 않는다.
-
-### A.30.4 Machine selected speed source
-
-현재 machine speed 파라미터로 보고 중인 속도 소스를 나타낸다. 3 bits, Measured, SPN 4308.
-
-| 값 | 의미 |
-|---|---|
-| 000 | Wheel-based speed |
-| 001 | Ground-based speed |
-| 010 | Navigation-based speed |
-| 011 | Blended speed |
-| 100 | Simulated speed |
-| 101~110 | Reserved |
-| 111 | Not available |
-
-- <strong>Simulated speed</strong>: 머신이 실제로 움직이지 않을 때 임플리먼트 동작을 가능하게 하려고 시스템이 생성한 속도다.
-- <strong>Blended speed</strong>: 운전자 또는 제조사가 정한 로직으로 여러 실제 속도 소스를 조합한 속도다. 예: ground 기반 속도가 0,5 m/s 미만이면 wheel 속도로 전환.
-
-### A.30.5~A.30.7 속도 명령·리밋
-
-| 절 | 파라미터 | 길이 | Resolution | Type | SPN | 설명 |
-|---|---|---|---|---|---|---|
-| A.30.5 | Machine selected speed set point command | 2 bytes | 0,001 m/s/bit | Command | 4310 | 선택 소스 기준 속도 명령 세트포인트 |
-| A.30.6 | Machine selected direction command | 2 bits | - | Command | 4312 | 00=Reverse, 01=Forward, 10=Error, 11=N/A. 섀시 기준 방향 |
-| A.30.7 | Machine selected speed set point limit | 2 bytes | 0,001 m/s/bit | Command | 4311 | 머신이 트랙터에 알리는 자신의 최대 허용 속도 |
-
-### A.30.8 Machine selected speed limit status
-
-지속형 명령 파라미터에 대한 Tractor ECU의 현재 속도 리밋 상태. 3 bits, Measured, SPN 4307. 값 정의는 A.26.7과 동일하다(000=Not limited, 001=Operator limited/controlled, 010=Limited high, 011=Limited low, 110=Non-recoverable fault, 111=Not available). ramp rate 제한 중 일시적 Limited high/low 상태가 가능하다는 주석도 동일하다.
-
-### A.30.9 Machine selected speed exit/reason code
-
-차량 속도 제어 유닛이 원격 명령을 받을 수 없는 이유(또는 최근 중단 사유)를 나타낸다. 6 bits, Measured, SPN 5818. 값 체계는 A.28.9 guidance exit/reason code와 거의 같다.
-
-| 값 | 의미 |
-|---|---|
-| 000000 | No reason/all clear |
-| 000001 | 운전자 재석 미감지 |
-| 000010 | 임플리먼트가 기능 제어 해제 |
-| 000011 | 운전자 override |
-| 000100 | 운전자 컨트롤이 유효 위치가 아님 |
-| 000101 | Remote command timeout |
-| 000110 | Remote command 범위 초과/무효 |
-| 000111 | 기능 미보정 |
-| 001000 | 운전자 컨트롤 fault |
-| 001001 | 기능 fault |
-| 001010~010101 | Reserved |
-| 010110 | 변속 기어 상태가 원격 명령 불허(주차 등) |
-| 010111~110000 | Reserved |
-| 110001~111101 | Manufacturer specific |
-| 111110 | Error |
-| 111111 | Not available |
-
-## A.31 Operator direction reversed
-
-보고되는 주행 방향이 <strong>운전자 관점</strong>에서 반전됐는지를 나타낸다. 예를 들어 운전석이 뒤로 돌려져 있어 "전진"이 실제로는 운전자를 뒤로 이동시키는 경우다. 2 bits, Type: Command, SPN 5244. 00=Not reversed, 01=Reversed, 10=Error indication, 11=Not available.
-
-## A.32 Drive strategy parameters
-
-트랙터의 구동 전략(drive strategy) 우선순위 구조를 다루는 파라미터 그룹이다. 구동 전략은 연비/연료 소비와 엔진 토크 여유(torque reserve) 사이의 균형을 결정한다. 우선순위 1(최상위)~4(최하위) 슬롯 각각에 현재 활성 모드를 보고(Measured)하고, 임플리먼트가 변경을 요청(Command)할 수 있다.
-
-### 모드 값 정의 (A.32.1~A.32.4, A.32.7~A.32.10 공통, 8 bits)
-
-| 값 | 의미 |
-|---|---|
-| 0x00 | Enable maximum draft power control |
-| 0x01 | Enable constant PTO speed control |
-| 0x02 | Enable wheel speed/PTO speed ratio control (request 계열에서는 "combined wheel/PTO speed ratio control") |
-| 0x03 | Enable minimum engine speed control |
-| 0x04 | Enable engine economy control |
-| 0x05 | Enable maximum hydraulic power control |
-| 0x06 | Enable maximum electric power control |
-| 0x07~0xEC | Reserved |
-| 0xED~0xFC | Manufacturer specific modes |
-| 0xFD | Requested mode not supported (보고 계열) / Reserved (request 계열) |
-| 0xFE | Error or reserved |
-| 0xFF | Not available/Don't care |
-
-Manufacturer specific 모드는 표준에 매핑되지 않은 모드를 트랙터가 보고하고, 임플리먼트가 그 모드에 동기화할 수 있게 하기 위한 것이다.
-
-### 파라미터 목록
-
-| 절 | 파라미터 | Type | SPN |
-|---|---|---|---|
-| A.32.1 | Drive strategy priority 1 (최상위 현재값) | Measured | 5727 |
-| A.32.2 | Drive strategy priority 2 | Measured | 5728 |
-| A.32.3 | Drive strategy priority 3 | Measured | 5729 |
-| A.32.4 | Drive strategy priority 4 (최하위 현재값) | Measured | 5730 |
-| A.32.7 | Drive strategy priority 1 request | Command | 5733 |
-| A.32.8 | Drive strategy priority 2 request | Command | 5734 |
-| A.32.9 | Drive strategy priority 3 request | Command | 5735 |
-| A.32.10 | Drive strategy priority 4 request | Command | 5736 |
-
-### A.32.5 Drive strategy request state
-
-일회성(transient/one-shot) Drive Strategy 요청에 대한 트랙터의 상태 보고다. 2 bits, Type: Command, SPN 5731.
-
-| 값 | 의미 |
-|---|---|
-| 00 | External Request Accepted. 이후 운전자 개입 없음 |
-| 01 | Control override (가장 최근 외부 요청 무시됨) |
-| 10 | Error indication |
-| 11 | Not available/Not Installed |
-
-### A.32.6 Drive strategy exit/reason code
-
-drive strategy 서브시스템이 원격 명령을 받을 수 없는 이유(또는 최근 중단 사유)다. 6 bits, Measured, SPN 5732. 값 체계는 A.30.9와 동일하다(000000=all clear ~ 111111=Not available, 010110=변속 기어 불허, 110001~111101=Manufacturer specific 등).
-
-### A.32.11 Restore operator drive strategy setting request
-
-자동화(automation) 종료 시점 이전의 운전자 drive strategy 설정으로 복원하라고 요청하는 파라미터다. 2 bits, Command, SPN 5737. 00=No Request(복원 원치 않을 때 송신), 01=Restore Operator Drive Strategy Setting, 10=Error indication, 11=Not available.
-
-## A.33 Implement in-work state
-
-임플리먼트가 트랙터/동력 유닛에 연결되어 작업(work) 상태에 있음을 나타낸다. 2 bits, Measured, SPN 7447. 00=Not in work state, 01=In work state, 10=Error indication, 11=Not available.
-
-## A.34 Heartbeat sequence number
-
-heartbeat 메시지의 시퀀스 번호다. heartbeat 메시지는 CF가 송신하는 메시지·파라미터 통신의 무결성을 판단하는 데 쓰인다. 8 bits, Type: Current Value, SPN 7345.
-
-| 값 | 의미 |
-|---|---|
-| 0~250 | 유효한 증가 카운터 값 |
-| 251 | 카운터 초기값 |
-| 252, 253 | 장래 정의용 예약. 수신 CF는 이 값을 담은 heartbeat 메시지를 무시해야 한다 |
-| 254 | Error indication |
-| 255 | Not available |
-
-시퀀스 번호 검증 방법과 송수신 CF의 필요 조치는 B.33 Heartbeat message에 규정된다. 이 SPN 진단에는 다음 FMI를 쓸 수 있다: FMI 10(Abnormal Rate of Change), 11(Root Cause not Known), 12(Bad Intelligent Device or Component), 19(Received Network Data in Error). 송신자·수신자 모두 이 FMI로 heartbeat 처리 오류로 인한 기능 저하나 오류 상태의 원인을 표시할 수 있다.
-
-## Annex B (normative): Parameter groups
-
-Annex B는 Part 7의 모든 메시지(PGN)를 정의한다. 각 메시지의 PGN, 송신 주기, 우선순위, 바이트 배치를 규정하고 필드 정의는 Annex A를 참조한다. 아래에 메시지별 핵심 정보를 정리한다.
-
-### B.1 Time/Date: PGN 65254 (0x00FEE6)
-
-- 송신: On request, 8 bytes, priority 6, PF 254/PS 230
-- Bytes 1~3: Time (UTC, A.1) / Bytes 4~6: Date (A.2) / Byte 7: Local minute offset (A.3) / Byte 8: Local hour offset (A.4)
-
-### B.2 Ground-based speed and distance: PGN 65097 (0x00FE49)
-
-Tractor ECU가 임플리먼트 버스에 보내는 대지 기준(ground-based) 속도·거리·주행 방향 메시지다.
-
-- 송신 주기: 100 ms, 8 bytes, priority 3, PF 254/PS 73
-- Bytes 1,2: Ground-based machine speed (A.5) / Bytes 3~6: Ground-based machine distance (A.6) / Byte 7: Reserved / Byte 8 bits 2,1: Ground-based machine direction (A.7)
-
-:::warning 저속 구간 정확도
-wheel 기반·ground 기반 속도 모두 정확도가 속도 의존적이며 저속에서 저하된다. 저속에서는 wheel 기반 정보가 100 ms 주기로 갱신되지 않을 수 있다.
-:::
-
-### B.3 Wheel-based speed and distance: PGN 65096 (0x00FE48)
-
-Tractor ECU가 보내는 휠 기준 속도·거리 메시지로, start/stop 스위치 상태·key switch 상태·운전석 반전 여부까지 포함한다.
-
-- 송신 주기: 100 ms, 8 bytes, priority 3, PF 254/PS 72
-- Bytes 1,2: Wheel-based machine speed (A.8) / Bytes 3~6: Wheel-based machine distance (A.9) / Byte 7: Maximum time of tractor power (A.12)
-- Byte 8: bits 8,7 Operator direction reversed (A.31) · bits 6,5 Start/stop state (A.25.2) · bits 4,3 Key switch state (A.11) · bits 2,1 Wheel-based machine direction (A.10)
-
-이그니션 키를 끈 뒤에도 ECU_PWR·PWR을 유지해 이 메시지를 추가 2초간 송신해야 한다(엔진 크랭킹 중에는 불요). 이 2초가 아래 B.4 Maintain power 요청의 트리거 창이 된다.
-
-### B.4 Maintain power: PGN 65095 (0x00FE47)
-
-임플리먼트 버스의 임의 CF가 "이그니션 OFF를 알리는 wheel-based speed and distance 메시지를 받은 뒤에도 2초간 전원을 끄지 말라"고 Tractor ECU에 요청하는 메시지다. 연결된 임플리먼트의 운용 상태도 함께 실린다.
-
-- 송신: 이그니션 ON→OFF 전환 메시지 수신 후 필요 시, 또는 파라미터 상태 변화 시. 8 bytes, priority 6, PF 254/PS 71
-- Byte 1: bits 8,7 Maintain ECU power (A.13) · bits 6,5 Maintain actuator power (A.14)
-- Byte 2: bits 8,7 Implement transport state (A.15) · bits 6,5 Implement park state (A.16) · bits 4,3 Implement ready-to-work state (A.17) · bits 2,1 Implement in-work state (A.33)
-- Bytes 3~8: Reserved
-
-### B.5 Navigation location system messages
-
-ISO 11783 네트워크는 IEC 61162-3(NMEA 2000)의 항법 위치 메시지를 사용해야 한다. 권장(최소) 메시지는 "GNSS position data", "Position delta, high precision rapid update", "COG & SOG, Rapid Update", "GNSS pseudo-range noise statistics"다. 복수 데이터 프레임이 필요한 메시지는 ISO 11783-3의 transport protocol이 아니라 <strong>NMEA fast packet protocol</strong>을 써야 한다.
-
-### B.6 Secondary or front hitch status: PGN 65094 (0x00FE46)
-
-전방 히치 파라미터 측정값 메시지. 100 ms, 8 bytes, priority 3.
-
-| 위치 | 내용 |
-|---|---|
-| Byte 1 | Front hitch position (A.19.1) |
-| Byte 2 bits 8,7 | Front hitch in-work indication (A.19.5) |
-| Byte 2 bits 6~4 | Front hitch position limit status (A.19.11) |
-| Byte 3 | Front nominal lower link force (A.19.9) |
-| Bytes 4,5 | Front draft (A.19.7) |
-| Byte 6 bits 6~1 | Front hitch exit/reason code (A.19.13) |
-| 나머지 | Reserved |
-
-### B.7 Primary or rear hitch status: PGN 65093 (0x00FE45)
-
-후방 히치 파라미터 측정값 메시지. 100 ms, 8 bytes, priority 3. 구조는 B.6과 대칭이다: Byte 1 Rear hitch position (A.19.2), Byte 2 bits 8,7 Rear hitch in-work indication (A.19.6), bits 6~4 Rear hitch position limit status (A.19.12), Byte 3 Rear nominal lower link force (A.19.10), Bytes 4,5 Rear draft (A.19.8), Byte 6 bits 6~1 Rear hitch exit/reason code (A.19.14).
-
-### B.8 Secondary or front PTO output shaft: PGN 65092 (0x00FE44)
-
-전방 PTO 출력축 측정값 메시지. engaged 상태에서 100 ms, 그 외에는 on request. 8 bytes, priority 3.
-
-| 위치 | 내용 |
-|---|---|
-| Bytes 1,2 | Front PTO output shaft speed (A.20.1) |
-| Bytes 3,4 | Front PTO output shaft speed set point (A.20.3) |
-| Byte 5 bits 8,7 | Front PTO engagement (A.20.7) |
-| Byte 5 bits 6,5 | Front PTO mode (A.20.9) |
-| Byte 5 bits 4,3 | Front PTO economy mode (A.20.11) |
-| Byte 5 bits 2,1 | Front PTO engagement request status (A.20.19) |
-| Byte 6 bits 8,7 | Front PTO mode request status (A.20.20) |
-| Byte 6 bits 6,5 | Front PTO economy mode request status (A.20.21) |
-| Byte 6 bits 4~2 | Front PTO shaft speed limit status (A.20.22) |
-| Byte 7 bits 6~1 | Front PTO exit/reason code (A.20.27) |
-| 나머지 | Reserved |
-
-### B.9 Primary or rear PTO output shaft: PGN 65091 (0x00FE43)
-
-후방 PTO 출력축 측정값 메시지. 구조·주기는 B.8과 대칭이다(engaged 시 100 ms). Bytes 1,2 Rear PTO output shaft speed (A.20.2), Bytes 3,4 set point (A.20.4), Byte 5: engagement (A.20.8)/mode (A.20.10)/economy mode (A.20.12)/engagement request status (A.20.23), Byte 6: mode request status (A.20.24)/economy mode request status (A.20.25)/shaft speed limit status (A.20.26), Byte 7 bits 6~1: Rear PTO exit/reason code (A.20.28).
-
-### B.10 Hitch and PTO commands: PGN 65090 (0x00FE42)
-
-히치 위치, PTO 축 세트포인트 속도, PTO engagement를 제어하는 명령 메시지다. 활성 시 100 ms, 8 bytes, priority 3.
-
-| 위치 | 내용 |
-|---|---|
-| Byte 1 | Front hitch position command (A.19.3) |
-| Byte 2 | Rear hitch position command (A.19.4) |
-| Bytes 3,4 | Front PTO output shaft speed set point command (A.20.5) |
-| Bytes 5,6 | Rear PTO output shaft speed set point command (A.20.6) |
-| Byte 7 bits 8,7 / 6,5 | Front / Rear PTO engagement (A.20.13 / A.20.14) |
-| Byte 8 bits 8,7 / 6,5 | Front / Rear PTO mode command (A.20.15 / A.20.16) |
-| Byte 8 bits 4,3 / 2,1 | Front / Rear PTO economy mode command (A.20.17 / A.20.18) |
-
-### B.11 Auxiliary valve 0 estimated flow: PGN 65040 (0x00FE10)
-
-auxiliary valve 0번의 추정 유량 메시지. 이 밸브는 "power beyond" 제어에 쓰인다. 100 ms, 8 bytes, priority 3.
-
-| 위치 | 내용 |
-|---|---|
-| Byte 1 | Extend port estimated flow (A.21.4) |
-| Byte 2 | Retract port estimated flow (A.21.5) |
-| Byte 3 bits 8,7 | Fail safe mode (A.21.13) |
-| Byte 3 bits 4~1 | Valve state (A.21.6) |
-| Byte 4 bits 8~6 | Limit status (A.21.15) |
-| Byte 5 bits 6~1 | Exit/reason code (A.21.16) |
-| 나머지 | Reserved |
-
-### B.12 Auxiliary valve 0 measured flow: PGN 65056 (0x00FE20)
-
-auxiliary valve 0번의 측정값 메시지("power beyond" 제어용). 100 ms, 8 bytes, priority 3.
-
-| 위치 | 내용 |
-|---|---|
-| Byte 1 | Extend port measured flow (A.21.2) |
-| Byte 2 | Retract port measured flow (A.21.3) |
-| Bytes 3,4 | Extend port pressure (A.21.7) |
-| Bytes 5,6 | Retract port pressure (A.21.8) |
-| Byte 7 | Return port pressure (A.21.9) |
-| Byte 8 bits 8~6 | Limit status (A.21.14) |
-
-### B.13 Auxiliary valve 0 command: PGN 65072 (0x00FE30)
-
-auxiliary valve 0번 유량 제어 명령. 활성 시 100 ms, 8 bytes, priority 3.
-
-| 위치 | 내용 |
-|---|---|
-| Byte 1 | Port flow command (A.21.10) |
-| Byte 3 bits 8,7 | Fail safe mode command (A.21.12) |
-| Byte 3 bits 4~1 | State command (A.21.11) |
-| 나머지 | Reserved |
-
-### B.14 Auxiliary valve 1~14 messages
-
-이 표준은 valve 0과 valve 15 메시지만 명시적으로 정의한다. valve 1~14의 메시지 정의는 valve 15에 대한 B.15/B.16/B.17과 동일하며, valve 번호만 다르다. PGN은 규칙적으로 배정된다.
-
-| Valve n | Estimated flow | Measured flow | Command |
-|---|---|---|---|
-| 0 | 65040 (0xFE10) | 65056 (0xFE20) | 65072 (0xFE30) |
-| 1 | 65041 (0xFE11) | 65057 (0xFE21) | 65073 (0xFE31) |
-| 2 | 65042 (0xFE12) | 65058 (0xFE22) | 65074 (0xFE32) |
-| ... | ... | ... | ... |
-| 14 | 65054 (0xFE1E) | 65070 (0xFE2E) | 65086 (0xFE3E) |
-| 15 | 65055 (0xFE1F) | 65071 (0xFE2F) | 65087 (0xFE3F) |
-
-즉 estimated flow는 0xFE10+n, measured flow는 0xFE20+n, command는 0xFE30+n이다 (n=0~15, 단 valve 15 command는 0xFE3F).
-
-### B.15 Auxiliary valve 15 estimated flow: PGN 65055 (0x00FE1F)
-
-100 ms, 8 bytes, priority 3. Byte 1: extend port estimated flow (A.21.20), Byte 2: retract port estimated flow (A.21.21), Byte 3: fail safe mode (A.21.29)/valve state (A.21.22), Byte 4 bits 8~6: estimated limit status (A.21.31, 원문은 범용 밸브 파라미터인 A.21.49로 잘못 표기), Byte 5 bits 6~1: exit/reason code (A.21.32).
-
-### B.16 Auxiliary valve 15 measured flow: PGN 65071 (0x00FE2F)
-
-100 ms, 8 bytes, priority 3. Byte 1: extend port measured flow (A.21.18), Byte 2: retract port measured flow (A.21.19), Bytes 3,4: extend port pressure (A.21.23), Bytes 5,6: retract port pressure (A.21.24), Byte 7: return port pressure (A.21.25), Byte 8 bits 8~6: limit status (A.21.30).
-
-### B.17 Auxiliary valve 15 command: PGN 65087 (0x00FE3F)
-
-활성 시 100 ms, 8 bytes, priority 3. Byte 1: port flow command (A.21.26), Byte 3: fail safe mode command (A.21.28)/state command (A.21.27).
-
-### B.18 Lighting command: PGN 65089 (0x00FE41)
-
-트랙터가 트랙터·부착 임플리먼트의 모든 조명 컨트롤러에 보내는 전역(global) 메시지다. 트랙터/임플리먼트의 작업등·주행등 파라미터가 분리되어 있고, 특수 장비를 위한 임플리먼트 OEM 옵션 조명 명령과 공통 marking/signalling 파라미터가 제공된다.
-
-운용 규칙:
-
-- 램프 상태 변화 시마다, 그리고 방향지시등·비상등 동기화를 위해 주기적으로 송신한다.
-- 상태 값은 켬(ON)/끔(OFF)을 지시하며, 점멸(flashing)은 ON/OFF를 교대로 담은 메시지를 반복 송신해 구현한다.
-- <strong>최소 1초에 1회</strong>는 lighting command를 송신해야 하며, 전체 조명 기준 초당 10 메시지를 넘지 않는다.
-- 지역 법규에 맞는 램프 명령 조합을 구성하는 것은 트랙터 설계자의 책임이다.
-
-8 bytes, priority 3, PF 254/PS 65.
-
-| Byte | bits 8,7 | bits 6,5 | bits 4,3 | bits 2,1 |
-|---|---|---|---|---|
-| 1 | High-beam headlights (A.22.1) | Low-beam headlights (A.22.3) | Alternate headlights (A.22.5) | Daytime running lights (A.22.61) |
-| 2 | Left-turn signal (A.22.21) | Right-turn signal (A.22.23) | Rotating beacon (A.22.39) | Tractor front fog (A.22.41) |
-| 3 | Left stop (A.22.25) | Right stop (A.22.27) | Centre stop (A.22.29) | Back-up lights and alarm horn (A.22.51) |
-| 4 | Tractor marker (A.22.31) | Implement marker (A.22.33) | Tractor clearance (A.22.35) | Implement clearance (A.22.37) |
-| 5 | Tractor rear high-mounted work (A.22.15) | Tractor rear low-mounted work (A.22.13) | Tractor underside-mounted work (A.22.11) | Rear fog (A.22.43) |
-| 6 | Tractor front high-mounted work (A.22.9) | Tractor front low-mounted work (A.22.7) | Tractor side high-mounted work (A.22.19) | Tractor side low-mounted work (A.22.17) |
-| 7 | Implement left forward work (A.22.53) | Implement right forward work (A.22.55) | Implement OEM option 1 (A.22.47) | Implement OEM option 2 (A.22.49) |
-| 8 | Implement rear work (A.22.45) | Implement left-facing work (A.22.57) | Implement right-facing work (A.22.59) | Lighting data message request command (A.22.63) |
-
-(모든 항목은 command 파라미터다.)
-
-### B.19 Lighting data: PGN 65088 (0x00FE40)
-
-lighting command 메시지 안의 lighting data 요청에 대한 응답이다. 요청을 받으면 트랙터·임플리먼트의 <strong>각 조명 컨트롤러</strong>가 Tractor ECU로 이 메시지를 송신해야 하고, 트랙터는 이를 통해 어느 조명 계통이 동작 중인지 판단한다. 램프 감지(lamp-sensing) 능력이 있는 컨트롤러는 전구 고장도 보고해야 한다. 많은 지역에서 법적 요구사항이다.
-
-- 송신: As requested, 8 bytes, priority 6, PF 254/PS 64
-- 바이트 배치는 B.18과 동일한 구조로, 각 위치에 command가 아닌 <strong>상태 파라미터</strong>(A.22.2, A.22.4, ... 짝수 절)가 실린다. Byte 8 bits 2,1은 Reserved다.
-
-### B.20 Background lighting level command: PGN 53248 (0x00D000)
-
-계기·스위치 등 배경 조명(background lighting) 상태를 제어하는 메시지다. 배경 조명 레벨이 바뀔 때마다 송신하며, 메시지 간 최대 5초 간격을 지킨다.
-
-- 8 bytes, priority 3, PDU format 208(destination-specific, PS=DA)
-- Byte 1: Background illumination level (A.22.64), Bytes 2~8: Reserved
-
-### B.21 Language command: PGN 65039 (0x00FE0F)
-
-연결된 시스템이 사용할 언어·날짜/시간 형식·측정 단위를 ISO 11783 버스의 모든 CF에 알리는 전역 메시지다.
-
-동작 규칙(해설):
-
-- 시스템의 power-on과 address claim이 끝나면 <strong>VT가 이 메시지를 송신</strong>해야 한다.
-- 원하는 언어를 임플리먼트 CF가 지원하지 않을 때를 대비해 Tractor ECU와 설치된 VT에 기본 언어가 저장되어 있어야 한다.
-- VT는 연결된 임플리먼트(풀)의 지원 언어 목록을 운전자가 보고 선택할 수 있는 방법을 제공해야 한다.
-- 공장 초기 상태의 VT처럼 운전자가 언어를 고른 적이 없으면, VT는 Tractor ECU에서 기본 언어를 요청해 자신의 기본 언어로 저장한다.
-- 운전자가 언어를 설정한 뒤에는 <strong>VT의 language 메시지가 Tractor ECU의 기본 언어보다 항상 우선</strong>한다. 선택된 언어는 다음 power-up에 쓰이도록 Tractor ECU·VT(또는 둘 다)에 저장한다.
-
-- 송신: 시스템 초기화 시 및 on request. 8 bytes, priority 6, PF 254/PS 15
-- Bytes 1,2: Language code (A.23.1)
-- Byte 3: bits 8,7 Decimal symbol (A.23.2) · bits 6,5 Time format (A.23.4)
-- Byte 4: Date format (A.23.3)
-- Byte 5: bits 8,7 Distance units (A.23.5.2) · 6,5 Area units (A.23.5.3) · 4,3 Volume units (A.23.5.4) · 2,1 Mass units (A.23.5.5)
-- Byte 6: bits 8,7 Temperature units (A.23.5.6) · 6,5 Pressure units (A.23.5.7) · 4,3 Force units (A.23.5.8) · 2,1 Units system (A.23.5.9)
-- Bytes 7,8: Reserved
-
-### B.22 Flexible repetition rates
-
-#### B.22.1 Request for repetition rate: PGN 52224 (0x00CC00)
-
-메시지 사용자 필요에 맞게 버스 대역폭을 조정할 수 있게 하는 메커니즘이다. 특정 PGN의 사용자는 원하는 송신 주기를 요청할 수 있고, 0x0000을 보내면 기본 주기를 요청하는 것이다. 요청된 PGN의 소스는 가능하다면 요청을 존중한다.
-
-프로토콜 규칙:
-
-- CF가 이 메시지를 상시 모니터링할 의무는 없다. 고정 타이밍 제어 루프가 필요한 시스템 등 요청 주기를 쓸 수 없거나 원치 않는 CF는 무시해도 된다.
-- 요청자는 요청 송신 후 <strong>250 ms</strong> 동안 response for repetition rate가 없으면 요청이 수락되지 않은 것으로 간주해야 한다.
-- 새 주기를 수락하는 소스는 response for repetition rate를 보내고 <strong>250 ms 대기 후</strong> 새 주기로 전환해야 한다.
-- 다른 주기 요청을 받은 뒤 250 ms 이내에 0x0000(기본 주기) 요청도 받으면 기본 주기를 사용해야 한다.
-
-- On request, 8 bytes, priority 6, PDU format 204(destination-specific)
-- Bytes 1~3: 주기를 요청할 대상 PGN (ISO 11783-3 형식) / Bytes 4,5: Repetition rate command (A.23.6) / Bytes 6~8: Reserved
-
-#### B.22.2 Response for repetition rate: PGN 65038 (0x00FE0E)
-
-주기 변경 요청에 대한 전역 응답 메시지다. 데이터 필드는 요청과 같은 구조이며, repetition rate 값에는 송신자의 <strong>실제 값</strong>이 실린다. On request, 8 bytes, priority 6, PF 254/PS 14. Bytes 1~3: 요청의 PGN, Bytes 4,5: Repetition rate (A.23.7), Bytes 6~8: 요청과 동일.
-
-### B.23 Working set messages
-
-#### B.23.1 General: working set 개념
-
-working set은 여러 control function(CF)이 분산 프로세스로서 <strong>하나의 애플리케이션을 이루는</strong> 경우의 통신을 지원한다. 각 CF는 고유 NAME을 가지며, 하나의 ECU 안에 있을 수도, 네트워크에 연결된 서로 다른 ECU에 있을 수도 있다. 서로 다른 NAME들이 하나의 임플리먼트로 기능해야 할 때 working set을 쓴다.
-
-- working set마다 하나의 CF가 <strong>working set master</strong>로 지정된다. master의 주소는 one-to-many 통신에서 "global"의 부분집합처럼 쓰이고, service provider(수신 CF)가 여러 CF를 하나의 working set으로 묶어 인식할 수 있게 한다. 실제 통신은 결국 one-to-one이 되며, service provider는 working set 대상 데이터 대부분을 master의 주소로 보낸다.
-- 표시 데이터 같은 메시지는 개별 멤버가 직접 보낼 수 있다. working set 멤버에게 온 요청에 대한 응답은 수신 CF(service provider)가 <strong>요청한 working set master에게</strong> 보낸다. 이 구조 덕에 transport protocol로 멤버에게 응답을 보낼 수 있다. 멤버는 다른 멤버 앞으로 온 목적지 지정 메시지를 감시할 의무가 없다.
-- 네트워크의 다른 CF는 master에게 보내거나, 필요하면 멤버에게 직접 보내는 방식으로 working set과 상호작용할 수 있다. 멤버로부터 받은 메시지는 해당 working set에 속한 것으로 해석해야 한다.
-- Task controller 명령은 <strong>working set master에게만</strong> 보낸다. master가 멤버들에게 명령을 전달하는 방법은 그 working set 설계의 고유(proprietary) 영역이다.
-
-예: 파종기(planter)가 row마다 하나씩 Working Set Member를 두고 master가 총괄한다. 연결된 VT는 master와 각 멤버의 명령을 받고, 각 멤버는 자기 row의 표시를 갱신한다.
-
-working set 정의에는 두 메시지가 필요하다. 크기를 정의하는 master 메시지와 멤버를 식별하는 member 메시지. 둘 다 master가 송신한다. 실제 활용 방식은 각 응용 계층 문서(ISO 11783-6, -10 등)에서 제한·변형될 수 있다.
-
-#### B.23.2 Working Set Master message: PGN 65037 (0x00FE0D)
-
-working set에 몇 명의 멤버가 있는지 알리는 메시지다. master 자신도 멤버 수에 포함된다. 이 메시지의 source address가 master의 NAME과 연결되며, working set은 master의 NAME으로 식별할 수 있다.
-
-- As required, 8 bytes, priority 7, PF 254/PS 13
-- Byte 1: Number of members in working set (A.24.1), Bytes 2~8: Reserved
-
-#### B.23.3 Working Set Member message: PGN 65036 (0x00FE0C)
-
-특정 working set의 개별 멤버를 식별하는 메시지다(master의 SA가 어느 working set인지 식별). master가 보내는 이 메시지의 개수는 <strong>멤버 수 − 1</strong>이다. master의 NAME은 별도 메시지 없이 master의 address claim에서 얻는다. working set과 통신하는 CF는 member 메시지를 정확한 개수만큼 받았는지 검증해 전체 멤버를 식별해야 한다.
-
-- As required, 8 bytes, priority 7, PF 254/PS 12
-- Bytes 1~8: 해당 멤버의 NAME (멤버가 claim한 SA로 식별, A.24.2)
-
-#### B.23.4 Working Set application rules
-
-"service provider"는 working set과 별도 개체로서 통신하는 network control function이다(단일 ECU일 수도, ECU 내 여러 CF 중 하나일 수도 있다). 기술 대상 working set의 멤버는 아니지만 다른 working set의 멤버/master일 수는 있다.
-
-적용 규칙:
-
-- <strong>a) 메시지 순서와 재시도</strong>: working-set-master 메시지 뒤에는 반드시 적정 개수(크기 − 1)의 working-set-member 메시지가 따라와야 한다. 멤버 정의를 정확한 개수만큼 받지 못한 service provider는 master에게 working-set-master PGN을 요청하고, master는 요청을 받으면 master 메시지 + 멤버 메시지 전체를 다시 보내 set을 완전하게 정의해야 한다. working set을 쓰지 않는 애플리케이션은 working set 메시지를 무시하고 다른 CF들과 직접 통신하면 된다. 응용 계층 문서에 다른 규정이 없는 한, service provider는 <strong>최소 3회</strong> 완전한 멤버 목록 획득에 실패하면 그 working set을 무시할 수 있다.
-- <strong>b) 타이밍</strong>: working set은 멤버들의 NAME으로 정의된다. working-set-member 메시지는 100 ms 간격으로 송신된다. 마지막 member 메시지 후 <strong>350 ms</strong>가 지나면 수신자는 master가 모든 멤버 NAME 송신을 마쳤다고 간주해야 한다.
-- <strong>c) 멤버의 개별성</strong>: 멤버도 네트워크의 개별 CF이므로 개별 CF로서 통신한다. fault 메시지는 각 CF의 SA에서 송신되고, fault table 클리어·프로그램 파라미터 등의 명령은 대상 CF의 개별 SA로 보내야 한다. 멤버는 자신에게 오지 않은 프로그래밍을 전체 멤버가 수락하는 일 없이, master로의 개별 통신을 허용하도록 프로그래밍되어야 한다.
-- <strong>d) 유일 소속과 재정의</strong>: 각 CF는 <strong>둘 이상의 working set 멤버가 될 수 없다</strong>. 기존 master가 새 working-set-master 메시지를 내면 service provider는 이전 정의를 새 정의로 교체해야 한다. 변경이 필요하면 master가 재정의 책임을 지며, working set이 더 이상 필요 없으면 멤버 수 0인 master 메시지를 보내야 한다.
-- <strong>e) NAME 변경</strong>: master가 NAME을 바꾸면 새 working set을 만들어야 한다. 이전 working set은 더 이상 존재하지 않지만 d)의 클린업(멤버 수 0 송신) 전까지 service provider 메모리에 정의가 남을 수 있다. 멤버 중복의 감지·정정 책임은 그 working set의 service provider에 있다. service provider는 주기적으로 중복·미사용 working set을 점검해 메모리를 회수하는 식으로 자원을 관리해야 한다.
-- <strong>f) master SA 변경</strong>: master의 SA 변경은 set 정의를 바꾸지 않는다. service provider는 새 address claim 수신 시 SA-NAME 연계를 갱신하고, 멤버들은 working set 통신 수신에 쓰는 주소를 바꿔야 한다.
-- <strong>g) 멤버 SA 변경</strong>: 멤버가 SA를 바꾸면 service provider는 새 SA를 해당 working set과 다시 연계해야 한다. working set은 NAME으로 정의되므로, NAME이 그대로라면 SA 변경은 새 address claim 수신 처리만으로 대응할 수 있다.
-- <strong>h) 멤버 NAME 관리 책임</strong>: working set 멤버 전원의 NAME을 파악하는 책임은 master에 있다. 멤버가 네트워크에 들어오거나 나가면 master가 working set 정의를 갱신해야 한다. service provider는 member 메시지에 명시된 총원 그대로 working set을 만들고, 멤버들이 주소를 claim할 때 SA를 붙여 나간다.
-
-### B.24 Tractor control messages
-
-#### B.24.1 Tractor control mode command: PGN 65035 (0x00FE0B) [deprecated]
-
-3판부터 <strong>deprecated이며 신규 설계에 쓰면 안 된다</strong>. task controller 또는 임플리먼트가 Tractor ECU로 보내는 메시지로, 하나의 메시지에 두 개의 명령이 실린다. 다수의 명령 모드가 상호 배타적이라 이렇게 묶었다.
-
-- 송신 주기: 기본 100 ms, closed-loop cruise control은 최대 10 ms. slip control 기능 설정은 10초에 1회 + 상태 변화 시. <strong>15초 동안 갱신이 없으면 Tractor ECU는 no-slip control로 복귀한다.</strong>
-- 8 bytes, priority 3. Byte 1/2 bits 8~4: mode command number 1/2 (A.26.2.1), Bytes 3,4 / 6,7: command value number 1/2 (A.26.3), Byte 5/8: limit command number 1/2 (A.26.8)
-
-#### B.24.2 Tractor control command tractor response: PGN 65034 (0x00FE0A) [deprecated]
-
-역시 3판부터 deprecated. 명령마다(on every command) 응답으로 송신한다. Byte 1/2: mode response number 1/2 (A.26.4) + limit status number 1/2 (A.26.7), Bytes 3,4 / 6,7: value response number 1/2 (A.26.5), Byte 5/8: control limit number 1/2 (A.26.6).
-
-#### B.24.3 Tractor facility response message: PGN 65033 (0x00FE09)
-
-임플리먼트 CF나 task controller의 트랙터 클래스·기능 요청에 대한 트랙터의 응답이다. power-up 시 1회, 이후 on request로 송신한다. 8 bytes, priority 3.
-
-각 facility 비트는 A.27.5(response)의 1 bit 정의(0=불가, 1=가능)를 따른다.
-
-| 위치 | 내용 |
-|---|---|
-| Byte 1 bits 8,7 | Tractor class (A.27.4) |
-| Byte 1 bits 6~1 | <strong>Class 1 facilities</strong>: key switch, maximum time tractor power, maintain power, wheel-based speed, ground-based speed, engine speed |
-| Byte 2 bits 8~4 | Class 1 계속: rear hitch position, rear in work, rear PTO shaft speed, rear PTO shaft engagement, 최소 조명 세트(기존 트레일러 커넥터 수준) |
-| Byte 2 bit 3 | Language command storage in Tractor ECU |
-| Byte 2 bits 2,1 | Reserved(0으로 설정) |
-| Byte 3 bits 8~1 | <strong>Class 2 facilities</strong>: time date, ground-based distance, ground-based direction, wheel-based distance, wheel-based direction, rear draft, full implement lighting message set, estimated/measured auxiliary valve status |
-| Byte 4 bits 8~3 | <strong>Class 3 facilities</strong>: rear hitch position command, rear PTO speed command, rear PTO engagement command, auxiliary valve commands, Limit/request status reporting (A.27.8), rear PTO mode/gear command |
-| Byte 4 bits 2,1 | Reserved(0) |
-| Byte 5 bits 8~1 | <strong>Addendum N</strong>: navigational system high-output position, navigational system position data, navigational pseudo-range noise statistics, (reserved), operator external light controls, machine selected speed, machine selected speed control, direction control |
-| Byte 6 bits 8~1 | <strong>Addendum F</strong>(front 계열): front hitch position, front in work, front PTO shaft speed, front PTO shaft engagement, front draft, front hitch position command, front PTO speed command, front PTO engagement command |
-| Byte 7 bit 8 | front PTO mode/gear command |
-| Byte 7 bit 2 / bit 1 | External Guidance Status and Commands / Drive Strategy Status and Commands |
-| Byte 8 bit 1 | Reserved bit indicator (A.27.6). reserved bit가 0임을 나타내려면 0으로 설정 |
-| 그 외 | Reserved(0) |
-
-:::warning 하위 호환 처리 (Byte 8/Bit 1)
-Byte 8/Bit 1이 "1"이면 다음 비트들은 "Reserved"로 간주해야 한다: Byte 2 bits 1,2 · Byte 4 bits 1~4 · Byte 5 bits 1~5 · Byte 7 bits 1~8 · Byte 8 bits 2~8. 신규 facility 지원을 "1"로 표시할 수 있으려면 reserved bit는 "0"이어야 하는데, 이전 판에서는 이를 명시하지 않아 관례대로 "1"로 채워졌기 때문에 이 판별 비트가 필요하다.
-:::
-
-주의: 3판부터 최소 조명 세트(Byte 2 bit 4)는 Classification 1 요구사항이 아니라 <strong>Classification 2</strong> 요구사항이다.
-
-#### B.24.4 Required tractor facilities message: PGN 65032 (0x00FE08)
-
-임플리먼트 CF/task controller가 Tractor ECU에 원하는 트랙터 클래스·기능을 <strong>요청</strong>하는 메시지다. On request, 8 bytes, priority 3. 바이트·비트 배치는 B.24.3과 완전히 동일하되, 각 비트가 A.27.3(request: 0=불요, 1=요구), Byte 1 bits 8,7이 A.27.2(class request), Byte 4 bit 4가 A.27.7(Limit/request status reporting 요구)로 해석된다. Byte 8/Bit 1의 reserved bit indicator 규칙(NOTE 1·2)도 동일하다.
-
-### B.25 General-purpose valve messages
-
-#### B.25.1 General
-
-general-purpose valve 메시지는 ISO 11783 네트워크에 연결된 <strong>컨트롤러 내장형 유압 밸브</strong>용이다. TECU를 통하거나, TECU를 master로 하는 Working Set을 통하거나, 임플리먼트 버스에서 통신하는 closed system을 통해 임플리먼트 버스의 컨트롤러와 인터페이스하는 폐쇄 시스템에서 사용한다. auxiliary valve 메시지(B.11~B.17)와 달리 <strong>destination-specific</strong>(PDU1 형식)이다.
-
-#### B.25.2 General-purpose valve estimated flow: PGN 50688 (0x00C600)
-
-100 ms, 8 bytes, priority 3, PF 198(DA). Byte 1: extend port estimated flow (A.21.35), Byte 2: retract port estimated flow (A.21.36), Byte 3: fail safe mode (A.21.44)/valve state (A.21.37), Byte 4 bits 8~6: limit status (A.21.50).
-
-#### B.25.3 General-purpose valve measured flow: PGN 50432 (0x00C500)
-
-100 ms, 8 bytes, priority 3, PF 197(DA). Byte 1: extend port measured flow (A.21.33, 원문은 밸브 15번 파라미터인 A.21.18로 잘못 표기), Byte 2: retract port measured flow (A.21.34), Bytes 3,4: extend port pressure (A.21.38), Bytes 5,6: retract port pressure (A.21.39), Byte 7: return port pressure (A.21.40), Byte 8 bits 8~6: limit status (A.21.49).
-
-#### B.25.4 General-purpose valve command: PGN 50176 (0x00C400)
-
-활성 시 100 ms, 8 bytes, priority 3, PF 196(DA). Byte 1: port flow command (A.21.41), Byte 3: fail safe mode command (A.21.43)/valve state command (A.21.42). 원문은 측정 파라미터인 A.21.44/A.21.37을 가리킨다.
-
-#### B.25.5 General-purpose valve load sense pressure: PGN 1792 (0x000700)
-
-밸브의 load sense 압력·pilot 압력 측정값 메시지다. 밸브 어셈블리가 지원하면 어셈블리의 load sense·supply 압력도 함께 제공한다. 활성 시 100 ms, 8 bytes, priority 6, PF 07(DA). Bytes 1,2: valve load sense pressure (A.21.45), Byte 3: pilot pressure (A.21.46), Bytes 4,5: assembly load sense pressure (A.21.47), Bytes 6,7: assembly supply pressure (A.21.48).
-
-### B.26 Guidance system messages
-
-#### B.26.1 Guidance system command: PGN 44288 (0x00AD00)
-
-자동 guidance 제어 시스템이 machine steering system(TECU가 대표)에 보내는 메시지다. 조향 명령을 전달하는 동시에 guidance 시스템과 조향 제어 시스템 사이의 <strong>heartbeat</strong> 역할을 한다.
-
-- 100 ms, 8 bytes, priority 3, PF 173(destination-specific)
-- Bytes 1,2: Curvature command (A.28.1) / Byte 3 bits 2,1: Curvature command status (A.28.3) / 나머지: Reserved
-
-#### B.26.2 Guidance machine status: PGN 44032 (0x00AC00)
-
-machine steering system이 guidance 제어 시스템에 주는 피드백 메시지다. 조향 제어 시스템의 정보·상태를 guidance 시스템에 제공한다.
-
-- 100 ms, 8 bytes, priority 3, PF 172(destination-specific)
-
-| 위치 | 내용 |
-|---|---|
-| Bytes 1,2 | Estimated curvature (A.28.2) |
-| Byte 3 bits 8,7 | Request reset command status (A.28.4) |
-| Byte 3 bits 6,5 | Steering input position status (A.28.5) |
-| Byte 3 bits 4,3 | Steering system readiness (A.28.6). 원문 B.26.2 표에는 이 행이 없다. Byte 3에 남은 자리로 본 추정이다(확인 필요) |
-| Byte 3 bits 2,1 | Mechanical system lockout (A.28.7) |
-| Byte 4 bits 8~6 | Guidance limit status (A.28.8) |
-| Byte 5 bits 6~1 | Guidance system command exit/reason code (A.28.9) |
-| 나머지 | Reserved |
-
-### B.27 ISOBUS compliance certification message: PGN 64834 (0x00FD42)
-
-특정 ECU의 적합성 인증 상태를 보고한다. On request, 8 bytes, priority 6, PF 253/PS 66.
-
-3판(현행) 형식:
-
-| 위치 | 내용 |
-|---|---|
-| Byte 1 bits 8,7 | compliance test protocol revision의 LSBits(2–1) (A.29.2) |
-| Byte 1 bits 6~1 | compliance test protocol publication year (A.29.1) |
-| Byte 2 bits 8~6 | certification lab ID 하위 비트 (A.29.4) |
-| Byte 2 bits 5,4 | protocol revision의 MSBits(5–4) (A.29.2) |
-| Byte 2 bits 3,2 | certification laboratory type (A.29.3) |
-| Byte 2 bit 1 | protocol revision의 bit 3 (A.29.2) |
-| Byte 3 | certification lab ID 상위 비트 (A.29.4) |
-| Bytes 4,5 | Reserved(0) |
-| Byte 6 bit 8 | ISOBUS Compliance Certification message revision (A.29.19) |
-| Byte 6 bits 7~1 | Reserved(0) |
-| Bytes 7,8 | Compliance certification reference number (A.29.18) |
-
-3판부터 기능성(functionality)의 구성·통신이 바뀌었다(ISO 11783-12 참조). 3판 이전 형식은 Byte 4에 Minimum CF/TECU Class 1~3/Class 3 ECU/VT/VT WS master/VT WS member 비트, Byte 5에 Task controller/TC WS master/TC WS member/File server/GPS receiver 비트(A.29.5~A.29.17)를 실었고 revision 필드가 3 bits + MSBit 구성이었다.
-
-### B.28 Machine selected speed messages
-
-#### B.28.1 Machine selected speed: PGN 61474 (0x00F022)
-
-현재 machine selected speed·방향·소스 파라미터를 제공하는 메시지다. 100 ms, 8 bytes, priority 3, PF 240/PS 34.
-
-| 위치 | 내용 |
-|---|---|
-| Bytes 1,2 | Machine selected speed (A.30.1) |
-| Bytes 3~6 | Machine selected distance (A.30.2) |
-| Byte 7 bits 6~1 | Machine selected speed exit/reason code (A.30.9) |
-| Byte 8 bits 8~6 | Machine selected speed limit status (A.30.8) |
-| Byte 8 bits 5~3 | Machine selected speed source (A.30.4) |
-| Byte 8 bits 2,1 | Machine selected direction (A.30.3) |
-
-#### B.28.2 Machine selected speed command: PGN 64835 (0x00FD43)
-
-머신 속도·방향 제어 메시지다. 100 ms, 8 bytes, priority 3, PF 253/PS 67. Bytes 1,2: speed set point command (A.30.5), Bytes 3,4: speed set point limit (A.30.7), Byte 8 bits 2,1: direction command (A.30.6).
-
-### B.29 Implement operating state command: PGN 64771 (0x00FD03)
-
-Tractor ECU가 임플리먼트 버스로 보내는, 현재 명령된 임플리먼트 운용 상태 메시지다(임업·농업 임플리먼트 대상). 1초 주기 + 상태 변화 시, 8 bytes, priority 3, PF 253/PS 03. Byte 8 bits 2,1: Implement operating state command (A.25.1), 나머지 Reserved.
-
-### B.30 All implements stop operations switch state: PGN 64770 (0x00FD02)
-
-임플리먼트 버스에 연결된 임의 CF가 송신할 수 있는, all implement stop operations 스위치(ISB)의 현재 상태 방송 메시지다. 연결된 시스템의 <strong>각 운전자 위치마다 이 스위치가 최소 1개</strong> 있어야 한다.
-
-동작 규칙(해설):
-
-- 임의 CF로부터 "Stop implement operations"(A.25.3) 값의 방송을 받으면 <strong>모든 임플리먼트는 전체 동작 정지 절차를 시작해야 한다</strong>.
-- 임플리먼트는 모든 동작을 끄기 전에 failsafe 상태로 진입해야 한다. 자동화 모드(PTO, auxiliary valve, 트랙터 이동 등)로 동작 중이라면, Tractor ECU에 자동화 모드 종료를 요청하기 전에 failsafe 상태로 들어갈 수 있다.
-- 정지 후, 임플리먼트의 working set master는 Stop All Implement Operations 스위치 활성화로 동작이 정지됐음을 운전자에게 알려야 한다.
-- working set master는 Stop All Implement Operations를 지원한다면 홈 화면에 아이콘·기능명 등의 표시를 넣어야 한다.
-- Working Set은 각 ISB 서버의 첫 메시지 수신 시점부터 transition number를 추적해야 하며, Stop all implement operations 상태 전환 없이 transition 수만 증가하면 <strong>오류로 간주하고 대응</strong>해야 한다.
-
-- 1초 주기 + 상태 변화 시, 8 bytes, priority 3, PF 253/PS 02
-- Byte 7: Stop all implement operations transition number (A.25.4) / Byte 8 bits 2,1: All implement stop operations switch state (A.25.3) / 나머지 Reserved
-
-### B.31 Drive strategy status: PGN 64717 (0x00FCCD)
-
-트랙터가 임플리먼트에 현재 drive strategy 우선순위 구조(파워트레인 기능들의 우선순위)를 알리는 메시지다. 500 ms, 8 bytes, priority 6, PF 252/PS 205.
-
-| 위치 | 내용 |
-|---|---|
-| Byte 1~4 | Drive strategy priority 1~4 (A.32.1~A.32.4) |
-| Byte 7 bits 8,7 | Drive strategy request state (A.32.5) |
-| Byte 8 bits 6~1 | Drive strategy exit/reason code (A.32.6) |
-| 나머지 | Reserved |
-
-### B.32 Drive strategy command: PGN 64718 (0x00FCCE)
-
-임플리먼트가 트랙터에 파워트레인 drive strategy 우선순위 구조 변경을 요청하는 메시지다. 500 ms 주기 + PGN 내 데이터 변화 시 송신하되 <strong>100 ms보다 빠르게는 보내지 않는다</strong>. 8 bytes, priority 3, PF 252/PS 206.
-
-| 위치 | 내용 |
-|---|---|
-| Byte 1~4 | Drive strategy priority 1~4 request (A.32.7~A.32.10) |
-| Byte 8 bits 2,1 | Restore Operator drive strategy setting request (A.32.11) |
-| 나머지 | Reserved |
-
-### B.33 Heartbeat message
-
-#### 배경과 목적
-
-heartbeat 메시지는 <strong>ISO 25119(농기계 기능안전) 적합 시스템을 ISO 11783 프로토콜 위에 구현</strong>할 수 있도록 정의됐다. 시퀀스 번호 파라미터를 제공해 hardware category 2 시스템에서 medium 수준 진단 커버리지(DC medium) 요구를 다음 방식으로 충족한다.
-
-- 통신 경로에 다른 컨트롤러가 개입하든 아니든, 데이터 소스에서 데이터 소비자까지 <strong>end-to-end 검증</strong>을 제공한다.
-- 하나의 데이터 소스 CF가 보내는 단일 heartbeat 메시지를 <strong>여러 소비 CF가 공유</strong>해 통신을 검증할 수 있다.
-
-#### B.33.1 구현 요구사항
-
-hardware category 2 시스템에서 DC medium을 충족하려면 ISO 11783 CAN 프로토콜에 다음 제어 수단이 있어야 한다.
-
-- a) safety critical path의 각 서브시스템은 안전 관련 기능에 필요한 메시지를 송신해, 수신 측이 watchdog 기능(메시지 반복 대비 타임아웃 감시)을 수행할 수 있게 한다.
-- b) safety critical path의 각 서브시스템은 요청 시 시퀀스 번호를 담은 Heartbeat 메시지를 송신한다.
-- c) safety critical path의 각 수신 시스템은 해당 데이터 소스의 Heartbeat 메시지를 검사해야 한다.
-- d) Heartbeat 검사가 실패하면 수신 시스템은 <strong>안전 상태(safe state)로 진입</strong>해야 한다.
-- e) Heartbeat 메시지의 샘플 레이트는 안전 관련 CAN 메시지의 샘플 레이트 이상이어야 한다.
-
-CF가 송신하는 어떤 메시지든 safety critical path의 일부가 될 수 있으므로, <strong>네트워크의 모든 CF는 요청 시 heartbeat 메시지를 송신할 수 있어야 한다</strong>. safety critical path의 판별 방법은 AEF 가이드라인(ISO 25119와 ISOBUS 정렬)에 정의된다. CF가 송신하는 모든 메시지의 내용은 송신 전 내부적으로 검증돼야 하며, heartbeat는 그 위에 네트워크 통신을 추가로 보증하는 장치다. heartbeat가 정해진 주기로 송신되고 시퀀스 번호가 유효 범위에서 증가하는 동안, 소스 CF가 정상 동작하며 모든 메시지에 올바른 데이터를 제공하고 있다는 의미가 된다.
-
-#### B.33.2 Heartbeat message 정의: PGN 61668 (0x00F0E4)
-
-CF가 송신하는 메시지·파라미터 통신의 무결성 판단에 쓴다. 네트워크에 여러 인스턴스가 있을 수 있고, 요청을 받으면 각 CF는 적절한 시퀀스 번호로 이 메시지를 송신해야 한다.
-
-- 100 ms, <strong>1 byte</strong>, priority 3, PF 240/PS 228
-- Byte 1: Heartbeat sequence number (A.34)
-
-#### B.33.3 Heartbeat message 처리
-
-<strong>요청(B.33.3.1)</strong>: 대역폭 절약을 위해 CF는 기본적으로 heartbeat를 송신하지 않는다. 다른 CF의 정보를 critical path에 쓰는 CF(A)는 그 CF(B)에게 heartbeat를 요청해야 한다. 절차:
-
-1. 소비 CF(A)가 heartbeat 메시지에 대해 <strong>100 ms 주기의 Request for Repetition rate</strong>(B.22.1)를 보낸다.
-2. 제공 CF(B)가 heartbeat 송신을 시작하고, CF(A)는 검증을 시작한다.
-3. CF(B)가 요청을 존중할 수 없으면 응답하지 않는다. <strong>250 ms</strong> 내 repetition rate 응답이 없으면 CF(A)는 요청 거절로 간주하고 위험도 평가(risk assessment)에 따라 적절히 대응한다.
-4. 이미 어떤 CF가 heartbeat를 제공 중이면, 소비 CF는 그 CF에 중복 요청을 보내면 안 된다.
-
-<strong>시퀀스 번호 규칙(B.33.3.2)</strong>: CF 초기화 시(전원 인가, 리셋, VT-status 메시지 송신 시작 등) 시퀀스 번호를 <strong>251</strong>로 1회 설정한다. 이후 송신 시마다 1씩 증가시키며 0~250을 순환한다(250 초과 시 0으로 리셋). 송신할 때마다 반드시 갱신한다.
-
-<strong>시퀀스 번호 검증(B.33.3.3)</strong>: 소비 CF는 이전 시퀀스 번호를 저장해 두고 현재 heartbeat의 번호가 +1 증가했는지 비교한다. 이전 값이 250 또는 251(초기화)이면 현재 값은 0이어야 한다. 그 외에는 통신 오류로 판정한다.
-
-- 값 254는 <strong>송신 측 오류 상태</strong>를 뜻한다. 수신자는 heartbeat 시스템을 오류 상태로 취급하고 위험도 평가에 따라 대응한다.
-- 값 255는 not available이며, 송신 CF가 shutdown 상태로 <strong>네트워크에서 정상적으로(gracefully) 이탈</strong>할 때 써야 한다. 수신 CF는 운전자에게 알리고 안전 상태로 진입할 수 있다.
-
-수신 측 평가 규칙:
-
-| # | 조건 | 판정 |
-|---|---|---|
-| 1 | 현재·이전 메시지의 번호가 같고 255가 아님 | Heartbeat Sequence Error State |
-| 2 | 현재 값이 252~253 | 메시지 무시 (예약 값) |
-| 3 | 현재 값이 254 | Heartbeat Transmission Error State |
-| 4 | 현재 값이 251 | 송신 CF 리셋으로 인식하고 자신의 번호를 송신 값에 동기화 |
-| 5 | 현재 값이 255이고 이전 값이 255가 아님 | Heartbeat Graceful Shutdown Initialization State |
-| 6 | (250 roll-over 고려 시) 증가폭이 3 초과 | Heartbeat Sequence Error State. 원문 해설은 "최대 3개 유실 허용"이라 적지만, 증가폭 4(3개 유실)부터 오류이므로 규칙 문장대로면 연속 2개 유실까지 허용된다 |
-| 7 | Sequence Error State 진입 후 | <strong>연속 8개</strong>의 올바른 순차 heartbeat를 수신해야 Operational State로 복귀 |
-
-<strong>타이밍 검증(B.33.3.4)</strong>: 소비 CF는 heartbeat의 주기도 검증해야 하며, 반복 주기가 <strong>300 ms를 초과하면</strong> 통신 오류로 판정한다.
-
-<strong>오류 시 대응(B.33.3.5)</strong>: 통신 오류가 감지되면 CF는 위험도 평가에 따라 적절히 대응해야 한다. 안전 상태 진입과 운전자 통지가 대표적인 대응이다.
-
-## Annex C (informative): Tractor control messages 예시
-
-:::warning 3판에서의 위상
-3판부터 Tractor Remote Control 메시지(B.24.1/B.24.2)가 deprecated 되어, 해당 메시지 정의가 없는 시스템에는 이 Annex가 더 이상 적용되지 않는다. 아래는 레거시 시스템 이해용 참고다.
-:::
-
-### C.1 초기화·오류 복구·배경
-
-임플리먼트/task controller와 트랙터(TECU 경유) 사이에 제어 루프를 구성할 때의 권장 절차다. 적합성 요건은 아니지만, TECU 구현자들이 실제로 적용해 온 방식이라 성공 확률이 높다.
-
-핵심 원리:
-
-- <strong>현재값 일치 후 수락</strong>: 트랙터가 원격 명령을 수락하게 하려면, 임플리먼트 컨트롤러가 먼저 자신의 명령 값을 트랙터가 현재 송신 중인 값에 일치시켜야 한다. 그러면 트랙터가 limit status를 바꾸고 변경 명령을 받아들이기 시작한다. 이렇게 하면 임플리먼트가 운전자 조작 상황을 최신으로 반영한 상태에서 매끄럽게 요청 값으로 전환할 수 있다.
-- <strong>운전자 개입 시</strong>: 운전자가 임플리먼트 요청 진행을 막는 조작(예: 히치를 수동으로 올려 auxiliary depth control 요청을 무효화)을 하면, 트랙터는 요청이 수락되지 않았고 상태가 operator limited/controlled임을 알린다. 임플리먼트는 리밋을 받아들이고 해제를 기다리거나, 운전자 인터페이스를 통해 리밋 해제를 요청할 수 있다.
-- <strong>통신 실패 시</strong>: 트랙터는 operator limited/controlled로 전환하거나 non-recoverable error를 신호해야 한다. 어느 쪽인지는 복구에 필요한 조치에 달렸다. 원격 모드 복귀 전 트랙터 네트워크에서 운전자 개입이 필요하면 non-recoverable fault를 보고해야 한다. 필요한 운전자 개입의 내용은 트랙터 설계자 재량이다.
-- <strong>재개</strong>: 트랙터가 operator limited/controlled로 복귀하면 임플리먼트는 현재 트랙터 설정에 값을 일치시켜 외부 명령을 재개해야 한다.
-- <strong>초기 값 획득</strong>: 트랙터는 임플리먼트 버스의 명령에 대한 응답으로만 현재 명령 값을 보내므로, 임플리먼트는 시동 후 "Not Requested"(ALL ONES) 명령을 보내 현재 트랙터 명령을 얻어야 한다. 트랙터는 이 명령에 동작하지 않고 현재 값으로 응답한다.
-- <strong>미지원 명령</strong>: 특정 명령을 트랙터가 지원하지 않으면 해당 limit status에 "Not Available"로 응답한다. 임플리먼트 요청에 미지원 명령이 하나라도 섞여 있으면 트랙터는 그 요청의 <strong>모든</strong> 원격 명령 값을 수락하지 않는다.
-- limit high/low 제어 모드는 물리적·운전자 설정 리밋(예: 히치 상한)에 도달했을 때 트랙터가 보낸다. 임플리먼트는 이동이 제한됐고 그 방향의 추가 세트포인트 변경이 무시됨을 알 수 있다. 세트포인트 변화율 제한(ramp) 때문에 일시적일 수 있고, ramp가 목표에 도달하면 "Not limited"로 돌아온다.
-
-### C.2 Cruise control 예시
-
-차량 속도 단일 제어 모드다. mode command number 1과 value number 1만 쓰고 2번 계열은 모두 "Not Requested"(ALL ONES)로 채운다. 메시지 교환 시나리오(PGN 65035 명령 / 65034 응답):
-
-| 단계 | 방향 | 핵심 내용 |
-|---|---|---|
-| 1 | 임플리먼트→트랙터 | mode #1=00001(cruise control), value #1=0xFFFF(Not Requested)로 현재 명령 값 요청 |
-| 2 | 트랙터→임플리먼트 | 원격 모드 진입 없이 응답. limit status #1=001(Operator Limited/Controlled), value #1=600(현재 속도 0,6 m/s) |
-| 3 | 임플리먼트→트랙터 | value #1=600(현재 속도에 일치시킨 세트포인트 요청) |
-| 4 | 트랙터→임플리먼트 | 수락 응답. limit status #1=000(Not Limited), value #1=600 |
-| 5 | 임플리먼트→트랙터 | value #1=500(0,5 m/s로 감속 요청) |
-| 6 | 트랙터→임플리먼트 | 수락. limit status #1=000(remote mode), value #1=500 |
-
-### C.3 Combined constant PTO speed + cruise control 예시
-
-PTO 정속과 차량 속도를 <strong>한 메시지에 두 명령</strong>으로 함께 제어하는 모드다. mode command #1=01010(Combined PTO & cruise)에 value #1이 PTO 절, value #2가 cruise 절을 가리킨다. 예시는 운전자가 최대 속도 5 km/h를 설정해 둔 상태에서 임플리먼트가 이를 초과(2 m/s=7,2 km/h)하려는 상황이다.
-
-- 임플리먼트 요청: value #1=4320(540 r/min), value #2=2000(2 m/s)
-- 트랙터 응답: value #1=4320 수락(limit status #1=000 Not Limited), value #2=<strong>1389(1,389 m/s=5 km/h)로 클램프</strong>, limit status #2=010(Limited High)
-
-### C.4 Auxiliary valve slip control + cruise control 예시
-
-auxiliary valve 유량 가변으로 슬립을 제어하면서 속도도 함께 제어하는 다중 제어 모드다. mode #1=00111(Valve slip control), mode #2=00001(Cruise control). value #1은 복합 필드다. bits 16~9: 유량 값(예: 25=10 % flow), bits 8~5: 밸브 상태(0001=Extend), bits 4~1: 밸브 번호(0010=Valve 2). value #2=1389(1,389 m/s). 두 명령 간 우선순위는 없으며, 파라미터 세트가 유지되는 한 #1/#2를 뒤바꿔도 된다.
-
-## Annex D (informative): 임플리먼트에 의한 트랙터 기능 제어 구현 지침
-
-임플리먼트 명령·원격 제어 메시지의 취지는 제어권을 운전자에게서 임플리먼트로 넘기는 것이 아니라, <strong>트랙터가 자신의 전체 제어 체계 안에 임플리먼트 컨트롤러의 능력을 편입</strong>할 수단을 주는 것이다.
-
-- 이 파라미터들을 임플리먼트 컨트롤러의 고속 제어 루프에서 조정하는 것은 권장되지 않는다. 세트포인트 변경에 대한 응답 시간은 CAN 버스 지연, 트랙터 내부 필터링·지연 등 여러 변수에 좌우되며 시스템마다 다르다.
-- <strong>operating envelope</strong>: 임플리먼트의 히치 위치 명령은 "요청"일 뿐이며, 트랙터는 운전자가 설정한 리밋·조작과 조율한 뒤 수행한다. 운전자 컨트롤과 설정이 임플리먼트가 변경할 수 있는 "운용 범위(envelope)"를 정의한다. 히치가 좋은 예다: 위치·상한·하한 운전자 설정에 더해 대부분 시스템에는 현재 draft에 따라 히치 위치/하한을 연속 조정하는 "draft-mix" 설정이 있고, 이들이 모두 임플리먼트의 히치 위치 명령을 제한한다.
-- <strong>persistent command</strong>: 히치 명령처럼, 리밋 조건이 해소되면 목표 위치를 향해 계속 움직이는 명령. 예: 운전자가 draft-mix를 조정해 이동 범위를 넓히면 진행이 재개된다.
-- <strong>transient command</strong>: PTO engagement처럼 일시적 성격의 명령. 즉시 충족될 수 없으면 트랙터가 무시한다. 예: 캡 내 컨트롤로 PTO가 비활성화돼 있으면 engage 명령은 무시되고, 이후 캡 컨트롤이 허용으로 바뀌어도 임플리먼트가 <strong>새 "engage" 명령을 보내기 전까지</strong> PTO는 걸리지 않는다.
-- <strong>persistent command 초기화</strong>: rear hitch 같은 기능의 외부 제어를 시작하려면, 임플리먼트 컨트롤러는 먼저 rear hitch status PGN의 히치 위치 파라미터와 <strong>같은 값</strong>을 담은 hitch and PTO command PGN을 보내야 한다. 트랙터가 수락하면 rear hitch position limit status에 "Not Limited"(000)로 응답한다.
-- 제어를 요청하지 않거나 기능 제어를 반납할 때는 명령에 "Not Requested"(ALL ONES)를 보내야 한다.
-- <strong>transient command 초기화</strong>도 유사하다. 임플리먼트가 현재 트랙터 파라미터 값을 명령 PGN으로 보내고, 트랙터가 해당 request status에 "External Request Accepted"로 응답하면 이후 명령이 수락·수행된다. 운전자 조작이나 외부 명령을 막는 조건이 생기면 트랙터는 해당 request status에 "Driver control" 또는 "Error"를 보고해야 한다.
-
-## Bibliography (Part 7)
-
-- ISO 11898-1:2003: CAN data link layer/physical signalling
-- SAE J1939: Recommended Practice for a Serial Control and Communications Vehicle Network
-- AEF guideline for the alignment of ISOBUS systems with ISO 25119 (heartbeat의 safety critical path 판별 근거 문서)
-
-## Amendment 1 (2018) 주요 변경 사항
-
-ISO 11783-7:2015/Amd.1:2018 (2018-06)은 3판 본문을 수정·확장한다. 핵심 주제는 세 가지다: <strong>히치 roll/pitch/yaw 제어의 추가</strong>, <strong>auxiliary/general-purpose valve의 고분해능 유량 파라미터</strong>, <strong>운전자 재석(operator presence) 상태 메시지</strong>. 그 밖에 언어 명령에 country code가 추가되고 조명·언어 메시지 규정이 정비됐다.
-
-### 1) 기존 조항 자구 수정
-
-- Clause 2: 인용 표준에 <strong>ISO 3166-1</strong>(country codes) 추가. 아래 Language command 확장의 근거다.
-- A.5/A.6 (ground-based speed/distance): 정의를 "휠 슬립에 영향받지 않는 센서(radar, GPS, <strong>LIDAR</strong>, stationary object tracking 등)로 측정한 실제 대지 속도/거리"로 교체. 허용 센서 예시가 넓어졌다.
-- A.19.7/A.19.8 (front/rear draft): "양수 값은 트랙터의 전진 방향에 반대로 작용하는 힘"으로 문구를 교체하고, forward/reverse는 섀시의 정상 주행 방향 기준이며 운전석 반전과 무관하다는 NOTE를 추가. A.19.9(front nominal lower link force)에도 동일한 취지의 문구 교체.
-
-### 2) A.19 확장: 히치 roll/pitch/yaw 파라미터 (A.19.15~A.19.50 신설)
-
-전·후방 3점 히치의 자세(roll·pitch·yaw)를 측정·명령하는 파라미터 세트가 대거 추가됐다. 구조는 front/rear 대칭이며, 축마다 angle(측정) + limit status + exit/reason code + sensitivity(측정/명령) + angle command로 구성된다.
-
-<strong>공통 데이터 형식</strong>:
-
-- roll/pitch angle 및 command: 2 bytes, 0,002 °/bit, −64° offset, 범위 −64°~64,51°
-- yaw angle 및 command: 2 bytes, 1/128 °/bit, −200° offset, 범위 −200°~200°
-- sensitivity 및 command: 1 byte, 0,4 %/bit, 0~100 %. 제어 루프 게인의 백분율. 0 %는 최소 게인(0 부근이면 루프가 반응하지 않을 수 있음), 100 %는 최대 게인
-- limit status: 3 bits, 본문 A.26.7과 동일한 값 체계(000=Not limited ~ 111=Not available)
-- exit/reason code: 6 bits, 본문 A.19.13 계열과 유사하되 <strong>010101="Hitch locked out"</strong> 항목이 있는 값 체계
-
-<strong>각도 부호 규약</strong>: roll은 트랙터 후축과의 수평 정렬 기준으로, 주행 방향을 바라볼 때 반시계 회전이 음수·시계 회전이 양수다. pitch는 상·하부 부착점의 수직 정렬 기준으로, 트랙터 좌측에서 볼 때 반시계 방향이 양수다. yaw는 히치 z축 기준 각도로, 위에서 볼 때 반시계 회전이 양수다.
-
-<strong>SPN 목록</strong>:
-
-| 파라미터 | Front SPN | Rear SPN |
-|---|---|---|
-| Hitch roll angle | 7790 | 7802 |
-| Hitch roll limit status | 7791 | 7803 |
-| Hitch roll exit/reason code | 7792 | 7804 |
-| Hitch roll sensitivity | 7800 | 7812 |
-| Hitch roll command | 7796 | 7808 |
-| Hitch roll sensitivity command | 7797 | 7809 |
-| Hitch pitch angle | 7793 | 7805 |
-| Hitch pitch limit status | 7794 | 7806 |
-| Hitch pitch exit/reason code | 7795 | 7807 |
-| Hitch pitch sensitivity | 7801 | 7813 |
-| Hitch pitch command | 7798 | 7810 |
-| Hitch pitch sensitivity command | 7799 | 7811 |
-| Hitch yaw angle | 9714 | 9720 |
-| Hitch yaw angle reference frame | 9721 | 9721 |
-| Hitch yaw angle actual control mode | 9716 | 9722 |
-| Hitch yaw limit status | 9717 | 9723 |
-| Hitch yaw exit/reason code | 9718 | 9724 |
-| Hitch yaw command | 9719 | 9725 |
-
-<strong>Yaw angle reference frame</strong> (4 bits): 0000=Main body of the machine, 0001=Body of the hitch, 0010=Direction of travel, 1110=Non-recoverable fault, 1111=Not available. 전륜 조향 트랙터에는 machine main body 기준이 권장되고, crab steering 가능 트랙터에는 direction of travel, 굴절식(articulated) 트랙터의 전방 히치에는 body of the hitch 기준이 적합하다.
-
-<strong>Yaw angle actual control mode</strong> (4 bits): 트랙터에서 활성인 제어 모드를 나타낸다. 0000=Disabled(운송 등으로 yaw 고정), 0001=직접 유압 밸브 제어(수동), 0010=Floating mode, 0011=자동 1:1(인접 조향 휠 추종), 0100=자동 N:1(basic curvature contour mode), 0101=자동 position control, 1110=Error, 1111=Not available. <strong>yaw command(A.19.32/A.19.50)가 유효하려면 actual control mode가 0101(position control)이어야 한다.</strong>
-
-### 3) A.21 확장: 고분해능 밸브 유량 파라미터 (A.21.51~A.21.60 신설)
-
-기존 1-byte(0,4 %/bit) 유량 파라미터의 분해능 한계를 보완하는 2-byte 파라미터들이 추가됐다.
-
-| 절 | 파라미터 | 형식 | SPN |
-|---|---|---|---|
-| A.21.51 | Aux valve 0 high resolution estimated flow | 2 bytes, 0,004 %/bit, −125 % offset, 범위 −125~+132,02 % (운용 −100~+100 %), Estimated | 9732 |
-| A.21.52 | Aux valve 0 Resolution mode: Command | 2 bits, Status | 7872 |
-| A.21.53 | Aux valve 0 port flow: Extended Resolution Command | 2 bytes, 0,001 562 5 %/bit, 0~100 %, Command | 7856 |
-| A.21.54 | Aux valve 15 high resolution estimated flow | A.21.51과 동일 형식 | 9747 |
-| A.21.55 | Aux valve 15 Resolution mode: Command | 2 bits, Status | 7887 |
-| A.21.56 | Aux valve 15 port flow: Extended Resolution Command | A.21.53과 동일 형식 | 7871 |
-| A.21.57 | GP valve extend port high resolution estimated flow | A.21.51과 동일 형식 | 9728 |
-| A.21.58 | GP valve retract port high resolution estimated flow | A.21.51과 동일 형식 | 9729 |
-| A.21.59 | GP valve port flow: Extended Resolution Command | A.21.53과 동일 형식 | 9727 |
-| A.21.60 | General-purpose valve exit/reason code | 5 bits, Measured (10001="Valve locked out" 포함). Amd1은 이 값을 싣는 메시지 바이트를 지정하지 않았다 | 9730 |
-
-해석 규칙:
-
-- estimated flow에서 0 %=무유량, +100 %=extend port 최대 유량, −100 %=retract port 최대 유량. <strong>estimated(측정 아님)이므로 피드백 제어에 쓸 때 주의</strong>가 필요하다. "not available"(all 1's)이면 기존 저분해능 파라미터만 유효하다.
-- Resolution mode command: 00=표준 분해능 파라미터만 유효, 01=확장·표준 둘 다 유효, 11=Don't care.
-- Extended Resolution Command가 "not available"이 아니면 유효 값을 담고 있으며, 이때 <strong>저분해능 파라미터에도 항상 (더 낮은 분해능의) 유효 값을 함께 실어야 한다</strong>: 구형 수신기와의 호환 유지 장치다.
-
-### 4) A.23.1 교체: Language code + Country code
-
-언어가 "Language code + 선택적 Country code"로 재정의됐다. country code는 방언(dialect) 구분에 쓴다(예: es-MX, es-AR).
-
-- <strong>A.23.1.1 Language code</strong> (SPN 2410): 2 bytes, ISO 639 두 글자 소문자 코드(nl, fr, en, de 등). Command.
-- <strong>A.23.1.2 Country code</strong> (SPN 9731, 신설): 2 bytes, ISO 3166-1 alpha-2 대문자 코드(NL, FR, GB, US, DE 등). 두 문자 모두 all 1's면 country code 미지정. Command.
-
-### 5) A.28.10 신설: Guidance system remote engage switch status
-
-Remote Engage Switch의 상태다. 차량이 guidance 시스템용 engage 스위치를 자체 제공할 수 있게 한다. 2 bits, Measured, SPN 9726. 00=Disengage guidance commands, 01=Engage guidance commands, 10=Error indication, 11=Not available/Take no Action.
-
-### 6) A.35 신설: Operator presence parameters
-
-운전자 재석·주의(awareness) 상태를 네트워크로 방송하기 위한 파라미터 그룹이다.
-
-<strong>A.35.1 Operator status sequence counter</strong> (8 bits, SPN 5141): operator status PGN 송신 횟수 카운터다(경과 시간 정보 아님). 동작·검증 규칙은 B.33 heartbeat 시퀀스 번호와 같은 골격이다: 초기화 시 251(0xFB), 이후 0~250 순환(modulus 250), 값이 갱신된 operator status PGN 송신마다 +1, 송신자별 독립. 252~253 예약(수신 무시), 254 오류, 255 not available(메시지 내 다른 SPN도 모두 not available임을 의미). 수신자는 첫 수신 값을 초기값으로 삼고, 동일 값 반복(255 제외)·254 수신·roll-over 고려 증가폭 3 초과 시 error state로 판정한다. 원문 해설은 최대 3개 유실 허용이라 적지만 증가폭 규칙대로면 연속 2개 유실까지다. error state에서 <strong>연속 8개</strong> 정상 수신 시 operational state 복귀, 251 수신 시 송신자 리셋으로 인식하고 동기화. heartbeat와 동일한 규칙 세트다. 수신자는 이 카운터로 송신자가 유효한 네트워크 연결을 유지 중인지, 해당 SA에서 이 메시지를 보내는 CF가 유일한지 판단한다.
-
-<strong>A.35.2 Operator presence state</strong> (2 bits, SPN 9711): 운전자 재석 감지 시스템의 현재 상태. 00=Operator Not Present, 01=Operator Present, 10=Error, 11=Not available/Not Installed.
-
-<strong>A.35.3 Operator awareness state</strong> (2 bits, SPN 9712): 운전자가 기계를 안전하게 조작할 필요 작업을 수행할 수 있는 상태(alert & engaged)인지. 00=Operator Not Aware, 01=Operator Aware, 10=Error, 11=Not available/Not Installed.
-
-<strong>A.35.4 Operator presence and awareness status checksum</strong> (8 bits, SPN 9713): operator status 메시지 앞 56 데이터 비트에 대한 <strong>CRC-8-CCITT</strong>(0x07/0xE0/0x83) 체크섬. CAN 송신 전 데이터 손상 검증용이다. 체크섬 실패 메시지는 시퀀스 오류로 취급하며, 수신 장치는 presence/awareness 상태를 값 2("error indicator") 수신처럼 처리한다. 체크섬 실패로 error state에 들어간 경우도 연속 8개 정상 메시지 수신 후 복귀한다.
-
-### 7) Annex B 확장: 히치 자세 메시지 6종 신설
-
-B.6(front hitch status) 뒤에 B.6.2~B.6.6, B.7(rear hitch status) 뒤에 B.7.2~B.7.6이 추가됐다. 모두 100 ms 주기, 8 bytes다(sensitivity 메시지만 변화 시 100 ms + 무변화 시 1 s 주기, priority 6; 나머지는 priority 3).
-
-| 메시지 | PGN | 주요 내용 |
-|---|---|---|
-| B.6.2 Secondary or front hitch roll and pitch | 61695 (0x00F0FF) | Bytes 1,2 roll angle · Byte 3 roll limit status · Byte 4 roll exit/reason · Bytes 5,6 pitch angle · Byte 7 pitch limit status · Byte 8 pitch exit/reason |
-| B.6.3 Front hitch roll and pitch sensitivity | 64527 (0x00FC0F) | Byte 1 roll sensitivity, Byte 2 pitch sensitivity |
-| B.6.4 Front hitch roll and pitch command | 61696 (0x00F100) | Bytes 1,2 roll command · Byte 3 roll sensitivity command · Bytes 4,5 pitch command · Byte 6 pitch sensitivity command |
-| B.6.5 Secondary or front hitch yaw | 64387 (0x00FB83) | Bytes 1,2 yaw angle · Byte 3 reference frame + actual control mode · Byte 4 yaw limit status · Byte 5 yaw exit/reason |
-| B.6.6 Front hitch yaw command | 61758 (0x00F13E) | Bytes 1,2 yaw command |
-| B.7.2 Primary or rear hitch roll and pitch | 61697 (0x00F101) | B.6.2와 대칭 (rear 파라미터) |
-| B.7.3 Rear hitch roll and pitch sensitivity | 64526 (0x00FC0E) | B.6.3과 대칭 |
-| B.7.4 Rear hitch roll and pitch command | 61698 (0x00F102) | B.6.4와 대칭 |
-| B.7.5 Primary or rear hitch yaw | 64386 (0x00FB82) | B.6.5와 대칭 |
-| B.7.6 Rear hitch yaw command | 61759 (0x00F13F) | B.6.6과 대칭 |
-
-### 8) 기존 Annex B 메시지의 바이트 배치 변경
-
-reserved였던 바이트들이 고분해능 파라미터로 채워졌다.
-
-- <strong>B.11</strong> (aux valve 0 estimated flow): Bytes 7,8 → Aux valve 0 high resolution estimated flow (A.21.51)
-- <strong>B.13</strong> (aux valve 0 command): Byte 2 bits 2,1 → Resolution mode command (A.21.52), Bytes 4,5 → Extended Resolution port flow command (A.21.53)
-- <strong>B.15</strong> (aux valve 15 estimated flow): Bytes 7,8 → A.21.54
-- <strong>B.17</strong> (aux valve 15 command): Byte 2 bits 2,1 → A.21.55, Bytes 4,5 → A.21.56
-- <strong>B.25.2</strong> (GP valve estimated flow): Bytes 5,6 → extend port high res (A.21.57), Bytes 7,8 → retract port high res (A.21.58)
-- <strong>B.25.4</strong> (GP valve command): Bytes 4,5 → Extended Resolution Command (A.21.59)
-- <strong>B.26.2</strong> (Guidance machine status): Byte 5 bits 8,7 → Remote Engage Switch Status (A.28.10), 기존 reserved 자리
-- <strong>B.21</strong> (Language command): Bytes 1,2 → Language code (A.23.1.1), <strong>Bytes 7,8(기존 reserved) → Country code</strong>
-
-### 9) B.18 Lighting command 규정 변경
-
-3번째 문단이 교체되고 새 문단이 추가됐다. 핵심 변화:
-
-- 교체된 문단에서 "지역 법규 조합 구성은 트랙터 설계자 책임" 문구와 초당 10 메시지 상한 문구가 빠지고, 점멸은 ON/OFF 교대 송신으로 "전달(communicated)"된다는 표현으로 정리됐다. 최소 1초 1회 송신 요구는 유지된다.
-- 신설 문단: <strong>임플리먼트의 형식승인(homologated) 조명 제어는 7핀 조명 커넥터로 수행해야 하며, 임플리먼트 버스의 Lighting Command 메시지에 의존해서는 안 된다.</strong> Lighting Command 메시지는 비형식승인 조명 제어와 진단 용도로 쓸 수 있다.
-
-### 10) B.21 Language command 요청 방식 명확화
-
-네트워크에 Language command 소스가 <strong>여러 개</strong> 있을 수 있으므로, destination-global 요청은 서로 다른 설정의 응답을 여럿 받을 수 있다. 따라서 CF는 <strong>자신이 서비스를 이용 중인 CF에게 destination-specific 요청</strong>을 보내는 것이 권장된다. 예: Working Set이 네트워크에서 VT를 여러 대 발견하면, 자신의 UI를 게시 중인 VT의 SA에서 온 Language command 데이터를 써야 한다.
-
-### 11) B.33.3.6 신설: Operator status 메시지: PGN 64388 (0x00FB84)
-
-heartbeat 절(B.33.3.5) 뒤에 추가된 운전자 상태 방송 메시지다.
-
-- operator presence: 운전자가 기계 조작에 올바르고 적절한 위치에 있는 상태. operator awareness: 운전자가 안전 조작에 필요한 작업을 수행할 수 있는 현재 능력(alert & engaged).
-- 송신: 1 000 ms 주기 + Presence/Awareness 상태 변화 시, 단 <strong>200 ms보다 빠르게는 송신하지 않는다</strong>. 8 bytes, priority 3, PF 251/PS 132.
-
-| 위치 | 내용 |
-|---|---|
-| Byte 1 | Operator Status Sequence Counter (A.35.1) |
-| Byte 2 bits 8~5 | Reserved (1로 채워 송신) |
-| Byte 2 bits 4,3 | Operator Awareness State (A.35.3) |
-| Byte 2 bits 2,1 | Operator Presence State (A.35.2) |
-| Bytes 3~7 | Reserved |
-| Byte 8 | Operator Presence and Awareness Status Checksum (A.35.4) |
-
-### 12) Annex D 추가: TIM 예고
-
-Annex D 말미에 다음 취지의 문단이 추가됐다: AEF가 <strong>"Tractor-Implement Management"(TIM)</strong>라는 새 기능성을 정의 중이며, 이 문서의 트랙터 제어 관련 메시지·파라미터 일부를 결국 대체하거나 최소한 불필요하게 만들 것으로 예상된다. 영향(및 잠재적 deprecation) 가능성이 큰 메시지로 front/rear hitch roll·pitch command, Hitch and PTO commands, auxiliary valve 0/1~14/15 command, Tractor control mode command, Guidance system command, Machine selected speed command, Drive strategy command가 열거됐다. 즉 <strong>명령(command) 계열 메시지 전반이 TIM으로 이관될 방향</strong>임을 표준 스스로 예고한 것이다.

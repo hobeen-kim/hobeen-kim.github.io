@@ -38,12 +38,12 @@ def draw(d):
     for x in X.values():
         d.box(x - 7, y - 1.6, 14, 3.2, P["brown"])
         d.text(x, y, "주소 클레임", size=8.6)
-    band(d, 2, "약 250 ms: 모든 ECU 주소 확정")
+    band(d, 2, "500 ms 이상: 모든 ECU 주소 확정")
 
     message(d, 3, "VT", "WSM", "VT Status (1초 주기 브로드캐스트, WSM은 이것을 먼저 기다린다)", ls="--")
     message(d, 4, "WSM", "TC", "Working Set Master (PGN 65037, 브로드캐스트)")
     message(d, 5, "WSM", "TC", "Working Set Member (PGN 65036, 멤버 수-1개)")
-    band(d, 6, "약 1 s: Working Set 구성 완료")
+    band(d, 6, "Working Set 구성 완료")
 
     message(d, 7, "WSM", "VT", "Working Set Maintenance 시작 (1초 주기, 첫 메시지만 initiating)")
     message(d, 8, "WSM", "VT", "오브젝트 풀 전송 시작 (작업기 UI 데이터)", lw=2.6)

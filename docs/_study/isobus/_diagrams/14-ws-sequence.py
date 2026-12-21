@@ -36,7 +36,7 @@ def draw(d):
     d.text(LOST_END + 2.2, 46, "x  수신 실패", size=9.5, color=P["orange"], ha="left")
     message(d, 40, M_X, SP_X, "WS Member (65036)  NAME_R")
     gap_label(d, 46, 40, "100 ms")
-    note(d, 34, "350 ms 경과: member 1개 < 2개")
+    note(d, 34, "350 ms 경과: 멤버 1개 < 2개")
 
     message(d, 27, SP_X, M_X, "Request (59904)  PGN 65037, DA 0x90")
     message(d, 21, M_X, SP_X, "WS Master (65037)  멤버 수 = 3")

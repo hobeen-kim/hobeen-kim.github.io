@@ -19,12 +19,12 @@ BYTES = [
 
 HALVES = {
     0: (("Element\n하위 4비트", "green"), ("1101\n(D)", "blue")),
-    5: (("예약\nF", "gray"), ("응답 대상\n명령 (v4)", "blue")),
+    5: (("예약\nF", "gray"), ("응답 대상\n명령 (버전 4)", "blue")),
 }
 
 BITS = [
-    (8, "운영 범위\n밖 (v4)"),
-    (7, "DDI 정의\n위반 (v4)"),
+    (8, "운용 범위\n밖 (버전 4)"),
+    (7, "DDI 정의\n위반 (버전 4)"),
     (6, "interval·\nthreshold 무효"),
     (5, "settable\n아님"),
     (4, "trigger\n미지원"),

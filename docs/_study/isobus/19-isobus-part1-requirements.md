@@ -12,7 +12,7 @@ next: /study/isobus/20-isobus-network-topology
 ::: info 학습 목표
 - 표준 문장의 shall(반드시)과 should(권장)를 구분해 읽을 수 있다.
 - ISO 11783의 각 파트가 OSI 7계층의 어느 층을 맡는지 설명할 수 있다.
-- 트랙터 네트워크와 작업기 네트워크에 걸린 요구를 비교하고, 작업기 CF 주소가 128~237 안에 들어가는지 점검할 수 있다.
+- 트랙터 네트워크와 작업기 네트워크에 걸린 요구를 비교하고, 작업기 CF 주소가 128~235 안에 들어가는지 점검할 수 있다.
 - VT, TECU, TC, FMIS 인터페이스와 공통 서비스가 각각 어느 파트에서 정해지는지 연결할 수 있다.
 - 새 제조사 코드나 PGN이 필요할 때 isobus.net 요청부터 SAE J1939 등록까지의 경로를 설명할 수 있다.
 :::
@@ -28,11 +28,11 @@ next: /study/isobus/20-isobus-network-topology
   - FMIS: 농장 사무실에서 쓰는 관리용 컴퓨터 시스템
 :::
 
-법은 총칙에서 모든 조문에 걸리는 원칙을 정하고, 세부는 각 조문에 맡긴다. ISO 11783에서 총칙 역할을 하는 문서가 Part 1이다. Part 1은 "CAN FD는 쓰지 않는다", "작업기 CF는 주소 128~237 안에서 쓴다"처럼 시리즈 전체에 걸리는 요구를 정하고, 세부는 각 파트에 넘긴다. 이 장은 그 요구를 계층 순서로 훑고, 표준 코드(PGN, 제조사 코드)를 새로 받는 절차까지 본다.
+법은 총칙에서 모든 조문에 걸리는 원칙을 정하고, 세부는 각 조문에 맡긴다. ISO 11783에서 총칙 역할을 하는 문서가 Part 1이다. Part 1은 "CAN FD는 쓰지 않는다", "작업기의 주소는 정해진 절차로 배정한다"처럼 시리즈 전체에 걸리는 요구를 정하고, 세부는 각 파트에 넘긴다. 이 장은 그 요구를 계층 순서로 훑고, 표준 코드(PGN, 제조사 코드)를 새로 받는 절차까지 본다.
 
 ## 1. 표준 문장 읽는 법: shall과 should
 
-이 절은 이 장의 표를 읽기 위한 준비다. 표준은 같은 "하라"도 얼마나 강하게 요구하는지 조동사로 구분한다. 이 구분을 모르면 권장 사항을 의무로, 의무를 권장으로 잘못 읽는다.
+표준은 같은 "하라"도 얼마나 강하게 요구하는지 조동사로 구분한다. 이 구분을 모르면 권장 사항을 의무로, 의무를 권장으로 잘못 읽는다.
 
 | 표준의 표현 | 뜻 | 이 장의 예 |
 |---|---|---|
@@ -45,7 +45,7 @@ next: /study/isobus/20-isobus-network-topology
 
 ## 2. OSI 7계층과 ISO 11783
 
-이 절은 ISO 11783의 각 파트가 통신의 어느 층을 맡는지 본다. 결론부터 말하면 ISO 11783은 OSI 7계층 가운데 필요한 층만 정의한다. 5계층과 6계층은 따로 맡은 파트가 없고, 큰 메시지를 나누는 일(4계층의 일)은 데이터 링크 문서에 들어가 있다.
+ISO 11783은 OSI 7계층 가운데 필요한 층만 정의한다. 5계층과 6계층은 따로 맡은 파트가 없고, 큰 메시지를 나누는 일(4계층의 일)은 데이터 링크 문서에 들어가 있다.
 
 OSI 7계층은 ISO/IEC 7498-1이 정한 통신 참조 모형이다([8장](/study/isobus/08-j1939-intro)). 아래층은 전선 위로 비트를 실어 나르고, 위층으로 갈수록 사람이 쓰는 기능에 가까워진다. Part 1은 이 모형을 참조 틀로 쓰면서 두 가지를 분명히 한다.
 
@@ -54,8 +54,8 @@ OSI 7계층은 ISO/IEC 7498-1이 정한 통신 참조 모형이다([8장](/study
 
 Part 1의 계층 설명과 파트 배정을 맞대면 다음과 같다.
 
-![OSI 7계층과 ISO 11783 파트의 대응: 7계층은 Part 6~14의 응용 메시지, 6계층과 5계층은 배정 없음, 4계층의 일인 TP·ETP는 실제로는 데이터 링크 문서인 Part 3에 규정, 3계층은 Part 4(NIU), 2계층은 Part 3, 1계층은 Part 2](/images/study-isobus/19-osi-part-map-light.png)
-![OSI 7계층과 ISO 11783 파트의 대응: 7계층은 Part 6~14의 응용 메시지, 6계층과 5계층은 배정 없음, 4계층의 일인 TP·ETP는 실제로는 데이터 링크 문서인 Part 3에 규정, 3계층은 Part 4(NIU), 2계층은 Part 3, 1계층은 Part 2](/images/study-isobus/19-osi-part-map-dark.png)
+![OSI 7계층과 ISO 11783 파트의 대응](/images/study-isobus/19-osi-part-map-light.png)
+![OSI 7계층과 ISO 11783 파트의 대응](/images/study-isobus/19-osi-part-map-dark.png)
 
 | OSI 계층 | 계층의 역할 | ISO 11783에서 |
 |---|---|---|
@@ -73,17 +73,11 @@ TP·ETP가 하는 일(큰 메시지의 분할·재조립)은 OSI로 보면 4계�
 
 ETP를 어느 파트가 정하는지는 문서의 판(edition)에 따라 서술이 다르다. Part 1의 2017년 판은 1786바이트 이상을 보내는 두 번째 전송 프로토콜(ETP)을 Part 6이 정한다고 적었다. 그런데 이 스터디가 근거로 쓴 Part 3의 2018년 판은 ETP를 직접 정의하고, Part 6의 2018년 판도 ETP를 Part 3에 규정된 것으로 가리킨다. 판이 바뀌면서 ETP 규정이 Part 3로 옮겨진 것으로 보인다(추론). 이 스터디는 [17장](/study/isobus/17-etp)처럼 ETP를 Part 3 기준으로 다룬다.
 
-::: details 원문을 가진 독자를 위한 메모
-- 위 표의 근거: 7계층 행은 Part 1 6.3 끝 문단과 6.7~6.14, 6계층과 5계층 행은 Clause 5, 4계층 행은 6.3, 3계층 행은 6.4, 2계층 행은 6.3, 1계층 행은 6.2다.
-- ETP 소관 차이: Part 1 6.3은 Part 3가 1785바이트까지의 TP를, <strong>Part 6</strong>이 1786바이트~117 MB의 두 번째 전송 프로토콜을 규정한다고 적는다. 그런데 이 스터디가 근거로 쓴 ISO 11783-3:2018(FDIS)은 5.11에서 ETP를 직접 정의하고, ISO 11783-6:2018도 오브젝트 풀 전송(Annex C)에서 "ISO 11783-3에 규정된 extended transport protocol"을 참조한다.
-- TP와 ETP를 데이터 링크 계층의 일부로 기술한다는 문장은 Part 3:2018 5.10.1(TP)과 5.11.1(ETP)에 있다.
-:::
-
 <small>근거: ISO 11783-1 Clause 5, 6.2~6.4, ISO 11783-3 5.10.1, 5.11.1, ISO 11783-6 C.2.1</small>
 
 ## 3. 계층별 요구사항
 
-이 절은 Part 1이 계층마다 거는 요구를 짧게 본다. 각 계층의 자세한 내용은 해당 파트를 다루는 장에서 보므로, 여기서는 무엇이 반드시(shall)인지에 집중한다.
+Part 1은 계층마다 반드시 지킬 것(shall)을 짧게 정해 두었다. 자세한 내용은 해당 파트를 다루는 장에 있다.
 
 ### 브로드캐스트가 기본이다
 
@@ -108,7 +102,7 @@ Part 2 원문은 이 스터디의 근거 자료에 없으므로, 물리 계층 �
 - Part 3는 8비트 PF, 8비트 PS, 2비트 data page 필드로 PDU를 식별한다. 셋 다 29비트 ID 안의 칸이다([9장](/study/isobus/09-j1939-message)). 메시지 오버헤드(데이터 말고 덧붙는 ID 같은 비트)를 줄이려고 연관된 데이터 항목 여러 개를 한 PDU에 묶는다.
 - 제조사 고유 메시지가 따로 정의되어 있다.
 - 8바이트를 넘는 데이터는 multi-packet 메시지로 보낸다. TP는 1785바이트까지, ETP는 1786바이트부터 117 MB까지다(2절의 ETP 소관 차이 참고).
-- 응용 메시지별 송신 주기, 데이터 프레임 길이, data page, PF, PS 또는 DA, 기본 우선순위는 그 응용을 규정하는 파트가 정한다. DA(Destination Address)는 받는 쪽 주소다.
+- 응용 메시지별 전송 주기, 데이터 프레임 길이, data page, PF, PS 또는 DA, 기본 우선순위는 그 응용을 규정하는 파트가 정한다. DA(Destination Address)는 받는 쪽 주소다.
 
 ### 네트워크 계층 요약
 
@@ -128,11 +122,11 @@ Part 2 원문은 이 스터디의 근거 자료에 없으므로, 물리 계층 �
 
 ## 4. 트랙터 네트워크와 작업기 네트워크
 
-이 절은 ISOBUS의 기본 구성인 두 네트워크에 Part 1이 거는 요구를 비교하고, 작업기 주소를 정할 때 쓰는 권장 구성을 본다.
+Part 1은 트랙터 쪽 네트워크와 작업기 쪽 네트워크에 서로 다른 요구를 건다.
 
 ISO 11783은 세그먼트를 둘 이상 지원하고, 기본은 트랙터 네트워크와 작업기 네트워크다. 트랙터 네트워크는 엔진, 변속기처럼 트랙터를 움직이는 장치들의 버스이고, 작업기 네트워크는 작업기와 VT, TC가 붙는 버스다. 둘을 잇는 데 <strong>TECU가 필요</strong>하다. TECU(Tractor ECU)는 트랙터 쪽 정보를 작업기 네트워크에 알려 주고 두 네트워크 사이를 지키는 장치다. 두 버스의 물리 구조는 [20장](/study/isobus/20-isobus-network-topology)에서 보고, 여기서는 Part 1이 두 세그먼트에 거는 요구 수준(shall/should)을 나란히 놓는다.
 
-| 항목 | 트랙터 네트워크 | 작업기 네트워크 |
+| 견줄 점 | 트랙터 네트워크 | 작업기 네트워크 |
 |---|---|---|
 | 역할 | 트랙터의 구동계·섀시 CF 사이의 제어·데이터 통신 | 작업기 사이, 그리고 트랙터와 작업기 사이의 통신을 지원하도록 설계해야 한다(shall) |
 | 통제 | 트랙터 제조사가 통제한다 | - |
@@ -151,7 +145,7 @@ ISO 11783은 세그먼트를 둘 이상 지원하고, 기본은 트랙터 네트
 <strong>권장 구성</strong>은 주소 계획에 바로 쓰인다. 이름은 "권장"이지만 안에 shall 요구가 섞여 있으니 문장마다 요구 수준을 확인한다.
 
 - 트랙터 네트워크의 CF는 isobus.net 데이터베이스의 preferred address를 쓰는 것이 권장된다. preferred address는 기능별로 미리 정해 둔 권장 주소다.
-- 연결된 작업기에서 쓰는 CF 수는 self-configurable address로 <strong>128~237의 110개 주소</strong> 안으로 제한해야 한다(shall). 작업기 여러 대를 연결할 때는 현실적 한계가 있다는 점도 Part 1이 함께 적는다.
+- 연결된 작업기에서 쓰는 CF 수는 self-configurable address로 <strong>128~237의 110개 주소</strong> 안으로 제한해야 한다(shall). 작업기 여러 대를 연결할 때는 현실적 한계가 있다는 점도 Part 1이 함께 적는다. 그 뒤 236과 237이 작업 기록 장치와 TIM 서버에 배정되었으므로, 지금은 128~235에서 고르면 어느 문서와도 어긋나지 않는다([12장](/study/isobus/12-j1939-address-name)).
 - 작업기 주소는 Part 5의 절차로 배정해야 한다(shall).
 - 작업기는 추가 작업기를 직렬로 이어 붙일 수 있도록 네트워크 연장 연결을 제공해야 한다(shall).
 - ECU가 여러 개인 작업기는 network interconnection ECU로 추가 ECU를 작업기 네트워크에서 격리할 수 있다.
@@ -160,32 +154,28 @@ ISO 11783은 세그먼트를 둘 이상 지원하고, 기본은 트랙터 네트
 
 Part 1은 이 구성을 CF 주소와 함께 보여 주는 예시 그림을 싣고 있다. 아래는 그 구조를 다시 그린 것이다.
 
-![트랙터 네트워크와 작업기 네트워크의 예시 토폴로지: 트랙터 네트워크의 CF 주소 35, 7, 30, 31, 3, 0, 두 네트워크를 잇는 TECU(ECU 7, 주소 240), 작업기 네트워크에서 VT 38과 관리 게이트웨이 37이 함께 든 ECU 6, TC 247, 작업기 1·2의 self-configurable 주소 a1~a4](/images/study-isobus/12-network-topology-light.png)
-![트랙터 네트워크와 작업기 네트워크의 예시 토폴로지: 트랙터 네트워크의 CF 주소 35, 7, 30, 31, 3, 0, 두 네트워크를 잇는 TECU(ECU 7, 주소 240), 작업기 네트워크에서 VT 38과 관리 게이트웨이 37이 함께 든 ECU 6, TC 247, 작업기 1·2의 self-configurable 주소 a1~a4](/images/study-isobus/12-network-topology-dark.png)
+![트랙터 네트워크와 작업기 네트워크를 TECU가 잇고, 작업기 1의 ECU 세 대가 저마다 버스에 붙은 구성](/images/study-isobus/12-network-topology-light.png)
+![트랙터 네트워크와 작업기 네트워크를 TECU가 잇고, 작업기 1의 ECU 세 대가 저마다 버스에 붙은 구성](/images/study-isobus/12-network-topology-dark.png)
 
 그림에서 세 가지를 본다.
 
 1. <strong>ECU와 CF는 다른 단위다.</strong> ECU 6 하나에 VT(38)와 관리 컴퓨터 게이트웨이(37) 두 CF가 들어 있고, 각자 주소를 가진다. ECU 6은 트랙터에 실려 있지만 작업기 네트워크에 붙는다.
 2. <strong>TECU 위의 7은 ECU 번호이고 240이 주소다.</strong> 원래 그림은 노드 옆의 작은 숫자로 그 CF를 담은 ECU의 번호를, 반대편 숫자로 CF의 주소를 적는다. TECU는 두 노드 사이 위쪽에 ECU 번호를 적는다. 다시 그린 그림은 이를 "ECU 7 / 주소 240"처럼 풀어 적었다. 트랙터 쪽 CF의 "주소 7"과 TECU의 "ECU 7"을 헷갈리지 않아야 한다.
-3. <strong>작업기 CF의 주소 a1~a4는 self-configurable 주소다.</strong> 앞의 권장 구성대로 128~237 안에서 Part 5 절차로 정해진다. TC(247)와 TECU(240)는 그 밖인 238~247에 있다.
-
-::: details 원문을 가진 독자를 위한 메모
-- 예시 토폴로지의 원본은 Part 1 Figure 3이다. 2번의 숫자 읽는 법은 그 그림의 NOTE 2, 3번의 a1~a4 설명은 NOTE 1이다.
-- 두 네트워크 비교표의 열은 각각 6.6.2(트랙터 네트워크)와 6.6.3(작업기 네트워크), 권장 구성은 6.6.4, TECU가 필요하다는 문장은 6.6.1이다.
-:::
+3. <strong>작업기 CF의 주소 a1~a4는 self-configurable 주소다.</strong> 128~235 안에서 Part 5 절차로 정해진다. TC(247)와 TECU(240)는 기능마다 배정된 236~247에 있다.
 
 <small>근거: ISO 11783-1 6.6.1~6.6.4, Figure 3</small>
 
 ## 5. 전용 ECU 기능: VT, TECU, TC, FMIS 인터페이스
 
-이 절은 Part 1이 따로 이름을 붙여 정의하는 ECU 기능 네 가지를 본다. 기능별 상세는 해당 파트와 챕터로 넘기고, 여기서는 Part 1이 그 기능에 거는 요구만 정리한다.
+Part 1은 ECU 기능 네 가지에 따로 이름을 붙여 정의한다. 여기서는 Part 1이 그 기능에 거는 요구만 정리하고, 자세한 내용은 해당 장으로 넘긴다.
 
-| 기능 | Part 1의 규정 | 상세 |
-|---|---|---|
-| VT | 표준 메시지로 작업기나 트랙터의 운전자 인터페이스를 제공한다. 요구사항은 Part 6. VT는 작업기 네트워크에 붙는다. TECU나, 작업기 네트워크에 연결된 트랙터 안의 다른 ECU도 작업기 Working Set과 <strong>같은 방법으로</strong> VT를 쓸 수 있다 | [29장](/study/isobus/29-vt-basics) |
-| TECU | 트랙터 네트워크와 작업기 네트워크 사이에는 전기적 격리와 메시지 격리를 모두 보장하는 NIU를 둬야 한다(shall). TECU는 작업기 CF가 보낸 Part 7 메시지 요청을 받아 해석하고 트랙터 네트워크의 ECU들과 통신한다. 요청·명령한 ECU에 적절한 ACK나 응답을 줘야 하고(shall), Part 9에 따라 기본 정보를 제공하고 명령 메시지대로 동작해야 한다(shall) | [22장](/study/isobus/22-tractor-ecu) |
-| TC | ISO 11783 네트워크를 통해 작업기 기능을 스케줄 기반으로 제어한다. 동작과 메시지 형식은 Part 10, 데이터 요소 정의는 Part 11의 data dictionary | [41장](/study/isobus/41-tc-basics) |
-| FMIS 인터페이스 | 작업기 네트워크는 농장 관리 컴퓨터로의 게이트웨이를 포함할 수 있다. FMIS 쪽 게이트웨이의 물리 인터페이스는 ISO 11783이 규정하지 않는다. FMIS의 파일에서 나온 데이터를 FMIS 인터페이스에 제공할 때는 Part 10에 정의된 메시지를 써야 한다(shall) | [56장](/study/isobus/56-practice-isoxml) |
+<strong>VT</strong>는 표준 메시지로 작업기나 트랙터의 운전자 인터페이스를 제공한다. 요구사항은 Part 6에 있고, VT는 작업기 네트워크에 붙는다. TECU나, 작업기 네트워크에 연결된 트랙터 안의 다른 ECU도 작업기 Working Set과 <strong>같은 방법으로</strong> VT를 쓸 수 있다. VT는 [29장](/study/isobus/29-vt-basics)부터 다룬다.
+
+<strong>TECU</strong>는 두 네트워크를 잇는다. 트랙터 네트워크와 작업기 네트워크 사이에는 전기와 메시지를 모두 격리하는 NIU를 둬야 한다(shall). TECU는 작업기 CF가 보낸 Part 7 메시지 요청을 받아 해석하고, 트랙터 네트워크의 ECU들과 통신한다. 요청하거나 명령한 ECU에는 알맞은 ACK나 응답을 줘야 하고(shall), Part 9에 따라 기본 정보를 제공하고 명령 메시지대로 동작해야 한다(shall). 자세한 것은 [22장](/study/isobus/22-tractor-ecu)에 있다.
+
+<strong>TC</strong>는 계획에 따라 작업기의 기능을 제어한다. 동작과 메시지 형식은 Part 10, 데이터 요소의 정의는 Part 11의 데이터 사전에 있다. TC는 [41장](/study/isobus/41-tc-basics)부터 다룬다.
+
+<strong>FMIS 인터페이스</strong>는 작업기 네트워크와 농장 관리 컴퓨터를 잇는 게이트웨이다. 두어도 되고 두지 않아도 되며, FMIS 쪽의 물리 인터페이스는 ISO 11783이 정하지 않는다. FMIS의 파일에서 나온 데이터를 이 인터페이스로 넘길 때는 Part 10이 정한 메시지를 써야 한다(shall). 파일은 [56장](/study/isobus/56-practice-isoxml)에서 직접 만들어 본다.
 
 Working Set은 작업기 하나의 일을 나눠 맡는 CF 묶음이다([18장](/study/isobus/18-isobus-overview)). ACK는 "받았다, 처리한다"는 확인 응답이다([10장](/study/isobus/10-j1939-request-ack)).
 
@@ -193,8 +183,8 @@ VT 행의 "같은 방법으로"는 트랙터 쪽 기능도 VT 앞에서는 작�
 
 TC를 중심으로 작업 데이터가 도는 흐름도 Part 1이 단계별로 적는다.
 
-![TC 중심 작업 데이터 흐름: FMIS의 작업 데이터가 FMIS 인터페이스를 거쳐 TC에 저장되고, TC가 작업기 CF에 제어 메시지를 보내며, CF의 측정값을 기록해 같은 경로로 FMIS에 돌려준다. FMIS와 게이트웨이 사이의 물리 규격은 표준 밖이다](/images/study-isobus/12-tc-fmis-flow-light.png)
-![TC 중심 작업 데이터 흐름: FMIS의 작업 데이터가 FMIS 인터페이스를 거쳐 TC에 저장되고, TC가 작업기 CF에 제어 메시지를 보내며, CF의 측정값을 기록해 같은 경로로 FMIS에 돌려준다. FMIS와 게이트웨이 사이의 물리 규격은 표준 밖이다](/images/study-isobus/12-tc-fmis-flow-dark.png)
+![TC 중심 작업 데이터 흐름](/images/study-isobus/12-tc-fmis-flow-light.png)
+![TC 중심 작업 데이터 흐름](/images/study-isobus/12-tc-fmis-flow-dark.png)
 
 1. FMIS 인터페이스가 받은 작업(task) 데이터를 TC에 저장한다.
 2. TC가 작업을 스케줄링하고, 실행할 CF에게 작업기 네트워크로 제어 메시지를 보낸다.
@@ -207,19 +197,17 @@ TC를 중심으로 작업 데이터가 도는 흐름도 Part 1이 단계별로 �
 
 ## 6. 공통 서비스
 
-이 절은 특정 ECU 하나가 아니라 네트워크 위의 여러 CF가 함께 쓰는 서비스들을 본다. Part 1은 서비스마다 어느 파트가 정하는지만 밝히고 세부는 그 파트에 맡긴다.
+네트워크에는 특정 ECU 하나가 아니라 여러 CF가 함께 쓰는 서비스도 있다. Part 1은 서비스마다 어느 파트가 정하는지만 밝히고 세부는 그 파트에 맡긴다.
 
-| 서비스 | Part 1의 규정 요지 | 상세 |
-|---|---|---|
-| 진단 | 네트워크 오동작의 원인이 되는 고장을 찾는 데 쓸 메시지를 Part 12가 규정한다. 같은 메시지가 참조되는 다른 진단 표준에도 있다 | [27장](/study/isobus/27-diagnostics-identification) |
-| File server | 데이터 파일 저장소를 제공하는 CF와, 네트워크의 CF가 그 파일을 읽고 쓰는 데 쓸 명령 집합을 Part 13이 규정한다 | [51장](/study/isobus/51-file-server-basics) |
-| Sequence control | 트랙터나 다른 CF의 운전자 조작 기능 시퀀스를 여러 개 기록해 두었다가 운전자 명령으로 재생하는 메시지를 Part 14가 규정한다. 두렁 선회 관리(headland management) 같은 제어 시스템을 만든다 | [53장](/study/isobus/53-sequence-control-basics) |
-| Process data | TC에서 CF 하나 이상으로 데이터를 보내는 메시지. 작업기 네트워크의 다른 CF로 보낼 때도 쓸 수 있다. 메시지 구조는 Part 10, 데이터 정의는 isobus.net의 data dictionary | [45장](/study/isobus/45-tc-process-data-basics) |
-| Working set | CF 집합을 특정 애플리케이션에 연관된 것으로 네트워크에 알리는 장치. 정의·운영 규칙·수립 메시지는 Part 6과 Part 7 | [26장](/study/isobus/26-isobus-network-mgmt) |
-| Safe mode | 아래 경고 상자. 추가 safe mode 요구사항은 Part 9가 규정한다 | [22장](/study/isobus/22-tractor-ecu) |
-| 파라미터·메시지 추가 | 트랙터-작업기 메시지는 Part 7, 트랙터 구동계 메시지는 Part 8이 규정한다. 특정 응용용으로 개발한 메시지 집합을 ISO 11783에 추가할 수 있고, 새 코드의 추가·갱신 요청은 데이터베이스에 게시된 code request form으로 유지관리 기관(MA)에 낸다 | 7절 |
+- 진단: 네트워크가 제대로 움직이지 않는 원인을 찾는 데 쓸 메시지를 Part 12가 정한다. 같은 메시지가 다른 진단 표준에도 있다([27장](/study/isobus/27-diagnostics-identification)).
+- File server: 데이터 파일을 보관하는 CF와, 다른 CF가 그 파일을 읽고 쓰는 명령을 Part 13이 정한다([51장](/study/isobus/51-file-server-basics)).
+- Sequence control: 운전자가 조작한 순서를 여러 개 기록해 두었다가 명령 하나로 재생하는 메시지를 Part 14가 정한다. 헤드랜드 관리(headland management)가 대표적인 쓰임이다([53장](/study/isobus/53-sequence-control-basics)).
+- Process data: TC가 CF 하나 이상에 데이터를 보내는 메시지다. 작업기 네트워크의 다른 CF로 보낼 때도 쓸 수 있다. 메시지의 구조는 Part 10, 데이터의 정의는 isobus.net의 데이터 사전에 있다([45장](/study/isobus/45-tc-process-data-basics)).
+- Working set: 어떤 애플리케이션에 함께 속하는 CF들을 네트워크에 알리는 방법이다. 정의와 운영 규칙, 알리는 메시지는 Part 6과 Part 7에 있다([26장](/study/isobus/26-isobus-network-mgmt)).
+- Safe mode: 아래 경고 상자에서 본다. 더 필요한 요구는 Part 9가 정한다([22장](/study/isobus/22-tractor-ecu)).
+- 파라미터와 메시지 더하기: 트랙터와 작업기의 메시지는 Part 7, 트랙터 구동계의 메시지는 Part 8이 정한다. 특정 응용을 위해 개발한 메시지 묶음도 ISO 11783에 더할 수 있다. 새 코드를 더하거나 고쳐 달라는 요청은 데이터베이스에 올라 있는 요청 양식(code request form)으로 유지관리 기관(MA)에 낸다(7절).
 
-두렁 선회 관리는 밭 끝에서 방향을 돌 때마다 반복하는 조작(히치 올리기, 살포 끄기 같은 것)을 기록해 두었다가 버튼 하나로 다시 실행하는 기능이다. safe mode는 고장이 나도 사람이 다치지 않는 상태로 동작하게 하는 방식이다.
+헤드랜드 관리는 밭 끝에서 방향을 돌릴 때마다 반복하는 조작(히치 올리기, 살포 끄기 같은 것)을 기록해 두었다가 버튼 하나로 다시 실행하는 기능이다. safe mode는 고장이 나도 사람이 다치지 않는 상태로 동작하게 하는 방식이다.
 
 ::: warning 안전 책임은 제조사에 있다
 Part 1은 VT·보조 조작기·TC로 보내는 정보와 제어가 이 표준을 따르더라도, <strong>그곳에 요청하는 제어가 적용 가능한 안전 표준에 맞게 설계·제작되었음을 제조사가 보장해야 한다</strong>(shall)고 적는다. 컨트롤러가 제공하는 기능은 의도한 효과가 나되 상해 위험으로 이어지지 않게 설계해야 한다(shall). 통신 규격을 지켰다는 사실이 기능 안전을 보증하지 않는다는 뜻이다. 예를 들어 VT 버튼으로 작업기 유압이 움직이는 구조라면, 버튼 이벤트가 늦거나 빠지거나 중복될 때의 동작까지 제조사가 설계 책임을 진다(예시).
@@ -229,7 +217,7 @@ Part 1은 VT·보조 조작기·TC로 보내는 정보와 제어가 이 표준�
 
 ## 7. 전자 데이터베이스와 코드 요청
 
-이 절은 PGN, 주소, NAME 코드 같은 번호들의 원본 목록이 어디에 있고, 새 번호를 어떻게 받는지 본다. 결론부터 말하면 원본은 표준 문서가 아니라 isobus.net의 온라인 데이터베이스다.
+PGN, 주소, NAME 코드 같은 번호의 원본 목록은 표준 문서가 아니라 isobus.net의 온라인 데이터베이스에 있다. 새 번호도 신청해서 받는다.
 
 ### 데이터베이스에 무엇이 있나
 
@@ -251,8 +239,8 @@ Part 1은 적용 범위를 밝히는 부분에서, 이 데이터베이스가 응
 
 ### 새 코드를 요청하는 흐름
 
-![ISO 11783 코드 요청과 등록 흐름: 제조사가 isobus.net의 요청 양식을 내면 ISO/TMB가 지정한 유지관리 기관(VDMA, DIN 대행)이 처리하고, SAE J1939 위원회와 코드 등록을 동기화한 뒤 전자 데이터베이스의 일곱 목록에 게시한다](/images/study-isobus/12-code-request-flow-light.png)
-![ISO 11783 코드 요청과 등록 흐름: 제조사가 isobus.net의 요청 양식을 내면 ISO/TMB가 지정한 유지관리 기관(VDMA, DIN 대행)이 처리하고, SAE J1939 위원회와 코드 등록을 동기화한 뒤 전자 데이터베이스의 일곱 목록에 게시한다](/images/study-isobus/12-code-request-flow-dark.png)
+![ISO 11783 코드 요청과 등록 흐름](/images/study-isobus/12-code-request-flow-light.png)
+![ISO 11783 코드 요청과 등록 흐름](/images/study-isobus/12-code-request-flow-dark.png)
 
 1. 새 PG·주소·identity 할당을 받거나 기존 할당의 설명을 고치려면 isobus.net 데이터베이스에 있는 요청 양식(request form)을 쓴다.
 2. 요청은 ISO 기술관리이사회(ISO/TMB)가 지정한 유지관리 기관(MA)이 처리한다. MA의 사무국은 DIN(독일 표준화 기구)을 대신해 VDMA(독일기계공업협회)가 맡는다.
@@ -265,39 +253,18 @@ Part 1은 적용 범위를 밝히는 부분에서, 이 데이터베이스가 응
 
 ## 8. 표준 문서의 판
 
-이 절은 이 스터디가 어느 판의 표준을 근거로 썼는지 밝힌다. 표준 문서도 소프트웨어처럼 개정되어 판(edition)이 바뀌고, ISO 11783의 파트는 저마다 따로 개정된다. 같은 개념이라도 판에 따라 위치나 규정이 다를 수 있다. 2절의 ETP 소관 차이가 한 예다.
+표준 문서도 소프트웨어처럼 고쳐지면서 판(edition)이 바뀐다. ISO 11783은 파트마다 따로 개정되므로, 같은 내용이라도 어느 판을 보느냐에 따라 위치나 규정이 다를 수 있다. 2절에서 본 ETP의 소관 차이가 한 예다.
 
-처음 읽는 독자는 두 가지만 기억하면 된다. 하나, 이 스터디의 내용은 파트마다 특정 판을 기준으로 한다. 둘, 실제 장비끼리 맞물리는지는 판 번호보다 각 기능의 버전(VT 버전, TECU 버전 같은 functionality characteristic, [18장](/study/isobus/18-isobus-overview))으로 확인한다. 판 목록은 원문과 대조하려는 독자에게만 필요하므로 아래 메모에 접어 둔다.
+이 스터디는 파트마다 판 하나를 정해 그것을 기준으로 썼다. 어느 판인지, 앞 판에서 무엇이 바뀌었는지는 [Part 1 부록](/study/isobus/appendix-iso-part01)의 첫머리에 모아 두었다. Part 3, 7, 13은 이 스터디가 쓴 것보다 새로운 판이 나왔고, Part 8은 2026년 8월에 폐지되었다.
 
-::: details 원문을 가진 독자를 위한 메모
-ISO 11783의 파트는 저마다 따로 개정된다. 같은 개념이라도 판에 따라 위치나 규정이 다를 수 있으므로(2절의 ETP 소관 차이가 한 예), 이 스터디가 근거로 쓴 판을 밝혀 둔다. 마지막 열은 각 판의 Foreword가 직접 밝힌 변경만 옮겼다.
-
-| 파트 | 제목 | 근거로 쓴 판 | 발행 | 대체한 판 | Foreword의 주요 변경 |
-|---|---|---|---|---|---|
-| 1 | General standard for mobile data communication | 2판 | 2017-12 | 1판(2007) | 1판 Annex A~G의 식별자를 전자 데이터베이스로 이관 |
-| 2 | Physical layer | - | - | - | 근거 자료에 없음. 물리 계층은 Part 1 6.2 요약만 사용 |
-| 3 | Data link layer | 4판 FDIS | 2018 (투표 2018-08-09~2018-10-04) | 3판(2014) | CAN FD 사용 배제, BAM.TP를 10 ms로 송신 허용, Request2가 확장 식별자를 쓰면 Acknowledgement PG도 지원 |
-| 4 | Network layer | 2판 | 2011-12-01 | 1판(2001) | 기술적 개정(항목 미기재) |
-| 5 | Network management | 3판 | 2019-06 | 2판(2011) | 물리 요구사항을 Part 2로 이동 |
-| 6 | Virtual terminal | 4판 | 2018-06 | 3판(2014) | VT version 6. Select Active Working Set 명령, Colour Palette·Graphic Data·Scaled Graphic·Working Set Special Controls 오브젝트 추가 |
-| 7 | Implement messages application layer | 3판 + Amendment 1 | 2015-03-15, Amd 1 2018-06 | 2판(2009) | 기술적 개정(항목 미기재) |
-| 8 | Power train messages | 1판 | 2006-02-01 | - | - |
-| 9 | Tractor ECU | 2판 | 2012-02-01 | 1판(2002) | 기술적 개정(항목 미기재) |
-| 10 | Task controller and management information system data interchange | 2판 | 2015-09-15 | 1판(2009) | 기술적 개정(항목 미기재) |
-| 11 | Mobile data element dictionary | 2판 | 2011-07-01 | 1판(2007) | 소규모 개정(minor revision) |
-| 12 | Diagnostics services | 3판 | 2019-01 | 2판(2014) | 모든 파라미터에 SPN 부여, CF functionality 파라미터를 온라인 데이터베이스로 이관, 참조 문서 갱신 |
-| 13 | File server | 2판 | 2011-04-01 | 1판(2007) | 소규모 개정(minor revision) |
-| 14 | Sequence control | 1판 | 2013-09-15 | - | - |
-
-FDIS(Final Draft International Standard)는 발행 직전의 최종 초안이다. 표의 "-"는 해당 정보가 없다는 뜻이다.
-:::
+실제 장비끼리 맞물리는지는 판 번호만으로 알 수 없다. VT 버전이나 TECU 버전처럼 장치가 스스로 알리는 기능의 버전으로 확인한다([18장](/study/isobus/18-isobus-overview)).
 
 ::: tip 핵심 정리
 - Part 1은 ISO 11783 시리즈 전체의 총칙이다. shall은 반드시, should는 권장, intended는 설계 의도다.
 - ISO 11783은 OSI 7계층 중 필요한 층만 정의한다. 큰 메시지를 나누는 TP·ETP는 하는 일로는 4계층이지만 데이터 링크 문서(Part 3)에 들어 있다.
 - ISOBUS 버스에는 고전 CAN 확장 프레임만 쓰고 CAN FD는 쓰지 않는다. 세그먼트당 30노드를 넘으면 NIU로 나눈다.
 - 트랙터 네트워크는 트랙터 제조사가 관리하고, 작업기 네트워크는 ISO 11783 요구를 반드시 만족해야 한다. 둘 사이는 TECU가 전기적·메시지 격리를 맡는다.
-- 연결된 작업기의 CF는 128~237의 110개 주소 안에서 Part 5 절차로 주소를 정한다.
+- 연결된 작업기의 CF는 128~235 안에서 Part 5 절차로 주소를 정한다.
 - PGN, 주소, NAME 코드의 원본은 isobus.net 데이터베이스이고, 새 코드는 요청 양식으로 유지관리 기관에 신청한다.
 :::
 

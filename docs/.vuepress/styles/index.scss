@@ -22,6 +22,15 @@ html:not(.dark):not([data-theme="dark"]) img[src*="/images/study-"][src$="-dark.
   word-break: keep-all;
 }
 
+/* 제목도 어절 단위로 줄을 바꾼다. 글자 단위로 두면 휴대폰에서 "바이트"가 "바이 / 트"로 꺾인다. */
+[vp-content] h1,
+[vp-content] h2,
+[vp-content] h3,
+[vp-content] h4 {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
 
 /* 선택적: transform을 사용하면 더 부드러운 애니메이션 가능 */
 header.vp-navbar {
@@ -87,6 +96,21 @@ body.page-has-title header.vp-navbar {
       text-decoration: none !important;
       color: var(--vp-c-text);
     }
+  }
+}
+
+// 접은 상자(::: details) 안에 넣은 차례는 상자 제목이 이미 있으므로 배경과 "목차" 머리를 뺀다
+details .table-of-contents {
+  background: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+
+  &::before {
+    display: none;
+  }
+
+  li {
+    line-height: 1.5;
   }
 }
 

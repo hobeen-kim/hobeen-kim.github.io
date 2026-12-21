@@ -21,7 +21,7 @@ next: /study/isobus/26-isobus-network-mgmt
 - 먼저 읽을 장: [23장 트랙터-작업기 메시지 (1)](/study/isobus/23-implement-messages-basics), [22장 트랙터 ECU](/study/isobus/22-tractor-ecu), [10장 요청과 응답](/study/isobus/10-j1939-request-ack)
 - 이 장에서 처음 나오는 말
   - Language command(언어 명령): 화면에 쓸 언어, 날짜·시간 형식, 단위를 버스 전체에 알리는 메시지
-  - 반복 주기(repetition rate): 같은 메시지를 몇 ms마다 다시 보내는지를 나타내는 값
+  - 전송 주기(repetition rate): 같은 메시지를 몇 ms마다 다시 보내는지를 나타내는 값
   - ISB(작업기 전체 정지 스위치): 운전자가 연결된 모든 작업기를 한 번에 멈추게 하는 스위치
   - Heartbeat(하트비트): 요청을 받으면 1바이트 일련번호를 100 ms마다 보내 "보내는 쪽이 지금도 정상"임을 알리는 메시지
   - 안전 상태(safe state): 오류를 알아챈 장치가 사람과 기계를 위험하게 하지 않도록 옮겨 가는 상태
@@ -32,7 +32,7 @@ next: /study/isobus/26-isobus-network-mgmt
 
 ## 1. Language command: 언어, 날짜, 단위를 한 번에 알린다
 
-이 절에서는 화면에 쓸 언어, 숫자·날짜·시간 형식, 측정 단위를 버스 전체에 알리는 메시지를 바이트 단위로 읽는다. 작업기 화면이 운전자가 고른 언어로 나올지, 살포량이 리터로 보일지 갤런으로 보일지가 이 메시지 하나로 정해진다.
+화면에 쓸 언어, 숫자와 날짜와 시간의 형식, 측정 단위를 버스 전체에 알리는 메시지가 있다. 작업기 화면이 운전자가 고른 언어로 나올지, 살포량이 리터로 보일지 갤런으로 보일지가 이 메시지 하나로 정해진다.
 
 ISOBUS에서는 여러 제조사의 작업기가 운전석의 화면 하나를 함께 쓴다. 작업기마다 언어와 단위를 따로 고르게 하면 운전자는 같은 설정을 기기마다 되풀이해야 하고, 한 화면 안에서 미터법과 영미식 단위가 섞일 수도 있다. 그래서 설정을 한곳에서 정하고 모두에게 알린다.
 
@@ -44,13 +44,13 @@ ISOBUS에서는 여러 제조사의 작업기가 운전석의 화면 하나를 �
 
 그림과 목록을 읽는 법부터 정하자. 데이터 8바이트는 앞에서부터 Byte 1~8로 센다. 한 바이트 안의 비트는 가장 높은 자리가 bit 8, 가장 낮은 자리가 bit 1이다. 그래서 "bits 8,7"은 바이트를 2진수로 썼을 때 맨 왼쪽 두 자리다. 2비트 필드에서 `11`은 대부분 "조치 없음", 곧 지금 설정을 바꾸지 말라는 뜻이다. 예약(reserved)은 나중 판에서 쓰려고 비워 둔 자리이고, 보낼 때는 1로 채운다. 아래 그림은 미국 영어(en-US) 설정의 예다.
 
-![Language command(PGN 65039) 바이트 배치: Byte 1~2 언어 코드 'en', Byte 3 소수점·시간 형식, Byte 4 날짜 형식, Byte 5~6 단위 2비트 필드 여덟 개, Byte 7~8 국가 코드 'US'](/images/study-isobus/13-p7-language-command-layout-light.png)
-![Language command(PGN 65039) 바이트 배치: Byte 1~2 언어 코드 'en', Byte 3 소수점·시간 형식, Byte 4 날짜 형식, Byte 5~6 단위 2비트 필드 여덟 개, Byte 7~8 국가 코드 'US'](/images/study-isobus/13-p7-language-command-layout-dark.png)
+![Language command(PGN 65039) 바이트 배치](/images/study-isobus/13-p7-language-command-layout-light.png)
+![Language command(PGN 65039) 바이트 배치](/images/study-isobus/13-p7-language-command-layout-dark.png)
 
 - Bytes 1,2: 언어 코드. ISO 639(언어를 두 글자로 나타내는 국제 표준) 코드를 7비트 ISO Latin 1 문자(영문자 같은 기본 문자를 7비트 숫자로 나타내는 문자 코드)로 싣는다(예: nl 네덜란드어, fr 프랑스어, en 영어, de 독일어). Amd1은 소문자라고 못박았다. 문자열이므로 왼쪽 문자가 Byte 1이다. 'e'의 문자 코드는 `0x65`, 'n'은 `0x6E`이므로 영어는 `65 6E`다.
 - Byte 3: bits 8,7 소수점 기호(00 쉼표, 01 마침표, 11 조치 없음), bits 6,5 시간 형식(00 24시간, 01 12시간 am/pm, 11 조치 없음), bits 4~1 예약. 두 필드 모두 10은 예약이다.
 - Byte 4: 날짜 형식. 0 ddmmyyyy, 1 ddyyyymm, 2 mmyyyydd, 3 mmddyyyy, 4 yyyymmdd, 5 yyyyddmm, 6~250 예약. dd는 일, mm은 월, yyyy는 연도다.
-- Byte 5: 거리·면적·부피·질량, Byte 6: 온도·압력·힘·단위계(units system). 각 2비트로 00 미터법, 11 조치 없음이다. 거리·면적·온도·압력·힘은 01이 Imperial/US 공통이고, 부피·질량·단위계만 01 Imperial과 10 US를 구분한다. 원문 값 설명이 Imperial gallon과 US gallon, long ton과 short ton을 나눠 적는다. 단위계는 앞의 일곱 항목에 없는 단위를 표시할 때 쓸 체계다.
+- Byte 5: 거리·면적·부피·질량, Byte 6: 온도·압력·힘·단위계(units system). 각 2비트로 00 미터법, 11 조치 없음이다. 거리·면적·온도·압력·힘은 01이 Imperial/US 공통이고, 부피·질량·단위계만 01 Imperial과 10 US를 구분한다. 원문 값 설명이 Imperial gallon과 US gallon, long ton과 short ton을 나눠 적는다. 단위계는 모든 단위에, 또는 앞의 일곱 항목에 없는 단위에 쓸 체계를 알린다.
 - Bytes 7,8: Amd1이 예약 자리에 넣은 국가 코드. ISO 3166-1(나라를 두 글자로 나타내는 국제 표준) alpha-2 대문자이고, 두 문자 모두 전부 1이면 국가 코드 미지정이다. es-MX(멕시코 스페인어)·es-AR(아르헨티나 스페인어)처럼 같은 언어의 지역 방언을 구분할 때 쓴다.
 
 Byte 5와 Byte 6은 2비트 필드 네 개씩이 한 바이트를 채운다. 어느 비트가 어느 단위인지와 값의 뜻을 표로 모으면 이렇다.
@@ -83,7 +83,6 @@ def build_language(lang, dec, tfmt, datefmt, units5, units6, country=None) -> by
     cc = country.encode("ascii") if country else b"\xff\xff"
     return lang.encode("ascii") + bytes([b3, datefmt, b5, b6]) + cc
 
-
 de_de = build_language("de", 0b00, 0b00, 0, (0, 0, 0, 0), (0, 0, 0, 0), "DE")
 assert de_de.hex(" ").upper() == "64 65 0F 00 00 00 44 45"
 en_us = build_language("en", 0b01, 0b01, 3, (0b01, 0b01, 0b10, 0b10), (0b01, 0b01, 0b01, 0b10), "US")
@@ -106,18 +105,18 @@ en-US 설정 `65 6E 5F 03 5A 56 55 53`을 한 바이트씩 읽으면 다음과 �
 
 ## 2. 언어 설정은 누가 보내고 누가 따르는가
 
-1절에서 바이트 형식을 봤다. 그런데 형식만 알아서는 부족하다. 이 메시지를 보낼 수 있는 장치가 여럿이고, 받는 장치마다 따라야 할 값이 다르기 때문이다. 이 절은 VT, TECU, TC, 작업기가 언어 설정을 어떻게 나눠 맡는지 본다.
+1절에서 바이트 형식을 봤다. 그런데 형식만 알아서는 부족하다. 이 메시지를 보낼 수 있는 장치가 여럿이고, 받는 장치마다 따라야 할 값이 다르기 때문이다.
 
 등장하는 장치는 넷이다. VT(Virtual Terminal)는 운전석에 놓인 공용 화면 단말이고, TECU(Tractor ECU)는 트랙터를 버스에 대표하는 ECU다. TC(Task Controller)는 작업 기록과 살포량 같은 공정 데이터를 관리하는 장치이고, Working Set은 작업기 하나를 이루는 CF 묶음이다.
 
-![언어 설정이 흐르는 길: 운전자가 VT에서 고르고, 고른 적이 없으면 VT가 TECU에 기본 언어를 요청한다. VT의 Language command를 Working Set과 TC가 따르고, TC는 다시 TC 클라이언트에 알리며, TC 클라이언트는 Bytes 1~6을 복사해 Localization label을 만든다](/images/study-isobus/25-language-setup-flow-light.png)
-![언어 설정이 흐르는 길: 운전자가 VT에서 고르고, 고른 적이 없으면 VT가 TECU에 기본 언어를 요청한다. VT의 Language command를 Working Set과 TC가 따르고, TC는 다시 TC 클라이언트에 알리며, TC 클라이언트는 Bytes 1~6을 복사해 Localization label을 만든다](/images/study-isobus/25-language-setup-flow-dark.png)
+![언어 설정이 흐르는 길: 운전자가 VT에서 고르고, 고른 적이 없으면 VT가 TECU에 기본 언어를 요청한다](/images/study-isobus/25-language-setup-flow-light.png)
+![언어 설정이 흐르는 길: 운전자가 VT에서 고르고, 고른 적이 없으면 VT가 TECU에 기본 언어를 요청한다](/images/study-isobus/25-language-setup-flow-dark.png)
 
 그림을 한 줄로 줄이면, 설정은 VT에서 출발한다. 작업기 화면은 자기를 띄운 VT를 따르고, TC는 VT에서 받은 설정을 다시 알리고, TC 클라이언트는 TC를 따른다.
 
 ### 기본 흐름
 
-Part 7이 정한 기본 흐름은 다음 순서다.
+2015년판 Part 7은 기본 흐름을 다음 순서로 적었다. 2018년 개정은 이 문단을 걷어 내고 VT가 할 일은 Part 6에, TECU에 저장하는 언어는 Part 9에 맡겼지만, 설정이 어떻게 흘러가는지 이해하는 데는 이 순서가 도움이 된다.
 
 1. 시스템이 전원 인가와 주소 클레임(버스에서 쓸 주소를 정하는 절차, [13장](/study/isobus/13-j1939-address-claim))을 마치면 <strong>VT가</strong> Language command를 보내야 한다.
 2. TECU와 VT에는 기본 언어가 저장돼 있어야 한다. 작업기 CF가 원하는 언어를 지원하지 않을 때 쓴다.
@@ -138,14 +137,15 @@ Part 7이 정한 기본 흐름은 다음 순서다.
 - DDOP: 작업기가 TC에 자기 구조와 기능을 알리는 장치 설명 데이터([48장](/study/isobus/48-ddop-basics))
 - TC 클라이언트: TC에 연결해 작업 데이터를 주고받는 작업기 쪽 CF
 
-| 주체 | 규칙 |
-|---|---|
-| VT | standard setups 메시지를 보내야 한다. Working Set들이 알려 준 언어와 VT가 지원하는 관련 언어로 상위 목록(superset)을 만들되 비휘발성 메모리에 저장하지 않는다. 운전자가 고른 언어·형식·단위를 전원 인가 시와 바뀔 때마다 보고한다. 설정 자체는 비휘발성 메모리에 저장한다. 전역 요청과 자기에게 온 요청 모두에 응답한다. 언어 코드와 국가 코드를 함께 보내는 것이 권고다 |
-| Working Set | 자기 오브젝트 풀을 올리는 VT의 standard setups에 맞춘다. VT가 둘이면 VT마다 다른 설정을 쓸 수 있다. 지원하지 않는 설정이면 자체 방법으로 적절한 기본값을 고른다 |
-| TC | standard setups 메시지를 보내야 하고, 주 연결 VT(클라이언트 값을 표시하는 VT)에서 받은 설정을 쓴다. 설정을 비휘발성 메모리에 저장했다가 VT 연결 전 초기화 때 복원하고, VT 연결로 설정이 정해진 적이 없으면(공장 출하 상태) 제조사 기본값을 쓴다. 클라이언트 초기화 때와 설정이 바뀔 때 보고한다. 전역·직접 요청 응답은 TC 버전 4에서 추가된 요구다 |
-| TC 클라이언트 | DDOP를 올리는 TC의 설정에 맞춘다(버전 4부터. 버전 3 이전 클라이언트는 VT나 TECU를 따랐다). 지원하지 않는 언어면 자기 기본 언어를 쓴다 |
+언어와 단위 설정을 누가 정하고 누가 따르는지는 장치마다 다르다.
 
-표의 "상위 목록(superset)"은 Working Set들이 알려 준 언어와 VT가 지원하는 언어를 합친 목록이다. VT는 이 목록을 비휘발성 메모리에 저장하지 않지만, 운전자가 고른 설정 자체는 저장한다.
+VT는 standard setups 메시지를 보내야 한다. Working Set들이 알려 준 언어와 VT가 지원하는 언어를 합쳐 목록(superset)을 만들고, 운전자가 고른 언어와 형식, 단위를 전원이 들어왔을 때와 바뀔 때마다 알린다. 고른 설정은 비휘발성 메모리에 저장하지만 언어 목록은 저장하지 않는다. 요청에는 모두에게 온 것이든 자기에게 온 것이든 답한다. 언어 코드와 국가 코드를 함께 보내는 것이 권고다.
+
+Working Set은 자기 오브젝트 풀을 올리는 VT의 설정에 맞춘다. VT가 둘이면 VT마다 다른 설정을 쓸 수 있다. 지원하지 않는 설정이면 자체 방법으로 알맞은 기본값을 고른다.
+
+TC도 standard setups 메시지를 보내야 한다. 이때 클라이언트의 값을 보여 주는 VT(주 연결 VT)에서 받은 설정을 쓴다. 이 설정은 비휘발성 메모리에 저장했다가, 다음에 VT와 연결하기 전 초기화할 때 되살린다. 공장에서 막 나와 VT와 연결한 적이 없다면 제조사의 기본값을 쓴다. 클라이언트를 초기화할 때와 설정이 바뀔 때 알리며, 요청에 답하는 것은 버전 4에서 더해진 요구다.
+
+TC 클라이언트는 DDOP를 올리는 TC의 설정에 맞춘다. 버전 4부터 그렇고, 버전 3까지의 클라이언트는 VT나 TECU를 따랐다. 지원하지 않는 언어면 자기 기본 언어를 쓴다.
 
 ### DDOP의 Localization label
 
@@ -159,9 +159,9 @@ VT, TC, TECU가 모두 Language command를 보낼 수 있으므로 전역 요청
 
 <small>근거: ISO 11783-7 B.21, Amd1 B.21, ISO 11783-6:2018 4.6.5, ISO 11783-10:2015 6.5와 Table D.19, ISO 11783-9 4.4.2.1</small>
 
-## 3. 가변 반복 주기: 메시지 주기를 바꿔 달라고 요청하기
+## 3. 메시지의 전송 주기를 바꿔 달라고 요청하기
 
-주기적으로 나가는 메시지는 버스 대역폭(일정 시간 동안 버스가 실어 나를 수 있는 데이터 양)을 계속 차지한다. 어떤 메시지는 더 자주 받고 싶은 수신자가 있고, 어떤 메시지는 기본 주기만큼 자주 볼 필요가 없을 수 있다. 가변 반복 주기는 메시지를 쓰는 쪽이 필요에 맞게 버스 대역폭을 조정하는 장치다. 특정 PGN을 쓰는 쪽이 원하는 송신 주기를 요청하면, 그 PGN을 보내는 쪽이 가능할 때 요청을 따른다. 5절의 Heartbeat도 이 요청으로 켠다.
+주기적으로 나가는 메시지는 버스 대역폭(일정 시간 동안 버스가 실어 나를 수 있는 데이터 양)을 계속 차지한다. 어떤 메시지는 더 자주 받고 싶은 수신자가 있고, 어떤 메시지는 기본 주기만큼 자주 볼 필요가 없을 수 있다. 전송 주기 변경 요청는 메시지를 쓰는 쪽이 필요에 맞게 버스 대역폭을 조정하는 장치다. 특정 PGN을 쓰는 쪽이 원하는 전송 주기를 요청하면, 그 PGN을 보내는 쪽이 가능할 때 요청을 따른다. 5절의 Heartbeat도 이 요청으로 켠다.
 
 신문 보급소에 배달 횟수를 바꿔 달라고 전화하는 것과 비슷하다. 보급소가 받아들이면 확인 연락을 주고 조금 뒤부터 새 주기로 배달한다. 확인 연락이 없으면 요청이 거절된 것으로 본다. 다른 점은 확인 연락(응답)이 방송으로 나간다는 것이다. 바꾼 메시지가 방송이라면 새 주기는 그 메시지를 받는 모든 CF에게 똑같이 적용된다.
 
@@ -193,8 +193,8 @@ PF(PDU Format)는 PGN의 가운데 바이트다. PF가 240보다 작은 PDU1 형
 
 규칙 4는 서로 다른 요청이 거의 동시에 오면 기본 주기 쪽을 따르라는 뜻이다. 아래 그림의 왼쪽은 송신자가 요청을 따르는 경우, 오른쪽은 따를 수 없어 응답하지 않는 경우다.
 
-![반복 주기 변경 요청: 송신자가 따르면 250 ms 안에 Response for repetition rate를 방송하고 250 ms 뒤 새 주기로 보낸다. 따를 수 없으면 응답하지 않고, 요청자는 250 ms 동안 응답이 없으면 거절로 간주한다](/images/study-isobus/25-repetition-rate-exchange-light.png)
-![반복 주기 변경 요청: 송신자가 따르면 250 ms 안에 Response for repetition rate를 방송하고 250 ms 뒤 새 주기로 보낸다. 따를 수 없으면 응답하지 않고, 요청자는 250 ms 동안 응답이 없으면 거절로 간주한다](/images/study-isobus/25-repetition-rate-exchange-dark.png)
+![전송 주기 변경 요청: 송신자가 따르면 250 ms 안에 Response for repetition rate를 방송하고 250 ms 뒤 새 주기로 보낸다](/images/study-isobus/25-repetition-rate-exchange-light.png)
+![전송 주기 변경 요청: 송신자가 따르면 250 ms 안에 Response for repetition rate를 방송하고 250 ms 뒤 새 주기로 보낸다](/images/study-isobus/25-repetition-rate-exchange-dark.png)
 
 ### 코드로 보기
 
@@ -203,7 +203,6 @@ PF(PDU Format)는 PGN의 가운데 바이트다. PF가 240보다 작은 PDU1 형
 ```python
 def rep_rate_request(pgn: int, rate_ms: int) -> bytes:
     return pgn.to_bytes(3, "little") + rate_ms.to_bytes(2, "little") + b"\xff\xff\xff"
-
 
 req = rep_rate_request(61668, 100)
 assert req.hex(" ").upper() == "E4 F0 00 64 00 FF FF FF"
@@ -275,8 +274,8 @@ assert rep_rate_request(65096, 0)[3:5] == b"\x00\x00"                 # 기본 �
 
 1초마다 사진을 찍는 감시 카메라는 그 사이에 문이 잠깐 열렸다 닫힌 일을 놓칠 수 있다. 문에 "열린 횟수" 계수기가 달려 있으면 사진 두 장의 계수기 값만 비교해도 놓친 일이 있었음을 안다. 전이 횟수가 이 계수기 역할을 한다.
 
-![ISB 전이 횟수 시간 축: 첫 메시지 01/3으로 추적을 시작하고 00/4와 01/4는 정상이다. 두 번째 짧은 정지의 변화 시 메시지 00/5와 01/5를 놓치면, 2 s의 주기 메시지 01/5에서 상태는 그대로인데 횟수만 늘어 오류로 판정한다](/images/study-isobus/25-isb-transition-timeline-light.png)
-![ISB 전이 횟수 시간 축: 첫 메시지 01/3으로 추적을 시작하고 00/4와 01/4는 정상이다. 두 번째 짧은 정지의 변화 시 메시지 00/5와 01/5를 놓치면, 2 s의 주기 메시지 01/5에서 상태는 그대로인데 횟수만 늘어 오류로 판정한다](/images/study-isobus/25-isb-transition-timeline-dark.png)
+![ISB 전이 횟수 시간 축](/images/study-isobus/25-isb-transition-timeline-light.png)
+![ISB 전이 횟수 시간 축](/images/study-isobus/25-isb-transition-timeline-dark.png)
 
 그림에서 작업기가 받은 메시지만 순서대로 판정하면 다음과 같다. 상태는 01(Permit)과 00(Stop)으로 적는다.
 
@@ -310,7 +309,6 @@ class IsbTracker:
             return "ok"                         # 관찰한 Permit -> Stop 전이와 일치
         return "error"                          # 놓친 정지 이벤트
 
-
 t = IsbTracker()
 assert t.feed(0x2A, 0b01, 3) == "init"
 assert t.feed(0x2A, 0b00, 4) == "ok"
@@ -339,11 +337,11 @@ Heartbeat는 ISO 25119(농업 기계 제어 시스템의 기능 안전을 정한
 
 구현 요구는 다섯 가지다.
 
-1. 안전 핵심 경로(safety critical path: 안전 관련 기능이 쓰는 데이터가 출처 CF에서 받는 CF까지 지나가는 길)의 각 서브시스템은 수신 측이 watchdog(반복 주기 기준 타임아웃 감시)을 할 수 있게 안전 관련 메시지를 보낸다.
+1. 안전 핵심 경로(safety critical path: 안전 관련 기능이 쓰는 데이터가 출처 CF에서 받는 CF까지 지나가는 길)의 각 서브시스템은 수신 측이 watchdog(전송 주기 기준 타임아웃 감시)을 할 수 있게 안전 관련 메시지를 보낸다.
 2. 각 서브시스템은 요청을 받으면 시퀀스 번호가 든 Heartbeat를 보낸다.
 3. 각 수신 시스템은 해당 데이터 출처의 Heartbeat를 검사한다.
 4. 검사에 실패하면 수신 시스템은 안전 상태(safe state)에 도달해야 한다.
-5. Heartbeat의 샘플 주기는 안전 관련 CAN 메시지의 샘플 주기 이상이어야 한다.
+5. Heartbeat는 적어도 안전에 관계된 메시지만큼 자주 보내야 한다. 곧 전송 주기가 그 메시지와 같거나 더 짧아야 한다.
 
 watchdog은 메시지가 정해진 시간 안에 오는지 지켜보는 감시 타이머다. 어떤 메시지든 안전 핵심 경로의 일부가 될 수 있으므로 <strong>네트워크의 모든 CF는 요청을 받으면 Heartbeat를 보낼 수 있어야 한다</strong>. 무엇이 안전 핵심 경로인지는 AEF(ISOBUS 인증과 가이드라인을 만드는 업계 단체) 가이드라인이 정한다. 표준은 Heartbeat가 정해진 간격으로 오고 번호가 유효 범위 안에서 늘어나는 동안에는, 보내는 CF가 정상 동작하며 모든 메시지에 올바른 데이터를 싣고 있다고 본다.
 
@@ -351,7 +349,7 @@ watchdog은 메시지가 정해진 시간 안에 오는지 지켜보는 감시 �
 
 메시지 정의는 단순하다. PGN 61668(`0xF0E4`), PF 240인 방송 메시지이고, 우선순위 3, 주기 100 ms, <strong>데이터 길이 1 byte</strong>다. Byte 1이 시퀀스 번호다.
 
-기본적으로 CF는 대역폭을 아끼려고 Heartbeat를 보내지 않는다. 켜는 순서는 3절의 반복 주기 요청을 그대로 쓴다.
+기본적으로 CF는 대역폭을 아끼려고 Heartbeat를 보내지 않는다. 켜는 순서는 3절의 전송 주기 요청을 그대로 쓴다.
 
 1. 소비 CF(A)가 제공 CF(B)에게 Request for repetition rate로 Heartbeat를 100 ms 주기로 요청한다.
 2. B가 요청을 따르면 Heartbeat 송신을 시작하고, A는 검증을 시작한다.
@@ -402,15 +400,15 @@ CF가 초기화될 때(전원 인가, 리셋, VT status 메시지 송신 시작 
 
 여기에 타이밍 검증이 더해진다. 수신 간격이 300 ms를 넘으면 통신 오류다. 오류를 감지하면 위험도 평가에 따라 대응하며, 안전 상태 진입과 운전자 통지가 예로 나온다. 이 규칙들을 수신 측 상태로 그리면 다음과 같다.
 
-![Heartbeat 수신 측 상태: Operational과 Sequence Error 사이 전이(같은 값 반복·증가폭 3 초과·간격 300 ms 초과 / 연속 8개 정상), 254 수신 시 Transmission Error, 255 수신 시 Graceful Shutdown, 252·253 무시](/images/study-isobus/13-p7-heartbeat-states-light.png)
-![Heartbeat 수신 측 상태: Operational과 Sequence Error 사이 전이(같은 값 반복·증가폭 3 초과·간격 300 ms 초과 / 연속 8개 정상), 254 수신 시 Transmission Error, 255 수신 시 Graceful Shutdown, 252·253 무시](/images/study-isobus/13-p7-heartbeat-states-dark.png)
+![Heartbeat 수신 측 상태](/images/study-isobus/13-p7-heartbeat-states-light.png)
+![Heartbeat 수신 측 상태](/images/study-isobus/13-p7-heartbeat-states-dark.png)
 
 ### 시간 축으로 따라가기
 
 첫 번째 예는 1개 유실, 같은 값 반복, 복귀를 한 번에 보여 준다. 송신 측은 100 ms마다 보내고, 수신 측은 받을 때마다 판정한다.
 
-![Heartbeat 시간 축 예: 251, 0, 1을 받고 2를 놓친 뒤 3은 허용, 3이 한 번 더 오면 Sequence Error, 4부터 11까지 연속 8개를 받아 Operational로 복귀한다](/images/study-isobus/25-heartbeat-timeline-light.png)
-![Heartbeat 시간 축 예: 251, 0, 1을 받고 2를 놓친 뒤 3은 허용, 3이 한 번 더 오면 Sequence Error, 4부터 11까지 연속 8개를 받아 Operational로 복귀한다](/images/study-isobus/25-heartbeat-timeline-dark.png)
+![Heartbeat를 100 ms마다 보내다가 빠졌을 때 받는 쪽이 이상을 알아채는 시간 축](/images/study-isobus/25-heartbeat-timeline-light.png)
+![Heartbeat를 100 ms마다 보내다가 빠졌을 때 받는 쪽이 이상을 알아채는 시간 축](/images/study-isobus/25-heartbeat-timeline-dark.png)
 
 | 시각(ms) | 받은 번호 | 직전 번호 | 판정 | 상태 |
 |---|---|---|---|---|
@@ -426,8 +424,8 @@ CF가 초기화될 때(전원 인가, 리셋, VT status 메시지 송신 시작 
 
 두 번째 예는 메시지가 연속으로 빠질 때다. 이번에는 이미 정상 흐름 중인 송신 측이 7, 8, 9를 보낸 뒤 세 개가 빠진다.
 
-![Heartbeat 연속 유실 예: 9를 받은 200 ms 뒤 10, 11, 12가 빠지면 마지막 수신 뒤 300 ms가 지나는 순간 감시 타이머가 먼저 오류를 잡고, 600 ms에 온 13은 증가폭 4로 시퀀스 규칙에도 걸린다](/images/study-isobus/25-heartbeat-timeout-light.png)
-![Heartbeat 연속 유실 예: 9를 받은 200 ms 뒤 10, 11, 12가 빠지면 마지막 수신 뒤 300 ms가 지나는 순간 감시 타이머가 먼저 오류를 잡고, 600 ms에 온 13은 증가폭 4로 시퀀스 규칙에도 걸린다](/images/study-isobus/25-heartbeat-timeout-dark.png)
+![Heartbeat 연속 유실 예](/images/study-isobus/25-heartbeat-timeout-light.png)
+![Heartbeat 연속 유실 예](/images/study-isobus/25-heartbeat-timeout-dark.png)
 
 1. 0, 100, 200 ms에 7, 8, 9를 받는다. 모두 +1이라 정상이다.
 2. 300, 400, 500 ms의 10, 11, 12가 연속으로 빠진다. 받은 것이 없으니 시퀀스 규칙은 판정할 거리가 없다.
@@ -435,15 +433,11 @@ CF가 초기화될 때(전원 인가, 리셋, VT status 메시지 송신 시작 
 4. 600 ms에 13이 도착한다. 증가폭이 4라 시퀀스 규칙(규칙 6)으로도 오류이고, 간격도 400 ms다.
 5. 700 ms의 14부터 올바른 순차 값을 다시 세어, 8개를 채우면 복귀한다.
 
-정리하면 100 ms 주기에서 연속 3개가 빠지면 시퀀스 규칙보다 타이밍 규칙이 먼저 걸린다. 시퀀스 규칙은 다음 메시지가 도착해야 판정할 수 있기 때문이다.
+100 ms 주기에서 연속 3개가 빠지면 시퀀스 규칙보다 타이밍 규칙이 먼저 걸린다. 시퀀스 규칙은 다음 메시지가 도착해야 판정할 수 있기 때문이다.
 
 <small>근거: ISO 11783-7 B.33, B.33.1, B.33.2, B.33.3.1~B.33.3.5, A.34, ISO 11783-3:2018 5.2.8.1</small>
 
 ## 6. Heartbeat 수신 측 검증기 만들기 (심화)
-
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
 
 5절의 규칙을 코드로 옮기면 표준 문장만으로는 정해지지 않는 부분이 나온다. 먼저 함정을 보고, 이어서 검증기 코드를 본다.
 
@@ -499,7 +493,6 @@ class HeartbeatMonitor:
             self.state, self.good = "sequence_error", 0
         return self.state
 
-
 m = HeartbeatMonitor()
 for i, s in enumerate([251, 0, 1, 2]):
     assert m.feed(s, i * 100) == "operational"
@@ -530,7 +523,7 @@ assert m3.poll(401) == "sequence_error"                   # 301 ms 동안 수신
 - `m2`: 249 → 250 → 0 롤오버(250 다음 0)는 정상이다. 간격 400 ms는 타이밍 오류이고, 254는 송신 측 오류, 255는 Graceful Shutdown이다.
 - `m3`: 마지막 수신 뒤 250 ms까지는 정상이고, 301 ms 동안 아무것도 오지 않으면 `poll()`이 오류를 잡는다.
 
-5절의 상태 그림과 시간 축 그림, 그리고 이 코드는 타이밍 오류도 Sequence Error와 같은 상태로 묶고, 연속 8개 정상 수신으로 복귀시킨다. 원문은 타이밍 위반을 "통신 오류 감지"라고만 적고 별도 상태 이름이나 복귀 조건을 두지 않으므로, 이 묶음은 구현 선택이다. 또 표준의 구현 요구가 수신 측에 watchdog(반복 주기 기준 타임아웃 감시)을 요구하므로, 간격 검사는 메시지가 도착할 때만이 아니라 `poll()`처럼 타이머로도 해야 한다. 그래야 송신이 완전히 멈춘 경우를 잡는다.
+5절의 상태 그림과 시간 축 그림, 그리고 이 코드는 타이밍 오류도 Sequence Error와 같은 상태로 묶고, 연속 8개 정상 수신으로 복귀시킨다. 원문은 타이밍 위반을 "통신 오류 감지"라고만 적고 별도 상태 이름이나 복귀 조건을 두지 않으므로, 이 묶음은 구현 선택이다. 또 표준의 구현 요구가 수신 측에 watchdog(전송 주기 기준 타임아웃 감시)을 요구하므로, 간격 검사는 메시지가 도착할 때만이 아니라 `poll()`처럼 타이머로도 해야 한다. 그래야 송신이 완전히 멈춘 경우를 잡는다.
 
 오류를 진단 메시지로 알릴 수도 있다. Heartbeat 시퀀스 번호(SPN 7345)의 진단에는 FMI 10(Abnormal Rate of Change, 비정상적인 변화율), 11(Root Cause not Known, 원인 불명), 12(Bad Intelligent Device or Component, 지능형 장치나 부품 불량), 19(Received Network Data in Error, 받은 네트워크 데이터 오류)를 쓸 수 있다. 송신 측과 수신 측 모두 이 FMI로 오류 상태나 기능 저하의 이유를 표시할 수 있다. SPN(Suspect Parameter Number)은 값 하나하나에 붙은 번호이고, FMI(Failure Mode Indicator)는 고장의 종류를 나타내는 번호다. 진단 메시지 자체는 [27장](/study/isobus/27-diagnostics-identification)과 [28장](/study/isobus/28-diagnostics-dm-fmi)에서 다룬다.
 
@@ -538,15 +531,11 @@ assert m3.poll(401) == "sequence_error"                   # 301 ms 동안 수신
 
 ## 7. Operator status: 운전자 재석과 주의 상태 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
 자동화 기능은 운전자가 자리에 없거나 주의를 기울이지 못할 때 계속 동작하면 위험하다. 그래서 Amd1은 Heartbeat 절 뒤에 운전자의 재석(presence)과 주의(awareness) 상태를 방송하는 메시지를 더했다. 재석은 운전자가 기계를 조작하기에 올바른 위치에 있는 상태, 주의는 운전자가 기계를 안전하게 조작하는 데 필요한 일을 지금 할 수 있는 상태(깨어 있고 집중함)다. 받는 쪽은 이 정보로 시스템이 어떤 기능을 허용할지 정할 수 있다.
 
 히치·PTO·밸브·가이던스의 exit/reason code 000001(요구 수준의 운전자 재석·주의 미감지)이 이 정보와 짝을 이룬다. exit/reason code는 트랙터가 작업기의 원격 명령을 받을 수 없는 이유를 알리는 6비트 코드다([24장](/study/isobus/24-hitch-pto-valve-control)).
 
-| 항목 | 값 |
+| 속성 | 값 |
 |---|---|
 | PGN | 64388(0xFB84), PF 251(방송), 우선순위 3 |
 | 주기 | 1 000 ms마다, 그리고 재석·주의 상태가 바뀔 때. 단 200 ms보다 빠르게 보내지 않는다 |
@@ -570,14 +559,14 @@ Byte 1의 Operator status sequence counter는 순서 카운터다. Byte 8의 CRC
 
 ## 8. Part 7 메시지 한눈에 보기와 Amd1 변경점
 
-이 절은 23~25장에서 본 Part 7 메시지를 한 표에 모으고, 2018년 개정(Amd1)이 바꾼 점을 정리한다. 구현하다가 메시지 이름이나 PGN으로 빠르게 찾아보는 용도다.
+23~25장에서 본 Part 7 메시지를 한 표에 모으고, 2018년 개정(Amd1)이 바꾼 점을 정리했다. 구현하다가 메시지 이름이나 PGN으로 빠르게 찾아보는 용도다.
 
 ### 메시지 요약 표
 
 방향은 원문 설명을 기준으로 적었고, 원문이 송신 주체를 밝히지 않은 경우에는 기능 비트와 메시지 성격으로 판단했다. 기능 비트는 트랙터가 어떤 원격 제어 기능을 지원하는지 알리는 facility 비트다([24장](/study/isobus/24-hitch-pto-valve-control)). PDU1은 PS가 목적지 주소인 메시지이고, WSM은 Working Set Master의 약어다. "자세히" 열은 그 메시지를 설명한 블로그 장이고, "근거" 열은 표준 원문의 절 번호다. 근거 열은 원문과 대조할 때만 보면 된다.
 
 | 메시지 | PGN | 우선순위 | 주기 | 방향 | 자세히 | 근거 |
-|---|---|---|---|---|---|---|
+|---|---|---:|---|---|---|---|
 | Time/Date | 65254(0xFEE6) | 6 | 요청 시 | 트랙터 → 작업기 | [23장](/study/isobus/23-implement-messages-basics) | B.1 |
 | Ground-based speed and distance | 65097(0xFE49) | 3 | 100 ms | 트랙터 → 작업기 | [23장](/study/isobus/23-implement-messages-basics) | B.2 |
 | Wheel-based speed and distance | 65096(0xFE48) | 3 | 100 ms | 트랙터 → 작업기 | [23장](/study/isobus/23-implement-messages-basics) | B.3 |
@@ -639,23 +628,7 @@ Amd1이 바꾼 점과 구현에 주는 영향은 다음과 같다. TIM(Tractor-I
 | 조명 | 형식승인 조명은 7핀 커넥터로 제어하고 Lighting command에 의존하면 안 된다는 문단 추가 | Lighting command는 형식승인 대상이 아닌 조명의 제어와 진단에 쓴다 | [22장](/study/isobus/22-tractor-ecu) | Amd1 B.18 |
 | TIM 예고 | TIM 예고와 영향받을 메시지 목록 | 명령 계열 메시지의 장기 대체 가능성 | [24장](/study/isobus/24-hitch-pto-valve-control) | Amd1 Annex D |
 
-세부 SPN과 비트 배치는 [Part 7 부록](/study/isobus/appendix-iso-part07)의 Amendment 1 절에 정리돼 있다.
-
-::: details 원문을 가진 독자를 위한 메모
-원문을 옆에 두고 구현할 때 혼란을 주는 참조 오기와 누락이다. 모두 원문 자체의 문제이므로 메시지 이름과 SPN으로 대조하면 된다.
-
-| 위치 | 원문 표기 | 실제로 맞는 참조 |
-|---|---|---|
-| B.15 Byte 4 | Auxiliary valve 15 estimated limit status (see A.21.49) | A.21.31(SPN 5191). A.21.49는 범용 밸브 파라미터다 |
-| B.25.3 Byte 1 | General-purpose valve extend port measured flow (see A.21.18) | A.21.33. A.21.18은 보조 밸브 15번 파라미터다 |
-| B.25.4 Byte 3 | fail safe mode (see A.21.44), state (see A.21.37) | 명령 메시지이므로 A.21.43·A.21.42가 맞다. 원문은 측정 파라미터를 가리킨다 |
-| B.26.2 Byte 3 | bits 4,3 표기 없음 | Steering system readiness(A.28.6)의 자리로 보인다(확인 필요) |
-| A.27.6 | Data length 2 bits | B.24.3은 Byte 8 bit 1 한 비트에 배치한다 |
-| Amd1 B.21 | Country code (see A.23.1.1) | A.23.1.2. A.23.1.1은 언어 코드다 |
-| Amd1 B.6.2 | Front hitch pitch angle (see A.19.19) | A.19.21. A.19.19는 roll 명령이다 |
-| Amd1 A.19.32 | yaw 명령의 Type: Measured | 이름과 설명은 명령이다 |
-| Amd1 Annex D | TIM 목록의 절 번호(B.9, B.13, B.16 …) | 2015년판 번호와 맞지 않아 메시지 이름으로 대조한다 |
-:::
+세부 SPN과 비트 배치는 [Part 7 메시지 부록](/study/isobus/appendix-iso-part07-messages)의 2018년 개정 절에 정리돼 있다.
 
 <small>근거: ISO 11783-7:2015 Annex B, ISO 11783-7:2015/Amd.1:2018</small>
 

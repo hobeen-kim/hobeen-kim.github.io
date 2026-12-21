@@ -3,11 +3,11 @@ from _common import diagram
 
 LINKS = [
     # (y, chip text in TASKDATA.XML, [(file name, sub label), ...])
-    (37.0, 'PFD > PLN > LSG > PNT   J="PNT00001"', [("PNT00001.BIN", "Point 레코드 (v4)")]),
+    (37.0, 'PFD > PLN > LSG > PNT   J="PNT00001"', [("PNT00001.BIN", "Point 레코드 (버전 4)")]),
     (29.5, 'GRD   G="GRD00001"', [("GRD00001.BIN", "셀 값 (type 1·2)")]),
     (21.0, 'TLG   A="TLG00001"', [("TLG00001.XML", "레코드 구조 헤더"), ("TLG00001.BIN", "로그 레코드")]),
     (11.5, 'XFR   A="TSK00002"  B="1"', [("TSK00002.XML", "루트 요소 XFC")]),
-    (5.0, 'AFE   A="LINKLIST.XML"  D="1"', [("LINKLIST.XML", "루트 ISO11783LinkList (v4)")]),
+    (5.0, 'AFE   A="LINKLIST.XML"  D="1"', [("LINKLIST.XML", "루트 ISO11783LinkList (버전 4)")]),
 ]
 
 

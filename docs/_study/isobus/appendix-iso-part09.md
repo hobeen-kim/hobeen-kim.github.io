@@ -1,6 +1,6 @@
 ---
 title: "표준 정리: Part 9(Tractor ECU)"
-description: "ISO 11783-9(Tractor ECU)에서 TECU의 게이트웨이 역할, 클래스 구분, 전원 관리 시퀀스를 정리한 표준 요약이다."
+description: "작업기 버스에서 트랙터를 대표하는 TECU의 포트와 메시지 중계, 클래스별 최소 메시지, 조명과 작업기 전원 제어, Safe mode 요구를 ISO 11783-9의 절 순서로 정리한다."
 date: 2026-08-21
 tags: [ISOBUS, ISO11783, 표준정리]
 prev: /study/isobus/appendix-iso-part08
@@ -10,366 +10,449 @@ next: /study/isobus/appendix-iso-part10
 # ISO 11783-9: Tractor ECU 정리
 
 ::: info 이 문서에 대해
-ISO 11783-9 표준 원문을 학습 목적으로 재구성한 <strong>비공식 요약·해설</strong>이다. 규범적 판단이 필요할 때는 반드시 원문 표준을 확인해야 한다.
+ISO 11783-9:2012(2판)를 학습 목적으로 다시 정리한 비공식 요약이다. 규범으로 판단해야 할 때는 표준 문서를 확인한다.
 :::
 
-::: tip 처음 읽는다면
-이 페이지는 트랙터 ECU(Part 9: 트랙터를 대표해 트랙터 버스와 작업기 버스를 잇는 TECU의 요구사항)를 원문의 절 구조대로 요약한 참고 자료다. TECU 클래스별 최소 메시지나 전원 관리 순서를 확인할 때 펼쳐 본다. 처음이라면 [22장 트랙터 ECU: 클래스, 조명, 전원, Safe mode](/study/isobus/22-tractor-ecu)를 먼저 읽는다.
+파종기가 씨를 고르게 뿌리려면 트랙터가 지금 얼마나 빨리 달리는지 알아야 한다. 그런데 속도를 재는 장치는 트랙터 안쪽 장치들이 함께 쓰는 통신선인 트랙터 버스에 붙어 있고, 파종기는 작업기들이 함께 쓰는 다른 통신선인 작업기 버스에 붙어 있다. 이 두 버스 사이에서 트랙터의 정보를 작업기에 알리고, 작업기의 명령을 트랙터에 전하는 장치가 TECU(Tractor ECU)다. ISO 11783-9는 TECU가 무엇을 알리고 어떤 명령을 받아야 하는지, 작업기에 주는 전원과 조명을 어떻게 다뤄야 하는지를 정한다.
+
+이 페이지는 그 규칙과 값을 찾아보는 자료라서 표준의 절 순서를 그대로 따르고, 제목의 괄호 안에 절 번호를 적었다. TECU를 처음 배운다면 [22장](/study/isobus/22-tractor-ecu)을 먼저 읽는다.
+
+표준은 반드시 지킬 것과 권하는 것을 엄격히 가른다. 이 페이지에서도 문장 끝을 보면 어느 쪽인지 알 수 있다.
+
+- "해야 한다", "안 된다": 표준의 요구(shall)
+- "좋다", "권장된다": 권고(should)
+- "해도 된다": 허용(may)
+
+2판에서 새로 생기거나 바뀐 요구에는 "version 2부터"라고 적었다.
+
+::: details 이 페이지의 차례
+[[toc]]
 :::
 
-## 개요
+## 적용 범위와 인용 규격 (1~3절)
 
-ISO 11783-9는 ISOBUS 네트워크에서 <strong>Tractor ECU(TECU)</strong>를 정의하는 파트다. TECU는 트랙터 내부 버스(tractor bus)와 작업기 버스(implement bus) 사이의 <strong>게이트웨이</strong> 역할을 하는 control function(CF)이며, 동시에 implement bus 위에서 "트랙터"라는 존재를 대표한다. 즉 작업기 쪽에서 보면 트랙터의 속도·히치·PTO 같은 정보는 전부 TECU라는 하나의 CF가 내보내는 메시지로 보인다.
+ISO 11783은 농업과 임업에 쓰는 트랙터와 작업기의 장치들이 같은 방법과 형식으로 데이터를 주고받게 하는 표준이다. 센서와 액추에이터, 제어 장치, 저장 장치, 화면이 모두 여기에 든다. 작업기도 트랙터에 얹는 것, 반쯤 얹는 것, 끄는 것부터 스스로 달리는 자주식까지 가리지 않는다. 그 가운데 Part 9가 맡은 것은 TECU다.
 
-이 문서는 2012년 발행된 2판(Second edition)으로, 2002년 초판을 기술적으로 개정한 것이다. 2판에서 새로 추가된 요구사항은 <strong>version 2 TECU</strong>라는 이름으로 구분된다. 문서 곳곳에 "TECU version 2 and later"라는 표기가 붙는 항목들이 이에 해당한다.
+표준은 TECU를 CF의 하나로 정의한다. CF(Control Function)는 네트워크에서 주소 하나로 메시지를 주고받는 기능 단위이며, 전자 제어 장치인 ECU 한 대에 여럿 들어 있을 수 있다.
 
-:::info TECU의 이중 역할
-TECU는 단순한 프로토콜 변환기가 아니다. 두 가지 역할을 동시에 수행한다.
+TECU라는 CF가 하는 일은 크게 둘이다. 트랙터 버스와 작업기 버스 사이에서는 한쪽의 메시지를 다른 쪽에 맞게 바꿔 넘기는 게이트웨이가 되고, 작업기 버스에서는 트랙터를 대표한다. 운전석 화면인 VT(Virtual Terminal)에 트랙터의 화면을 띄우는 것이 트랙터를 대표해서 하는 일의 예다. 콤바인 같은 자주식 기계에서는 그 기계 안에서 트랙터에 해당하는 기능을 대표한다.
 
-- <strong>게이트웨이/라우터</strong>: tractor bus의 메시지를 implement bus 형식으로 재포장(repackaging)하여 전달하고, 반대 방향도 처리한다
-- <strong>트랙터의 대표 CF</strong>: implement bus에서 트랙터 자체를 나타내는 CF로 동작한다. 예를 들어 VT(Virtual Terminal)에 트랙터 성능 화면을 띄우는 것도 TECU가 여느 작업기 CF와 똑같은 방식으로 수행한다
+이 정리는 2002년의 1판을 기술적으로 개정해 대체한 2판(2012년 2월)을 따른다. 2판은 새로 넣은 요구를 버전 2의 TECU와 Working Set이 지킬 요구로 구분해 적었다. Working Set은 작업기 하나의 일을 나눠 맡는 CF의 묶음이다([26장](/study/isobus/26-isobus-network-mgmt)).
 
-자주식(self-propelled) 농기계에서도 트랙터에 해당하는 기능을 TECU가 담당한다.
-:::
+Part 9만으로 TECU를 만들 수는 없다. 용어는 모두 ISO 11783-1의 정의를 쓰고, 나머지 내용도 다음 문서에 맡겨 두었다. 연도를 붙이지 않고 인용하므로 각 문서의 최신판이 기준이 된다.
 
-### 문서 구성
+- [Part 1](/study/isobus/appendix-iso-part01): 공통 용어, TECU를 나타내는 NAME
+- Part 2: 작업기 버스의 물리 계층과 커넥터
+- [Part 4](/study/isobus/appendix-iso-part04): 버스와 버스를 잇는 게이트웨이의 규칙
+- [Part 5](/study/isobus/appendix-iso-part05): NAME의 칸
+- [Part 6](/study/isobus/appendix-iso-part06): VT를 쓰는 방법
+- [Part 7](/study/isobus/appendix-iso-part07): 트랙터와 작업기가 주고받는 메시지와 파라미터
+- [Part 8](/study/isobus/appendix-iso-part08): 엔진 회전수를 비롯한 파워트레인 파라미터
+- [Part 10](/study/isobus/appendix-iso-part10): 작업을 기록하고 제어하는 TC(Task Controller)와 process data
+- ISO 11786: 트랙터에 단 센서의 인터페이스. Class 1 TECU가 내는 기본 측정값의 출처다.
+- ISO 16154: 공로를 달릴 때 필요한 조명, 신호, 표지 장치의 설치. Class 2 TECU의 조명 메시지가 이것을 따른다.
 
-| 절 | 내용 |
-| --- | --- |
-| 1~3 | Scope, 인용 표준, 용어 정의 |
-| 4.1 | Ports: TECU의 버스 포트 구성 |
-| 4.2 | Functions and parameter repackaging: 메시지 중계 규칙 |
-| 4.3 | Identity association: 트랙터 측 CF의 그룹화 |
-| 4.4 | Classification: TECU 클래스(1/2/3)와 부가 분류(N/F/G/P/M), 최소 지원 메시지 |
-| 4.5 | Control of lighting: 작업기 조명 제어 |
-| 4.6 | Control of ECU_PWR and PWR: 작업기 전원 제어와 시스템 셧다운 |
-| 4.7 | Safe-mode operation: 페일세이프 요구사항 |
+참고 문헌에는 CAN의 데이터 링크 계층을 정한 ISO 11898-1:2003과 트럭, 버스용 통신 규격인 SAE J1939가 실려 있다. ISO 11783은 이 CAN 위에서 움직이고, 몇몇 파트는 SAE J1939 문서를 바탕으로 한다. 두 표준을 맞춰 둔 덕분에 J1939를 만족하는 전자 장치를 조금만 고쳐 농기계에 쓸 수 있다. 서문에는 이 파트를 따를 때 CAN 프로토콜의 특허가 걸릴 수 있다는 안내도 있다. 특허권자인 Robert Bosch GmbH는 합리적이고 차별 없는 조건으로 사용을 허락할 뜻을 ISO에 밝혔다.
 
-### 인용 표준
+## 포트 (4.1)
 
-Normative reference로 ISO 11783의 Part 1, 2, 4, 5, 6, 7, 8, 10과 함께 다음 두 표준이 등장한다.
+### 포트의 수와 번호 (4.1.1, 4.1.2)
 
-- <strong>ISO 11786</strong>: 트랙터 장착 센서 인터페이스. Class 1 TECU가 제공하는 기본 트랙터 측정값의 출처
-- <strong>ISO 16154</strong>: 공로 주행용 조명·등화 장치 설치. Class 2의 lighting 메시지 요구의 근거
+두 버스를 이으려면 버스마다 붙을 자리가 하나씩 있어야 한다. 이 자리를 포트라고 한다. TECU는 작업기 버스에 붙는 포트를 적어도 하나 갖춰야 하고, 트랙터에 작업기 버스와 트랙터 버스가 모두 있으면 포트가 두 개여야 한다.
 
-참고로 ISO 11783 전체는 CAN(ISO 11898-1) 기반이며 SAE J1939와 공동 개발된 프로토콜 위에 서 있다.
+통신에서 어느 포트인지 가리킬 때는 번호를 쓴다. 작업기 버스에 붙은 포트가 1번이어야 하고, 트랙터 버스가 있으면 그쪽 포트가 2번이어야 한다. 이렇게 번호를 못 박아 두었기 때문에, TECU의 필터를 설정하는 메시지에서도 포트 2에서 포트 1로 가는 방향은 언제나 트랙터에서 작업기 쪽이다. 번호로 방향을 적는 방법은 [Part 4 정리](/study/isobus/appendix-iso-part04)의 6.5.3에 있다.
 
-## Ports (4.1)
+### 포트의 물리 계층 (4.1.3)
 
-TECU는 implement bus에 연결되는 포트를 최소 1개 가져야 한다. 트랙터에 tractor bus가 별도로 있는 경우에는 두 개의 포트를 가져야 하며, 포트 번호 참조 규칙이 고정되어 있다.
+전선과 신호를 정하는 물리 계층의 요구는 포트마다 세기가 다르다. 작업기 버스 포트는 ISO 11783-2가 정한 물리 계층에 연결할 수 있도록 설계해야 한다. 트랙터 버스 포트는 다른 물리 계층에 붙여도 되지만 ISO 11783 물리 계층이 권장된다. 트랙터 버스는 트랙터 제조사가 관리하는 안쪽 버스라서 여기까지 강제하지는 않은 것으로 보인다(추론). 이 파트의 나머지 규칙은 두 포트 모두 ISO 11783 물리 계층에 맞춰 설계했다고 보고 쓰였다.
 
-| 포트 | 용도 |
-| --- | --- |
-| Port 1 | implement bus 포트 |
-| Port 2 | tractor bus 포트 (tractor bus가 설치된 경우) |
+## 기능과 파라미터 재포장 (4.2)
 
-물리 계층 요구사항은 다음과 같다.
+### 작업기 버스에서 보이는 모습 (4.2.1)
 
-- <strong>Implement bus 포트</strong>: ISO 11783-2 물리 계층에 연결 가능하도록 설계해야 한다 (필수)
-- <strong>Tractor bus 포트</strong>: 다른 물리 계층을 써도 되지만, ISO 11783 물리 계층 사용이 권장된다
+트랙터와 작업기 버스의 다른 CF 사이에 오가는 통신은 TECU가 책임진다. 그렇다고 TECU가 작업기 버스에서 특별한 장치인 것은 아니다. 다른 CF에게는 여느 CF와 똑같아 보여야 하고, 특히 VT를 쓰는 방법이 작업기와 같아야 한다. 그래야 VT가 상대를 가리지 않고 트랙터와 작업기를 같은 방법으로 대할 수 있다.
 
-트랙터 제조사가 내부 버스로 J1939 등 다른 규격을 쓰는 경우가 많기 때문에, tractor bus 쪽은 강제하지 않고 implement bus 쪽만 표준 물리 계층을 강제하는 구조다.
+두 버스의 메시지는 담는 값과 형식이 서로 다를 수 있다. 그래서 TECU는 메시지에서 파라미터를 꺼내 저쪽 버스에 맞는 메시지로 바꿔 담는다. 이 일을 재포장(repackaging)이라고 한다. TC가 작업을 기록하고 제어할 때 주고받는 process data도 이렇게 바꾼다. 덕분에 트랙터는 process data 메시지로 온 지시도 자기 클래스에 맞게 처리할 수 있다. TECU가 일하는 모습은 이어 주는 네트워크의 종류에 따라 게이트웨이에 가깝기도 하고 라우터에 가깝기도 하다. 두 유형의 차이는 [Part 4 정리](/study/isobus/appendix-iso-part04)의 7.3과 7.4에 있다.
 
-## Functions and Parameter Repackaging (4.2)
+### 트랙터 버스에서 작업기 버스로 (4.2.2)
 
-TECU는 implement bus에서 트랙터와 그 메시지를 대표하는 CF이므로, 트랙터와 implement bus 상의 다른 CF 간 통신을 책임진다. 이때 핵심 원칙은 <strong>TECU가 시스템에서 여느 CF와 똑같이 보여야 한다</strong>는 것이다. 특히 트랙터가 VT에 접근하는 방식은 다른 작업기의 VT 접근 방식과 동일해야 한다.
+작업기에 정보를 알리려면 먼저 모아야 한다. TECU는 자기 클래스의 메시지에 담을 정보를 모두 모아야 하며, 트랙터 버스에서 받기도 하고 TECU에 직접 배선한 센서(ISO 11786의 센서 등)에서 읽기도 한다. 모은 값은 클래스에 정해진 메시지에 담아 작업기 버스로 다시 보내야 한다. 이때 보낸 주소(SA)는 TECU 자신의 것이어야 하므로, 작업기 버스에는 트랙터 안쪽 ECU의 주소가 나타나지 않는다. 특정 CF에게 가야 하는 메시지라면 받는 쪽도 TECU가 정한다.
 
-### Tractor bus → Implement bus
+여기에 버스를 아끼는 규칙 두 가지가 더해진다. 첫째, 요청받은 정보는 모두에게(global) 보내는 것이 좋다. 같은 정보를 여러 CF가 요청해도 한 번만 보내면 되고, TECU가 거를 메시지를 적어 두는 filter database도 작아진다.
 
-- TECU는 tractor bus 또는 직결 센서(ISO 11786에 규정된 센서 등)로부터 자기 classification에 해당하는 정보를 전부 수집한다
-- 수집한 데이터를 implement bus용으로 규정된 메시지에 담아, <strong>TECU 자신의 source address(SA)</strong>로 재전송한다
-- 요청받은 정보를 implement bus에 올릴 때는 <strong>global destination</strong> 사용이 권장된다. 같은 정보를 여러 CF가 요청하는 경우 대역폭을 아끼고, TECU의 필터 데이터베이스 부담도 줄이기 때문이다
+둘째, 같은 값을 두 번 보내면 안 된다. TC가 쓸 데이터라도 TECU가 이미 표준 메시지(PG)로 보내고 있다면 Process Data 메시지로 또 보내지 않는다. ISO 11783-10이 TC가 PG에서 값을 바로 받는 방법을 두었으므로 그 방법을 써야 한다.
 
-:::tip Task Controller와의 중복 방지
-표준 PG(Parameter Group)로 이미 송신 중인 데이터는 Process Data 메시지로 중복 전송하지 않는다. ISO 11783-10은 Task Controller가 PG를 직접 수신하는 방법을 허용하므로, TECU가 이미 표준 PG로 내보내는 데이터는 그 경로를 활용해야 한다. implement bus 대역폭을 아끼기 위한 규칙이다.
-:::
+### 작업기 버스에서 트랙터 버스로 (4.2.3)
 
-### Implement bus → Tractor bus
+반대 방향으로는 작업기의 명령이 들어온다. TECU는 트랙터 기능을 제어하려고 만든 메시지를, process data까지 포함해 자기 클래스에 맞는 만큼 모두 받아야 한다. 받은 메시지는 그 트랙터의 설계에 맞게 해석한 뒤 트랙터 버스로 다시 보내야 한다. 여기서도 보낸 주소는 TECU 자신의 것이다. 받는 쪽은 모두일 수도 있고, 그 기능을 제어하는 특정 CF일 수도 있다.
 
-- TECU는 트랙터 기능을 제어하도록 설계된 모든 메시지(process data 포함)를 classification에 맞게 implement bus로부터 수신한다
-- 수신한 메시지를 트랙터 설계에 맞는 방식으로 해석(parse)한다
-- 그 후 tractor bus 상에서 자신의 SA로, global 또는 특정 제어 대상 목적지로 재전송한다
+### TECU가 스스로 보내는 메시지 (4.2.4)
 
-### TECU → Implement bus (자체 발신)
+TECU는 전달만 하는 장치가 아니다. 작업기 버스의 다른 CF처럼 스스로 메시지를 만들어, 트랙터를 대표해 특정 CF에게 보내도 된다. VT에 트랙터의 성능 화면을 띄우는 것이 그런 예다.
 
-TECU는 트랙터를 대표하여 implement bus 상에서 destination-specific 메시지를 직접 만들어 보낼 수도 있다. 대표적인 예가 VT에 트랙터 성능 화면을 올리는 경우다.
+## 트랙터 쪽 CF를 한 묶음으로 만들기 (4.3)
 
-## Identity Association (4.3)
+트랙터도 작업기와 똑같이 작업기 버스의 서비스를 쓸 수 있어야 한다. VT, TC, 관리 컴퓨터 게이트웨이가 그런 서비스다. 그런데 이 서비스를 쓰려는 트랙터의 CF는 트랙터 버스에 있다. CF마다 제각기 접근하게 두면 VT나 TC가 작업기 버스용 네트워크 드라이버와 트랙터 버스용 네트워크 드라이버를 따로 갖춰야 한다.
 
-트랙터도 implement bus의 서비스(VT, Task Controller, management computer gateway 등)에 작업기 CF와 동일하게 접근할 수 있어야 한다. 이때 서비스 쪽이 implement bus용과 tractor bus용 네트워크 드라이버를 각각 둘 필요가 없도록, <strong>tractor bus 상의 CF들을 "tractor set"의 멤버로 그룹화하는 작업을 TECU가 담당한다</strong>. 이 그룹화 방식은 작업기 CF나 working set master가 CF를 그룹화하는 방식과 유사한 구조를 따라야 한다.
+이를 피하려고 TECU는 트랙터 버스의 CF들을 tractor set이라는 묶음의 구성원으로 정리해야 한다. 묶는 방식은 작업기 CF나 Working Set Master가 자기 CF들을 묶는 방식과 비슷해야 한다. 그러면 서비스 쪽에서는 트랙터도 작업기의 Working Set처럼 다룰 수 있다. tractor set을 어떤 메시지로 알리는지는 표준이 정하지 않는다.
 
-## Classification (4.4)
+## 클래스와 최소 메시지 (4.4)
 
-### 클래스 체계
+### 작업기 버스에서 트랙터를 알아보는 법 (4.4.1)
 
-트랙터 클래스는 <strong>TECU가 implement bus에 연결된 작업기 CF들에게 제공해야 하는 최소 메시지 집합</strong>을 정의한다. 숫자 클래스 1, 2, 3이 기본이고, 여기에 기능별 문자 addendum이 붙는다.
+버스에 붙은 CF 가운데 누가 트랙터인지는 TECU의 NAME으로 안다. NAME은 CF마다 하나씩 붙는 64비트 이름이고, 안의 칸에 그 CF가 하는 일이 적혀 있다([12장](/study/isobus/12-j1939-address-name)). TECU를 나타내는 값은 ISO 11783-1이, 칸의 배치는 ISO 11783-5가 정한다.
 
-| 분류 | 이름 | 의미 |
-| --- | --- | --- |
-| Class 1 | 기본 측정 | ISO 11786 수준의 기본 트랙터 내부 측정값 제공 |
-| Class 2 | 전체 측정 | 트랙터 측정 기능의 전체 집합 제공 |
-| Class 3 | 명령 수용 | implement bus로부터의 제어 명령 수용 |
-| xN | Navigational | GPS/DGPS 항법 메시지 제공 |
-| xF | Front | 전방(또는 보조) 히치·PTO 메시지 제공 |
-| xG | Guidance | 조향 시스템 상태·제어 (TECU version 2 이상) |
-| xP | Powertrain | 속도/주행 전략 명령 수용 (TECU version 2 이상) |
-| xM | Motion initiation | 차량 발진(전/후진) 명령 수용 (TECU version 2 이상) |
+### 클래스 표기 (4.4.2.1)
 
-x는 클래스 번호이며, addendum은 복수로 붙을 수 있다. 예를 들어 <strong>class 3GP</strong>는 guidance와 powertrain 제어를 모두 지원하는 class 3 트랙터다.
+트랙터마다 알려 줄 수 있는 정보와 받아 줄 수 있는 명령이 다르다. 클래스는 연결된 작업기 CF에게 TECU가 적어도 어떤 메시지를 제공하는지 나타낸다. 표기는 숫자 하나로 이뤄지고, 뒤에 기능 묶음을 뜻하는 문자가 붙기도 한다.
 
-클래스 판정과 관련된 규칙은 다음과 같다.
+| 표기 | 제공하는 것 |
+|---|---|
+| Class 1 | 기본 측정값 |
+| Class 2 | 측정값 전체 |
+| Class 3 | 작업기의 명령 수용 |
+| N(Navigational) | 항법 위치 메시지 |
+| F(Front) | 전방 또는 보조 히치와 PTO |
+| G(Guidance) | 조향, 버전 2부터 |
+| P(Powertrain) | 속도와 구동 전략, 버전 2부터 |
+| M(Motion initiation) | 전진과 후진의 출발, 버전 2부터 |
 
-- 특정 클래스를 표방하려면 그 클래스까지의 <strong>세 클래스 전체 메시지를 모두 acknowledge</strong>할 수 있어야 한다
-- 리어 히치나 PTO 같은 기능이 물리적으로 <strong>미장착</strong>인 경우에도 클래스는 유지할 수 있다. 이때 해당 파라미터는 "not available"로 응답한다
-- 반대로 기능은 장착되어 있는데 메시지를 만들 데이터·제어 수단이 없다면, 장착된 기능이 아니라 <strong>실제로 제공 가능한 메시지 기준</strong>으로 클래스를 매긴다
-- 제조사는 상위 클래스의 전체 메시지 집합을 채우지 않고도 추가 메시지를 개별 제공할 수 있다
+숫자는 쌓인다. Class 2는 Class 1의 메시지에, Class 3은 Class 2의 메시지에 새 메시지를 더한 것이다. 문자는 숫자 뒤에 붙이며 여러 개를 함께 붙일 수 있다. 예를 들어 class 3GP는 조향과 속도 제어를 모두 받는 class 3 트랙터다.
 
-### Version 2 TECU 공통 요구사항
+표에 나온 히치는 작업기를 들어 올리고 내리는 연결 장치이고, PTO는 엔진의 힘을 작업기로 넘기는 회전축이다.
 
-다음 항목은 version 2 이상 TECU에 적용된다.
+### 클래스를 매기는 규칙 (4.4.2.1)
 
-- 모든 클래스의 TECU는 <strong>ISOBUS compliance certification message</strong>(특히 TECU class 파라미터)를 지원해야 한다
-- ISO 11783-7에 따라 전원 인가 시와 요청 시에 <strong>tractor facility response message</strong>를 송신해야 한다. 작업기 CF는 이 메시지로 TECU의 classification과 제공 기능(facility)을 파악한다
-- facility response의 내용은 작업기가 요구한 기능이 아니라 <strong>실제 장착된 기능</strong> 기준이어야 한다
-- 작업기 CF는 <strong>required tractor facilities message</strong>를 보내 필요한 기능의 메시지 송신을 활성화할 수 있다. 필요 없는 facility 비트를 0으로 내리면 TECU는 해당 메시지 송신을 중단해 대역폭을 아낄 수 있다
-- 여러 작업기 CF로부터 required facilities 메시지를 받으면, TECU는 <strong>모든 요구를 합집합으로 반영한 하나의 facility response</strong>만 송신한다
-- 작업기가 요구한 facility를 TECU가 지원하지 못하면, 작업기 CF가 운전자에게 누락 사실을 알릴 수 있다
+번호 클래스를 쓰려면 TECU가 그 클래스에 정해진 메시지를 모두 알아듣고 응답(acknowledge)해야 한다. 이 요구가 어느 클래스의 메시지까지 가리키는지는 조금 모호해서 "표준 안에서 엇갈리는 곳"에 따로 적었다.
 
-### 복수 TECU 규칙 (version 2 이상)
+리어 히치나 PTO가 아예 없는 트랙터도 클래스를 유지할 수 있다. 이때 없는 기능의 파라미터는 모두 값 없음(not available)으로 채워 응답해야 한다. 거꾸로 기능은 달려 있는데 메시지를 만들 데이터나 제어 수단이 없을 때도 있다. 히치는 있는데 높이를 재는 센서가 없는 경우가 그렇다. 이럴 때는 달려 있는 기능이 아니라 실제로 제공하는 메시지에 맞춰 클래스를 매겨야 한다.
 
-TECU 기능은 VT 기능을 제공하는 디스플레이에 통합될 수도 있다. implement bus에 TECU가 여러 개 연결된 경우의 규칙은 다음과 같다.
+위 클래스를 다 채우지 못했더라도 그 메시지 가운데 일부를 더 제공해도 된다. 그래서 class 1 트랙터가 class 2의 메시지 몇 개를 함께 보낼 수도 있다.
 
-| 규칙 | 내용 |
-| --- | --- |
-| Primary/Secondary | function instance 0이 primary TECU, function instance 1이 secondary TECU |
-| Instance 0의 책임 | 전원 관리, 조명 제어, language command 응답은 instance 0이 담당 |
-| 메시지 중복 금지 | 상위 instance TECU는 하위 instance TECU가 이미 제공하는 메시지를 제공해서는 안 된다 |
-| 보완 제공 | instance 0이 아닌 TECU는 하위 instance TECU들에 facility response를 요청하고, 그들에게 <strong>없는</strong> facility 비트만 설정한다 |
+### 갖춘 기능을 묻고 알리는 메시지 (4.4.2.1, 버전 2부터)
 
-이 구조 덕분에, 예를 들어 instance 0 TECU에 ground-based speed가 없을 때 GPS 수신기가 연결된 디스플레이 내장 TECU가 그 메시지를 대신 송신할 수 있다. 작업기 CF는 복수의 tractor facility response 메시지를 수신·처리할 수 있어야 한다.
+클래스만 보아서는 이 트랙터에 PTO가 정말 달려 있는지까지는 알 수 없다. 그래서 TECU는 갖춘 기능을 비트로 하나씩 알리는 Tractor facility response를 보내야 한다. 보내는 때는 전원이 들어올 때와 요청받을 때다. 여기에는 작업기가 요구한 기능이 아니라 실제로 달려 있는 기능을 적어야 한다.
 
-### Class 1: 기본 인터페이스
+작업기 쪽에는 짝이 되는 메시지로 Required tractor facilities가 있다. 작업기 CF는 이 메시지로 TECU의 클래스와 기능을 묻거나, 필요한 기능의 메시지를 보내 달라고 할 수 있다. 비트를 0으로 둔 기능은 필요 없다는 뜻이라, TECU는 그 메시지의 송신을 멈춰 버스를 아낄 수 있다. 작업기가 여럿이면 요구도 여러 개 오지만, TECU는 모든 요구를 아울러 응답 하나만 보내야 한다. 필요한 기능을 TECU가 지원하지 않는다면 작업기 CF가 운전자에게 알릴 수 있다.
 
-Class 1은 단순한 네트워크 지원 ECU가 ISO 11786의 기본 트랙터 내부 측정값을 제공하는 인터페이스다. 기존 센서를 간단한 네트워크 ECU에 연결하는 것만으로 ISO 적합성을 빠르게 확보할 수 있게 하려는 의도이지만, <strong>신규 트랙터 설계에는 사용하지 않아야 한다</strong>.
+두 메시지의 PGN은 65033과 65032이며, 비트 배치는 [Part 7 메시지 정리](/study/isobus/appendix-iso-part07-messages)의 B.24.3과 B.24.4에 있다.
 
-version 2부터는 전원 관리, 기본 언어, tractor facilities response가 최소 요구에 포함됐다. Class 1이 지원하는 파라미터는 다음과 같다(엔진 회전수는 ISO 11783-8, 나머지는 ISO 11783-7에 규정).
+어떤 적합성 시험을 받았는지 알리는 메시지도 있다. 모든 클래스의 TECU는 이 ISOBUS compliance certification 메시지를, 특히 그 안의 TECU 클래스 파라미터를 지원해야 한다. 다만 이 파라미터는 나중에 나온 ISO 11783-7에서 폐기되었으므로 "표준 안에서 엇갈리는 곳"을 함께 본다.
 
-| 분류 | 파라미터 |
-| --- | --- |
-| Power management | key switch state, maximum time of tractor power, maintain power requests |
-| Speed | wheel-based machine speed, ground-based machine speed, engine speed (송신 주기 100 ms) |
-| Hitch | rear hitch position, rear hitch in-work indication |
-| PTO | rear PTO output shaft speed, rear PTO engagement |
-| Language | VT 초기화용 default language를 TECU에 저장 |
-| Facilities | tractor facilities response (version 2 이상) |
+### TECU가 여럿일 때 (4.4.2.1, 버전 2부터)
 
-### Class 2: 전체 측정 인터페이스
+TECU 기능은 VT를 겸하는 디스플레이에 들어 있을 수도 있다. 이런 디스플레이는 ISO 11786의 기본 측정값, 곧 Class 1의 메시지를 작업기 버스에 보낸다. 그러면 작업기 버스에 TECU가 둘 이상 있게 되므로, 같은 메시지를 겹쳐 보내지 않도록 순서를 정해야 한다. 순서를 정하는 번호는 NAME 안의 function instance로, 같은 기능을 하는 CF가 여럿일 때 몇 번째인지 나타내는 값이다.
 
-Class 2는 트랙터 측정 기능의 전체 집합을 제공한다. Class 1 대비 주요 확장은 다음 네 가지다.
+1. function instance 0이 첫째(primary) TECU이고, 1이 둘째(secondary) TECU다.
+2. 전원 관리, 조명 제어, Language command에 대한 응답은 0번 TECU가 책임져야 한다. Language command는 화면에 쓸 언어와 단위를 알리는 메시지다.
+3. 번호가 높은 TECU는 번호가 낮은 TECU가 제공하는 메시지를 제공하면 안 된다.
+4. 0번이 아닌 TECU는 자기보다 번호가 낮은 TECU들에게 Tractor facility response를 요청해야 한다. 그리고 자기 응답에는 그들에게 없는 기능의 비트만 켜야 한다.
 
-- ground/wheel 기반 주행 거리·방향
-- rear draft(견인력) 정보
-- lighting 메시지
-- auxiliary valve의 추정/측정 유량
+예를 들어 0번 TECU에 ground-based speed and distance 메시지가 없다고 하자. 그러면 GPS 수신기에 연결된 디스플레이의 TECU가 이 메시지를 대신 보낼 수 있다. TECU가 여럿이면 Tractor facility response도 여러 개 오므로, 작업기 CF는 이를 모두 받아 처리할 수 있어야 한다.
 
-이로써 작업기가 더 정교한 제어·안전 전략을 구현할 수 있다. Class 2는 Class 1 메시지 전부에 더해 다음 파라미터를 지원한다(ISO 11783-7 규정).
+### Class 1: 기본 측정값 (4.4.2.2)
 
-| 분류 | 파라미터 |
-| --- | --- |
-| Time | time/date |
-| Speed & distance | ground-based machine distance/direction, wheel-based machine distance/direction |
-| Hitch 추가 | rear draft |
-| Lighting | ISO 16154가 해당 지역에 요구하는 작업기·트랙터 조명 메시지 세트 (version 2 이상) |
-| Auxiliary valve | estimated or measured flow |
+Class 1은 이미 달려 있는 센서를 네트워크에 붙은 간단한 ECU에 연결해, ISO 11786의 기본 측정값을 작업기 버스에 내는 클래스다. 제조사가 기존 트랙터를 표준에 빨리 맞출 수 있게 하려는 것이므로, 새 트랙터를 설계할 때는 쓰지 않는 것이 좋다. Class 1 TECU가 지원하는 파라미터는 열두 가지다.
 
-### Class 3: 명령 수용 인터페이스
+| 묶음 | 파라미터 | 담긴 것 |
+|---|---|---|
+| 전원 관리 | key switch state | 시동 키가 꺼졌는지 |
+| 전원 관리 | maximum time of tractor power | 전원을 더 댈 수 있는 시간 |
+| 전원 관리 | maintain power requests | 전원을 끄지 말라는 요청 |
+| 속도 | wheel-based machine speed | 바퀴 회전으로 잰 속도 |
+| 속도 | ground-based machine speed | 땅을 기준으로 잰 속도 |
+| 속도 | engine speed | 엔진 회전수 |
+| 리어 히치 | rear hitch position | 히치의 높이 |
+| 리어 히치 | rear hitch in-work indication | 히치가 작업 높이에 있는지 |
+| 리어 PTO | rear PTO output shaft speed | 회전축의 회전수 |
+| 리어 PTO | rear PTO engagement | 회전축이 물려 있는지 |
+| 언어 | default language | VT를 초기화할 때 쓸 언어 |
+| 기능 알림 | tractor facilities response | 갖춘 기능 |
 
-Class 3은 <strong>implement bus에서 오는 명령을 수용하는 TECU</strong>를 다룬다. rear hitch, PTO, auxiliary valve에 대한 기본 명령을 처리해야 하며, 이를 통해 작업기가 트랙터의 동력원과 히치 위치를 제어할 수 있게 된다. 트랙터는 명령을 <strong>negative-acknowledge로 거부할 수도 있다</strong>.
+리어는 트랙터의 뒤쪽을 뜻한다. 파라미터의 정의는 engine speed만 ISO 11783-8에서 찾고 나머지는 모두 ISO 11783-7에서 찾는다. engine speed 메시지는 100 ms마다 보내야 한다.
 
-Class 3은 Class 2 메시지 전부에 더해 다음을 지원한다(ISO 11783-7 규정).
+버전 2부터는 전원 관리, 기본 언어, tractor facilities response가 빠지면 안 된다. 기본 언어는 운전자가 아직 언어를 고르지 않은 VT가 가져다 쓰는 값이라 TECU 안에 저장해 두어야 한다. 저장한 언어를 바꾸는 방법은 [Part 7 메시지 정리](/study/isobus/appendix-iso-part07-messages)의 B.21에 있다.
 
-| 분류 | 파라미터/명령 |
-| --- | --- |
-| Hitch 정보 | rear hitch position limit status, rear hitch exit/reason code (모두 version 2 이상) |
-| Hitch 명령 | rear hitch position command |
-| PTO 정보 | rear PTO engagement request status, rear PTO shaft speed limit status, rear PTO exit/reason code (모두 version 2 이상) |
-| PTO 명령 | rear PTO output shaft speed set point command, rear PTO engagement command |
-| Aux valve 정보 | auxiliary valve exit flow limit status, auxiliary valve exit/reason code (모두 version 2 이상) |
-| Aux valve 명령 | auxiliary valve command |
+### Class 2: 측정값 전체 (4.4.2.3)
 
-:::tip limit status와 exit/reason code
-version 2에서 추가된 limit status·exit/reason code 계열 파라미터는 "명령이 왜 그대로 수행되지 않았는가"를 작업기에게 알려주는 피드백 채널이다. 명령 수용형(Class 3) 인터페이스에서 트랙터가 명령을 제한하거나 종료한 이유를 작업기가 알 수 있게 하여, 상호 제어의 투명성을 높인다.
-:::
+Class 2는 트랙터의 측정 기능을 모두 제공한다. Class 1의 메시지에 다음 파라미터를 더한 것이고, 모두 ISO 11783-7에 정의되어 있다.
 
-### Addendum N: Navigational
+| 묶음 | 파라미터 | 담긴 것 |
+|---|---|---|
+| 시간 | time/date | 시각과 날짜 |
+| 대지 기준 | ground-based machine distance | 땅을 기준으로 잰 주행 거리 |
+| 대지 기준 | ground-based machine direction | 전진인지 후진인지 |
+| 바퀴 기준 | wheel-based machine distance | 바퀴 회전으로 잰 주행 거리 |
+| 바퀴 기준 | wheel-based machine direction | 전진인지 후진인지 |
+| 리어 히치 | rear draft | 히치에 걸리는 견인력 |
+| 조명 | implement and tractor lighting message set | 작업기와 트랙터의 조명 |
+| 보조 밸브 | estimated or measured flow | 유량의 추정값이나 측정값 |
 
-트랙터에 GPS 또는 DGPS 수신기가 설치되어 ISO 11783-7의 항법 메시지 세트를 implement bus에 제공하는 경우 클래스 번호에 "N"을 붙인다. 예를 들어 항법 메시지를 지원하는 class 3 인터페이스는 <strong>class 3N</strong>이 되며, ISO 11783-7의 "Navigation location system messages"를 지원해야 한다.
+조명 메시지 세트는 버전 2부터의 요구이고, 트랙터를 쓸 지역에서 ISO 16154가 요구하는 것을 갖춰야 한다. 이렇게 거리와 방향, 견인력, 조명, 유량까지 알게 되면 작업기는 더 정교한 제어와 안전 전략을 쓸 수 있다.
 
-### Addendum F: 전방/보조 작업기 지원
+### Class 3: 명령 수용 (4.4.2.4)
 
-전방(front-mounted) 또는 보조(secondary) 히치·PTO가 설치되어 그 정보를 implement bus에 제공하는 경우 "F"를 붙인다. 예: front 메시지를 지원하는 class 2 인터페이스는 <strong>class 2F</strong>.
+Class 2까지는 트랙터가 자기 상태를 알려 주기만 한다. Class 3 TECU는 작업기 버스에서 온 명령도 받는다. 리어 히치, PTO, 보조 밸브의 기본 명령을 처리해야 하며, 그 덕분에 작업기가 원하는 동력과 히치 높이를 스스로 정할 수 있다. 그렇다고 트랙터가 명령을 무조건 따르는 것은 아니다. 명령을 거절(negative acknowledge)해도 된다.
 
-front 관련 파라미터의 지원 범위는 기본 클래스에 따라 계단식으로 늘어난다. <strong>front 명령 메시지는 class 3에서만 지원 가능</strong>하다.
+Class 3은 Class 2의 메시지에 다음 명령을 더한다. 정의는 모두 ISO 11783-7에 있다.
 
-| 기본 클래스 | front 파라미터 |
-| --- | --- |
-| Class 1 TECU | front hitch position, front hitch in-work indication, front PTO output shaft speed, front PTO engagement |
-| Class 2 TECU | (추가) front draft |
-| Class 3 TECU | (추가) front hitch position limit status·exit/reason code, front hitch position command, front PTO engagement request status·shaft speed limit status·exit/reason code, front PTO output shaft speed set point command, front PTO engagement command (limit status·exit/reason code 계열은 version 2 이상) |
+| 묶음 | 명령 | 정하는 것 |
+|---|---|---|
+| 리어 히치 | rear hitch position command | 히치의 높이 |
+| 리어 PTO | rear PTO output shaft speed set point command | 회전수의 목표값 |
+| 리어 PTO | rear PTO engagement command | 회전축을 물릴지 풀지 |
+| 보조 밸브 | auxiliary valve command | 유압 밸브의 유량 |
 
-### Addendum G: Guidance (version 2 이상)
+명령을 보낸 작업기에는 그것이 받아들여졌는지, 그대로 되지 않았다면 왜 그런지 알 방법이 필요하다. 그래서 버전 2부터는 명령마다 그 결과를 알리는 파라미터가 함께 있어야 한다.
 
-트랙터에 조향(guidance/steering) 시스템이 설치되어 guidance 기능을 제공할 수 있으면 "G"를 붙인다. F와 달리 <strong>G는 기본 클래스(1/2/3)와 무관하게 붙을 수 있다</strong>. G를 붙인 트랙터는 guidance의 상태와 제어를 아우르는 파라미터 전부를 제공해야 한다. 예: guidance를 지원하는 class 2 인터페이스는 <strong>class 2G</strong>이며 조향 시스템의 외부 제어를 지원해야 한다.
+| 묶음 | 파라미터 | 알려 주는 것 |
+|---|---|---|
+| 리어 히치 | rear hitch position limit status | 높이 명령이 제한되는지 |
+| 리어 히치 | rear hitch exit/reason code | 명령을 받지 않는 까닭 |
+| 리어 PTO | rear PTO engagement request status | 물리라는 요청을 받아들였는지 |
+| 리어 PTO | rear PTO shaft speed limit status | 회전수 명령이 제한되는지 |
+| 리어 PTO | rear PTO exit/reason code | 명령을 받지 않는 까닭 |
+| 보조 밸브 | auxiliary valve exit flow limit status | 유량 명령이 제한되는지 |
+| 보조 밸브 | auxiliary valve exit/reason code | 명령을 받지 않는 까닭 |
 
-guidance 분류에 사용하는 파라미터(ISO 11783-7):
+작업기가 이 값들을 어떻게 읽고 명령을 이어 가는지는 [24장](/study/isobus/24-hitch-pto-valve-control)에서 다룬다.
 
-- curvature command
-- estimate curvature
-- curvature command status
-- request reset command status
-- steering input position status
-- steering system readiness
-- mechanical system lockout
+### N: 항법 메시지 (4.4.2.5)
 
-### Addendum P: Powertrain (version 2 이상)
+트랙터에 GPS나 DGPS(보정 신호로 정확도를 높인 GPS) 수신기를 달아 항법 정보를 작업기 버스에 내면 번호 뒤에 N을 붙여야 한다. class 3 트랙터라면 class 3N이 되고, ISO 11783-7의 "Navigation location system messages"를 지원해야 한다. 어떤 메시지가 여기에 드는지는 [Part 7 메시지 정리](/study/isobus/appendix-iso-part07-messages)의 B.5에 있다.
 
-작업기 컨트롤러로부터 속도 및/또는 주행 전략(drive strategy) 명령을 수용할 수 있으면 "P"를 붙인다. G와 마찬가지로 <strong>기본 클래스와 무관</strong>하다. P를 붙인 트랙터는 속도의 상태·제어를 아우르는 파라미터 전부를 제공해야 한다. 단, 주행 전략 제어와 정지(속도 0.0) 능력은 선택 사항이며, 작업기는 tractor facilities response message로 그 지원 여부를 확인할 수 있다.
+### F: 전방 또는 보조 히치와 PTO (4.4.2.6)
 
-powertrain 분류에 사용하는 파라미터(ISO 11783-7):
+트랙터의 앞이나 보조 위치에 히치와 PTO를 더 달고 그 정보를 작업기 버스에 내면 F를 붙여야 한다. class 2 트랙터라면 class 2F다. F에 필요한 파라미터는 앞에서 본 리어 쪽 목록과 짝을 이루며, 기본 클래스가 올라갈수록 늘어난다. 명령은 class 3 트랙터만 받을 수 있다.
 
-- machine selected speed
-- machine selected direction
-- machine selected speed limit status (version 2 이상)
-- machine selected speed exit/reason code (version 2 이상)
-- machine selected speed source
-- machine selected speed set point command
-- machine selected speed direction command
+| 기본 클래스 | 더해지는 파라미터 | 종류 |
+|---|---|---|
+| Class 1 | front hitch position | 측정값 |
+| Class 1 | front hitch in-work indication | 측정값 |
+| Class 1 | front PTO output shaft speed | 측정값 |
+| Class 1 | front PTO engagement | 측정값 |
+| Class 2 | front draft | 측정값 |
+| Class 3 | front hitch position command | 명령 |
+| Class 3 | front PTO output shaft speed set point command | 명령 |
+| Class 3 | front PTO engagement command | 명령 |
+| Class 3 | front hitch position limit status | 명령의 결과 |
+| Class 3 | front hitch exit/reason code | 명령의 결과 |
+| Class 3 | front PTO engagement request status | 명령의 결과 |
+| Class 3 | front PTO shaft speed limit status | 명령의 결과 |
+| Class 3 | front PTO exit/reason code | 명령의 결과 |
 
-제어에 사용될 때 machine selected speed는 트랙터가 차속 제어에 실제로 쓰는 속도 소스여야 한다. 보통 wheel-based speed지만 다른 소스일 수도 있으며, <strong>제어 중 속도 소스가 바뀌는 경우 매끄러운 전환을 보장하는 것은 트랙터의 책임</strong>이다.
+명령의 결과를 알리는 다섯 가지는 리어 쪽과 마찬가지로 버전 2부터의 요구다.
 
-### Addendum M: Motion Initiation (version 2 이상)
+### G: 조향 (4.4.2.7, 버전 2부터)
 
-차량의 발진(전진/후진) 명령을 수용할 수 있으면 "M"을 붙인다. 예: 발진 명령을 지원하는 class 3 인터페이스는 <strong>class 3M</strong>. 해당 메시지 세트는 ISO 11783-7에서 정의될 예정으로 기술되어 있다.
+트랙터에 조향 시스템을 달아 정해진 경로를 따라가는 기능(guidance)을 제공할 수 있으면 G를 붙여야 한다. F와 달리 G는 기본 클래스와 상관이 없다. 그래서 명령을 받지 않는 class 2 트랙터도 G가 붙으면 조향만은 외부에서 제어하게 해 주어야 하며, 이런 트랙터를 class 2G라고 한다. G를 붙인 트랙터는 조향의 상태와 제어에 필요한 파라미터를 모두 제공해야 한다.
 
-### 작업기 명령형 트랙터: 제어 옵션 (4.4.3)
+| 파라미터 | 담긴 것 |
+|---|---|
+| curvature command | 따라가야 할 곡률 |
+| estimate curvature | 지금 돌고 있는 곡률의 추정값 |
+| curvature command status | 이 명령으로 조향하려는 것인지 |
+| request reset command status | 조향하려는 상태를 풀어 달라는 요청 |
+| steering input position status | 수동 조향이 맞는 위치에 있는지 |
+| steering system readiness | 조향을 막는 고장이 없는지 |
+| mechanical system lockout | 자동 조향을 막는 잠금 스위치의 상태 |
 
-트랙터는 속도·토크·유량·압력·힘 등의 제어 변수에 대해, 전달 일관성을 높이거나 극대화하기 위한 <strong>추가 제어 모드</strong>를 제공할 수 있다(ISO 11783-7의 명령 사용). 제어 모드의 가용성은 트랙터 설계에 따라 다르며 tractor facilities message로 확인할 수 있다. 트랙터는 각 제어 모드의 제약을 스스로 판단하고, 적절한 경우에만 명령을 acknowledge해야 한다.
+곡률은 회전 반경의 역수다. 직진이면 0이고, 크게 꺾을수록 커진다.
 
-## Control of Lighting (4.5)
+### P: 속도와 구동 전략 (4.4.2.8, 버전 2부터)
 
-version 2 이상에서 <strong>function instance 0 TECU가 작업기 조명 제어를 책임진다</strong>. 제어 수단은 ISO 11783-7의 lighting command·lighting data 메시지와 ECU_PWR/PWR 제어(4.6)다.
+작업기가 보내는 속도 명령이나 구동 전략(drive strategy) 명령을 받을 수 있으면 P를 붙여야 한다. 구동 전략은 연비와 엔진의 힘 여유 가운데 무엇을 앞세울지 정하는 운전 방식이다. P도 G처럼 기본 클래스와 상관이 없어서, class 2 트랙터가 속도 제어를 지원하면 class 2P가 된다. P를 붙인 트랙터는 속도의 상태와 제어에 필요한 파라미터를 모두 제공해야 한다.
 
-동작 규칙은 다음과 같다.
+| 파라미터 | 담긴 것 |
+|---|---|
+| machine selected speed | 트랙터가 골라 쓰는 속도 |
+| machine selected direction | 전진인지 후진인지 |
+| machine selected speed limit status | 속도 명령이 제한되는지 |
+| machine selected speed exit/reason code | 명령을 받지 않는 까닭 |
+| machine selected speed source | 고른 속도를 무엇으로 쟀는지 |
+| machine selected speed set point command | 속도의 목표값 |
+| machine selected speed direction command | 달릴 방향 |
 
-- TECU는 조명 명령(운전자 조작 및 차량 시스템 내부 발생 모두)과 key switch 상태를 감시하고, 트랙터의 운용 지역 규정에 맞는 조명 운용 규칙을 적용한다
-- 조명 명령은 tractor bus의 lighting 메시지 또는 TECU에 대한 운전자 입력으로 감시할 수 있다
-- TECU는 implement bus에 필요한 전원이 켜져 있도록 보장하고, 적절한 lighting 메시지를 송신해야 한다
+모든 P 트랙터가 똑같이 할 수 있는 것은 아니다. 구동 전략을 제어하는 것과 트랙터를 세우는 것(속도 0.0)은 선택이라, 작업기는 Tractor facility response로 지원하는지 확인한다.
 
-:::warning 통신 장애 시 경고등 폴백
-implement bus나 트랙터의 고장으로 implement bus 통신 신뢰성이 훼손되면, TECU는 <strong>ECU_PWR을 차단하고 PWR을 경고등 점멸 주기로 on/off</strong>해야 한다. 조명 동기화가 되는 연결 장비는 이 방식으로 비상등(hazard lighting)을 제어한다. 즉 CAN 통신이 죽어도 전원선 자체를 점멸시켜 작업기의 황색 경고등을 깜빡이게 하는 하드웨어 수준의 폴백이 규정되어 있다.
-:::
+속도를 제어하는 동안 machine selected speed는 트랙터가 차속을 제어하는 데 실제로 쓰는 속도여야 한다. 보통은 바퀴 회전으로 잰 속도지만 다른 것일 수도 있다. 제어하는 도중에 다른 속도로 바꿔 쓰게 되면, 그 전환을 매끄럽게 하는 책임은 트랙터에 있다.
 
-문서의 Figure 1은 이 경고등 제어 회로의 블록 다이어그램이다. 구성 요소는 CAN bus, twisted quad cable, 과부하 보호, double pole NC(normally closed) 릴레이, implement lighting ECU, 좌/우 amber warning light 등이다. NC 릴레이를 쓰기 때문에 ECU_PWR이 끊긴 상태에서 PWR 점멸이 그대로 경고등 점멸로 이어지는 구조다.
+### M: 발진 (4.4.2.9, 버전 2부터)
 
-:::info Part 7 Amd1(2018)과 함께 읽기
-이 문서(2012) 뒤에 나온 ISO 11783-7:2015/Amd.1:2018은 B.18 Lighting command에 새 문단을 넣었다. 작업기의 정식 인증(homologated) 조명은 7핀 조명 커넥터로 제어해야 하며 implement 버스의 Lighting command에 의존하면 안 된다. Lighting command는 인증 대상이 아닌 조명의 제어와 진단에 쓸 수 있다. 같은 개정에서 B.18의 "control the state" 표현도 "communicate the state"로 바뀌었다.
-:::
+차량을 앞이나 뒤로 움직이기 시작하게 하는 명령을 받을 수 있으면 M을 붙여야 한다. class 3 트랙터라면 class 3M이다. 2012년에는 이 메시지가 아직 정해지지 않아 ISO 11783-7에서 정의할 예정이라고만 적었다. 2015년판 ISO 11783-7에도 발진이라는 이름의 메시지 묶음은 따로 없다.
 
-## Control of ECU_PWR and PWR (4.6)
+### 작업기가 쓸 수 있는 제어 모드 (4.4.3)
 
-implement bus 커넥터에는 두 계열의 전원이 있다. <strong>ECU_PWR</strong>은 ECU 전자회로용 전원, <strong>PWR</strong>은 액추에이터 등 부하용 전원이다. version 2 이상에서는 function instance 0 TECU가 두 전원의 분배 제어, 상태 메시지 송신, 제어 메시지 수신·처리를 책임진다.
+트랙터는 속도, 토크, 유량, 압력, 힘 같은 값을 최대로 내거나 더 고르게 내기 위한 제어 모드를 더 제공할 수 있다. 여기에 쓰는 명령은 ISO 11783-7에 정의되어 있다. 어떤 모드가 있는지는 트랙터 설계마다 다르므로 작업기는 facility 메시지로 확인한다. 모드마다 어떤 제약이 있는지는 트랙터가 판단해야 하고, 알맞을 때만 명령을 받아들인다고 응답해야 한다.
+
+## 조명 제어 (4.5)
+
+### 평소의 조명 (버전 2부터)
+
+작업기의 조명은 function instance 0 TECU가 책임진다. 제어하는 수단은 둘이다. 하나는 ISO 11783-7의 Lighting command와 Lighting data 메시지이고, 다른 하나는 작업기에 주는 전원을 켜고 끄는 것이다. 이 전원은 전자 회로용인 ECU_PWR과 액추에이터용인 PWR로 나뉘어 있다(4.6).
+
+TECU는 조명 명령과 키 스위치의 상태를 계속 지켜봐야 한다. 조명 명령은 운전자가 스위치를 조작할 때도, 차량 시스템 안에서도 나온다. TECU는 이를 트랙터 버스의 조명 메시지로 받거나 자기에게 바로 들어오는 운전자 입력으로 알 수 있다. 램프마다 언제 켜고 끌지는 그 트랙터를 쓸 지역의 운용 규칙을 따라야 한다. 켤 램프가 정해지면 작업기 버스에 필요한 전원이 들어와 있게 하고, 알맞은 조명 메시지를 보내야 한다.
+
+### 통신이 안 될 때의 경고등
+
+작업기 버스나 트랙터가 고장 나 작업기 버스로 믿고 통신할 수 없게 되면, 메시지로는 경고등을 켤 수 없다. 이럴 때 TECU는 ECU_PWR을 끊은 채로 PWR을 제어해야 한다. PWR을 경고등이 깜빡이는 빠르기로 켰다 껐다 하는 것이다. 트랙터와 조명을 맞춰 켜는 연결 장비는 이 방법으로 비상등을 제어해야 한다. 깜빡이는 빠르기의 값은 이 파트에 없다.
+
+전원만 껐다 켜는데 경고등이 깜빡이는 까닭은 작업기 쪽 배선에 있다. 표준이 드는 회로의 예에서 좌우 황색 경고등은 두 길로 켜진다. 평소에는 작업기의 조명 ECU가 버스로 받은 명령에 따라 켠다. 다른 한 길에는 ECU_PWR이 들어와 있으면 열리고 끊기면 닫히는 2극 릴레이(double pole NC relay)가 있다. ECU_PWR이 끊기면 이 릴레이가 닫혀, PWR이 과부하 보호 장치를 거쳐 두 경고등에 바로 이어진다. 그래서 TECU가 PWR을 켜고 끄는 대로 경고등이 깜빡인다.
+
+2018년에 나온 ISO 11783-7의 개정은 도로 주행용 조명을 다른 길로 제어하게 했다. 새로 설계할 때 필요한 내용이라 "표준 안에서 엇갈리는 곳"에 정리했다.
+
+## 작업기 전원 제어 (4.6)
+
+트랙터가 작업기에 주는 전원은 두 가지다. ECU_PWR은 ECU와 센서 같은 전자 회로가 쓰고, PWR은 밸브와 모터처럼 힘을 내는 액추에이터가 쓴다. 둘을 나눠 두었기 때문에 앞의 경고등처럼 한쪽만 끄거나, 뒤에서 볼 종료 절차처럼 하나를 먼저 끌 수 있다.
 
 ### ECU_PWR (4.6.1)
 
-- instance 0 TECU는 bus breakaway connector(ISO 11783-2)를 통해 작업기로 가는 ECU_PWR 분배를 제어하고, ECU_PWR 상태 메시지를 송신하며, ECU_PWR 제어 메시지를 수신·처리한다. 트랙터 내 다른 곳에서 ECU_PWR이 나오는 경우에도 마찬가지다
-- TECU는 <strong>ECU_PWR을 켠 후에 address claim 메시지를 송신</strong>해야 한다
-- VT처럼 트랙터에 장착되어 implement bus에 상시 연결된 ECU는 ECU_PWR에 연결하는 것이 좋다. bus extension connector로 연결된 트랙터 측 ECU를 ECU_PWR로 급전할지는 제조사/설치자가 결정한다
-- implement bus의 종단 바이어스 회로 <strong>TBC_PWR은 ECU_PWR 또는 TECU 자체에서 급전</strong>해야 한다. ECU_PWR로 버스를 제어하는 ECU들이 있어도 종단 바이어스가 살아 있도록 하기 위함이다
-- version 2 이상에서는 TBC_PWR과 ECU_PWR 연결부에 과부하 보호를 넣어 TBC_PWR이 TBC_RTN이나 ECU_GND로 단락되는 상황을 방어해야 한다
+버전 2부터는 function instance 0 TECU가 ECU_PWR을 책임진다. ECU_PWR은 작업기를 떼어 낼 때 빠지는 분리 커넥터(breakaway connector)를 거쳐 작업기로 간다. TECU는 이 전원의 분배를 제어하고, 전원의 상태를 알리는 메시지를 보내고, 전원을 제어하는 메시지를 받아 처리한다. ECU_PWR이 트랙터의 다른 곳에서 나오더라도 이 책임은 그대로다. 켜는 순서도 정해져 있어서, TECU는 ECU_PWR을 켠 다음에 자기 주소 클레임 메시지를 보내야 한다.
+
+트랙터에 달린 ECU도 이 전원을 쓸 수 있다. VT처럼 작업기 버스에 늘 연결되어 있는 ECU는 ECU_PWR에 연결하는 것이 좋다. 버스 연장 커넥터(bus extension connector)로 작업기 버스에 붙는 ECU라면 사정이 다르다. 여기에 ECU_PWR을 줄지는 트랙터 제조사나 설치하는 쪽이 정해야 한다.
+
+버스 양 끝의 종단 회로에도 전원이 필요하다. 이 전원인 TBC_PWR은 ECU_PWR에서 받거나 TECU가 직접 대야 한다. ECU_PWR을 제어하는 메시지도 작업기 버스로 오가므로, 그런 메시지를 보내는 ECU가 있으면 종단 회로가 살아 있어야 하기 때문이다. 버전 2부터는 TBC_PWR을 ECU_PWR에 잇는 자리에 과부하 보호도 넣어야 한다. TBC_PWR이 귀선인 TBC_RTN이나 ECU의 접지인 ECU_GND에 단락될 때를 대비한 것이다.
 
 ### PWR (4.6.2)
 
-- TECU는 PWR에 대해서도 동일하게 분배 제어·상태 송신·제어 메시지 처리를 책임진다. PWR이 트랙터의 어디에서 나오든 무관하다
+PWR에 대한 책임도 같다. TECU는 분리 커넥터로 나가는 PWR의 분배를 제어하고, 상태를 알리는 메시지를 보내고, 제어하는 메시지를 받아 처리한다. PWR이 트랙터의 어디에서 나오든 달라지지 않는다.
 
-### 전류 용량 요구
+### 최소 전류 용량 (4.6.1~4.6.3)
 
-| 항목 | 최소 용량 | 비고 |
-| --- | --- | --- |
-| implement bus 12 V ECU_PWR | 15 A | |
-| implement bus 12 V PWR | 50 A | version 2에서 변경된 요구 |
-| ECU_PWR + PWR 합산 | 연속 55 A | version 2에서 변경된 요구 |
+작업기 버스가 낼 수 있어야 하는 전류의 최솟값은 전원마다 정해져 있다.
 
-### System Shutdown (4.6.4, version 2 이상)
+| 전원 | 최소 전류 용량 |
+|---|---:|
+| 12 V ECU_PWR | 15 A |
+| 12 V PWR | 50 A |
+| ECU_PWR과 PWR의 합 | 연속 55 A |
 
-<strong>System shutdown</strong>은 key switch 상태가 "off"를 가리킨 뒤에도 ECU_PWR이 최소 2초 이상 유지되는 기간이다. 이 동안 PWR은 ECU_PWR과 함께 유지될 수도, 안 될 수도 있다.
+PWR과 합계의 값은 버전 2에서 바뀐 요구다. 두 전원의 최솟값을 더하면 65 A인데 합계의 요구는 55 A이므로, 둘을 동시에 최대로 쓰는 경우까지는 요구하지 않는 셈이다.
 
-각 CF는 key switch 상태를 감시하다가 "Key switch not off" → "Key switch off" 전환을 보면 자신의 운용 요구에 따라 전원 차단 전 마무리 작업을 수행한다.
+### 전원을 제어하는 구성의 예 (4.6.1, 4.6.2)
 
-- 설정이나 로그 파일 저장만 필요하면 <strong>ECU_PWR만 유지 요청</strong>한다
-- 밸브·액추에이터를 셧다운 상태로 만들어야 하면 <strong>ECU_PWR과 PWR 둘 다 유지 요청</strong>하여 액추에이터를 구동하고 네트워크에서 제어 메시지 통신을 계속한다
+표준은 TECU가 두 전원을 어떻게 제어할 수 있는지 블록도로 보여 준다. 배터리에서 나온 전원이 TECU 안의 스위치 두 개로 갈라져 각각 PWR과 ECU_PWR로 나간다. TECU는 키, 조명, 작업등, 비상등, 차폭등(marker) 스위치를 입력으로 받아 이 스위치를 여닫고, 작업기 버스에도 붙어 있다. 분리 커넥터를 지나 작업기로 가는 것은 PWR과 ECU_PWR, 각각의 접지인 GND와 ECU_GND, 그리고 작업기 버스다.
 
-:::info 엔진 시동 시 전원 순단
-엔진 시동은 예기치 않은 전원 순단을 일으킬 수 있다. 이런 순단 중에는 key switch state 파라미터의 송신과 ECU_PWR/PWR의 power maintain 기능이 억제될 수 있다.
+### 키를 끈 뒤의 전원 (4.6.4.1, 버전 2부터)
+
+키를 껐다고 전원까지 바로 끊으면 작업기는 밸브를 닫지도, 설정을 저장하지도 못한다. 그래서 키 스위치 상태가 꺼짐을 가리킨 뒤에도 ECU_PWR은 적어도 2 s 동안 남아 있다. 이 기간을 system shutdown이라고 한다. PWR은 그동안 함께 남아 있을 수도 있고 아닐 수도 있다.
+
+종료를 준비하는 것은 CF마다 스스로 해야 하는 일이다. CF는 키 스위치 상태를 지켜보다가 켜짐(Key switch not off)에서 꺼짐(Key switch off)으로 바뀌면, 전원이 끊기기 전에 마무리를 끝내야 한다. 시간이 더 필요하면 전원을 유지해 달라고 요청할 수 있고, 무엇을 요청할지는 남은 일에 달렸다. 설정이나 기록 파일만 저장하면 되는 CF는 ECU_PWR만 요청하면 된다. 밸브나 액추에이터를 종료 상태로 돌려놓아야 하는 CF는 PWR까지 요청한다. 그래야 부품을 움직이면서 네트워크로 제어 메시지도 계속 주고받을 수 있다.
+
+키의 상태와 전원이 얼마나 더 남았는지는 TECU가 100 ms마다 보내는 Wheel-based speed and distance 메시지(PGN 65096)에 들어 있다. 전원을 더 달라는 요청은 Maintain power 메시지(PGN 65095)로 보낸다. 바이트 배치는 [Part 7 메시지 정리](/study/isobus/appendix-iso-part07-messages)의 B.3과 B.4에, 실제 값을 넣어 읽는 예는 [22장](/study/isobus/22-tractor-ecu)에 있다.
+
+::: warning 시동을 걸 때의 순간 정전
+엔진 시동은 예기치 않은 순간 정전을 일으킬 수 있고, 그동안에는 키 스위치 상태의 송신과 전원 유지 기능이 멈출 수 있다. ISO 11783-7도 키 스위치 상태가 이런 정전을 나타내지 않는다고 밝혔다. 그러니 메시지가 잠깐 끊겼다고 해서 키를 끈 것은 아니다.
 :::
 
-#### 데이터 저장이 필요한 CF (4.6.4.2)
+### 데이터를 저장하는 CF (4.6.4.2)
 
-key off 전환을 감지했고 저장에 2초 이상 걸리는 CF는 다음과 같이 동작한다.
+키가 꺼진 것을 알게 된 CF가 설정이나 데이터를 저장하는 데 2 s가 넘게 걸리면 다음 순서를 따라야 한다.
 
-1. "Maintain power" 메시지를 <strong>ECU_PWR 2초 추가 유지 요구</strong>와 함께 송신하여 TECU에 알린다
-2. 저장이 끝날 때까지 이 메시지를 <strong>최소 1초에 1회</strong> 반복 송신한다
-3. 저장 완료 후에는 송신을 멈추거나, ECU_PWR 유지 요구를 해제한 "Maintain power" 메시지를 보낸다
+1. Maintain power 메시지에 ECU_PWR이 2 s 더 필요하다는 요구를 담아 보낸다. TECU는 이것을 보고 ECU_PWR을 유지해야 한다는 것을 안다.
+2. 저장이 끝날 때까지 같은 메시지를 적어도 1 s에 한 번 되풀이해 보낸다.
+3. 저장이 끝나면 송신을 멈추거나, ECU_PWR이 더 필요 없다고 적은 Maintain power를 보낸다.
 
-#### 밸브/액추에이터 셧다운이 필요한 CF (4.6.4.3)
+### 밸브와 액추에이터를 정리하는 CF (4.6.4.3)
 
-밸브·액추에이터 셧다운에 2초 이상 걸리는 CF는 다음과 같이 동작한다.
+밸브나 액추에이터를 종료 상태로 만드는 데 2 s가 넘게 걸리는 CF도 순서는 비슷하다. 움직일 힘이 있어야 하므로 요구에 PWR이 더해진다.
 
-1. "Maintain power" 메시지를 <strong>ECU_PWR 2초 추가 + PWR 2초 추가 유지 요구</strong>와 함께 송신한다
-2. 셧다운이 끝날 때까지 최소 1초에 1회 반복 송신한다
-3. 셧다운 완료 후에는 액추에이터 전원(PWR) 유지 요구를 해제한 메시지를 보낸다
-4. 이후 저장할 데이터가 있으면 4.6.4.2의 절차로 넘어가고, 없으면 송신을 멈추거나 ECU_PWR·PWR 유지 요구를 모두 해제한 메시지를 보낸다
+1. Maintain power 메시지에 ECU_PWR과 PWR이 모두 2 s 더 필요하다는 요구를 담아 보낸다.
+2. 정리가 끝날 때까지 같은 메시지를 적어도 1 s에 한 번 되풀이해 보낸다.
+3. 정리가 끝나면 PWR이 더 필요 없다고 적은 메시지를 보낸다.
+4. 저장할 데이터가 남아 있으면 바로 앞의 데이터 저장 절차로 넘어간다. 없으면 송신을 멈추거나, 두 전원이 모두 필요 없다고 적은 메시지를 보낸다.
 
-CF는 <strong>"Maximum time of tractor power"</strong> 파라미터를 함께 감시하여 셧다운을 끝낼 시간이 충분한지 판단해야 한다. 허용 시간 내에 셧다운을 못 끝낼 것 같으면, 다음 전원 인가 시 운전자에게 알려 적절한 조치(설정 확인, 밸브/액추에이터 상태 점검, 배터리 교체 등)를 하도록 권고된다.
+그동안 CF는 남은 전원 시간인 Maximum time of tractor power도 지켜보면서 정리를 마칠 시간이 있는지 판단해야 한다. 주어진 시간 안에 끝낼 수 없다면 다음에 전원이 들어올 때 운전자에게 알리는 것이 권장된다. 그래야 운전자가 설정을 다시 보거나, 밸브와 액추에이터의 상태를 살피거나, 배터리를 바꾸는 것 같은 조치를 할 수 있다.
 
-#### 셧다운 메시지 시퀀스 (Figure 3~6)
+### TECU가 전원을 끊는 때 (4.6.4)
 
-문서의 Figure 3~6은 TECU와 전원 유지를 요청하는 ECU 사이의 메시지 시퀀스를 보여준다. 공통 흐름을 정리하면 다음과 같다.
+TECU가 언제 전원을 끊는지는 유지 요청이 있었는지, 그 요청이 언제 끝났는지에 달렸다. 표준은 네 경우를 메시지의 순서로 보여 준다.
 
-| 단계 | TECU 동작 |
-| --- | --- |
-| Ignition On 중 | "Key switch not off"를 100 ms 주기로 송신 |
-| Ignition Off 직후 | "Key switch off" + "Maximum time of tractor power 3 min"을 100 ms 주기로 송신 |
-| 유지 요청 수신 중 | 요청 ECU가 "Request for 2 s more" 메시지를 2초 이내 간격으로 반복 송신하는 동안 전원 유지. 시간이 지나면서 Maximum time은 3 min → 2 min → … 으로 감소 |
-| 종료 | 마지막 "Key switch off" 송신 후 100 ms 이내에 ECU_PWR·PWR 차단 |
+| 경우 | PWR을 끊는 때 | ECU_PWR을 끊는 때 |
+|---|---|---|
+| 요청이 없음 | 키를 끈 뒤 2 s 이상 | 키를 끈 뒤 2 s 이상 |
+| 남은 시간 안에 끝냄 | 마지막 요청 뒤 2 s 이상 | 마지막 요청 뒤 2 s 이상 |
+| 남은 시간 안에 못 끝냄 | 0 min이 된 뒤 2 s 이상 | 0 min이 된 뒤 2 s 이상 |
+| PWR을 먼저 끝냄 | PWR을 뺀 첫 요청 뒤 2 s 이상 | 마지막 요청 뒤 2 s 이상 |
 
-각 Figure가 다루는 시나리오는 다음과 같다.
+어느 경우든 TECU는 전원을 끊기 전까지 키가 꺼졌다는 메시지를 100 ms마다 보낸다. 표의 시간이 지나면 마지막 메시지를 보내고, 그로부터 100 ms가 지나기 전에 ECU_PWR을 끊는다. 앞의 세 경우에는 PWR도 이때 함께 끊는다.
 
-- <strong>Figure 3</strong>: 아무 CF도 전원 유지를 요청하지 않는 경우. key off 후 "Key switch off, Maximum time 3 min" 메시지를 2초 이상 송신한 뒤 마지막 메시지로부터 100 ms 이내에 ECU_PWR과 PWR을 끈다
-- <strong>Figure 4</strong>: 요청 CF가 maximum time 안에 작업을 끝내는 경우. CF의 "2 s more" 요청이 이어지는 동안 유지하다가, 요청이 멈추면 ≥ 2 s 후 종료 절차로 들어간다
-- <strong>Figure 5</strong>: 요청 CF가 maximum time 안에 못 끝내는 경우. Maximum time이 0 min까지 카운트다운되면 요청과 무관하게 ECU_PWR·PWR을 차단한다
-- <strong>Figure 6</strong>: PWR을 먼저 끝내는 경우. CF가 "Done with PWR"을 알린 뒤 ECU_PWR만 계속 요청하면, TECU는 <strong>PWR을 먼저 끄고</strong> ECU_PWR은 요청이 끝난 뒤에 끈다
+요청이 없으면 2 s 뒤에는 전원이 꺼질 수 있다. 그래서 순서의 예에서 CF는 키가 꺼졌다는 첫 메시지를 받고 2 s가 지나기 전에 첫 요청을 보내고, 다음 요청도 2 s보다 짧은 간격으로 이어 간다.
 
-그림의 3 min·2 min은 예시 값이다. Maximum time of tractor power는 현재 부하에서 남은 전원 시간의 추정치이고 1 min/bit, 0~250 min이다(ISO 11783-7:2015 A.12). 그림의 요청 간격 표시는 2초 미만이지만 본문(4.6.4.2 b, 4.6.4.3 b)은 1초에 1회 이상을 요구하므로 구현은 본문을 따른다.
+셋째 경우의 0 min은 Maximum time of tractor power가 다 줄어든 것을 말한다. 예에서는 이 값이 3 min으로 시작해 1 min이 지나면 2 min이 되고, 3 min이 지나면 0 min이 된다. 0이 되면 CF가 아직 끝내지 못했어도 TECU는 2 s 이상 지난 뒤 전원을 끊는다. 3 min은 예로 든 값이고, 실제 값은 트랙터가 지금 부하로 전원을 얼마나 더 댈 수 있는지 어림한 것이다. 값 1이 1 min을 뜻하고 0~250 min을 나타낸다(ISO 11783-7 A.12).
 
-## Safe-mode Operation (4.7)
+## Safe mode (4.7)
 
-트랙터와의 전원 또는 통신이 끊기면 <strong>작업기는 페일세이프 상태로 들어가야 한다</strong>. 전원 공급의 중단·재개·변동이 어떤 형태로 일어나든 위험 상황을 초래해서는 안 되며, 제어 로직의 결함이나 제어 회로의 고장·손상도 위험으로 이어져서는 안 된다. 이를 보장하기 위한 구체 요구사항은 다음과 같다.
+트랙터에서 오던 전원이나 통신이 끊기면 작업기는 고장이 나도 안전한 쪽으로 동작하는 상태(fail-safe)로 들어가야 한다(4.7.1). 전원이 끊기거나, 끊겼다가 다시 들어오거나, 어떤 식으로든 출렁여도 위험한 상황이 생기면 안 된다. 제어 로직의 결함이나 제어 회로의 고장, 손상이 위험으로 이어져서도 안 된다. 이를 지키기 위한 구체적인 요구는 일곱 가지다.
 
-| 조항 | 요구사항 |
-| --- | --- |
-| 4.7.2 | 작업기가 예기치 않게 기동해서는 안 된다 |
-| 4.7.3 | 정지 명령이 내려진 뒤 정지가 방해받아서는 안 된다 |
-| 4.7.4 | 작업기의 어떤 부분도, 작업기가 붙잡고 있는 물체도 낙하하거나 튕겨 나가서는 안 된다 |
-| 4.7.5 | 움직이는 부품의 자동·수동 정지가 저해되어서는 안 된다 |
-| 4.7.6 | 보호 장치는 완전한 효력을 유지해야 한다 |
-| 4.7.7 | 운전자가 원격 제어하는 작업기는, 감지 가능한 고장으로 원격 제어가 불가능해지면 자동으로 정지하도록 설계·제작해야 한다 |
-| 4.7.8 | 운전자는 작업기가 제어하는 시스템을 오버라이드할 수 있어야 한다 |
+1. 작업기가 예기치 않게 움직이기 시작하면 안 된다(4.7.2).
+2. 멈추라는 명령이 내려진 뒤에는 작업기가 멈추는 것을 무엇도 막으면 안 된다(4.7.3).
+3. 작업기의 어떤 부분도, 작업기가 붙잡고 있는 것도 떨어지거나 튀어 나가면 안 된다(4.7.4).
+4. 움직이는 부품을 자동으로든 손으로든 멈출 때 방해가 있으면 안 된다(4.7.5).
+5. 보호 장치는 언제나 제 기능을 다해야 한다(4.7.6).
+6. 운전자가 원격으로 제어하는 작업기는, 감지할 수 있는 고장 때문에 원격 제어를 할 수 없게 되면 저절로 멈추도록 설계하고 만들어야 한다(4.7.7).
+7. 운전자는 작업기가 제어하는 시스템을 자기 조작으로 덮어쓸(override) 수 있어야 한다(4.7.8).
 
-:::tip Class 3와 안전
-Safe-mode 요구는 특히 Class 3(작업기가 트랙터를 명령하는 구조)에서 중요하다. 작업기→트랙터 제어 경로가 열려 있는 만큼, 통신 두절이나 고장 시 시스템이 안전한 쪽으로 수렴하는 것과 운전자의 최종 오버라이드 권한이 표준 수준에서 못 박혀 있다.
+이 요구는 작업기가 트랙터에 명령을 보내는 class 3이나 G, P가 붙은 구성에서 특히 무겁다. 명령이 오가는 길이 열려 있는 만큼, 통신이 끊겼을 때 안전한 쪽으로 멈추는 것과 운전자가 언제든 끼어들 수 있는 것이 더 중요해지기 때문이다(추론).
+
+## 표준 안에서 엇갈리는 곳
+
+Part 9는 2012년에 나왔고, 여기서 인용하는 ISO 11783-7은 2015년에 3판이, 2018년에 개정이 나왔다. 그래서 두 문서를 나란히 놓으면 어긋나는 곳이 있다. Part 9 안에서도 뜻이 갈리는 문장이 몇 있다.
+
+### Maintain power를 되풀이하는 간격 (4.6.4.2, 4.6.4.3)
+
+절차에는 적어도 1 s에 한 번 보내야 한다고 되어 있는데, 메시지 순서를 그린 예에는 요청 사이가 2 s 미만이라고 적혀 있다. 1 s마다 보내면 둘 다 만족한다.
+
+### PWR을 먼저 끊는 때 (4.6.4와 ISO 11783-7 A.14)
+
+작업기가 PWR을 먼저 끝낸 경우의 예를 보면, TECU는 PWR 요구를 뺀 첫 요청을 받은 때부터 2 s 이상을 기다린다. 그런데 ISO 11783-7은 PWR 요구 하나의 효력을 다음 2 s로 정했다. 그 정의만 따르면 마지막 PWR 요구로부터 2 s가 지났을 때 이미 끊어도 된다. TECU가 더 늦은 Part 9의 예를 따르면 둘 다 만족한다. 작업기는 더 이른 쪽을 기준으로 삼아, PWR이 필요한 동안에는 요구를 계속 보내는 편이 안전하다(추론).
+
+### 키를 끈 직후의 PWR (4.6.4.1과 ISO 11783-7 B.3)
+
+Part 9는 키를 끈 뒤 ECU_PWR이 2 s 이상 남아 있으면 되고 PWR은 함께 남지 않을 수도 있다고 한다. ISO 11783-7은 같은 2 s 동안 ECU_PWR과 PWR을 모두 유지하라고 한다. TECU는 둘 다 유지하고, 작업기는 PWR이 바로 꺼질 수도 있다고 보고 만드는 편이 안전하다(추론).
+
+### 인증 메시지의 TECU 클래스 (4.4.2.1과 ISO 11783-7 A.29.6~A.29.8)
+
+Part 9는 ISOBUS compliance certification 메시지에서 TECU 클래스 파라미터를 지원하라고 한다. 그런데 ISO 11783-7은 3판부터 이 파라미터를 폐기했다. 갖춘 기능은 Control function functionalities 메시지로 알리도록 바뀌었고, 옛 클래스 비트가 있던 바이트는 0으로 보낸다. functionalities 메시지의 정의는 [Part 12 정리](/study/isobus/appendix-iso-part12)의 B.9에 있다.
+
+### Tractor facility response에 켤 비트 (4.4.2.1)
+
+한 문장은 요구받은 기능이 아니라 달려 있는 기능을 적으라고 한다. 다른 문장은 여러 작업기의 요구를 받으면 요구된 기능의 비트를 모두 켜서 응답 하나를 보내라고 한다. 뒤의 문장을 글자 그대로 읽으면 달려 있지 않은 기능의 비트까지 켜게 되어 앞 문장과 부딪힌다. 달려 있는 기능을 빠짐없이 적은 응답 하나를 보내면 두 문장을 함께 지킬 수 있다(추론).
+
+### 번호 클래스를 쓰는 조건 (4.4.2.1)
+
+번호 클래스를 쓰려면 "세 클래스 각각의" 메시지를 모두 acknowledge해야 한다고 적혀 있다. 글자 그대로라면 class 1 트랙터도 class 3의 명령에 응답해야 한다. 클래스를 나눈 뜻을 살리려면 자기 클래스까지의 메시지로 읽는 것이 자연스럽다(추론).
+
+### 클래스의 목록과 facility 비트 (4.4.2.2~4.4.2.8과 ISO 11783-7 B.24.3)
+
+facility 메시지의 비트는 클래스별로 묶여 있지만, 그 묶음이 Part 9의 목록과 꼭 같지는 않다.
+
+- 최소한의 조명 세트를 나타내는 비트는 Class 1 묶음에 있다. 하지만 ISO 11783-7은 3판부터 이것이 Class 2의 요구라고 밝혔고, Part 9도 조명을 Class 2에 두었다.
+- rear PTO mode/gear 명령의 비트는 Class 3 묶음에 있지만, Part 9의 Class 3 목록에는 이 명령이 없다.
+- Part 9는 트랙터를 세울 수 있는지(속도 0.0)를 facility 메시지로 확인하라고 하지만, 그것만 나타내는 비트는 없다.
+
+그래서 작업기는 클래스만 보고 판단하지 말고, 쓰려는 기능의 비트를 하나씩 확인하는 편이 안전하다(추론).
+
+### 도로 주행용 조명을 제어하는 길 (4.5와 ISO 11783-7 개정 1의 B.18)
+
+Part 9는 TECU가 Lighting command로 작업기의 조명을 제어하라고 한다. 6년 뒤에 나온 ISO 11783-7:2015/Amd.1:2018은 여기에 선을 그었다. 도로를 달리는 데 필요한 법규 인증을 받은 형식승인(homologated) 조명은 7핀 조명 커넥터로 제어해야 하고, 작업기 버스의 Lighting command에 기대면 안 된다. Lighting command는 형식승인 대상이 아닌 조명을 제어하거나 진단할 때 써도 된다. 같은 개정에서 이 메시지의 설명도 조명 상태를 제어한다(control)에서 전달한다(communicate)로 바뀌었다. 새로 설계한다면 나중에 나온 개정을 따른다.
+
+### 파라미터와 메시지의 이름
+
+- 보조 밸브의 제한 상태를 Part 9는 auxiliary valve exit flow limit status라고 적었다. ISO 11783-7에는 이 이름이 없고, measured flow limit status와 estimated flow limit status로 나뉘어 있다.
+- estimate curvature와 machine selected speed direction command는 ISO 11783-7에서 각각 estimated curvature와 machine selected direction command라고 부른다.
+- 기능을 알리는 메시지는 tractor facility response, tractor facilities response, tractor facilities message라는 이름이 섞여 나온다. 이 페이지는 메시지를 가리킬 때 ISO 11783-7의 이름인 Tractor facility response와 Required tractor facilities를 썼다.
+
+### Part 4의 예와 포트 번호 (4.1.2와 ISO 11783-4 6.6.2.3)
+
+ISO 11783-4에는 이 파트의 포트 번호와 방향이 맞지 않는 예가 하나 있다. 어떻게 읽어야 하는지는 [Part 4 정리](/study/isobus/appendix-iso-part04)의 "표준 안에서 엇갈리는 곳"에 적었다.
+
+::: tip 핵심 정리
+- TECU는 작업기 버스에서 트랙터를 대표하는 CF다. 트랙터의 정보를 자기 주소로 다시 보내고, 포트는 1이 작업기 버스, 2가 트랙터 버스다.
+- Class 1은 기본 측정값, Class 2는 측정값 전체, Class 3은 작업기의 명령 수용이다. G와 P는 기본 클래스와 상관없이 붙고, 전방 히치와 PTO의 명령은 class 3에서만 받는다.
+- TECU가 여럿이면 function instance 0이 전원, 조명, 언어 응답을 맡고, 번호가 높은 TECU는 낮은 TECU에 없는 메시지만 보낸다.
+- 통신을 믿을 수 없게 되면 TECU는 ECU_PWR을 끊고 PWR을 점멸시켜 작업기의 경고등을 깜빡이게 한다.
+- 최소 전류 용량은 ECU_PWR 15 A, PWR 50 A, 합계 연속 55 A다.
+- 키를 끈 뒤 ECU_PWR은 2 s 이상 유지된다. 더 필요한 CF는 Maintain power를 적어도 1 s에 한 번 보낸다.
+- 전원이나 통신이 끊기면 작업기는 안전한 쪽으로 동작해야 하고, 운전자는 언제나 작업기의 제어를 덮어쓸 수 있어야 한다.
 :::
-
-## Bibliography
-
-- ISO 11898-1:2003: CAN 데이터 링크 계층·물리 시그널링
-- SAE J1939: Serial Control and Communications Vehicle Network 권고 규격

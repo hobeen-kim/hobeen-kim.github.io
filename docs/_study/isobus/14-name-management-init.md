@@ -32,14 +32,12 @@ next: /study/isobus/15-tp-bam-cmdt
 
 ## 1. NAME management란
 
-이 절은 NAME management가 무엇을 바꾸고, 누가 무엇을 주고받는지 큰 그림을 본다.
-
 [13장](/study/isobus/13-j1939-address-claim)까지는 NAME이 고정되고 주소만 바뀌는 세계였다. <strong>NAME management(NM)</strong>는 반대로 실행 중에 NAME의 필드를 바꾸는 방법이다. 같은 모델의 파종기 컨트롤러 두 대를 연결해 놓고 둘째를 "파종기 2"로 만들고 싶을 때처럼, 주로 instance 필드를 설치 현장에서 정하는 데 쓴다.
 
 명함을 고칠 때 바로 새 명함을 쓰지 않고, 먼저 시안을 받아 두었다가 "이제 새 명함을 쓰세요"라는 말을 들은 뒤에 바꾼다고 생각하면 된다. NM도 새 NAME을 먼저 맡겨 두고(pending NAME), 채택 명령을 받은 뒤에야 실제로 쓴다(current NAME).
 
-![대상 CF 안의 두 NAME: 서비스 툴이 Set Pending으로 바꿀 필드를 보내면 pending NAME에 적히고 ACK로 답한다. Adopt가 오면 pending NAME이 current NAME이 되고, 새 NAME으로 Address Claimed를 보낸다](/images/study-isobus/14-nm-pending-current-light.png)
-![대상 CF 안의 두 NAME: 서비스 툴이 Set Pending으로 바꿀 필드를 보내면 pending NAME에 적히고 ACK로 답한다. Adopt가 오면 pending NAME이 current NAME이 되고, 새 NAME으로 Address Claimed를 보낸다](/images/study-isobus/14-nm-pending-current-dark.png)
+![대상 CF 안에 지금 쓰는 NAME과 바꾸려고 맡아 둔 NAME이 따로 있는 모습](/images/study-isobus/14-nm-pending-current-light.png)
+![대상 CF 안에 지금 쓰는 NAME과 바꾸려고 맡아 둔 NAME이 따로 있는 모습](/images/study-isobus/14-nm-pending-current-dark.png)
 
 그림은 대상 CF 안에 NAME이 두 벌 있는 모습이다. 번호 순서로 읽는다.
 
@@ -49,6 +47,8 @@ next: /study/isobus/15-tp-bam-cmdt
 4. 대상 CF가 새 current NAME으로 Address Claimed를 보내 주소 클레임을 다시 한다.
 
 ### current NAME과 pending NAME
+
+NAME을 바꾸는 동안 CF는 NAME 두 개를 함께 들고 있다.
 
 | 용어 | 뜻 |
 |---|---|
@@ -74,26 +74,40 @@ identity number를 뺀 모든 필드를 바꿀 수 있다.
 
 ## 2. NM 메시지와 모드 아홉 가지
 
-이 절은 NM이 쓰는 메시지 하나와, 그 메시지가 맡는 아홉 가지 역할(모드)을 본다.
+NM이 쓰는 메시지는 하나뿐이고, 그 메시지가 아홉 가지 역할(모드)을 맡는다.
 
-NM은 메시지 하나, PGN 37632(`0x9300`)로 모든 일을 한다. 데이터 Byte 3의 아래쪽 4비트에 적는 모드 번호(NM Control Mode Indicator)가 그 메시지의 역할을 정한다. 같은 양식의 서류에 "신청", "접수 확인", "반려" 도장을 찍어 용도를 나누는 것과 비슷하다. 바이트 배치 전체는 4절(심화)에서 본다.
+그 메시지가 PGN 37632(`0x9300`)다. 데이터 Byte 3의 아래쪽 4비트에 적는 모드 번호(NM Control Mode Indicator)가 그 메시지의 역할을 정한다. 같은 양식의 서류에 "신청", "접수 확인", "반려" 도장을 찍어 용도를 나누는 것과 비슷하다. 바이트 배치 전체는 4절(심화)에서 본다.
 
 ### 모드 9종 (Byte 3 하위 4비트)
 
-표 읽는 법: "보내는 쪽" 열의 commanding은 명령하는 쪽, target은 NAME이 바뀌는 쪽이다. "유효 필드"는 그 모드에서 뜻이 있는 칸이고, commanded 필드는 NM 메시지에 실어 보내는 NAME 필드 값이다.
+commanding은 명령하는 쪽, target은 NAME이 바뀌는 쪽이다. commanded 필드는 NM 메시지에 실어 보내는 NAME 필드의 값을 말한다.
 
-| 모드 | 이름 | 보내는 쪽 | 유효 필드 | 요점 |
-|---|---|---|---|---|
-| 0 | Set Pending NAME | commanding | 전부 | flag가 0인 필드를 commanded 값으로 바꿔 pending NAME을 만든다. Byte 1에 target의 원래 NAME checksum |
-| 1 | Pending NAME | target | commanded 필드 | pending NAME 조회에 대한 응답. pending NAME이 없거나 무효면 대신 Mode 4 |
-| 2 | Current NAME | target | commanded 필드 | current NAME 조회에 대한 응답 |
-| 3 | NAME ACK | target | commanded 필드 | 가장 최근 Set Pending을 수행했다는 응답. pending NAME을 싣는다 |
-| 4 | NAME NACK | target | mode, error code, qualifier flag | 가장 최근 Set Pending 또는 Request Pending이 실패 |
-| 5 | Request Pending NAME | commanding | mode만 | pending NAME을 보내 달라 |
-| 6 | Request Current NAME | commanding | mode만 | current NAME을 보내 달라 |
-| 7 | Adopt Pending NAME | commanding | mode만 | pending NAME을 current로 채택하고 그 NAME으로 주소 클레임을 다시 시작하라는 트리거. Global로 보내면 pending NAME을 가진 모든 CF가 대상 |
-| 8 | Request NAME Address Claim | commanding | commanded 필드, qualifier flag | SA를 모르는 CF를 NAME 일부로 찾는다. Global 전용 |
-| 9~15 | 예약 | - | - | - |
+| 모드 | 이름 | 보내는 쪽 |
+|---:|---|---|
+| 0 | Set Pending NAME | commanding |
+| 1 | Pending NAME | target |
+| 2 | Current NAME | target |
+| 3 | NAME ACK | target |
+| 4 | NAME NACK | target |
+| 5 | Request Pending NAME | commanding |
+| 6 | Request Current NAME | commanding |
+| 7 | Adopt Pending NAME | commanding |
+| 8 | Request NAME Address Claim | commanding |
+| 9~15 | 예약 | |
+
+명령하는 쪽이 보내는 모드부터 보자.
+
+- Mode 0은 pending NAME을 만들게 한다. flag가 0인 필드만 commanded 값으로 바뀌고, Byte 1에는 target의 원래 NAME checksum을 적는다. 이 모드에서는 모든 칸에 뜻이 있다.
+- Mode 5와 6은 pending NAME이나 current NAME을 보내 달라는 요청이다. 모드 번호 말고는 뜻이 있는 칸이 없다.
+- Mode 7은 pending NAME을 current NAME으로 채택하고, 그 NAME으로 주소 클레임을 다시 시작하게 한다. Global로 보내면 pending NAME을 가진 CF가 모두 따른다. 역시 모드 번호만 뜻이 있다.
+- Mode 8은 SA를 모르는 CF를 NAME의 일부로 찾는다. commanded 필드와 qualifier flag를 쓰고, 언제나 Global로 보낸다.
+
+target이 답하는 모드는 다음과 같다. Mode 1~3은 commanded 필드에 NAME을 싣는다.
+
+- Mode 1은 pending NAME을 알려 준다. pending NAME이 없거나 무효면 대신 Mode 4로 답한다.
+- Mode 2는 current NAME을 알려 준다.
+- Mode 3은 가장 최근의 Set Pending을 수행했다는 응답이고, pending NAME을 싣는다.
+- Mode 4는 가장 최근의 Set Pending이나 Request Pending이 실패했다는 응답이다. 모드, error code, qualifier flag 칸을 쓴다.
 
 쓰지 않는 필드는 전부 1로 채운다. 그래서 Mode 1~3 응답의 Byte 1·2(checksum, qualifier flag 자리)는 `FF FF`다.
 
@@ -103,10 +117,10 @@ NM은 메시지 하나, PGN 37632(`0x9300`)로 모든 일을 한다. 데이터 B
 
 ## 3. NAME을 바꾸는 순서: 지원 확인부터 새 NAME 클레임까지
 
-이 절은 서비스 툴이 대상 CF의 NAME을 바꾸는 전체 순서를 본다.
+서비스 툴이 대상 CF의 NAME을 바꾸는 순서를 처음부터 끝까지 따라가 보자.
 
-![NAME management 절차: 서비스 툴이 Request로 지원을 확인하고, Set Pending과 ACK를 주고받은 뒤, Adopt를 Global로 보내면 대상 CF가 새 NAME으로 Address Claimed를 보내고 250 ms 뒤 송신을 재개한다](/images/study-isobus/10-nm-sequence-light.png)
-![NAME management 절차: 서비스 툴이 Request로 지원을 확인하고, Set Pending과 ACK를 주고받은 뒤, Adopt를 Global로 보내면 대상 CF가 새 NAME으로 Address Claimed를 보내고 250 ms 뒤 송신을 재개한다](/images/study-isobus/10-nm-sequence-dark.png)
+![서비스 툴이 지원 확인, Set Pending, Adopt 순서로 CF의 NAME을 바꾸고 CF가 새 NAME으로 클레임하는 흐름](/images/study-isobus/10-nm-sequence-light.png)
+![서비스 툴이 지원 확인, Set Pending, Adopt 순서로 CF의 NAME을 바꾸고 CF가 새 NAME으로 클레임하는 흐름](/images/study-isobus/10-nm-sequence-dark.png)
 
 그림 읽는 법: 세로 점선이 각 장치이고, 위에서 아래로 시간이 흐른다. 번호가 붙은 화살표가 메시지이며, 점선 화살표는 서비스 툴의 물음과 명령에 대한 대상 CF의 응답이다.
 
@@ -124,19 +138,17 @@ target 쪽 검증 규칙이 하나 더 있다. Set Pending은 아무 CF에게서
 
 ## 4. NM 메시지의 바이트 배치 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
 ### 메시지 형식: PGN 37632(0x9300)
 
-| 항목 | 값 |
+NAME을 바꾸는 데 쓰는 메시지의 틀은 다음과 같다.
+
+| 속성 | 값 |
 |---|---|
 | PGN | 37632 (`0x009300`) |
 | PF | 147 (`0x93`). PDU1이라 PS가 목적지 주소다 |
 | 데이터 길이 | 8바이트 |
 | 기본 우선순위 | 6 → CAN ID가 `0x1893`으로 시작 |
-| 송신 주기 | 필요할 때 |
+| 전송 주기 | 필요할 때 |
 | 예약·미사용 비트 | 모두 1 |
 
 PDU1은 PF가 240보다 작아 PS 칸을 목적지 주소로 쓰는 형식이다([9장](/study/isobus/09-j1939-message)). PS(목적지)는 모드에 따라 정해진다.
@@ -150,8 +162,8 @@ PDU1은 PF가 240보다 작아 PS 칸을 목적지 주소로 쓰는 형식이다
 
 데이터 8바이트는 NAME과 거의 같은 자리를 쓴다. 아래 그림처럼 Byte 8~4는 NAME과 비트 자리가 똑같은 commanded 필드이고, identity number가 있던 Byte 3 하위 5비트·Byte 2·Byte 1 자리에 제어 정보가 들어간다. identity number를 실을 자리가 아예 없으니 NM으로 바꿀 수 없다는 규칙과도 맞아떨어진다.
 
-![NAME(Address Claimed 데이터)과 NM 메시지(PGN 37632)의 바이트 비교: Byte 8~4는 같은 비트 자리, Byte 3 하위 5비트는 Reserved와 Mode, Byte 2는 qualifier flags, Byte 1은 checksum 또는 error code](/images/study-isobus/10-nm-byte-layout-light.png)
-![NAME(Address Claimed 데이터)과 NM 메시지(PGN 37632)의 바이트 비교: Byte 8~4는 같은 비트 자리, Byte 3 하위 5비트는 Reserved와 Mode, Byte 2는 qualifier flags, Byte 1은 checksum 또는 error code](/images/study-isobus/10-nm-byte-layout-dark.png)
+![NAME(Address Claimed 데이터)과 NM 메시지(PGN 37632)의 바이트 비교](/images/study-isobus/10-nm-byte-layout-light.png)
+![NAME(Address Claimed 데이터)과 NM 메시지(PGN 37632)의 바이트 비교](/images/study-isobus/10-nm-byte-layout-dark.png)
 
 그림 읽는 법: 위 줄이 Address Claimed에 싣는 NAME, 아래 줄이 NM 메시지다. 칸마다 필드 약어와 비트 수를 적었다(MC는 manufacturer code, ID는 identity number). 위아래 화살표로 이어진 Byte 8~4는 두 메시지에서 같은 비트 자리다. 아래 표의 bit 8은 그 바이트의 최상위 비트, bit 1은 최하위 비트다.
 
@@ -202,10 +214,6 @@ NAME의 Reserved(Byte 7 bit 1)는 0이어야 하지만, NM 메시지에서는 �
 
 ## 5. 바이트로 따라가기: 블루팜 컨트롤러를 "파종기 2"로 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
 [13장](/study/isobus/13-j1939-address-claim) 시나리오의 CF B(블루팜 파종기 컨트롤러, SA 0x81, NAME_B = `0xA00882002803D090`)의 device class instance를 1로 바꿔 [12장](/study/isobus/12-j1939-address-name) NAME 조립 예 A.3의 "파종기 2"로 만든다. 서비스 툴의 SA는 0x9A(예시 값)다.
 
 표 읽는 법: 방향 열의 "툴"은 서비스 툴(SA 0x9A), "B"는 CF B(SA 0x81)다. CAN ID `0x18939A81`은 우선순위 6(`18`), PF `93`(NM), 목적지 `9A`, 보낸 쪽 `81`로 끊어 읽는다. 데이터는 Byte 1부터 적었다.
@@ -239,7 +247,6 @@ def name_fields(name):
         out[key] = (name >> shift) & ((1 << bits) - 1)
     return out
 
-
 def nm_frame(mode, cmd=None, flags=0xFF, byte1=0xFF):
     """cmd에 없는 commanded 필드는 모두 1로 채운다(4.4.3.2)."""
     cmd = cmd or {}
@@ -259,10 +266,8 @@ def nm_frame(mode, cmd=None, flags=0xFF, byte1=0xFF):
         (f("aac", 1) << 7) | (f("ig", 3) << 4) | f("dci", 4),  # Byte 8
     ])
 
-
 def hx(bs):
     return " ".join(f"{b:02X}" for b in bs)
-
 
 NAME_B = 0xA00882002803D090
 checksum = sum(NAME_B.to_bytes(8, "big")) & 0xFF
@@ -292,7 +297,7 @@ print("모든 NM 프레임 검산 통과")
 
 ## 6. 주소 위반: 같은 주소를 두 CF가 쓸 때
 
-이 절은 자기 주소를 다른 CF가 쓰고 있다는 것을 알아챘을 때 CF가 할 일을 본다.
+자기 주소를 다른 CF가 쓰고 있다는 것을 알아채면 CF는 무엇을 해야 할까?
 
 <strong>네트워크 오류 관리</strong>는 주소와 관련된 특정 오류를 감지하는 일이다. ISO 11783-5(ISOBUS의 네트워크 관리 표준)가 CF에게 직접 요구하는 것은 두 가지다.
 
@@ -314,14 +319,10 @@ SPN(Suspect Parameter Number)은 [9장](/study/isobus/09-j1939-message)에서 �
 
 ### 예: SA 0x81에서 주소 위반 감지 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
 CF B(SA 0x81 = 129)가 소스 주소가 0x81인 일반 메시지를 받았다면 DTC의 SPN은 2000 + 129 = <strong>2129</strong>(`0x851`), FMI는 31이다. DM1(지금 켜져 있는 고장 코드를 알리는 진단 메시지)에서 DTC가 차지하는 4바이트(Byte 3~6)에 넣으면 다음과 같다(발생 횟수는 1로 가정).
 
 | DM1 바이트 | 값 | 내용 |
-|---|---|---|
+|---|---:|---|
 | Byte 3 | `51` | SPN 하위 8비트 |
 | Byte 4 | `08` | SPN 둘째 바이트 |
 | Byte 5 | `1F` | SPN 상위 3비트 `000` + FMI `11111`(31) |
@@ -329,7 +330,7 @@ CF B(SA 0x81 = 129)가 소스 주소가 0x81인 일반 메시지를 받았다면
 
 표 읽는 법: SPN은 19비트라 낮은 자리부터 8비트, 8비트, 3비트로 나눠 Byte 3, Byte 4, Byte 5의 위쪽 3비트에 담는다. `0x851`의 낮은 8비트가 `51`, 그다음 8비트가 `08`, 남은 위쪽 3비트가 `000`이다. Byte 5의 아래쪽 5비트에는 FMI 31(`11111`)이 들어가 `000 11111` = `1F`가 된다.
 
-DM1 메시지 전체의 구성과 송신 주기는 [28장](/study/isobus/28-diagnostics-dm-fmi)에서 다룬다.
+DM1 메시지 전체의 구성과 전송 주기는 [28장](/study/isobus/28-diagnostics-dm-fmi)에서 다룬다.
 
 ::: warning 자기 프레임을 남의 프레임으로 오인하지 않기
 표준은 CF가 다른 CF가 보낸 Address Claimed와 자기가 보낸 것을 구분해야 한다고 요구한다. 송신 프레임을 수신 큐로 되돌려 주는(에코) CAN 드라이버 설정에서 이 구분을 빠뜨리면, 자기 프레임을 보고 주소 위반이나 주소 경합으로 오판할 수 있다. 수신 경로에서 자기 송신 에코를 걸러 내는지 먼저 확인한다.
@@ -339,10 +340,10 @@ DM1 메시지 전체의 구성과 송신 주기는 [28장](/study/isobus/28-diag
 
 ## 7. 네트워크 초기화: 전원을 켠 뒤 주소를 얻기까지
 
-[13장](/study/isobus/13-j1939-address-claim)은 초기화를 "조회 → 대기 → 클레임 → 250 ms"로 요약했다. 이 절은 전원을 켠 CF가 주소를 얻기까지의 상태 흐름을 먼저 그림으로 보고, 표준이 정한 두 가지 주소 획득 방식과 그 둘레의 규칙을 본다. 클레임 요구사항과 경합 유형별 해결 순서는 8절(심화)에서 본다.
+[13장](/study/isobus/13-j1939-address-claim)은 초기화를 "조회 → 대기 → 클레임 → 250 ms"로 요약했다. 전원을 켠 CF가 주소를 얻기까지의 상태 흐름을 먼저 그림으로 보자. 표준이 정한 주소 획득 방식은 두 가지다. 클레임 요구사항과 경합 유형별 해결 순서는 8절(심화)에서 본다.
 
-![주소 획득 상태 흐름: 미시도에서 Request를 보내면 조회 대기, 250 ms + RTxD 뒤 Address Claimed를 보내면 클레임 중, 250 ms 무경합이면 정상. 경합에서 지면 self-configurable은 다른 주소로 다시 클레임 중, 그 밖은 주소 없음. 주소 없음은 Commanded Address 수락으로 클레임 중, 전원 재인가로 미시도로 돌아간다](/images/study-isobus/14-address-state-machine-light.png)
-![주소 획득 상태 흐름: 미시도에서 Request를 보내면 조회 대기, 250 ms + RTxD 뒤 Address Claimed를 보내면 클레임 중, 250 ms 무경합이면 정상. 경합에서 지면 self-configurable은 다른 주소로 다시 클레임 중, 그 밖은 주소 없음. 주소 없음은 Commanded Address 수락으로 클레임 중, 전원 재인가로 미시도로 돌아간다](/images/study-isobus/14-address-state-machine-dark.png)
+![주소 획득 상태 흐름: 미시도에서 Request를 보내면 조회 대기, 250 ms + RTxD 뒤 Address Claimed를 보내면 클레임 중, 250 ms 무경합이면 정상](/images/study-isobus/14-address-state-machine-light.png)
+![주소 획득 상태 흐름: 미시도에서 Request를 보내면 조회 대기, 250 ms + RTxD 뒤 Address Claimed를 보내면 클레임 중, 250 ms 무경합이면 정상](/images/study-isobus/14-address-state-machine-dark.png)
 
 그림의 상자 다섯 개가 CF의 상태이고, 화살표 옆 글이 상태가 바뀌는 조건이다.
 
@@ -352,16 +353,23 @@ DM1 메시지 전체의 구성과 송신 주기는 [28장](/study/isobus/28-diag
 - 정상: 주소를 얻어 모든 메시지를 보낼 수 있는 상태.
 - 주소 없음: 주소를 얻지 못하고 Cannot Claim을 보낸 상태.
 
-상태 이름은 이 스터디가 붙인 것이다. 각 상태에서 보낼 수 있는 메시지의 전체 목록은 9절(심화)의 상태 표에 있다. 그림은 non-configurable CF만 쓰는 두 경로를 생략했다. 미시도에서 Request 없이 곧바로 클레임 중으로 가는 경로와, 정상에서 더 작은 NAME에 져서 곧바로 주소 없음으로 가는 경로다.
+상태 이름은 이 스터디가 붙인 것이다. 각 상태에서 보낼 수 있는 메시지의 전체 목록은 9절(심화)의 상태 목록에 있다. 그림은 non-configurable CF만 쓰는 두 경로를 생략했다. 미시도에서 Request 없이 곧바로 클레임 중으로 가는 경로와, 정상에서 더 작은 NAME에 져서 곧바로 주소 없음으로 가는 경로다.
 
 ### 두 가지 주소 획득 방식
 
 전원을 켠 뒤 다른 어떤 통신보다 먼저, CF는 네트워크에서 유일한 주소를 얻어야 한다. self-configurable CF는 다음 둘 중 하나를 쓴다.
 
-| 방식 | 순서 | 특징 |
-|---|---|---|
-| a) 주소 표 만들기 | ① Request for Address Claimed를 Global로 보낸다 ② 최소 250 ms + RTxD 기다린다 ③ 그동안 받은 Address Claimed의 SA를 모두 저장한다 ④ 빈 주소를 클레임한다. initial address가 비어 있으면 그것을, 차 있으면 다른 빈 주소를 | 클레임한 모든 CF가 응답하므로 사용 중인 주소를 한 번에 파악한다 |
-| b) 한 주소만 묻기 | ① initial address를 목적지로 Request를 보낸다 ② 최소 250 ms + RTxD 기다린다. 그 사이 initial address를 클레임하는 Address Claimed가 오면 새 initial address를 골라 ①로 돌아간다 ③ initial address를 클레임한다 | 그 주소를 가진 CF만 응답한다 |
+a) 주소 표 만들기. 클레임한 CF가 모두 응답하므로, 쓰고 있는 주소를 한 번에 파악한다.
+
+1. Request for Address Claimed를 Global로 보낸다.
+2. 최소 250 ms + RTxD 동안 기다리며, 받은 Address Claimed의 SA를 모두 저장한다.
+3. 빈 주소를 클레임한다. initial address가 비어 있으면 그것을, 차 있으면 다른 빈 주소를 고른다.
+
+b) 한 주소만 묻기. 그 주소를 가진 CF만 응답한다.
+
+1. initial address를 목적지로 Request를 보낸다.
+2. 최소 250 ms + RTxD 동안 기다린다. 그 사이 initial address를 클레임하는 Address Claimed가 오면, 새 initial address를 골라 1로 돌아간다.
+3. initial address를 클레임한다.
 
 a)는 회의실 전체에 "각자 자리 번호를 말해 주세요"라고 묻는 방식이고, b)는 "3번 자리에 누구 있나요?"라고 한 자리만 묻는 방식이다.
 
@@ -373,26 +381,22 @@ a)는 회의실 전체에 "각자 자리 번호를 말해 주세요"라고 묻�
 - self-configurable이 아닌 CF는 Request를 생략해도 되지만, 다른 통신 전에 Address Claimed는 반드시 보내야 한다. 그래도 클레임 전에 항상 Request를 보내는 것이 권장된다.
 - 클레임에 성공한 주소는 이후 모든 전원 인가의 initial address로 저장한다. preferred address를 배정받은 CF도 같다.
 
-RTxD는 0~255 × 0.6 ms라 최대 153 ms다. 대기 시간은 CF마다 250~403 ms 사이로 흩어진다. 표준은 RTxD를 정의하면서, 난수의 씨앗(seed, 난수 생성기의 출발값)으로 NAME의 identity number 같은 CF 고유 정보를 쓸 수 있다고 덧붙인다. 같은 펌웨어를 실은 CF들이 전원을 동시에 받아도 RTxD가 갈리게 하려면 이 권고를 따르는 편이 낫다(해석).
+RTxD는 0~255 × 0.6 ms라 최대 153 ms다. 대기 시간은 CF마다 250~403 ms 사이로 흩어진다. 표준은 RTxD를 정의하면서, 난수의 씨앗(seed, 난수 생성기의 출발값)으로 NAME의 identity number 같은 CF 고유 정보를 쓸 수 있다고 덧붙인다. 같은 펌웨어를 실은 CF들이 전원을 동시에 받아도 RTxD가 갈리게 하려면 이렇게 장치마다 다른 값을 씨앗으로 쓰는 편이 낫다(추론).
 
 ### 세 가지 기본 흐름
 
-![초기화 시퀀스 3종: a) 경합이 없으면 Request 후 250 ms + RTxD를 기다리고 Address Claimed를 보낸 뒤 250 ms가 지나면 일반 메시지를 보낸다, b) initial address X가 이미 쓰이면 새 주소 Q를 골라 클레임한다, c) non-configurable CF는 자기 주소가 쓰이는 것을 보고 RTxD 뒤 Cannot Claim을 보낸다](/images/study-isobus/10-init-sequence-light.png)
-![초기화 시퀀스 3종: a) 경합이 없으면 Request 후 250 ms + RTxD를 기다리고 Address Claimed를 보낸 뒤 250 ms가 지나면 일반 메시지를 보낸다, b) initial address X가 이미 쓰이면 새 주소 Q를 골라 클레임한다, c) non-configurable CF는 자기 주소가 쓰이는 것을 보고 RTxD 뒤 Cannot Claim을 보낸다](/images/study-isobus/10-init-sequence-dark.png)
+![주소를 얻는 세 흐름으로, 경합이 없을 때, 쓰려던 주소가 이미 쓰일 때, 주소를 얻지 못했을 때](/images/study-isobus/10-init-sequence-light.png)
+![주소를 얻는 세 흐름으로, 경합이 없을 때, 쓰려던 주소가 이미 쓰일 때, 주소를 얻지 못했을 때](/images/study-isobus/10-init-sequence-dark.png)
 
 그림 읽는 법: 세 칸이 각각 한 가지 흐름이고, 위에서 아래로 시간이 흐른다. AC는 Address Claimed를 줄인 것이고, 왼쪽 주황 괄호가 기다리는 시간이다.
 
 - a)는 경합이 없을 때다. Request 뒤 250 ms + RTxD를 기다리고 Address Claimed를 보낸 다음, 250 ms가 지나면 일반 메시지를 보낸다.
 - b)는 initial address X를 다른 CF가 이미 쓰고 있을 때다. 대기 중에 받은 응답에서 X가 쓰이는 것을 보고 새 주소 Q를 골라 클레임한다.
-- c)는 non-configurable CF가 주소를 얻지 못할 때다. CF는 다른 CF가 보낸 Request에 이어지는 응답들 속에서 자기 initial address X가 이미 클레임된 것을 본다. non-configurable이라 다른 주소를 고를 수 없으므로 RTxD 뒤 Cannot Claim(SA=254, 자기 NAME)을 보낸다.
+- c)는 non-configurable CF가 주소를 얻지 못했을 때다. 이 CF가 쓰려던 주소 X는 이미 다른 CF의 것이고, 다른 주소를 고를 수도 없다. 이런 상태에서 누군가 Request를 보내면 주소가 없는 CF도 응답해야 한다. 그래서 Request를 받은 때부터 RTxD를 기다린 뒤 Cannot Claim(SA=254, 자기 NAME)을 보낸다.
 
 <small>근거: ISO 11783-5:2019 3.4, 4.5.1, 4.5.4, 4.5.5</small>
 
 ## 8. 클레임 요구사항과 경합 해결 (심화)
-
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
 
 ### 클레임 요구사항 4가지
 
@@ -415,11 +419,9 @@ RTxD는 0~255 × 0.6 ms라 최대 153 ms다. 대기 시간은 CF마다 250~403 m
 
 경합 상대의 주소 구성 능력에 따라 해결 시퀀스도 달라진다.
 
-| 조합 | 시퀀스 |
-|---|---|
-| self-configurable 2대 | 둘 다 SA=X를 클레임 → NAME이 작은 A는 SA=X로 다시 클레임하고 통신, B는 SA=Y를 클레임하고 250 ms 뒤 통신 |
-| non-configurable A + self-configurable B | B가 SA=X를 먼저 클레임해 쓰고 있어도, 초기화를 마친 A가 SA=X를 클레임하면 B가 SA=Y로 옮긴다. A의 NAME이 언제나 작기 때문이다 |
-| non-configurable 2대 | 늦게 들어온 B가 SA=X를 클레임했을 때 A의 NAME이 더 작으면 A가 다시 클레임하고 B가 RTxD 뒤 Cannot Claim을 보낸다. B의 NAME이 더 작으면 먼저 쓰던 A가 RTxD 뒤 Cannot Claim을 보내고 물러난다 |
+- self-configurable CF끼리 만났을 때: 둘 다 SA=X를 클레임하면, NAME이 작은 A가 SA=X를 다시 클레임하고 통신한다. B는 SA=Y를 클레임하고 250 ms 뒤에 통신한다.
+- non-configurable A와 self-configurable B: B가 SA=X를 먼저 클레임해 쓰고 있어도, 초기화를 마친 A가 SA=X를 클레임하면 B가 SA=Y로 옮긴다. A의 NAME이 언제나 작기 때문이다.
+- non-configurable CF끼리 만났을 때: 늦게 들어온 B가 SA=X를 클레임했을 때 A의 NAME이 더 작으면, A가 다시 클레임하고 B는 RTxD 뒤에 Cannot Claim을 보낸다. B의 NAME이 더 작으면 먼저 쓰던 A가 RTxD 뒤에 Cannot Claim을 보내고 물러난다.
 
 ### 동일 식별자 충돌
 
@@ -428,7 +430,7 @@ Request for Address Claimed, Address Claimed, Cannot Claim은 서로 다른 CF�
 - 두 CF가 NULL 주소로 동시에 보내는 Request는 데이터(`00 EE 00`)까지 같아서 문제가 없다. 비트가 끝까지 같으니 버스에는 한 프레임으로 보인다(해설).
 - 같은 주소를 다투는 CF들이 Address Claimed를 동시에 보내면 ID는 같은데 데이터(NAME)가 달라서 네트워크 오류가 날 수 있다. CAN 중재(동시에 송신을 시작한 노드 가운데 ID 비트로 한 노드만 남기는 과정)는 ID에서 끝나므로, ID가 같으면 송신자가 갈리지 않은 채 데이터 필드까지 가기 때문이다([5장](/study/isobus/05-can-arbitration), [6장](/study/isobus/06-can-error)). NULL 주소에서 동시에 나가는 Cannot Claim도 같은 이유로 오류를 낼 수 있다.
 - 데이터 링크 계층이 이런 오류를 감지·보고할 수 있다면, Address Claimed를 보낸 CF는 오류 정보를 지켜보다가 네트워크 오류가 나면 RTxD 뒤로 클레임 재송신을 미룬다. 표준은 동기화된 클레임이 거듭 충돌해 장치들이 Bus OFF(오류가 쌓인 노드가 스스로 버스에서 빠지는 상태, 6장)까지 가는 상황과, 그 뒤 RTxD로 재송신 시점이 갈려 A는 SA=X, B는 SA=Y를 얻는 흐름을 그림으로 보여 준다.
-- Cannot Claim끼리 충돌한 경우에도 같은 절차를 쓴다.
+- 요구의 세기는 메시지마다 다르다. Address Claimed가 부딪혔을 때 이렇게 시간을 두고 다시 보내는 것은 해도 되는 일이고, Cannot Claim끼리 부딪혔을 때는 반드시 해야 하는 일이다.
 
 이 절차를 구현하려면 CAN 컨트롤러의 송신 오류 정보(비트 오류 등)가 네트워크 관리 계층까지 올라와야 한다. 드라이버가 송신 실패를 자동 재전송만 하고 위로 알리지 않으면, 같은 ID·다른 데이터의 재충돌이 반복될 수 있다(해석).
 
@@ -436,28 +438,13 @@ Request for Address Claimed, Address Claimed, Cannot Claim은 서로 다른 CF�
 
 ## 9. 구현용 상태 표 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
+13장과 이 장에서 본 요구를 상태 기계(state machine, 장치가 지금 어느 단계에 있는지와 단계가 바뀌는 조건을 정리한 모형)로 옮기면 다음과 같다. 7절의 상태 그림을 글로 자세히 적은 것이다. 표준이 상태 이름을 정하지는 않으므로 아래 이름은 이 스터디가 붙인 것이다.
 
-13장과 이 장에서 본 요구를 상태 기계(state machine, 장치가 지금 어느 단계에 있는지와 단계가 바뀌는 조건을 정리한 모형)로 옮기면 다음과 같다. 7절의 상태 그림을 표로 자세히 적은 것이다. 표준이 상태 이름을 정하지는 않으므로 아래 이름은 이 스터디가 붙인 것이다.
-
-| 상태 | 들어오는 조건 | 보낼 수 있는 것 | 나가는 조건 |
-|---|---|---|---|
-| 미시도 | 전원 인가 | Request for Address Claimed만 | Request 송신 → 조회 대기. non-configurable은 바로 클레임 중으로 갈 수 있다 |
-| 조회 대기 | Request 송신 | 없음. 남의 Request에도 응답하지 않는다 | 250 ms + RTxD 경과 → 빈 주소로 Address Claimed 송신, 클레임 중 |
-| 클레임 중 | Address Claimed 송신 | Request에 대한 응답, 경합 시 재클레임 | 250 ms 무경합 → 정상. 경합에서 지면 self-configurable은 다른 주소로 다시 클레임 중, 그 밖은 주소 없음 |
-| 정상 | 클레임 성공 + 250 ms | 모든 메시지 | 자기 SA로 더 작은 NAME의 클레임 수신 → 클레임 중 또는 주소 없음. Commanded Address 수락·NM Adopt → 클레임 중. 주소 위반 감지 시 Address Claimed 재송신과 DTC(6절) |
-| 주소 없음 | Cannot Claim 송신 | Request에 대한 응답으로서의 Cannot Claim(RTxD 후), Request for Address Claimed, Commanded Address에 대한 응답 | Commanded Address 수락 → 클레임 중. 전원 재인가 → 미시도 |
-
-::: details 원문을 가진 독자를 위한 메모
-- 7절 초기화 흐름 그림의 a)는 ISO 11783-5:2019 Figure 4, b)는 Figure 5, c)는 Figure 10을 옮긴 것이다.
-- 경합 상대 조합별 시퀀스 표의 세 줄은 차례로 Figure 6, Figure 7, Figure 8이고, 동일 식별자 충돌의 Bus OFF 흐름은 Figure 9다.
-- 획득 시퀀스가 2판에서 추가되었다는 설명은 4.5.1 NOTE 1, 위험을 줄일 뿐이라는 설명은 NOTE 2, 1판의 1.25 s는 NOTE 3이다.
-- 주소 위반 요구가 2판에서 추가되었다는 설명은 4.4.4.3 NOTE, FMI 31의 정의는 ISO 11783-12:2019 E.3.22, DM1의 DTC 배치는 B.6이다.
-- 난수 씨앗 권고는 3.4의 Note 1이다.
-- 두 250 ms를 한 구간으로 본 해석의 근거는 4.4.2.3과 4.5.2 d), 그리고 Figure 4다.
-:::
+- 미시도: 전원이 들어온 상태다. 보낼 수 있는 것은 Request for Address Claimed뿐이고, 이것을 보내면 조회 대기로 간다. non-configurable CF는 바로 클레임 중으로 갈 수 있다.
+- 조회 대기: Request를 보내고 기다리는 상태다. 아무것도 보낼 수 없고, 남의 Request에도 답하지 않는다. 250 ms + RTxD가 지나면 빈 주소로 Address Claimed를 보내고 클레임 중으로 간다.
+- 클레임 중: Address Claimed를 보낸 상태다. Request에 답할 수 있고, 경합이 나면 다시 클레임할 수 있다. 250 ms 동안 경합이 없으면 정상으로 간다. 경합에서 지면 self-configurable CF는 다른 주소로 다시 클레임하고, 그 밖의 CF는 주소 없음으로 간다.
+- 정상: 주소를 얻고 250 ms가 지난 상태다. 모든 메시지를 보낼 수 있다. 자기 SA로 더 작은 NAME의 클레임이 오면 클레임 중이나 주소 없음으로 간다. Commanded Address를 받아들이거나 NM의 Adopt를 받으면 클레임 중으로 간다. 주소 위반을 발견하면 Address Claimed를 다시 보내고 DTC를 켠다(6절).
+- 주소 없음: Cannot Claim을 보낸 상태다. 보낼 수 있는 것은 Request에 답하는 Cannot Claim(RTxD 뒤), Request for Address Claimed, Commanded Address에 대한 응답뿐이다. Commanded Address를 받아들이면 클레임 중으로 가고, 전원을 껐다 켜면 미시도로 돌아간다.
 
 <small>근거: ISO 11783-5:2019 4.4.2, 4.5</small>
 

@@ -34,7 +34,7 @@ next: /study/isobus/05-can-arbitration
 
 ## 1. 프레임의 종류
 
-CAN 버스 위를 오가는 메시지는 목적에 따라 4가지 종류로 나뉜다. 이 절에서는 네 종류의 역할을 구분하고, 이 장이 주로 다룰 데이터 프레임을 고른다.
+CAN 버스 위를 오가는 메시지는 목적에 따라 4가지 종류로 나뉜다.
 
 | 프레임 종류 | 역할 |
 |---|---|
@@ -51,21 +51,21 @@ CAN 버스를 무전기 채널이라고 생각해 보자. 채널에 대고 말�
 - <strong>에러 프레임</strong>: "잠깐! 방금 전송에 오류가 있었다!" (오류 신호)
 - <strong>오버로드 프레임</strong>: "지금 처리 중이다, 잠깐만." (전송 지연 요청)
 
-이 장은 실제 데이터를 실어 나르는 데이터 프레임을 주로 다룬다. 리모트 프레임은 ISOBUS에서 쓰지 않는다(8절). 에러 프레임은 [6장 CAN 에러 처리](/study/isobus/06-can-error)에서 본다.
+이 가운데 실제 데이터를 실어 나르는 것이 데이터 프레임이다. 리모트 프레임은 ISOBUS에서 쓰지 않고(8절), 에러 프레임은 [6장 CAN 에러 처리](/study/isobus/06-can-error)에서 다룬다.
 
 ## 2. 데이터 프레임 필드 해부
 
-데이터 프레임은 여러 필드로 구성되며, 각각 정해진 역할이 있다. 이 절에서는 11비트 ID를 쓰는 기본형(Standard) 데이터 프레임을 앞에서부터 한 필드씩 본다.
+데이터 프레임은 여러 필드로 구성되며, 각각 정해진 역할이 있다. 11비트 ID를 쓰는 기본형(Standard) 데이터 프레임을 앞에서부터 한 필드씩 보자.
 
 그림은 왼쪽이 먼저 보내는 비트(SOF), 오른쪽이 나중에 보내는 비트(EOF)다. 필드마다 위에 이름과 비트 수를 적었다.
 
-![CAN Standard Data Frame(2.0A) 필드 배치: SOF, Identifier 11bit, RTR, IDE, r0, DLC 4bit, Data 0~64bit, CRC 15bit, CRC Del, ACK Slot, ACK Del, EOF 7bit](/images/study-isobus/04-std-frame-light.png)
-![CAN Standard Data Frame(2.0A) 필드 배치: SOF, Identifier 11bit, RTR, IDE, r0, DLC 4bit, Data 0~64bit, CRC 15bit, CRC Del, ACK Slot, ACK Del, EOF 7bit](/images/study-isobus/04-std-frame-dark.png)
+![CAN Standard Data Frame(2.0A) 필드 배치](/images/study-isobus/04-std-frame-light.png)
+![CAN Standard Data Frame(2.0A) 필드 배치](/images/study-isobus/04-std-frame-dark.png)
 
 각 필드를 순서대로 살펴보자.
 
 | 필드 | 크기 | 역할 |
-|---|---|---|
+|---|---:|---|
 | **SOF** (Start of Frame) | 1 bit | 프레임 시작을 알리는 Dominant(0) 비트 |
 | **Identifier** | 11 bit | 메시지 식별자 겸 우선순위. 값이 낮을수록 높은 우선순위 |
 | **RTR** (Remote Transmission Request) | 1 bit | 0=데이터 프레임, 1=리모트 프레임 구분 |
@@ -87,20 +87,18 @@ CAN 버스를 무전기 채널이라고 생각해 보자. 채널에 대고 말�
 CAN 버스에서 0을 Dominant, 1을 Recessive라 부른다. 여러 노드가 동시에 신호를 내보낼 때 Dominant(0)가 항상 이긴다. 전선을 당기는(0) 쪽이 안 당기는(1) 쪽을 이기는 것과 같다. 전압 수준의 원리는 [3장](/study/isobus/03-can-physical)에서 봤다.
 :::
 
-정리하면, 데이터 프레임은 시작 표시(SOF), 무엇인지(ID), 몇 바이트인지(DLC), 내용(Data), 검사(CRC), 확인(ACK), 끝 표시(EOF) 순서로 이어진다.
-
 ## 3. Standard(11비트) ID와 Extended(29비트) ID
 
-ID의 길이에 따라 프레임은 두 가지 형식으로 나뉜다. 이 절에서는 두 형식의 차이와, ISOBUS가 어느 쪽을 쓰는지 본다.
+ID의 길이에 따라 프레임은 두 가지 형식으로 나뉜다. ISOBUS는 그 가운데 긴 쪽을 쓴다.
 
 CAN 2.0A는 11bit Identifier를, CAN 2.0B는 29bit Identifier를 사용한다. 2.0A와 2.0B는 Bosch가 펴낸 CAN 규격의 두 부분을 가리키는 이름이다. ISOBUS(ISO 11783)는 29bit Extended ID를 기반으로 한다.
 
-![CAN Extended Data Frame(2.0B, 29bit ID) 필드 배치: SOF, Base ID 11bit, SRR, IDE=1, Extended ID 18bit, RTR, r1, r0, DLC 4bit, Data 0~64bit, CRC 15bit, CRC Del, ACK Slot, ACK Del, EOF 7bit](/images/study-isobus/04-ext-frame-light.png)
-![CAN Extended Data Frame(2.0B, 29bit ID) 필드 배치: SOF, Base ID 11bit, SRR, IDE=1, Extended ID 18bit, RTR, r1, r0, DLC 4bit, Data 0~64bit, CRC 15bit, CRC Del, ACK Slot, ACK Del, EOF 7bit](/images/study-isobus/04-ext-frame-dark.png)
+![CAN Extended Data Frame(2.0B, 29bit ID) 필드 배치](/images/study-isobus/04-ext-frame-light.png)
+![CAN Extended Data Frame(2.0B, 29bit ID) 필드 배치](/images/study-isobus/04-ext-frame-dark.png)
 
 <strong>Standard와 Extended의 차이</strong>
 
-| 항목 | Standard (2.0A) | Extended (2.0B) |
+| 특성 | Standard (2.0A) | Extended (2.0B) |
 |---|---|---|
 | Identifier 크기 | 11 bit | 29 bit (11 + 18) |
 | 메시지 가짓수 | 2¹¹ = 2,048개 | 2²⁹ = 536,870,912개 |
@@ -116,11 +114,13 @@ Extended 프레임에서 추가된 필드:
 
 받는 쪽은 IDE 비트로 두 형식을 구분한다. IDE가 1(Recessive)이면 "뒤에 ID가 18비트 더 온다"는 뜻이고, Standard 프레임에서는 같은 자리의 IDE가 0이다.
 
+그림에서 RTR 뒤에 있는 r1은 지금의 CAN 규격에서 FDF라고 부르는 비트다. 이 장에서 다루는 프레임에서는 늘 0이라 예약 비트와 다를 것이 없고, CAN FD 프레임([7장](/study/isobus/07-can-fd))에서만 1이 된다. Standard 프레임의 r0도 같은 자리다.
+
 프레임의 구조를 알았으니, 이 프레임이 버스 위를 실제로 이동할 때 적용되는 중요한 전송 규칙을 하나 살펴보자.
 
 ## 4. 비트 스터핑(Bit Stuffing)
 
-이 절에서는 CAN이 프레임을 보낼 때 자동으로 비트를 끼워 넣는 규칙을 본다. 6절에서 비트열을 직접 읽을 때도 꼭 필요한 규칙이다.
+CAN은 프레임을 보낼 때 비트를 자동으로 끼워 넣는다. 6절에서 비트열을 직접 읽으려면 이 규칙을 알아야 한다.
 
 ### 왜 필요한가
 
@@ -163,11 +163,9 @@ Stuff Bit을 빼고 원본 비트만 세면, 아래처럼 Stuff Bit 1을 원본�
 비트 스터핑은 SOF부터 CRC 필드까지 적용된다. EOF와 ACK 필드에는 적용되지 않는다.
 :::
 
-정리하면, 보내는 쪽은 같은 값이 5개 이어질 때마다 반대 비트를 끼우고, 받는 쪽은 그 비트를 빼고 읽는다. 그래서 스터핑을 하는 구간(SOF~CRC) 안에서는 버스에 같은 값이 6개 이상 이어지지 않는다.
-
 ## 5. DLC와 데이터 길이
 
-DLC(Data Length Code)는 4비트 필드로, 데이터 필드에 실제로 몇 바이트의 데이터가 있는지 알려준다. 이 절에서는 DLC 값과 데이터 길이의 관계를 본다.
+DLC(Data Length Code)는 4비트 필드로, 데이터 필드에 실제로 몇 바이트의 데이터가 있는지 알려준다.
 
 | DLC 값 (10진수) | 데이터 바이트 수 |
 |---|---|
@@ -191,10 +189,6 @@ CAN FD(Flexible Data Rate)에서는 DLC 9~15가 12, 16, 20, 24, 32, 48, 64 바�
 이제 프레임의 모든 구성 요소를 알았다. 6절에서는 버스의 비트열을 직접 잘라 읽고, 7절에서는 실제 CAN 로그를 파싱해 본다.
 
 ## 6. 비트열을 직접 잘라 읽기 (심화)
-
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
 
 앞 절들이 필드의 정의를 다뤘다면, 여기서는 <strong>버스에 실제로 흐르는 비트열 하나를 끝까지 분해</strong>한다. CAN에는 "여기부터 프레임이고 길이는 얼마"라고 알려주는 헤더가 없다. 그래서 어디서 끊을지를 스스로 판단해야 한다. 실제로는 CAN 컨트롤러 칩이 하는 일이지만, 한 번 손으로 해 보면 프레임 구조가 확실히 잡힌다.
 
@@ -224,7 +218,7 @@ CAN FD(Flexible Data Rate)에서는 DLC 9~15가 12, 16, 20, 24, 32, 48, 64 바�
 스터핑을 걷어내면 필드 순서가 정해져 있으므로 앞에서부터 정해진 개수만큼 끊으면 된다.
 
 | 필드 | 비트 | 값 | 해석 |
-|------|------|-----|------|
+|------|---:|---:|------|
 | SOF | 1 | `0` | 프레임 시작 |
 | Identifier | 11 | `00100100011` | ID = <strong>0x123</strong> |
 | RTR | 1 | `0` | 데이터 프레임 |
@@ -263,10 +257,8 @@ def crc15(bits):
             crc ^= 0x4599          # x^15+x^14+x^10+x^8+x^7+x^4+x^3+1
     return crc
 
-
 def tobits(v, n):
     return [(v >> i) & 1 for i in range(n - 1, -1, -1)]
-
 
 ID, DLC, DATA = 0x123, 2, [0xAB, 0xCD]
 
@@ -287,7 +279,7 @@ print(hex(crc15(frame)))        # 0x7f3c
 
 ## 7. CAN 로그 읽기 실습
 
-소프트웨어가 실제로 받아 보는 것은 비트열이 아니라 로그 한 줄이다. 이 절에서는 실제 CAN 로그에서 자주 보이는 형식을 파싱(정해진 규칙대로 잘라 해석하는 일)해 보자.
+소프트웨어가 실제로 받아 보는 것은 비트열이 아니라 로그 한 줄이다. 버스 로그에서 자주 보이는 형식을 파싱(정해진 규칙대로 잘라 해석하는 일)해 보자.
 
 <strong>로그 예시</strong>
 
@@ -383,14 +375,14 @@ DLC = 8이므로 Data는 8바이트다. EEC1에는 엔진 토크(엔진이 축�
 
 지금까지의 해석 과정을 한 장으로 모으면 다음과 같다.
 
-![CAN 로그 0CF004FE#FF3C320000FFFF00을 CAN ID 0x0CF004FE와 Data FF 3C 32 00 00 FF FF 00으로 나누고, ID는 Priority 3(상위 3bit), PGN 0xF004 = EEC1 엔진 속도, Source 0xFE = 주소 254로, Data는 Byte 0~2 토크 정보, Byte 3~4 엔진 RPM, Byte 5~7 기타로 다시 나누는 흐름](/images/study-isobus/04-log-parse-flow-light.png)
-![CAN 로그 0CF004FE#FF3C320000FFFF00을 CAN ID 0x0CF004FE와 Data FF 3C 32 00 00 FF FF 00으로 나누고, ID는 Priority 3(상위 3bit), PGN 0xF004 = EEC1 엔진 속도, Source 0xFE = 주소 254로, Data는 Byte 0~2 토크 정보, Byte 3~4 엔진 RPM, Byte 5~7 기타로 다시 나누는 흐름](/images/study-isobus/04-log-parse-flow-dark.png)
+![CAN 로그 한 줄을 CAN ID와 데이터로 나누고, 엔진 회전수 1550 rpm까지 읽어 내는 순서](/images/study-isobus/04-log-parse-flow-light.png)
+![CAN 로그 한 줄을 CAN ID와 데이터로 나누고, 엔진 회전수 1550 rpm까지 읽어 내는 순서](/images/study-isobus/04-log-parse-flow-dark.png)
 
 <small>근거: ISO 11783-5:2019 4.3.3.5</small>
 
 ## 8. ISOBUS가 CAN 프레임에 더한 규칙
 
-앞 절까지는 CAN 프레임 일반을 봤다. ISOBUS에서 프레임과 메시지를 주고받는 규칙은 ISO 11783-3:2018(이하 Part 3, ISOBUS의 데이터 링크 계층을 정하는 표준 문서)이 정한다. Part 3은 CAN 프레임 위에 몇 가지 규칙을 더 얹고, CAN 규격(ISO 11898-1)과 자신이 다르면 Part 3이 우선한다고 정해 둔다. 이 절에서는 처음 배우는 사람도 알아야 할 규칙 네 가지와 예제 하나를 본다. 비트 단위의 세부는 9절(심화)에서 본다.
+앞 절까지는 CAN 프레임 일반을 봤다. ISOBUS에서 프레임과 메시지를 주고받는 규칙은 ISO 11783-3:2018(이하 Part 3, ISOBUS의 데이터 링크 계층을 정하는 표준 문서)이 정한다. Part 3은 CAN 프레임 위에 몇 가지 규칙을 더 얹고, CAN 규격(ISO 11898-1)과 자신이 다르면 Part 3이 우선한다고 정해 둔다. 처음 배우는 사람도 알아야 할 규칙 네 가지와 예제 하나를 먼저 보자. 비트 단위의 세부는 9절(심화)에서 본다.
 
 표준 문서는 요구의 세기를 낱말로 구분한다. shall은 반드시 지켜야 하는 요구, may는 해도 되는 것, shall not은 금지다. 이 절에서도 이 구분을 그대로 옮긴다.
 
@@ -398,11 +390,9 @@ DLC = 8이므로 Data는 8바이트다. EEC1에는 엔진 토크(엔진이 축�
 
 ISO 11898-1은 고전 CAN(Classical CAN, CAN FD가 아닌 원래 CAN)의 두 프레임 형식을 CBFF(Classical Base Frame Format)와 CEFF(Classical Extended Frame Format)라고 부른다. 3절의 Standard(11bit)가 CBFF, Extended(29bit)가 CEFF다. Part 3의 취급은 다음과 같다.
 
-| 형식 | Part 3의 취급 |
-|---|---|
-| CEFF (29bit ID) | ISO 11783 컨트롤러는 CEFF를 써야 한다(shall). 표준화된 통신 전략은 CEFF에만 정의돼 있다 |
-| CBFF (11bit ID) | 지원해도 된다(may). 다만 전부 제조사 독점(proprietary) 메시지이고, 다른 컨트롤러를 방해하지 않도록 최소 규칙만 정한다 |
-| FD 프레임 형식 | ISO 11783 네트워크에서 쓰면 안 된다(shall not) |
+- CEFF(29비트 ID): ISO 11783 컨트롤러가 반드시 써야 하는 형식이다. 표준화된 통신 방법은 이 형식에만 정의되어 있다.
+- CBFF(11비트 ID): 지원해도 되지만 모두 제조사 독점(proprietary) 메시지다. 다른 컨트롤러를 방해하지 않도록 최소한의 규칙만 정해 두었다.
+- FD 프레임 형식: ISO 11783 네트워크에서 쓰면 안 된다.
 
 제조사 독점 메시지는 한 제조사가 자기 장비끼리만 쓰려고 내용을 정한 메시지다. CEFF 메시지를 주고받지 못하는 하드웨어, 즉 ISO 11898-1을 따르지 않는 하드웨어는 네트워크에 쓰면 안 된다. Part 3은 이 규칙에 "중요(IMPORTANT)" 표시를 달아 강조한다. CAN FD를 금지하는 조항은 [7장 CAN FD](/study/isobus/07-can-fd)에서 다시 본다.
 
@@ -458,7 +448,7 @@ multi-packet 가능 PG가 짧게 올 때 DLC는 8이고 뒤쪽은 FF다. 수신 
 
 Part 3에 실린 예처럼 SA 3(요청자)이 엔진(SA 0)에게 Component Identification(PGN 65259 = `0x00FEEB`)을 요청하는 프레임을 만든다. Component Identification은 엔진 일련번호 같은 부품 식별 정보를 담는 메시지다.
 
-| 항목 | 값 |
+| 필드 | 값 |
 |---|---|
 | Priority | 6 (Request의 기본값) |
 | PF / PS | 234(`0xEA`) / `0x00`(목적지 = 엔진) |
@@ -481,18 +471,14 @@ ID를 만드는 과정은 7절의 분해를 거꾸로 하면 된다.
 
 ## 9. 29비트 ID와 프레임 비트 배치 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
-이 절에서는 29비트 ID의 각 비트가 실제 프레임의 몇 번째 비트로 나가는지, 그리고 11비트 프레임에 대한 ISOBUS의 최소 규칙을 본다. 로직 분석기(버스의 비트를 시간 순서대로 보여 주는 장비)로 프레임을 직접 볼 때 필요하다.
+로직 분석기(버스의 비트를 시간 순서대로 보여 주는 장비)로 프레임을 직접 보려면, 29비트 ID의 각 비트가 실제 프레임의 몇 번째 비트로 나가는지 알아야 한다. ISOBUS가 11비트 프레임에 두는 최소 규칙도 함께 정리한다.
 
 ### 29비트 ID가 프레임 비트에 놓이는 위치
 
 3절의 Extended 프레임 그림에서 Base ID(11bit)와 Extended ID(18bit) 사이에 SRR·IDE가 끼어 있었다. Part 3은 이 비트들에 ISO 11783 필드를 하나씩 대응시킨다. SOF를 프레임 비트 1번으로 세면 다음과 같다. 표의 P는 Priority, PF와 PS는 PGN을 이루는 두 바이트, SA는 소스 주소이고, 이름 뒤의 숫자는 그 필드 안의 비트 번호(가장 큰 수가 최상위)다. FDF는 CAN FD 프레임인지 표시하는 비트다.
 
-![CEFF 프레임 비트 1~39에 SOF, P3~P1, EDP, DP, PF8~PF3, SRR, IDE, PF2~PF1, PS8~PS1, SA8~SA1, RTR(d), FDF(d), r0, DLC가 놓이고 PF 8비트가 SRR·IDE를 사이에 두고 갈라지는 모습, 아래는 CBFF의 SOF, P3~P1, SA8~SA1, RTR·IDE·FDF(d), DLC 배치](/images/study-isobus/04-iso-id-bit-mapping-light.png)
-![CEFF 프레임 비트 1~39에 SOF, P3~P1, EDP, DP, PF8~PF3, SRR, IDE, PF2~PF1, PS8~PS1, SA8~SA1, RTR(d), FDF(d), r0, DLC가 놓이고 PF 8비트가 SRR·IDE를 사이에 두고 갈라지는 모습, 아래는 CBFF의 SOF, P3~P1, SA8~SA1, RTR·IDE·FDF(d), DLC 배치](/images/study-isobus/04-iso-id-bit-mapping-dark.png)
+![29비트 프레임과 11비트 프레임에서 ID의 비트가 몇 번째 자리로 나가는지 나란히 놓은 배치](/images/study-isobus/04-iso-id-bit-mapping-light.png)
+![29비트 프레임과 11비트 프레임에서 ID의 비트가 몇 번째 자리로 나가는지 나란히 놓은 배치](/images/study-isobus/04-iso-id-bit-mapping-dark.png)
 
 | 프레임 비트 | CAN 이름 | ISO 11783 이름 |
 |---|---|---|
@@ -526,7 +512,6 @@ SOF·SRR·IDE·RTR·FDF·CRC·ACK·EOF와 제어 필드 일부는 CAN 규격이 
 def build_id(p, edp, dp, pf, ps, sa):
     return (p << 26) | (edp << 25) | (dp << 24) | (pf << 16) | (ps << 8) | sa
 
-
 def frame_bits(can_id, dlc):
     """Part 3 Table 1 순서대로 (프레임 비트 번호, 이름, 값). 1 = recessive."""
     b = lambda n: (can_id >> n) & 1
@@ -544,7 +529,6 @@ def frame_bits(can_id, dlc):
     for i in range(4):
         out.append((36 + i, f"DLC{4 - i}", (dlc >> (3 - i)) & 1))
     return out
-
 
 PGN = 65259                                   # Component Identification
 can_id = build_id(6, 0, 0, 0xEA, 0x00, 0x03)  # Request, DA=엔진(0x00), SA=0x03

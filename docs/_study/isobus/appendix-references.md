@@ -1,114 +1,128 @@
 ---
-title: "참고 자료 / 링크"
-description: "ISOBUS와 CAN 공부에 쓸모 있는 표준 문서, 도구, 오픈소스, 학습 자료를 정리한 참조 자료다."
+title: "참고 자료"
+description: "ISOBUS와 CAN을 더 파고들 때 펼쳐 볼 표준 문서, 번호를 찾는 사이트, 버스를 들여다보는 도구, 오픈소스 프로젝트, 책과 온라인 자료를 모았다."
 date: 2026-04-13
 tags: [ISOBUS, 부록]
 prev: /study/isobus/appendix-troubleshooting
 next: /study/isobus/appendix-iso-part01
 ---
 
-# 참고 자료 / 링크
+# 참고 자료
 
-::: tip 처음 읽는다면
-이 부록은 표준 문서, 분석 도구, 오픈소스 ISOBUS 스택, 학습 자료를 모은 목록이다. 본문을 읽다가 원문 표준을 찾거나, 직접 버스를 들여다볼 도구가 필요할 때 펼쳐 본다. ISO 11783이 여러 파트로 어떻게 나뉘는지는 [18장 ISOBUS 개요](/study/isobus/18-isobus-overview)에서 먼저 보면 아래 표가 쉽게 읽힌다.
-:::
+이 스터디를 읽다가 원문을 확인하고 싶거나, 직접 버스를 들여다볼 도구가 필요할 때 펼쳐 보는 목록이다. 무료로 볼 수 있는 것과 돈을 내야 하는 것이 섞여 있어서 하나씩 밝혀 두었다. 링크는 2026년 12월에 열어 보았다.
 
-## ISO 표준 (ISO 11783 시리즈)
+## 1. ISO 11783 표준 문서
 
-ISO 11783은 ISOBUS의 공식 표준으로, 농업 기계의 전자 통신을 정의한다.
+ISOBUS의 표준은 열네 개 파트로 나뉜 유료 문서이고, [ISO 사이트](https://www.iso.org)에서 파트마다 따로 판다. 링크가 걸린 파트는 이 스터디가 내용을 정리해 둔 페이지로 이어진다. Part 6, 7, 10은 정리가 여러 페이지로 나뉘어 있어 첫 페이지로 이어 두었다.
 
-| 파트 | 제목 | 주요 내용 |
-|------|------|----------|
-| ISO 11783-1 | General Standard for Mobile Data Communication | 전체 시리즈 개요 및 용어 정의 |
-| ISO 11783-2 | Physical Layer | 버스 전기적 특성, 커넥터, 케이블 규격 (250 kbps, 차동 신호) |
-| ISO 11783-3 | Data Link Layer | CAN 2.0B 29비트 ID 기반 데이터 링크 계층 |
-| ISO 11783-4 | Network Layer | 서로 다른 네트워크 세그먼트 사이의 통신, 세그먼트를 잇는 NIU의 종류 |
-| ISO 11783-5 | Network Management | 소스 주소 관리(주소 클레임), NAME, 네트워크 오류 감지, 초기화 절차 |
-| ISO 11783-6 | Virtual Terminal | VT 오브젝트 풀, UI 표시, 입력 처리 규격 |
-| ISO 11783-7 | Implement Messages Application Layer | TECU 메시지 정의 (차속, PTO 등) |
-| ISO 11783-8 | Power Train Messages | 엔진, 변속기 메시지 (J1939 연계) |
-| ISO 11783-9 | Tractor ECU | 트랙터 ECU 기능 요구사항 |
-| ISO 11783-10 | Task Controller and Management Computer | TC, FMIS, DDOP, Section Control 정의 |
-| ISO 11783-11 | Mobile Data Element Dictionary | Process Data 메시지에 쓰는 데이터 요소 식별자(DDI). 목록 자체는 isobus.net 온라인 사전에 있다 |
-| ISO 11783-12 | Diagnostics Services | 진단 서비스, DM 메시지 |
-| ISO 11783-13 | File Server | 파일 서버 서비스 (SD 카드 접근 등) |
-| ISO 11783-14 | Sequence Control | 시퀀스 제어 서비스 |
+| 파트와 제목 | 다루는 것 |
+|---|---|
+| [Part 1](/study/isobus/appendix-iso-part01) General standard for mobile data communication | 시리즈 전체의 구성과 공통 용어 |
+| Part 2 Physical layer | 전선, 커넥터, 전원, 종단 회로 |
+| [Part 3](/study/isobus/appendix-iso-part03) Data link layer | 29비트 ID, 요청과 응답, 긴 데이터의 전송 |
+| [Part 4](/study/isobus/appendix-iso-part04) Network layer | 버스와 버스를 잇는 장치(NIU) |
+| [Part 5](/study/isobus/appendix-iso-part05) Network management | NAME, 주소 클레임, 네트워크 초기화 |
+| [Part 6](/study/isobus/appendix-iso-part06) Virtual terminal | 작업기 화면, 오브젝트 풀, 명령, 보조 입력 |
+| [Part 7](/study/isobus/appendix-iso-part07) Implement messages application layer | 속도, 히치, PTO, 밸브 같은 기본 메시지 |
+| [Part 8](/study/isobus/appendix-iso-part08) Power train messages | 엔진과 변속기 메시지(J1939를 따름) |
+| [Part 9](/study/isobus/appendix-iso-part09) Tractor ECU | 트랙터 ECU의 클래스와 요구사항 |
+| [Part 10](/study/isobus/appendix-iso-part10) Task controller and management information system data interchange | TC의 동작, 장치 설명(DDOP), 태스크 파일 |
+| [Part 11](/study/isobus/appendix-iso-part11) Mobile data element dictionary | 값의 번호(DDI)를 정하는 틀 |
+| [Part 12](/study/isobus/appendix-iso-part12) Diagnostics services | 고장 코드, 장치 정보, 기능 보고 |
+| [Part 13](/study/isobus/appendix-iso-part13) File server | 버스에 있는 파일 저장소 |
+| [Part 14](/study/isobus/appendix-iso-part14) Sequence control | 조작 순서의 기록과 재생 |
 
-> ISO 표준 문서는 [ISO 공식 사이트](https://www.iso.org)에서 유료로 구매할 수 있다.
+표준은 몇 년마다 새 판이 나온다. 파트마다 어느 판이 최신인지, 이 스터디가 어느 판을 보았는지는 Part 1 정리의 첫머리에 적었다. Part 2는 구하지 못해 정리하지 않았다. 파트들이 어떻게 묶이는지는 [18장](/study/isobus/18-isobus-overview) 4절을 먼저 보면 쉽다.
 
-## SAE 표준 (J1939 시리즈)
+## 2. SAE J1939 문서
 
-J1939은 ISOBUS의 기반이 되는 SAE 상용차 통신 표준이다.
+ISOBUS는 트럭과 버스용 표준인 SAE J1939 위에 서 있다. 엔진과 변속기의 메시지처럼 ISO 11783에 내용이 없는 것은 J1939에서 확인해야 한다. 이 문서들도 유료이고 [SAE International](https://www.sae.org)에서 판다.
 
-| 문서 | 제목 | 주요 내용 |
-|------|------|----------|
-| SAE J1939 | Recommended Practice for Serial Control and Communications Heavy Duty Vehicle Networks | J1939 전체 개요 |
-| SAE J1939/11 | Physical Layer - 250K bits/s, Shielded Twisted Pair (STP) | 물리 계층 (차폐 꼬임선) |
-| SAE J1939/15 | Physical Layer - 250K bits/s, Un-Shielded Twisted Pair (UTP) | 물리 계층 (비차폐 꼬임선) |
-| SAE J1939/21 | Data Link Layer | CAN 29비트 ID 구조, TP, ETP 정의 |
-| SAE J1939/31 | Network Layer | 라우터, 브리지 기능 |
-| SAE J1939/71 | Vehicle Application Layer | PGN, SPN 정의 |
-| SAE J1939/73 | Application Layer - Diagnostics | DM1~DM31 진단 메시지 정의 |
-| SAE J1939/81 | Network Management | 주소 협상(Address Claiming) 절차 |
+| 문서와 제목 | 다루는 것 |
+|---|---|
+| J1939 Serial Control and Communications Heavy Duty Vehicle Network | 전체 개요와 문서의 구성 |
+| J1939-11 Physical Layer, Shielded Twisted Pair | 250 kbit/s 물리 계층, 차폐 꼬임선 |
+| J1939-15 Physical Layer, Un-Shielded Twisted Pair | 250 kbit/s 물리 계층, 비차폐 꼬임선 |
+| J1939-21 Data Link Layer | 29비트 ID, 요청과 응답, TP |
+| J1939-31 Network Layer | 라우터와 브리지 |
+| J1939-71 Vehicle Application Layer | 엔진, 변속기, 차량 메시지의 내용 |
+| J1939-73 Application Layer, Diagnostics | 진단 메시지(DM)와 고장 코드 |
+| J1939-81 Network Management | NAME과 주소 클레임 |
 
-> SAE 문서는 [SAE International](https://www.sae.org)에서 유료로 구매할 수 있다.
+1,785바이트가 넘는 데이터를 나르는 ETP는 J1939-21이 아니라 ISO 11783-3에서 찾는다. TP는 두 표준이 똑같이 맞춰 두었지만 ETP는 ISO 11783 쪽에서 정한 것이다. PGN과 SPN의 전체 목록은 Digital Annex(J1939DA)라는 표 파일로 따로 나온다.
 
-## AEF (Agricultural Industry Electronics Foundation)
+## 3. 번호를 찾는 사이트
 
-| 자료 | 링크 | 설명 |
-|------|------|------|
-| AEF 공식 사이트 | [isobus.net](https://www.isobus.net) | ISOBUS 인증, 상호운용성 테스트, DDI 검색 도구 제공 |
-| AEF DDI 검색 | [isobus.net/isobus/ddi](https://www.isobus.net/isobus/ddi) | DDI 번호별 이름, 단위, 설명 검색 |
-| AEF 인증 목록 | AEF 사이트 내 Certified Products 메뉴 | ISOBUS 인증을 받은 제품 목록 |
-| AEF Conformance Test | AEF 사이트 내 Conformance Testing 메뉴 | ISOBUS 준수 테스트 절차 및 테스트 케이스 |
+PGN, DDI, 주소, NAME에 쓰는 번호는 문서에 없거나 문서보다 온라인 목록이 새롭다. 목록은 독일기계공업협회(VDMA)가 관리하는 [isobus.net](https://www.isobus.net/isobus/)에 있고 무료로 볼 수 있다.
 
-## 분석 및 개발 도구
+| 찾는 것 | 여는 곳 |
+|---|---|
+| DDI의 뜻과 단위 | [Data Dictionary](https://www.isobus.net/isobus/dDEntity) |
+| PGN과 SPN | [PGN 목록](https://www.isobus.net/isobus/pGNAndSPN/?type=PGN), [SPN 목록](https://www.isobus.net/isobus/pGNAndSPN/?type=SPN) |
+| NAME의 Function 코드 | [Name Function](https://www.isobus.net/isobus/nameFunction) |
+| 기능마다 배정된 주소 | [Source Address](https://www.isobus.net/isobus/sourceAddress) |
+| 제조사 코드 | [Manufacturer Code](https://www.isobus.net/isobus/manufacturerCode) |
+| AEF 기능의 코드와 옵션 | [Functionality, Option](https://www.isobus.net/isobus/option) |
 
-| 도구 | 종류 | 설명 |
-|------|------|------|
-| **PCAN-View** | GUI 분석기 | PEAK System의 무료 CAN 모니터링 도구. PCAN-USB 하드웨어와 함께 사용. Windows 전용. |
-| **SavvyCAN** | GUI 분석기 | 오픈소스 CAN 버스 분석 도구. 다양한 어댑터 지원, DBC 파일 디코딩, 크로스플랫폼. |
-| **CANoe** | 전문 분석기 | Vector Informatik의 전문 CAN/ISOBUS 시뮬레이션 및 분석 도구. 유료. |
-| **CANalyzer** | 전문 분석기 | Vector의 CAN 버스 분석 도구. CANoe의 분석 특화 버전. 유료. |
-| **python-can** | 라이브러리 | Python용 오픈소스 CAN 라이브러리. 다양한 CAN 어댑터 지원. 스크립트 기반 자동화에 유용. |
-| **can-utils** | CLI 도구 | Linux SocketCAN 기반 CAN 도구 모음. `candump`, `cansend`, `cansniffer` 등 포함. |
-| **BUSMASTER** | GUI 분석기 | Robert Bosch의 오픈소스 CAN 분석 도구. DBC 지원, 시뮬레이션 기능 포함. |
-| **PEAK PCAN-USB** | 하드웨어 | 저가형 USB-CAN 어댑터. PCAN-View 및 python-can과 함께 많이 사용. |
+프로그램에서 쓰려면 한꺼번에 내려받는 편이 낫다. DDI는 [텍스트 파일](https://www.isobus.net/isobus/exports/completeTXT) 하나로, 나머지는 [CSV 묶음](https://www.isobus.net/isobus/attachments/isoExport_csv.zip)으로 받는다. J1939의 메시지는 여기에 번호와 이름만 있고 내용은 없다. 사전을 읽는 법과 새 번호를 신청하는 절차는 [Part 11 정리](/study/isobus/appendix-iso-part11)에 있다.
 
-## 오픈소스 ISOBUS 스택
+인증을 맡는 AEF의 사이트는 따로 있다. 주소에 ISOBUS가 들어 있어 isobus.net도 AEF의 사이트로 알기 쉽지만, 번호는 VDMA가, 인증은 AEF가 맡는다.
 
-| 프로젝트 | 언어 | 설명 |
-|----------|------|------|
-| **AgIsoStack++** | C++ | Open-Agriculture 재단의 오픈소스 ISOBUS 스택. VT Client, TC Client, DDOP 생성 등 ISOBUS 상위 레이어를 구현한다. [GitHub](https://github.com/Open-Agriculture/AgIsoStack-plus-plus) |
-| **AgIsoStack for .NET** | C# | AgIsoStack의 .NET 포팅 버전. [GitHub](https://github.com/Open-Agriculture/AgIsoStack.NET) |
-| **isobus-cpp** | C++ | 또 다른 오픈소스 ISOBUS C++ 구현체. |
-| **python-isobus** | Python | Python 기반 경량 ISOBUS 구현. 프로토타이핑 및 테스트 용도에 적합. |
-| **can-utils (SocketCAN)** | C | Linux 커널 내장 CAN 드라이버 및 유틸리티. J1939 소켓 API 포함. |
+- [AEF](https://www.aef-online.org): 적합성 시험, 플러그페스트, TIM 같은 활동의 안내. [온라인 강의](https://www.aef-online.org/products/web-based-training.html)도 있다.
+- [AEF ISOBUS 데이터베이스](https://www.aef-isobus-database.org): 인증받은 제품과, 트랙터와 작업기 조합이 함께 지원하는 기능을 찾아본다.
+- [AEF ISOBUS CheckTool](https://www.aef-online.org/products/check-tool.html): 버스에 붙은 장치의 정보를 읽어 데이터베이스와 견주는 진단 도구. AEF 회원은 무료로 쓴다.
 
-## 학습 자료
+기능 이름의 뜻과 인증 절차는 [AEF 기능 단위](/study/isobus/appendix-aef-functionalities)에 정리했다.
 
-### 서적
+## 4. 버스를 들여다보는 도구
 
-| 제목 | 저자 | 내용 |
-|------|------|------|
-| *A Comprehensible Guide to J1939* | Wilfried Voss | J1939 프로토콜을 체계적으로 설명하는 입문서. PGN, SPN, TP, 주소 협상 등을 다룬다. |
-| *Controller Area Network (CAN) Essentials* | Wilfried Voss | CAN 프로토콜 기초부터 심화까지 다루는 책. |
-| *CAN System Engineering* | Wolfhard Lawrenz | CAN 네트워크 설계 및 엔지니어링 관점의 심화서. |
+로그를 모으고 메시지를 보내 보려면 컴퓨터와 CAN 버스를 잇는 어댑터가 있어야 하고, 거기에 맞는 프로그램을 쓴다.
 
-### 온라인 강좌 및 문서
+| 도구 | 종류 | 특징 |
+|---|---|---|
+| [PCAN-USB](https://www.peak-system.com/products/hardware/external-pc-interfaces/pcan-usb/) | USB 어댑터 | 비교적 싸고 널리 쓰임 |
+| [PCAN-View](https://www.peak-system.com/products/software/analysis-software/pcan-view/) | 분석 프로그램 | 무료, Windows, PEAK 어댑터용 |
+| [SavvyCAN](https://www.savvycan.com) | 분석 프로그램 | 오픈소스, 여러 운영체제, DBC 해석 |
+| [BUSMASTER](https://github.com/rbei-etas/busmaster) | 분석 프로그램 | Bosch가 공개한 오픈소스, 모의실험 |
+| CANalyzer | 분석 프로그램 | Vector의 유료 제품 |
+| CANoe | 분석과 모의실험 프로그램 | Vector의 유료 제품, ISOBUS 지원 |
+| [can-utils](https://github.com/linux-can/can-utils) | 리눅스 명령 모음 | candump, cansend, cansniffer |
+| [python-can](https://python-can.readthedocs.io) | 파이썬 라이브러리 | 여러 어댑터 지원, 자동화에 알맞음 |
 
-| 자료 | 제공처 | 설명 |
-|------|--------|------|
-| CSS Electronics CAN 가이드 | [csselectronics.com](https://www.csselectronics.com/pages/can-bus-simple-intro-tutorialf) | CAN, J1939, OBD2를 쉽게 설명하는 무료 온라인 가이드. |
-| Kvaser CAN 교육 자료 | [kvaser.com](https://www.kvaser.com/can-protocol-tutorial/) | CAN 프로토콜 튜토리얼 및 기술 문서. |
-| ISOBUS 입문 (AEF) | isobus.net 내 교육 자료 | AEF에서 제공하는 ISOBUS 소개 자료. |
-| Vector 기술 블로그 | [vector.com](https://www.vector.com/int/en/know-how/) | CAN/ISOBUS 관련 기술 아티클 및 백서. |
-| SocketCAN 문서 | Linux Kernel Documentation | Linux CAN 드라이버 및 J1939 소켓 API 사용법. |
+처음이라면 PCAN-USB에 PCAN-View를 쓰거나, 리눅스에서 can-utils를 쓰는 것이 시작하기 쉽다. DBC는 메시지 안의 값이 어디에 있고 단위가 무엇인지 적어 두는 파일이라, 이것을 읽는 프로그램은 숫자 대신 "엔진 회전수 1,500 rpm"처럼 보여 준다. BUSMASTER는 2023년 7월 뒤로 새 변경이 없다.
 
-### 커뮤니티
+리눅스의 커널에는 CAN 어댑터를 네트워크 장치처럼 다루는 [SocketCAN](https://docs.kernel.org/networking/can.html)이 들어 있다. [J1939 소켓](https://docs.kernel.org/networking/j1939.html)을 쓰면 긴 데이터를 나눠 보내는 일도 커널이 대신해 준다. 다만 주소를 클레임하는 메시지는 프로그램이 직접 보내야 하며, can-utils의 j1939acd가 이 일을 해 준다.
 
-| 커뮤니티 | 링크 | 설명 |
-|----------|------|------|
-| Stack Overflow | stackoverflow.com | CAN, J1939, ISOBUS 관련 Q&A |
-| GitHub Open-Agriculture | github.com/Open-Agriculture | AgIsoStack 관련 이슈 및 토론 |
-| Reddit r/embedded | reddit.com/r/embedded | 임베디드 시스템 및 CAN 관련 토론 |
+## 5. 오픈소스 ISOBUS
+
+표준을 처음부터 구현하는 것은 큰일이므로, 이미 만들어진 스택을 읽거나 가져다 쓰면 많은 시간을 아낀다. 지금 가장 활발한 것은 [Open-Agriculture](https://github.com/Open-Agriculture)의 프로젝트들이다.
+
+| 프로젝트 | 언어 | 하는 일 |
+|---|---|---|
+| [AgIsoStack++](https://github.com/Open-Agriculture/AgIsoStack-plus-plus) | C++ | VT와 TC 클라이언트, DDOP, 전송 계층 |
+| [AgIsoStack-rs](https://github.com/Open-Agriculture/AgIsoStack-rs) | Rust | ISO 11783과 J1939 구현 |
+| [AgIsoStack-Arduino](https://github.com/Open-Agriculture/AgIsoStack-Arduino) | C++ | 아두이노용으로 고친 AgIsoStack++ |
+| [AgIsoVirtualTerminal](https://github.com/Open-Agriculture/AgIsoVirtualTerminal) | C++ | 컴퓨터에서 띄우는 시험용 VT |
+| [AgIsoDDOPGenerator](https://github.com/Open-Agriculture/AgIsoDDOPGenerator) | C++ | DDOP를 만들고 열어 보는 편집기 |
+| [AgIsoTerminalDesigner](https://github.com/Open-Agriculture/AgIsoTerminalDesigner) | Rust | 오브젝트 풀 편집기 |
+| [python-isobus](https://github.com/jboomer/python-isobus) | Python | 가벼운 구현, 공부와 시험용 |
+
+AgIsoStack++를 쓰면 트랙터가 없어도 책상에서 연습할 수 있다. AgIsoVirtualTerminal을 띄워 놓고 내 프로그램의 화면을 올려 보면 된다. 사용법은 [AgIsoStack++ 문서](https://agisostack-plus-plus.readthedocs.io)와 이 블로그의 [AgIsoStack 스터디](/study/agisostack/)에 있다. python-isobus는 2017년에 멈춘 프로젝트이니 코드를 읽어 보는 용도로 본다.
+
+라이선스도 확인한다. AgIsoStack++는 MIT라 제품에 넣기 쉽지만, AgIsoVirtualTerminal과 AgIsoTerminalDesigner는 GPL-3.0이라 가져다 고쳐 배포하면 소스를 공개해야 한다.
+
+## 6. 책과 온라인 자료
+
+글로 천천히 배우고 싶다면 다음 책이 있다.
+
+- *A Comprehensible Guide to J1939*, Wilfried Voss: PGN, SPN, TP, 주소 클레임을 차례로 설명하는 입문서
+- *A Comprehensible Guide to Controller Area Network*, Wilfried Voss: CAN의 기초부터 프레임과 오류 처리까지 다루는 입문서
+- *CAN System Engineering*, Wolfhard Lawrenz: 물리 계층, 구현, 시험까지 다루는 심화서. 2013년에 2판이 나왔다.
+
+무료로 읽을 수 있는 온라인 자료도 많다. 그림이 많고 짧은 CSS Electronics의 글부터 읽으면 부담이 적다.
+
+- CSS Electronics: [CAN](https://www.csselectronics.com/pages/can-bus-simple-intro-tutorial), [J1939](https://www.csselectronics.com/pages/j1939-explained-simple-intro-tutorial), [ISOBUS](https://www.csselectronics.com/pages/isobus-introduction-tutorial-iso-11783)를 하나씩 쉽게 풀어 쓴 입문 글
+- Kvaser: [CAN 프로토콜 강좌](https://www.kvaser.com/can-protocol-tutorial/)
+- Vector: [기술 자료 모음](https://www.vector.com/int/en/know-how/). CAN과 ISOBUS의 기술 글과 백서
+
+막힌 것을 물어볼 곳도 있다. 코드에 관한 질문은 [Stack Overflow의 can-bus 태그](https://stackoverflow.com/questions/tagged/can-bus)에, AgIsoStack을 쓰다 막힌 것은 [Open-Agriculture](https://github.com/Open-Agriculture)의 저장소에 남긴다. 임베디드 전반의 이야기는 [Reddit r/embedded](https://www.reddit.com/r/embedded/)에서 오간다.

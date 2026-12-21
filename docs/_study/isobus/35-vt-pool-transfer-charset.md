@@ -32,10 +32,10 @@ next: /study/isobus/36-vt-commands-basics
 
 ## 1. 풀 전송 다시 보기: 응답 없는 Object Pool Transfer
 
-이 절에서는 오브젝트 풀을 VT에 올리는 메시지 흐름을 다시 짚고, 구현할 때 먼저 알아야 할 성질을 본다. 전송 순서와 End of Object Pool response 대기 규칙은 [32장](/study/isobus/32-vt-object-pool-basics)에서 봤다. 기술 데이터 메시지(Get Memory 등)의 바이트 배치는 [30장](/study/isobus/30-vt-display-technical-data), 연결 초기화는 [31장](/study/isobus/31-vt-connection), 명령 메시지는 [36장](/study/isobus/36-vt-commands-basics)에서 다룬다.
+오브젝트 풀을 VT에 올리는 메시지에는 구현할 때 먼저 알아야 할 성질이 있다. 전송 순서와 End of Object Pool response 대기 규칙은 [32장](/study/isobus/32-vt-object-pool-basics)에서 봤다. 기술 데이터 메시지(Get Memory 등)의 바이트 배치는 [30장](/study/isobus/30-vt-display-technical-data), 연결 초기화는 [31장](/study/isobus/31-vt-connection), 명령 메시지는 [36장](/study/isobus/36-vt-commands-basics)에서 다룬다.
 
-![오브젝트 풀 전송 순서: WS가 Get Memory로 크기를 알리고 Get Memory response를 받은 뒤, 응답 없는 Object Pool Transfer(0x11 + 레코드)를 세션 1, 세션 2로 이어 보내고, End of Object Pool(12 FF FF FF FF FF FF FF)을 보내면 VT가 parsing 비트를 1로 둔 채 파싱한 다음 End of Object Pool response로 오류 코드와 결함 오브젝트 ID를 돌려주는 흐름](/images/study-isobus/35-pool-transfer-sequence-light.png)
-![오브젝트 풀 전송 순서: WS가 Get Memory로 크기를 알리고 Get Memory response를 받은 뒤, 응답 없는 Object Pool Transfer(0x11 + 레코드)를 세션 1, 세션 2로 이어 보내고, End of Object Pool(12 FF FF FF FF FF FF FF)을 보내면 VT가 parsing 비트를 1로 둔 채 파싱한 다음 End of Object Pool response로 오류 코드와 결함 오브젝트 ID를 돌려주는 흐름](/images/study-isobus/35-pool-transfer-sequence-dark.png)
+![크기를 묻고, 풀을 여러 세션으로 보내고, End of Object Pool로 끝을 알려 결과를 받는 순서](/images/study-isobus/35-pool-transfer-sequence-light.png)
+![크기를 묻고, 풀을 여러 세션으로 보내고, End of Object Pool로 끝을 알려 결과를 받는 순서](/images/study-isobus/35-pool-transfer-sequence-dark.png)
 
 그림은 위에서 아래로 읽는다.
 
@@ -56,20 +56,14 @@ next: /study/isobus/36-vt-commands-basics
 - 보낸 Master는 응답을 받기 전에는 다음 풀 전송 명령을 보내지 않는다. Object Pool Transfer처럼 응답이 없는 메시지는 End of Object Pool 전까지 이어 보낸다(2절).
 - VT는 파싱하다가 이미 있는 Object ID를 다시 만나면 새 레코드를 <strong>교체</strong>로 받아들인다. 같은 전송 안에서도 뒤에 온 레코드가 이긴다.
 
-정리하면, Object Pool Transfer는 보내기만 하는 메시지다. 풀이 제대로 들어갔는지는 마지막의 End of Object Pool과 그 응답으로만 안다.
-
 <small>근거: ISO 11783-6 C.1, C.2.1, C.2.2, C.2.3</small>
 
 ## 2. 여러 세션으로 나눠 보내기 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
 풀 하나를 꼭 한 세션으로 보낼 필요는 없다. 아래 그림은 레코드 6개짜리 풀을 TP 세션 두 개로 나눈 예와, ETP 한 세션으로 보낸 예를 비교한다.
 
-![세션 나누기 예: 700, 650, 500, 400, 350, 400바이트 레코드 6개(합계 3000바이트)를 쪼개지 않고 0x11을 앞에 붙여 TP 세션 1(700, 650: 1351바이트, TP.DT 193패킷)과 세션 2(500, 400, 350, 400: 1651바이트, 236패킷)로 나눠 TP 한계 1785바이트 안에 넣고, ETP 한 세션이면 3001바이트 429패킷이 되는 모습](/images/study-isobus/35-pool-session-split-light.png)
-![세션 나누기 예: 700, 650, 500, 400, 350, 400바이트 레코드 6개(합계 3000바이트)를 쪼개지 않고 0x11을 앞에 붙여 TP 세션 1(700, 650: 1351바이트, TP.DT 193패킷)과 세션 2(500, 400, 350, 400: 1651바이트, 236패킷)로 나눠 TP 한계 1785바이트 안에 넣고, ETP 한 세션이면 3001바이트 429패킷이 되는 모습](/images/study-isobus/35-pool-session-split-dark.png)
+![레코드 여섯 개를 쪼개지 않고 TP 세션 두 개에 나눠 담은 예](/images/study-isobus/35-pool-session-split-light.png)
+![레코드 여섯 개를 쪼개지 않고 TP 세션 두 개에 나눠 담은 예](/images/study-isobus/35-pool-session-split-dark.png)
 
 - 단일 패킷, TP, ETP 세션을 몇 개든, 섞어서 보낼 수 있다. End of Object Pool을 보내기 전까지 계속 이어 보내면 된다. 세션 하나하나가 Object Pool Transfer 메시지이므로 각 세션은 `0x11`로 시작한다.
 - 각 세션 안의 레코드는 <strong>완결돼야 한다</strong>. 레코드 하나를 두 세션에 걸쳐 쪼개면 안 되고, 레코드가 하나도 없는 세션도 안 된다.
@@ -80,13 +74,11 @@ next: /study/isobus/36-vt-commands-basics
 - 레코드 하나가 1784바이트를 넘으면(큰 Picture Graphic 등) 쪼갤 수 없으므로 그 레코드는 ETP 세션으로 보내야 한다. 1784는 TP 한계 1785에서 `0x11` 1바이트를 뺀 값이다. 표준이 직접 적은 문장은 아니고, "쪼개기 금지"와 TP 한계에서 따라 나오는 결론이다.
 - 다른 풀을 받는 중인 VT는 CTS(수신 측이 "이만큼 보내라"고 알리는 TP 제어 메시지)의 패킷 수를 0으로 보내 오래 기다리게 할 수 있다. 이것을 TP 타임아웃이나 연결 실패로 오판하지 않아야 한다(CTS(0)로 연결을 붙잡아 두는 hold 동작은 [16장](/study/isobus/16-tp-connection-rules)).
 
-정리하면, 풀은 여러 세션으로 나눠도 되지만 레코드는 쪼개지 않는다. TP 한 세션에 들어가지 않는 큰 레코드는 ETP로 보낸다.
-
 <small>근거: ISO 11783-6 C.2.2</small>
 
 ## 3. End of Object Pool response 읽기
 
-이 절에서는 VT가 풀을 받아들였는지, 거절했다면 어느 오브젝트가 왜 문제인지 알려 주는 응답을 읽는다. 풀 전송이 실패했을 때 가장 먼저 볼 메시지다.
+풀을 보내고 나면 VT가 받아들였는지 알려 주는 응답이 온다. 거절했다면 어느 오브젝트가 왜 문제인지도 적혀 있어서, 풀 전송이 실패했을 때 가장 먼저 볼 메시지다.
 
 End of Object Pool은 `12 FF FF FF FF FF FF FF`다. 첫 바이트 `0x12`(=18)는 Command `0001` = Object Pool Transfer, Parameter `0010` = Object Pool Ready라는 뜻이고, 응답도 같은 첫 바이트를 쓴다. 최초 전송 뒤뿐 아니라 운영 중에 오브젝트를 바꾸거나 더한 뒤에도 보낸다. VT의 응답은 파싱이 끝날 때까지 미뤄지고, 아래 표와 같은 바이트 배치로 온다.
 
@@ -114,13 +106,11 @@ End of Object Pool은 `12 FF FF FF FF FF FF FF`다. 첫 바이트 `0x12`(=18)는
 - 응답을 받은 책임 ECU는 장치 전체를 안전하게 끄는 절차를 제공하는 fail-safe 모드(고장이 나도 안전한 쪽으로 멈추는 동작)로 들어가는 것이 권고다(should). VT가 무효 풀로 계속 가기로 해도 WS는 오류 표시를 받으면 안전 상태로 갈 수 있다.
 - VT는 무효 풀을 바로 알리지 않고 나중에, 예를 들어 무효 참조를 담은 Data Mask를 활성화할 때 VT Change Active Mask message의 오류로 알려도 된다([39장](/study/isobus/39-vt-alarm-activation)). 응답이 `00`이었다고 끝까지 안심할 수는 없다는 뜻이다.
 
-정리하면, Byte 2로 오류 종류를, Byte 3~6으로 문제의 오브젝트를, Byte 7로 원인을 짚는다. 오류 없음 응답도 나중의 오류 통지까지 막아 주지는 않는다.
-
 <small>근거: ISO 11783-6 C.2.1, C.2.2, C.2.4, C.2.5</small>
 
 ## 4. 풀을 올린 뒤 일부만 바꾸기: 부분 갱신
 
-이 절에서는 풀을 올린 뒤 오브젝트 몇 개만 바꾸거나 더하는 방법을 본다. 문구 하나를 고치려고 풀 전체를 다시 올리면 시간이 오래 걸리기 때문이다. 초기 업로드와 같은 메시지와 절차를 쓴다.
+문구 하나를 고치려고 풀 전체를 다시 올리면 시간이 오래 걸린다. 그래서 풀을 올린 뒤에는 오브젝트 몇 개만 바꾸거나 더할 수 있다. 초기 업로드와 같은 메시지와 절차를 쓴다.
 
 쉽게 말하면 책 전체를 다시 찍지 않고, 고친 쪽만 새로 인쇄해 같은 쪽 번호 자리에 갈아 끼우는 것과 같다. 쪽 번호(Object ID)가 같으면 교체, 새 번호면 추가다. 책과 다른 점도 있다. 쪽 하나만 빼는(삭제하는) 방법은 없다.
 
@@ -149,13 +139,9 @@ End of Object Pool은 `12 FF FF FF FF FF FF FF`다. 첫 바이트 `0x12`(=18)는
 
 ### 버전에 따라 따라붙는 조건 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
 - 갱신으로 보내는 오브젝트도 Get Memory response가 보고한 VT 버전과 호환돼야 한다.
-- v4+(VT 버전 4 이상) Window Mask·Key Group을 교체하면 VT가 [34장](/study/isobus/34-vt-layout-color)에서 본 교체 규칙대로 매핑과 화면을 고친다.
-- v6 Colour Palette를 교체하면 VT는 팔레트를 표준으로 되돌린 뒤 새 값을 적용한다.
+- VT 버전 4부터는 Window Mask·Key Group을 교체하면 VT가 [34장](/study/isobus/34-vt-layout-color)에서 본 교체 규칙대로 매핑과 화면을 고친다.
+- 버전 6 Colour Palette를 교체하면 VT는 팔레트를 표준으로 되돌린 뒤 새 값을 적용한다.
 - Store Version(풀을 VT의 비휘발성 메모리에 이름표를 붙여 저장하는 명령)은 명령을 받은 시점의 풀을 현재 속성과 입력값까지 그대로 저장한다. 따라서 부분 갱신을 다음 Load Version(저장한 풀을 불러오는 명령)에도 반영하려면 갱신 뒤 Store Version을 다시 보내야 한다. 표준이 직접 적은 문장은 아니고 앞 문장에서 따라 나오는 추론이다. 버전 라벨 규칙은 [31장](/study/isobus/31-vt-connection)에서 다룬다.
 
 ::: details 파이썬으로 세션 분할·응답 디코딩·갱신 크기 검산해 보기
@@ -165,7 +151,6 @@ End of Object Pool은 `12 FF FF FF FF FF FF FF`다. 첫 바이트 `0x12`(=18)는
 import math
 
 TP_MAX = 1785                      # TP 한 세션의 최대 데이터 바이트
-
 
 def split_sessions(record_sizes, limit=TP_MAX):
     """레코드를 쪼개지 않고 TP 세션에 담는다. 세션마다 맨 앞에 0x11 1바이트."""
@@ -181,7 +166,6 @@ def split_sessions(record_sizes, limit=TP_MAX):
         sessions.append(cur)
     return sessions
 
-
 records = [700, 650, 500, 400, 350, 400]          # 합계 3000바이트(예시 값)
 s = split_sessions(records)
 assert s == [[700, 650], [500, 400, 350, 400]]
@@ -189,7 +173,6 @@ lengths = [1 + sum(x) for x in s]
 assert lengths == [1351, 1651]
 assert [math.ceil(n / 7) for n in lengths] == [193, 236]   # TP.DT 패킷 수
 assert math.ceil((1 + sum(records)) / 7) == 429            # ETP 한 세션이면
-
 
 def decode_eop_response(frame):
     b = bytes.fromhex(frame)
@@ -208,7 +191,6 @@ def decode_eop_response(frame):
         (2, "any other error"), (3, "pool deleted")] if pe >> bit & 1]
     return out
 
-
 ok = decode_eop_response("12 00 FF FF FF FF 00 FF")
 assert not (ok["pool_error"] or ok["out_of_memory"] or ok["other_error"])
 assert ok["parent_id"] == ok["object_id"] == 0xFFFF
@@ -219,7 +201,6 @@ assert bad["pool_codes"] == ["unknown object reference", "pool deleted"]
 
 oom = decode_eop_response("12 02 FF FF FF FF 00 FF")
 assert oom["out_of_memory"] and not oom["pool_error"]
-
 
 # C.2.6 런타임 갱신: Output String 10을 더 긴 글자로 교체(같은 타입, 폭 200)
 le = lambda v, n: v.to_bytes(n, "little")
@@ -236,13 +217,11 @@ print("전송 계산 검산 통과")
 실행하면 `전송 계산 검산 통과`가 출력된다. `split_sessions`의 결과가 2절 그림과 같은 [700, 650], [500, 400, 350, 400]이 되는지, 세 응답 예가 3절의 해석과 같은지를 확인한다.
 :::
 
-정리하면, 부분 갱신은 바꿀 레코드만 같은 순서(Get Memory, Object Pool Transfer, End of Object Pool)로 보내는 일이다. 같은 타입끼리만 교체되고, 실패하면 원래 풀까지 사라진다.
-
 <small>근거: ISO 11783-6 4.6.10.3, 4.6.28, 4.7.16, B.26, C.2.2, C.2.6, E.4</small>
 
 ## 5. 글자 집합 규칙이 왜 필요한가
 
-이 절에서는 VT가 문자열 바이트를 글자로 바꾸는 큰 그림을 본다. 바이트는 숫자일 뿐이라, 같은 바이트를 어느 나라 글자로 읽을지 약속이 없으면 화면에 엉뚱한 글자가 나온다.
+바이트는 숫자일 뿐이다. 같은 바이트를 어느 나라 글자로 읽을지 약속이 없으면 화면에 엉뚱한 글자가 나온다.
 
 예를 들어 바이트 `A4`(=164)는 ISO 8859-1(서유럽 글자 표)로 읽으면 `¤`(일반 통화 기호)이고, ISO 8859-15로 읽으면 `€`(유로 기호)다. VT는 유럽, 러시아, 그리스 등 여러 나라에서 쓰이므로, 문자열마다 어느 표로 읽을지 알려 줘야 한다. 한글처럼 8비트 표에 아예 없는 글자는 유니코드로 적어야 한다.
 
@@ -253,22 +232,16 @@ VT 문자열은 다음 두 갈래로 해석된다.
 | 갈래 | 한 글자 크기 | 어느 표로 읽나 | 쓸 수 있는 VT |
 |---|---|---|---|
 | 8비트 문자열 | 1바이트 | 그 문자열이 쓰는 Font Attributes의 Font type이 고른 ISO 8859 계열 표 | 모든 버전 |
-| WideString | 2바이트(U+FFFF를 넘는 글자는 4바이트) | 유니코드(UTF-16 리틀 엔디언) | v4 이상 |
+| WideString | 2바이트(U+FFFF를 넘는 글자는 4바이트) | 유니코드(UTF-16 리틀 엔디언) | 버전 4 이상 |
 
-![문자열 해석 흐름: 문자열 바이트의 첫 두 바이트가 FF FE이면 WideString(UTF-16 리틀 엔디언, Font type은 무시)으로 읽어 지원하는 글자는 그대로, 지원하지 않는 글자는 대체 문자로 표시하고, 아니면 8비트 문자열로 읽어 Font type이 고른 ISO 8859-1, -15, -2, -4, -5, -7 표로 해석하는 흐름](/images/study-isobus/35-string-decode-flow-light.png)
-![문자열 해석 흐름: 문자열 바이트의 첫 두 바이트가 FF FE이면 WideString(UTF-16 리틀 엔디언, Font type은 무시)으로 읽어 지원하는 글자는 그대로, 지원하지 않는 글자는 대체 문자로 표시하고, 아니면 8비트 문자열로 읽어 Font type이 고른 ISO 8859-1, -15, -2, -4, -5, -7 표로 해석하는 흐름](/images/study-isobus/35-string-decode-flow-dark.png)
+![문자열의 첫 두 바이트가 FF FE이면 WideString으로, 아니면 8비트 문자 집합으로 읽는 순서도](/images/study-isobus/35-string-decode-flow-light.png)
+![문자열의 첫 두 바이트가 FF FE이면 WideString으로, 아니면 8비트 문자 집합으로 읽는 순서도](/images/study-isobus/35-string-decode-flow-dark.png)
 
 VT가 두 갈래를 구분하는 법은 간단하다. 문자열의 첫 두 바이트가 `FF FE`(BOM)이면 WideString, 아니면 8비트 문자열이다. [32장](/study/isobus/32-vt-object-pool-basics)의 Output String "엔진 온도:"가 WideString이 된 것도 한글 때문이다. 한글은 어떤 ISO 8859 표에도 없다.
-
-정리하면, 8비트 문자열은 짧지만 고른 표 하나에 든 글자만 쓸 수 있고, WideString은 길지만 거의 모든 글자를 적을 수 있다. 다만 VT가 그 글자를 실제로 그릴 수 있는지는 따로 확인해야 한다(8절).
 
 <small>근거: ISO 11783-6 4.6.19.7, Annex K</small>
 
 ## 6. 8비트 문자열과 Font type (심화)
-
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
 
 8비트 문자열의 인코딩은 그 문자열이 쓰는 Font Attributes의 Font type이 정한다. 값별 문자 표는 다음과 같다.
 
@@ -283,7 +256,7 @@ VT가 두 갈래를 구분하는 법은 간단하다. 문자열의 첫 두 바�
 | 3, 6, 8~239 | 예약 | |
 | 240~255 | 제조사 고유 | |
 
-- v3 이하 VT에는 2·4·5·7과 240~254가 정의돼 있지 않았다. Font type으로 쓸 수 있는 값은 0, 1, 255뿐이었다.
+- 버전 3 이하 VT에는 2·4·5·7과 240~254가 정의돼 있지 않았다. Font type으로 쓸 수 있는 값은 0, 1, 255뿐이었다.
 - Latin 1과 Latin 9는 8칸만 다르다. 8비트 문자열에 유로 기호가 필요하면 Font type 1을 쓴다.
 
 | 바이트 | Latin 1(Font type 0) | Latin 9(Font type 1) |
@@ -297,18 +270,14 @@ VT가 두 갈래를 구분하는 법은 간단하다. 문자열의 첫 두 바�
 | `BD` | ½ | œ |
 | `BE` | ¾ | Ÿ |
 
-- v2 이하 VT의 ISO 8859-15 표에는 `A6`·`A8`·`B4`·`B8` 네 칸에 오류가 있었고 v3에서 고쳐졌다.
+- 버전 2 이하 VT의 ISO 8859-15 표에는 `A6`·`A8`·`B4`·`B8` 네 칸에 오류가 있었고 버전 3에서 고쳐졌다.
 - 두 표 공통으로 LF(`0x0A`(=10), 다음 줄로)와 CR(`0x0D`(=13), 줄 처음으로)은 [34장](/study/isobus/34-vt-layout-color) 3절의 줄 끝 규칙을 따르고, `0x00`은 표시를 끝내며, 그 밖의 제어 코드는 표시하지 않는다. NBSP(`0xA0`(=160), 줄을 나누지 않는 공백)에는 줄바꿈 규칙이 적용되지 않는다.
 
 <small>근거: ISO 11783-6 B.14.2, Annex K(Table K.1~K.3)</small>
 
 ## 7. WideString: 유니코드 문자열 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
-- v4+에서 쓸 수 있다. UTF-16 <strong>리틀엔디언</strong>이고 항상 BOM(U+FEFF)으로 시작하므로 바이트로는 `FF FE`로 시작한다. BOM은 표시되는 글자가 아니고 문자열에 포함되지도 않는다.
+- 버전 4부터 쓸 수 있다. UTF-16 <strong>리틀엔디언</strong>이고 항상 BOM(U+FEFF)으로 시작하므로 바이트로는 `FF FE`로 시작한다. BOM은 표시되는 글자가 아니고 문자열에 포함되지도 않는다.
   - UTF-16은 유니코드 글자 하나를 2바이트(일부는 4바이트)로 적는 방식이다. "U+"로 시작하는 표기는 유니코드 글자 번호(16진수)다.
   - U+FEFF를 리틀 엔디언으로 적으면 낮은 자리 바이트 `FF`가 먼저라 `FF FE`가 된다.
 - VT는 첫 두 바이트가 `FF FE`이면 WideString, 아니면 8비트 문자열로 판별한다. WideString에는 Font type이 무시된다.
@@ -325,9 +294,9 @@ VT가 두 갈래를 구분하는 법은 간단하다. 문자열의 첫 두 바�
 
 ## 8. 한글을 띄우려면: 최소 문자 집합과 Get Supported WideChars
 
-이 절에서는 한국어 화면을 만들 때 실제로 무엇을 확인해야 하는지 본다. WideString으로 한글을 적을 수는 있어도, VT가 한글을 그리지 못하면 대체 문자로 보인다.
+WideString으로 한글을 적을 수는 있어도, VT가 한글을 그리지 못하면 대체 문자로 보인다. 그래서 한국어 화면을 만들 때는 먼저 확인할 것이 있다.
 
-v4+ VT가 WideString에서 반드시 표시해야 하는 글자는 표준이 정한 최소 집합이다. 표준이 Get Supported WideChars 응답 예로 든 범위가 그 집합을 보여 준다.
+버전 4 이상인 VT가 WideString에서 반드시 표시해야 하는 글자는 표준이 정한 최소 집합이다. 표준이 Get Supported WideChars 응답 예로 든 범위가 그 집합을 보여 준다.
 
 - 기본 라틴(U+0020~007E)
 - 라틴-1 보충과 라틴 확장-A(U+00A0~017E)
@@ -338,18 +307,12 @@ v4+ VT가 WideString에서 반드시 표시해야 하는 글자는 표준이 정
 
 <strong>한글 음절(U+AC00~D7A3)은 최소 집합에 없다.</strong> [32장](/study/isobus/32-vt-object-pool-basics)의 "엔진 온도:"는 한글을 지원하지 않는 VT에서 대체 문자로 보인다. 한국어 화면을 만드는 WS는 다음 순서로 대응한다.
 
-1. Get Supported WideChars(v4+)로 묻는다. 요청 하나는 코드 플레인 하나의 범위만 다룬다. 코드 플레인은 유니코드 글자를 65,536자씩 나눈 구역이고, 한글 음절은 0번 플레인에 있다. 한글 음절이면 코드 플레인 0, U+AC00~U+D7A3이라 `C1 00 00 AC A3 D7 FF FF`다. 응답은 (첫 글자, 끝 글자) 범위의 배열이고, 하위 범위가 255개를 넘으면 "Too many ranges" 오류가 오므로 범위를 나눠 다시 묻는다. 응답 바이트 배치는 [30장](/study/isobus/30-vt-display-technical-data)에서 다룬다.
+1. Get Supported WideChars(버전 4부터)로 묻는다. 요청 하나는 코드 플레인 하나의 범위만 다룬다. 코드 플레인은 유니코드 글자를 65,536자씩 나눈 구역이고, 한글 음절은 0번 플레인에 있다. 한글 음절이면 코드 플레인 0, U+AC00~U+D7A3이라 `C1 00 00 AC A3 D7 FF FF`다. 응답은 (첫 글자, 끝 글자) 범위의 배열이고, 하위 범위가 255개를 넘으면 "Too many ranges" 오류가 오므로 범위를 나눠 다시 묻는다. 응답 바이트 배치는 [30장](/study/isobus/30-vt-display-technical-data)에서 다룬다.
    - 요청을 풀면 `C1`(=193) = Get Supported WideChars, `00` = 코드 플레인 0, `00 AC` = 첫 글자 U+AC00(리틀 엔디언), `A3 D7` = 끝 글자 U+D7A3, `FF FF` = 예약이다.
 2. 지원하지 않으면 다른 언어나 인코딩으로 보내거나, 글자를 Picture Graphic(비트맵 그림)으로 그린다. 표준이 직접 드는 대안이다.
 3. 지원하더라도 작은 폰트에서는 획이 많은 글자가 뭉개져 읽히지 않을 수 있다. 표준은 고해상도 표의문자(한자처럼 획이 많은 글자)를 예로 들어 이 점을 경고한다.
 
 이 질의는 의무가 아니다. VT가 지원하지 않는 글자가 섞인 WideString도 대체 문자로 표시하기 때문이다. 다만 운전자가 읽어야 하는 경고 문구라면 확인하지 않고 보내는 것은 위험하다.
-
-::: details 원문을 가진 독자를 위한 메모
-- 최소 문자 집합은 Annex K의 Table K.8에 있다. 위 범위 목록은 D.11의 예시 응답에서 옮겼다.
-- 작은 폰트에서 고해상도 표의문자가 뭉개지는 예는 4.6.19.1 Figure 16이다.
-- "ABC" 예(검산 코드의 `3.12의 예`)는 3.12의 WideString 용어 정의에 있고, 글자 수 식은 4.6.19.7에 있다.
-:::
 
 ::: details 파이썬으로 Latin 1/9 차이·WideString 길이·서로게이트 쌍 검산해 보기
 6~8절의 Latin 1/9 차이, WideString 글자 수 계산, 서로게이트 쌍, Get Supported WideChars 요청을 검산하는 코드다. `wide`는 BOM을 붙인 UTF-16LE 바이트열을 만든다.
@@ -362,11 +325,9 @@ assert [hex(b) for b in diff] == ["0xa4", "0xa6", "0xa8", "0xb4", "0xb8", "0xbc"
 assert bytes([0xA4]).decode("iso8859-15") == "€"      # 유로 기호
 assert "1.000 €".encode("iso8859-15") == b"1.000 \xa4"
 
-
 def wide(text):
     """4.6.19.7 WideString: BOM(FEFF)을 리틀엔디언으로 붙인 UTF-16LE"""
     return b"\xFF\xFE" + text.encode("utf-16-le")
-
 
 def wide_char_count(data):
     length = len(data) - len(data) % 2           # 홀수 길이면 마지막 바이트는 버린다
@@ -374,15 +335,12 @@ def wide_char_count(data):
     pairs = sum(1 for u in units if 0xD800 <= u <= 0xDBFF)
     return length // 2 - pairs - 1               # number of WideChar = length/2 - 서로게이트 쌍 - 1
 
-
 assert wide_char_count(wide("엔진 온도:")) == 6
 assert wide_char_count(wide("ABC")) == 3 and len(wide("ABC")) == 8   # 3.12의 예
-
 
 def surrogate(cp):
     s = cp - 0x10000
     return 0xD800 + (s >> 10), 0xDC00 + (s & 0x3FF)
-
 
 assert surrogate(0x1F69C) == (0xD83D, 0xDE9C)               # U+1F69C(트랙터 그림 문자)
 assert surrogate(0x10FFFF) == (0xDBFF, 0xDFFF)              # 최댓값
@@ -402,7 +360,7 @@ print("문자 집합 검산 통과")
 실행하면 `문자 집합 검산 통과`가 출력된다. `diff` 목록이 6절 표의 여덟 칸과 같고, 트랙터 그림 문자의 바이트열이 7절의 `FF FE 3D D8 9C DE`와 같은지 확인한다.
 :::
 
-정리하면, 한글은 VT가 반드시 갖춰야 하는 글자에 들어 있지 않다. 한국어 문구를 쓰려면 Get Supported WideChars로 먼저 확인하고, 지원하지 않으면 그림 같은 대안을 쓴다.
+한글은 VT가 반드시 갖춰야 하는 글자에 들어 있지 않다. 한국어 문구를 쓰려면 Get Supported WideChars로 먼저 확인하고, 지원하지 않으면 그림 같은 대안을 쓴다.
 
 <small>근거: ISO 11783-6 4.6.19.1, D.10, D.11, Annex K(Table K.8)</small>
 

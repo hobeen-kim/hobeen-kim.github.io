@@ -45,7 +45,7 @@ def draw(d):
     msg(d, 41.5, "Version", to_tc=False)
     msg(d, 38, "Request Version", to_tc=False)
     msg(d, 35, "Version")
-    bracket(d, 12, 34, 45.5, "버전 교환\n(v4 의무)")
+    bracket(d, 12, 34, 45.5, "버전 교환\n(버전 4 의무)")
     msg(d, 31.5, "(선택) Language 요청", color=P["violet"], ls="--")
     msg(d, 28.5, "Language", to_tc=False, color=P["violet"], ls="--")
 

@@ -56,9 +56,9 @@ def draw(d):
         d.box(x(t) - 2.2, lanes["mp"] - 2, 4.4, 4, P["purple"], r=0.01)
         d.text(x(t), lanes["mp"], "4F", size=8.6, weight="bold")
 
-    bar(d, T0, 6.5, lanes["pwr"], P["green"], "켜짐")
-    off_line(d, 6.5, T1, lanes["pwr"], "꺼짐")
-    span(d, 4.5, 6.5, lanes["pwr"] + 4.2, "2 s")
+    bar(d, T0, 7.5, lanes["pwr"], P["green"], "켜짐")
+    off_line(d, 7.5, T1, lanes["pwr"], "꺼짐")
+    span(d, 5.5, 7.5, lanes["pwr"] + 4.2, "2 s")
 
     bar(d, T0, 9.5, lanes["ecu"], P["green"], "켜짐")
     off_line(d, 9.5, T1, lanes["ecu"], "꺼짐 (100 ms 안)")

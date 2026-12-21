@@ -52,7 +52,7 @@
           <rect x="18" y="132" width="104" height="58" rx="4" :fill="c.vtBg" :stroke="c.line" stroke-width="1.5" />
           <text x="26" y="148" :fill="c.vtTx" font-size="8">살포량</text>
           <text x="70" y="172" :fill="vtLive ? c.acc : c.dim" font-size="21" font-weight="700"
-                text-anchor="middle" font-family="ui-monospace, monospace">{{ vtLive ? vtValue : '—' }}</text>
+                text-anchor="middle" font-family="ui-monospace, monospace">{{ vtLive ? vtValue : '-' }}</text>
           <text x="108" y="186" :fill="c.vtTx" font-size="7.5" text-anchor="end">L/ha</text>
         </g>
         <text x="70" y="203" :fill="c.dim" font-size="8" text-anchor="middle">VT 화면</text>
@@ -144,23 +144,23 @@ const legend = [{ v: 150, t: '150' }, { v: 200, t: '200' }, { v: 250, t: '250 L/
 // ── 타임라인 (초) ──
 const SCRIPT = [
   { t: 0.4, from: 'ecu', to: 'tc', tag: 'EE00', pgn: 'PGN 60928', up: true,
-    text: 'Address Claim — 작업기가 NAME을 실어 주소를 확보한다' },
+    text: 'Address Claim: 작업기가 NAME을 실어 주소를 확보한다' },
   { t: 2.0, from: 'ecu', to: 'vt', tag: 'C0', pgn: 'PGN 59136', up: true,
-    text: 'Get Memory — 오브젝트 풀 8000바이트를 받을 수 있는지 묻는다' },
+    text: 'Get Memory: 오브젝트 풀 8000바이트를 받을 수 있는지 묻는다' },
   { t: 3.4, from: 'vt', to: 'ecu', tag: 'C0 ✓', pgn: 'PGN 58880', up: false,
-    text: 'Get Memory response — VT version 6, 메모리 충분' },
+    text: 'Get Memory response: VT 버전 6, 메모리 충분' },
   { t: 4.8, from: 'ecu', to: 'vt', tag: '11 풀', pgn: 'PGN 59136 + ETP', up: true,
-    text: 'Object Pool Transfer — 화면 정의를 ETP로 쪼개 올린다', slow: true, gain: 'vt_pool' },
+    text: 'Object Pool Transfer: 화면 정의를 ETP로 쪼개 올린다', slow: true, gain: 'vt_pool' },
   { t: 7.4, from: 'ecu', to: 'vt', tag: '12 끝', pgn: 'PGN 59136', up: true,
-    text: 'End of Object Pool — VT가 파싱하고 화면을 띄운다', gain: 'vt_screen' },
+    text: 'End of Object Pool: VT가 파싱하고 화면을 띄운다', gain: 'vt_screen' },
   { t: 9.0, from: 'ecu', to: 'tc', tag: 'Label?', pgn: 'PGN 51968', up: true,
-    text: 'Request Structure Label — TC가 이 DDOP를 이미 갖고 있나 확인' },
+    text: 'Request Structure Label: TC가 이 DDOP를 이미 갖고 있나 확인' },
   { t: 10.4, from: 'ecu', to: 'tc', tag: 'DDOP', pgn: 'PGN 51968 + ETP', up: true,
-    text: 'DDOP 전송 — 섹션 6개와 쓸 수 있는 DDI를 선언한다', slow: true, gain: 'tc_ddop' },
+    text: 'DDOP 전송: 섹션 6개와 쓸 수 있는 DDI를 선언한다', slow: true, gain: 'tc_ddop' },
   { t: 13.0, from: 'ecu', to: 'tc', tag: 'ON', pgn: 'PGN 51968', up: true,
-    text: 'Object-pool Activate — TC가 이제 이 작업기의 구조를 안다' },
+    text: 'Object-pool Activate: TC가 이제 이 작업기의 구조를 안다' },
   { t: 14.4, from: 'vt', to: 'tc', tag: 'TASK', pgn: 'USB 파일', up: false,
-    text: 'TASKDATA.XML + 격자 바이너리 — 처방 맵이 파일로 들어온다', gain: 'tc_task' },
+    text: 'TASKDATA.XML + 격자 바이너리: 처방 맵이 파일로 들어온다', gain: 'tc_task' },
 ]
 const RUN_AT = 16.2
 
@@ -178,8 +178,8 @@ const stageLabel = computed(() =>
   t.value < 1.6 ? '① 주소 확보' : t.value < 8.6 ? '② VT 연결'
   : t.value < 14.2 ? '③ TC 연결' : t.value < RUN_AT ? '④ 태스크 로드' : '⑤ 작업 중')
 const hint = computed(() => phase.value === 'setup'
-  ? '연결 단계 — 작업기가 플래시에 든 두 오브젝트 풀을 VT와 TC에 각각 올린다.'
-  : '작업 단계 — 붐 섹션마다 구획이 다르므로 섹션별로 다른 살포량이 내려간다. 색이 바뀌는 순간이 Value command가 나가는 시점이다.')
+  ? '연결 단계: 작업기가 플래시에 든 두 오브젝트 풀을 VT와 TC에 각각 올린다.'
+  : '작업 단계: 붐 섹션마다 구획이 다르므로 섹션별로 다른 살포량이 내려간다. 색이 바뀌는 순간이 Value command가 나가는 시점이다.')
 
 // 트랙터 위치
 const tx = computed(() => {
@@ -247,7 +247,7 @@ function tick(ts) {
       flying.value.push({ id, f: 'tc', tgt: 'ecu', tag: 'CB00', up: false,
         x: nodeX('tc'), y: 78, t0: t.value, dur: 0.9, x0: nodeX('tc'), x1: nodeX('ecu') })
       msg.value = { pgn: 'PGN 51968', up: false,
-        text: `구획이 바뀌었다 — Value command로 섹션별 setpoint(${sections.value.join(' / ')} L/ha)를 내린다` }
+        text: `구획이 바뀌어 Value command로 섹션별 setpoint(${sections.value.join(' / ')} L/ha)를 내린다` }
       setTimeout(() => {
         const i2 = ++pid
         flying.value.push({ id: i2, f: 'ecu', tgt: 'vt', tag: 'A8', up: true,

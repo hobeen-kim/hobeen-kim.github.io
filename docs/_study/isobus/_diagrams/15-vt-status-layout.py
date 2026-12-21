@@ -14,9 +14,9 @@ BYTES = [
 
 BITS = [
     ("bit 7", "메모리\n부족", "gray"),
-    ("bit 6 (v3+)", "AUX\nlearn 모드", "purple"),
+    ("bit 6 (버전 3~)", "AUX\nlearn 모드", "purple"),
     ("bit 5", "예약\n(0)", "chip"),
-    ("bit 4 (v3+)", "풀\n파싱 중", "gray"),
+    ("bit 4 (버전 3~)", "풀\n파싱 중", "gray"),
     ("bit 3", "매크로\n실행 중", "green"),
     ("bit 2", "명령\n실행 중", "green"),
     ("bit 1", "NVM\n저장 중", "gray"),

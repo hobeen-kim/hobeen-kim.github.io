@@ -1,6 +1,6 @@
 ---
 title: "표준 정리: Part 1(General standard)"
-description: "ISO 11783-1(General standard)에서 시리즈 전체 구조, 네트워크 개요, 공통 용어를 정리한 표준 요약이다."
+description: "ISO 11783 시리즈의 총론인 Part 1을 절 순서로 정리한다. 열네 파트의 구성과 판, 공통 용어와 약어, 네트워크 전체에 걸린 요구사항, 번호를 모아 둔 온라인 데이터베이스를 찾아본다."
 date: 2026-08-21
 tags: [ISOBUS, ISO11783, 표준정리]
 prev: /study/isobus/appendix-references
@@ -10,336 +10,565 @@ next: /study/isobus/appendix-iso-part03
 # ISO 11783-1: General standard for mobile data communication 정리
 
 ::: info 이 문서에 대해
-ISO 11783-1 표준 원문을 학습 목적으로 재구성한 <strong>비공식 요약·해설</strong>이다. 규범적 판단이 필요할 때는 반드시 원문 표준을 확인해야 한다.
+ISO 11783-1:2017(2판)을 학습 목적으로 다시 정리한 비공식 요약이다. 규범으로 판단해야 할 때는 표준 문서를 확인한다.
 :::
 
-::: tip 처음 읽는다면
-이 페이지는 ISO 11783 시리즈의 총론(Part 1: 용어 정의, 네트워크 전체 구조, 파트 구성)을 원문의 절 구조대로 요약한 참고 자료다. 용어의 원래 정의나 네트워크 요구사항을 원문 순서로 확인하고 싶을 때 펼쳐 본다. 처음이라면 [18장 ISOBUS 개요](/study/isobus/18-isobus-overview)와 [19장 ISO 11783 Part 1: 네트워크 요구사항과 공통 서비스](/study/isobus/19-isobus-part1-requirements)를 먼저 읽는다.
+트랙터와 작업기는 만든 회사가 달라도 함께 움직여야 한다. 그러려면 서로 같은 방법으로 통신해야 하고, 그 방법을 정한 국제 표준이 ISO 11783이다. 흔히 ISOBUS라고 부른다. 정할 것이 많아서 문서가 열네 권으로 나뉘어 있고, 한 권 한 권을 파트(Part)라고 한다.
+
+용어나 주소 규칙을 파트마다 따로 정하면 서로 어긋나기 쉽다. 그래서 여러 파트가 함께 쓰는 것은 첫 권인 Part 1에 모아 두었다. 여기에는 공통 용어, 네트워크의 전체 모습과 거기에 걸린 요구사항, 파트마다 맡은 일이 담겨 있다. 메시지와 주소에 쓰는 번호를 모아 둔 온라인 데이터베이스도 여기서 소개한다.
+
+이 페이지는 찾아보는 자료라서 표준의 절 순서를 그대로 따르고, 제목의 괄호 안에 절 번호를 적었다. 처음 배운다면 [18장](/study/isobus/18-isobus-overview)과 [19장](/study/isobus/19-isobus-part1-requirements)을 먼저 읽는다.
+
+표준은 반드시 지킬 것과 권하는 것을 엄격히 가른다. 이 페이지에서도 문장 끝을 보면 어느 쪽인지 알 수 있다.
+
+- "해야 한다", "안 된다": 표준의 요구(shall)
+- "좋다", "권장된다": 권고(should)
+- "해도 된다": 허용(may)
+
+::: details 이 페이지의 차례
+[[toc]]
 :::
 
-## 개요
+## 시리즈의 구성 (머리말, 1절, 2절)
 
-ISO 11783 시리즈는 농업·임업용 트랙터와 여기에 장착(mounted)·반장착(semi-mounted)·견인(towed)되거나 자주식(self-propelled)인 작업기(implement) 사이의 직렬 제어·통신 데이터 네트워크를 규정하는 표준이다. 흔히 <strong>ISOBUS</strong>라고 부르는 그 표준이다. 목적은 트랙터·작업기에 장착된 센서, 액추에이터, 제어 요소, 정보 저장·표시 장치 사이의 데이터 전송 방법과 형식을 표준화하여, 제조사가 달라도 상호 운용되는 개방형 시스템(OSI, Open System Interconnect)을 만드는 것이다.
+### 표준이 다루는 것 (머리말, 1절)
 
-Part 1(이 문서)은 시리즈 전체의 총론에 해당한다. 시리즈 공통의 용어 정의, OSI 7계층 모델과의 대응, 네트워크 전체 구조(트랙터 네트워크·작업기 네트워크), 주요 ECU 기능(VT, TECU, TC 등)의 개요, 그리고 파라미터·주소 할당을 관리하는 전자 데이터베이스 체계를 다룬다.
+트랙터와 작업기에는 센서, 밸브나 모터 같은 액추에이터, 제어 장치, 데이터를 저장하거나 화면에 보여 주는 장치가 여럿 달려 있다. ISO 11783은 이 장치들이 데이터를 주고받는 방법과 형식을 하나로 맞춘다. 농업과 임업에 쓰는 트랙터는 물론이고, 작업기도 트랙터에 얹는 것, 반쯤 얹는 것, 끄는 것, 스스로 달리는 것(자주식)까지 모두 대상이다. 누가 만든 전자 장치든 서로 연결되는 열린 시스템을 만드는 것이 목적이다.
 
-:::info 2판(2017)에서 바뀐 점
-2007년 1판의 부속서 A~G에 나열되어 있던 모든 식별자(파라미터)가 온라인 전자 데이터베이스로 이관되었다. 이제 parameter group, address, identity 할당은 SAE에 공식 등록되며 SAE J1939 recommended practice의 일부로 관리된다. 문서 본문에는 목록 대신 데이터베이스 참조만 남았다.
-:::
+통신의 바탕은 CAN이다. 전자 장치 여럿이 전선 한 쌍을 함께 쓰며 메시지를 주고받는 방식이고, 그 가운데 고속 CAN을 정한 규격이 ISO 11898-2다. 그 위에서 메시지를 어떻게 짜고 주고받을지에 관한 규칙은 상당 부분 SAE J1939에서 왔다. J1939는 트럭과 버스의 표준으로 알려져 있지만, 건설 기계와 농업 기계에서도 함께 쓰려고 공동으로 개발한 문서다. 트럭과 버스의 J1939 규격에 맞춰 만든 전자 장치를 조금만 고쳐 농림업 장비에도 쓰게 하려는 것이었다([8장](/study/isobus/08-j1939-intro)).
 
-<strong>SAE J1939와의 관계</strong>가 이 표준을 이해하는 핵심이다. ISO 11783은 ISO 11898-2(고속 CAN 물리 계층) 기반 통신 시스템이며, 상당 부분이 트럭·버스용으로 개발된 SAE J1939 문서 위에 세워졌다. 두 표준은 공동 작업으로 정비되어, J1939를 만족하는 전자 유닛을 최소한의 변경만으로 농업·임업 장비에 쓸 수 있도록 설계되었다. 주소·NAME·PGN 할당 레지스트리도 SAE J1939와 공유한다.
+이 표준은 농림업용 트랙터와 기계를 맡은 ISO 기술위원회, 그 안에서도 농업 전자를 맡은 분과위원회(`ISO/TC 23/SC 19`)가 만든다.
 
-- 작성 주체: ISO/TC 23(농림업용 트랙터·기계) / SC 19(농업 전자)
-- 유지관리 기관(MA) 사무국: DIN을 대신하여 VDMA(독일기계공업협회)가 수행
-- 공식 데이터베이스: ISOBUS 웹사이트(isobus.net)
+### 열네 파트와 판 (머리말)
 
-### 시리즈 파트 구성
+파트는 저마다 따로 개정되므로 나온 해가 제각각이다. 그 사이에 규정이 다른 파트로 옮겨 가기도 해서, 같은 것을 파트마다 다르게 적은 곳이 생긴다. 그런 곳은 이 페이지 끝의 "표준 안에서 엇갈리는 곳"에 모았다.
 
-Part 1 본문에서 참조되는 파트들로 시리즈의 분담 구조를 정리하면 다음과 같다.
+아래 표는 파트마다 맡은 일과 이 스터디가 근거로 쓴 판, 그리고 지금의 최신판이다.
 
-| Part | 담당 영역 |
-|---|---|
-| 11783-1 | 총론: 용어, OSI 대응, 네트워크 개요, 데이터베이스 체계 |
-| 11783-2 | 물리 계층: 케이블, 커넥터, TBC, 전원, 노드 수 제한 |
-| 11783-3 | 데이터 링크 계층: CAN 식별자 구조, PDU, 전송 프로토콜(~1785바이트), proprietary 메시지 |
-| 11783-4 | 네트워크 계층: network interconnect unit(세그먼트 간 연결 장치) |
-| 11783-5 | 네트워크 관리: NAME(64-bit), source address 결정·충돌 해소 |
-| 11783-6 | Virtual terminal(VT), 보조 조작기(AUX-O/AUX-N), ETP(확장 전송 프로토콜) |
-| 11783-7 | 작업기 메시지 계층(implement message application layer) |
-| 11783-8 | 구동계(power train) 메시지 |
-| 11783-9 | Tractor ECU |
-| 11783-10 | Task controller(TC-BAS/TC-GEO/TC-SC), data logger |
-| 11783-11 | Data dictionary(DDE/DDI 정의) |
-| 11783-12 | 진단(diagnostics) 서비스 |
-| 11783-13 | File server |
-| 11783-14 | Sequence control |
+| 파트 | 맡은 일 | 이 스터디가 쓴 판 | 최신판 |
+|---|---|---|---|
+| Part 1 | 총론 | 2판 2017-12 | 같음 |
+| Part 2 | 물리 계층 | 근거 자료에 없음 | 3판 2019 |
+| [Part 3](/study/isobus/appendix-iso-part03) | 데이터 링크 계층 | 4판 최종 초안 2018 | 5판 2026 |
+| [Part 4](/study/isobus/appendix-iso-part04) | 네트워크 계층 | 2판 2011-12 | 같음 |
+| [Part 5](/study/isobus/appendix-iso-part05) | 네트워크 관리 | 3판 2019-06 | 같음 |
+| [Part 6](/study/isobus/appendix-iso-part06) | 운전석의 화면(VT) | 4판 2018-06 | 같음 |
+| [Part 7](/study/isobus/appendix-iso-part07) | 트랙터와 작업기 메시지 | 3판 2015-03, 개정 1 2018-06 | 4판 2022 |
+| [Part 8](/study/isobus/appendix-iso-part08) | 파워트레인 메시지 | 1판 2006-02 | 2026-08 폐지 |
+| [Part 9](/study/isobus/appendix-iso-part09) | 트랙터 ECU(TECU) | 2판 2012-02 | 같음 |
+| [Part 10](/study/isobus/appendix-iso-part10) | 작업의 제어와 기록(TC) | 2판 2015-09 | 같음 |
+| [Part 11](/study/isobus/appendix-iso-part11) | 데이터 사전 | 2판 2011-07 | 같음 |
+| [Part 12](/study/isobus/appendix-iso-part12) | 진단 | 3판 2019-01 | 같음 |
+| [Part 13](/study/isobus/appendix-iso-part13) | 파일 서버 | 2판 2011-04 | 3판 2022 |
+| [Part 14](/study/isobus/appendix-iso-part14) | 시퀀스 제어 | 1판 2013-09 | 같음 |
 
-### 적용 범위(Scope)와 인용 규격
+최신판은 이 표준의 번호와 판을 관리하는 유지관리 기관이 [isobus.net](https://www.isobus.net/isobus/)에 올린 목록(2026년 5월 5일 판)을 따랐다. Part 3, 7, 13은 이 스터디가 쓴 것보다 새 판이 나와 있으므로, 제품을 만들 때는 새 판에서 달라진 것이 없는지 확인한다.
 
-Part 1의 scope는 "시리즈 전체가 무엇을 표준화하는지"와 "이 파트가 총론임"을 선언하는 수준이다. 애플리케이션 개발자 관점에서 중요한 내용은, 주소 할당·identity 할당·파라미터 정의의 현행 목록이 문서가 아니라 isobus.net 온라인 데이터베이스에 있고 SAE J1939에 공식 등록된다는 점이다.
+Part 3은 발행본이 아니라 발행 직전에 투표에 부친 최종 초안(FDIS, 투표 기간 2018년 8월 9일~10월 4일)을 썼다. Part 2는 근거 자료에 없어서, 물리 계층은 Part 1이 요약한 만큼(6.2)만 다룬다.
 
-인용 규격(normative references)은 세 가지다: ISO 11783 시리즈 전체, ISO 11898-1(CAN 데이터 링크 계층·물리 시그널링), ISO 11898-2(CAN 고속 매체 접근 유닛).
+### 함께 지켜야 할 규격 (2절)
 
-## 용어 정의 (Clause 3)
+Part 1은 다음 문서의 내용까지 자기 요구에 넣는다.
 
-시리즈 전체에서 쓰이는 용어이므로 실무에서 자주 마주치는 것 위주로 그룹별로 정리한다.
+- ISO 11783의 모든 파트
+- ISO 11898-1(CAN의 데이터 링크 계층과 물리 시그널링)
+- ISO 11898-2(고속 CAN의 매체 접근 유닛)
 
-### 네트워크 주소·식별 관련
+연도 없이 인용한 문서는 최신판이 기준이고, 연도를 붙여 인용한 문서는 그 판만 기준이 된다. 이 목록에는 연도가 없지만, 6.2와 6.3의 요구는 ISO 11898-1:2015와 ISO 11898-2:2016으로 판을 못 박았다. 그 두 절을 지킬 때는 더 새로운 판이 있어도 이 판을 본다.
 
-| 용어 | 약어 | 정의 요지 |
+### 앞 판에서 바뀐 것 (머리말)
+
+앞 판에 맞춰 만든 제품을 새 판에 맞게 고칠 때는 무엇이 바뀌었는지부터 필요하다. 이 내용은 파트마다 머리말에 있는데, 바뀐 항목까지 밝힌 파트는 다섯뿐이다. 여기에 나오는 말은 바로 뒤의 용어 정의와 각 파트의 정리에서 푼다.
+
+- Part 1은 1판(2007)의 부속서 A~G에 있던 번호 목록을 온라인 데이터베이스로 옮겼다(7절).
+- Part 3은 3판(2014)을 고쳐 CAN FD를 쓰지 않는다고 밝혔다. BAM으로 보내는 패킷의 간격을 10 ms까지 줄일 수 있게 했고, Request2가 확장 식별자를 쓰면 확인 응답도 확장 식별자를 쓸 수 있게 했다.
+- Part 5는 2판(2011)에 있던 물리 계층의 요구를 Part 2로 옮겼다.
+- Part 6은 3판(2014)에 VT 버전 6의 요구를 더했다. 화면의 제어를 다른 Working Set에 넘기는 Select Active Working Set 명령이 생겼고, Colour Palette, Graphic Data, Scaled Graphic, Working Set Special Controls 오브젝트가 들어왔다.
+- Part 12는 2판(2014)의 모든 파라미터에 SPN을 붙였다. CF의 기능성에 관한 파라미터는 온라인 데이터베이스로 옮기고, 참조하는 문서를 갱신했다.
+
+나머지 파트의 머리말에는 어느 판을 대체했는지만 나온다. Part 4(1판 2001년), Part 7(2판 2009년), Part 9(1판 2002년), Part 10(1판 2009년)은 괄호 안의 판을 기술적으로 고쳤다고만 적었다. Part 11과 Part 13은 2007년의 1판을 조금 손본 판이고, Part 8과 Part 14는 처음 나온 판이다.
+
+## 용어 정의 (3절)
+
+모든 파트가 같은 말을 같은 뜻으로 쓰도록 용어 71개를 정해 두었다. 다른 파트도 대부분 이 정의를 그대로 따르고, 필요한 용어만 자기 절에서 더한다. 표준은 알파벳 순서로 실었지만 여기서는 서로 이어지는 것끼리 묶었다. 제목의 괄호 안이 용어의 번호다.
+
+### 기계를 부르는 말 (3.18, 3.30, 3.33, 3.64, 3.66)
+
+트랙터, 트레일러, 작업기 같은 기계 시스템을 통틀어 **device**라고 한다. 기계와 따로 있는 센서 시스템도 device에 든다. device 가운데 기계의 힘을 쓰거나 가해서 정해진 종류의 일을 하는 것이 **machine**이고, machine 가운데 땅 위에서 짐과 사람을 나르는 것이 **vehicle**이다.
+
+서로 연결된 기계들에 동력을 대는 주된 machine은 **tractor**라고 한다. 콤바인 같은 자주식 농기계나 건설 기계는 이 동력원을 스스로 품고 있다. 트랙터에 붙어 특정한 일을 하는 device나 machine은 **implement**, 곧 작업기다. 트랙터 한 대에 작업기가 여러 대 이어질 수도 있다.
+
+### 기능과 시스템 (3.20, 3.25, 3.36, 3.52)
+
+밭에서 특정한 작업을 하는 device나 machine은 **equipment**라고 부른다. 트랙터도, 트랙터나 자주식 기계에 붙은 작업기도 equipment가 될 수 있다. equipment가 맡은 목적 하나를 이루려고 하는 동작이나 활동이 **function**이다. 분무기라면 약을 뿌리는 일이 function이다.
+
+ISO 11783 네트워크로 이어져 그 네트워크를 함께 쓰는 device 전체는 **MICS**(Mobile Implement Control System)라고 한다. 기계 여러 대가 함께 움직이는 시스템이므로 고장이 났을 때의 상태에도 이름이 있다. 제어 시스템의 전부나 일부가 고장 나도 운전자와 주변 사람이 겪을 위험이 받아들일 만한 수준에 머무는 동작 상태를 **safe state**(안전 상태)라고 한다.
+
+### ECU와 CF, 버스에 붙는 지점 (3.10, 3.19, 3.40, 3.63)
+
+**ECU**(Electronic Control Unit)는 부품을 한데 조립해 물리적으로 독립된 하나의 장치로 만든 것이다. 작업기 제어기, 버스와 버스를 잇는 장치, 운전자가 쓰는 단말이 모두 ECU다. 그 안에서 특정한 기능을 맡는 단위가 **CF**(Control Function)다. ECU 한 대에 CF가 여럿 들어 있을 수 있고, 네트워크의 주소는 CF마다 하나씩 붙는다. 그래서 메시지를 주고받는 주체는 ECU가 아니라 CF다.
+
+ECU가 네트워크에 물리적으로 이어진 지점은 **node**라고 한다. ECU 안에 CF가 여럿이어도 버스에 이어진 지점이 하나면 node는 하나다.
+
+하나로 이어진 버스 한 토막을 세그먼트라고 하는데, 그 양 끝에는 **TBC**(Terminating Bias Circuit)라는 회로가 하나씩 있어야 한다. TBC는 CAN_H와 CAN_L에 바이어스 전압을 걸어 두 선의 기준 전압을 잡고, 두 선의 끝을 공통 모드 임피던스로 맺는다. 이 회로가 하는 일은 [20장](/study/isobus/20-isobus-network-topology)에서 더 자세히 다룬다.
+
+### Working Set과 client (3.8, 3.70, 3.71)
+
+작업기 한 대의 일을 CF 여럿이 나눠 맡기도 한다. 이렇게 함께 하나의 응용을 제공하는 CF의 묶음이 **Working Set**이다. 묶인 CF들은 한 ECU에 모여 있어도 되고 여러 ECU에 흩어져 있어도 된다.
+
+묶음의 통신을 조정하는 CF는 **Working Set Master**다. 멤버 가운데 어느 CF가 마스터인지는 하나로 정해져 있다. 어떤 CF들이 멤버인지 네트워크에 밝히는 것도 마스터이고, 다른 CF가 이 Working Set을 알아보거나 말을 걸 때 쓰는 것도 마스터의 주소다.
+
+작업기 버스에서 서버나 마스터의 서비스를 받아 쓰는 CF는 **client**라고 한다. Part 10은 이 말을 더 좁혀, TC나 DL에 연결하는 CF를 가리키는 데 쓴다.
+
+### 기능성과 세대 (3.26~3.28, 3.35)
+
+장비를 사는 사람은 "VT를 쓸 수 있는가", "섹션 제어가 되는가"처럼 기능 단위로 따진다. MICS를 이루는 장치가 특정한 기능을 해내는 능력을 이렇게 최종 사용자에게 내놓는 단위로 부르는 말이 **functionality**(기능성)다. universal terminal(server), task controller basic(client), file server가 그런 단위다. 괄호 안의 server와 client는 서비스를 제공하는 쪽과 쓰는 쪽을 가른다.
+
+**minimum control function**도 기능성의 하나다. Part 3(데이터 링크), Part 5(네트워크 관리), Part 12(진단)에 정한 것만 담겨 있다. 이름으로 보면 어떤 CF든 먼저 갖춰야 할 최소한이라는 뜻이다(추론).
+
+같은 기능성이라도 표준이 개정되면 할 수 있는 일이 달라진다. 개정 때문에 생긴 이 능력의 차이를 **functionality characteristic**이라고 하며, VT의 Ver 2와 Ver 3, TECU Class1의 Ver 1과 Ver 2가 그 예다. 어떤 CF가 그 가운데 어느 수준인지 나타내는 표시는 **functionality generation**이다.
+
+### 주소와 NAME (3.1, 3.17, 3.31, 3.38, 3.56)
+
+메시지를 누가 보냈고 누가 받아야 하는지는 8비트 값인 **address**(주소)로 적는다. 자리는 29비트 CAN ID 안에 있다. 보낸 CF의 주소가 들어가는 칸이 **SA**(Source Address), 받을 CF의 주소가 들어가는 칸이 **DA**(Destination Address)다.
+
+주소만 보아서는 그 CF가 무슨 일을 하는지 알 수 없다. 그것을 알려 주는 것이 CF마다 붙는 8바이트 값 **NAME**이다. NAME에는 CF의 기능이 적혀 있고, 두 CF가 같은 주소를 쓰려고 다툴 때는 이 값을 숫자로 비교해 승부를 가린다.
+
+NAME에 적는 장치와 기능의 번호는 산업마다 따로 배정한다. 이 산업의 구분이 **industry group**(IG)이며, 농림업 장비는 2번이다.
+
+### 주소를 정하는 방식 (3.32, 3.41, 3.49, 3.53)
+
+어떤 기능에는 ISO 11783이 미리 정해 둔 주소가 있다. CF가 네트워크에 처음 연결될 때 기본으로 쓰라고 지정한 이 주소를 **preferred address**라고 하며, 목록은 데이터베이스에 있다(7절).
+
+주소를 어떤 방법으로도 바꿀 수 없는 CF도 있다. 이런 CF의 SA가 **non-configurable address**다. 반대로 ECU에 처음 전원이 들어올 때 내부 계산으로 정하고, 그 주소를 쓰겠다고 네트워크에 클레임하는 SA는 **self-configurable address**라고 한다.
+
+스스로 주소를 고르는 ECU가 처음 전원을 켰을 때 정해서 그다음 전원부터 쓰는 SA는 **initial address**다. Part 5는 이 말을 조금 다르게 쓰는데, 그 차이는 "표준 안에서 엇갈리는 곳"에 적었다.
+
+### CAN ID의 칸 (3.29, 3.45~3.48, 3.51)
+
+CAN 데이터 프레임에서 보낼 정보를 담는 칸을 **PDU**(Protocol Data Unit)라고 한다. PDU가 어떤 형식인지는 29비트 CAN ID 안에 있는 8비트 칸 두 개가 알려 준다.
+
+첫째 칸은 **PF**(PDU Format)다. 형식을 나타내는 값이며, 메시지의 종류 번호인 PGN을 정하는 데도 쓰인다. 둘째 칸인 **PS**(PDU Specific)에는 받는 주소(DA)가 들어가거나 **GE**(Group Extension)가 들어간다. GE는 PGN을 정하는 데 필요한 정보의 일부다.
+
+PS에 무엇이 들어가는지에 따라 형식의 이름이 갈린다. DA를 적어 특정 CF나 모두에게 보내는 것이 **PDU1 format**이고, GE를 적는 것이 **PDU2 format**이다. PF의 값으로 둘을 가르는 방법은 [9장](/study/isobus/09-j1939-message)에 있다.
+
+### PG와 번호 (3.16, 3.21, 3.43, 3.44, 3.58)
+
+메시지에 실리는 데이터는 **PG**(Parameter Group)라는 묶음으로 구별한다. 측정값만이 아니라 명령, 요청, 확인 응답, NACK도 저마다 PG다. PG는 보낸 주소에 매이지 않아서 어떤 CF든 어떤 PG나 보낼 수 있다.
+
+PG마다 붙은 번호가 **PGN**(Parameter Group Number)이다. 앞에서 본 PF와 GE에 1비트 칸 두 개를 더해 3바이트(24비트) 값으로 만든다. 그 두 칸이 **DP**(Data Page)와 **EDP**(Extended Data Page)이며, 둘을 합쳐 메시지 정의의 네 페이지 가운데 하나를 고른다. 같은 PF와 GE라도 페이지가 다르면 다른 메시지인 셈이다. ISO 11783의 메시지는 모두 EDP를 0으로 두고 보낸다. 배정된 PGN은 데이터베이스에서 찾는다(7절).
+
+PG 안의 값 하나하나에는 **SPN**(Suspect Parameter Number)이 붙는다. CF와 관련된 요소나 부품, 파라미터를 가리키는 19비트 번호다. PG에 든 파라미터마다 배정할 뿐 아니라, 아직 어느 PG에도 없지만 진단에 필요한 것에도 배정한다.
+
+### 메시지와 패킷 (3.22, 3.34, 3.37, 3.39, 3.42)
+
+같은 PGN의 정보를 나르는 CAN 데이터 프레임을 한데 묶어 **message**라고 한다. 프레임 하나로 끝나기도 하고 여러 개가 필요하기도 하다. 여러 개가 필요한 메시지는 **multi-packet message**라고 하며, 프레임마다 CAN ID는 같고 담긴 데이터가 다르다. 이때 프레임 하나가 **packet**이다. 데이터가 프레임 하나에 다 들어가면 packet이 곧 message다.
+
+아주 큰 PG는 **ETP**(Extended Transport Protocol)로 보낸다. 데이터가 1,786바이트에서 117,440,512바이트까지인 PG를 맡는다고 정의되어 있는데, 이 상한은 Part 3의 값과 조금 다르다("표준 안에서 엇갈리는 곳").
+
+받은 메시지를 이해하지 못했거나 요구받은 동작을 할 수 없을 때 보내는 응답은 **NACK**(Negative Acknowledgement)이다.
+
+### VT와 화면 (3.2, 3.15, 3.55, 3.67)
+
+**VT**(Virtual Terminal)는 그래픽 화면과 입력 장치를 갖춘 ECU다. 연결된 작업기나 Working Set을 위해 운전자에게 정보를 보여 주고, 운전자가 넣은 값을 받아 온다.
+
+화면은 오브젝트라는 부품으로 짜이며, 그 가운데 셋이 여기에 정의되어 있다. **data mask**는 VT의 정해진 영역에 보일 것과 운전자가 조작할 것을 담는 최상위 오브젝트다. **alarm mask**는 VT에 띄울 경보의 내용을 정하고, **soft key mask**는 화면에 보일 소프트 키들을 담는다.
+
+### UT와 보조 조작 (3.3~3.5, 3.65)
+
+조이스틱이나 버튼 상자처럼 여러 작업기가 함께 쓸 수 있게 만든 조작 장치가 있다. 이런 보조 조작을 제공하는 독립된 CF가 **auxiliary input unit**이다. 따로 떨어진 장치일 수도 있고, 다른 ECU 안이나 VT에 들어 있을 수도 있다.
+
+Part 6은 보조 조작의 방식을 두 가지로 정한다. Type 1을 쓰는 기능성이 **AUX-O**(auxiliary old)이고, Type 2를 쓰는 기능성이 **AUX-N**(auxiliary new)이다. 이름대로 옛 방식과 새 방식이다. Part 6이 정한 능력에서 이 보조 조작을 뺀 기능성은 **UT**(Universal Terminal)라고 한다.
+
+### TC와 작업 기록 (3.14, 3.50, 3.59~3.62)
+
+CF들이 주고받는 측정값과 설정값 명령을 **process data**(프로세스 데이터)라고 한다. MICS에서 프로세스 데이터를 보내고 받고 기록하는 일을 맡은 CF가 **TC**(Task Controller)다.
+
+TC의 능력은 Part 10이 정하고, 기능성은 셋으로 나뉜다. 위치 정보가 필요 없는 능력이 **TC-BAS**(basic), 위치 정보가 필요한 능력이 **TC-GEO**(geo)다. 작업 폭을 구간으로 나눠 켜고 끄는 섹션 제어는 **TC-SC**(section control)라는 기능성으로 따로 둔다.
+
+기록만 맡는 CF도 있다. **DL**(Data Logger)은 TC와 같은 프로세스 데이터 프로토콜을 써서 데이터를 기록한다. 기계의 데이터를 원격으로 모으는 텔레메트리 시스템에 들어 있을 수도 있고, 따로 있는 CF일 수도 있다. 장치 설명과 Process Data 메시지뿐 아니라, 네트워크에 방송되거나 요청해서 받을 수 있는 다른 PG의 데이터까지 모으기도 한다. DL도 Part 10이 정의한다.
+
+### 데이터 사전 (3.11~3.13)
+
+Process Data 메시지에 실린 숫자가 무엇인지는 사전에서 찾는다. 데이터 변수와 그 식별자를 적은 목록이 **DD**(Data Dictionary)이고, 사전에 정의된 파라미터 하나가 **DDE**(Data Dictionary Element)다. Process Data 메시지(PDM)로 무엇을 제어하고 감시할지는 이 DDE로 나타낸다.
+
+DDE마다 붙은 16비트 번호가 **DDI**(Data Dictionary Identifier)다. 이 메시지는 값이나 명령이 어느 DDE의 것인지를 DDI로 밝힌다. 사전은 [Part 11](/study/isobus/appendix-iso-part11)이 정하고, DDI의 목록은 isobus.net에 있다.
+
+### 파일 서버와 사무실, 시퀀스 제어 (3.23, 3.24, 3.54)
+
+**FS**(File Server)는 작업기 버스에서 파일을 맡아 두는 CF다. 다른 CF가 파일을 다루고 접근하는 데 쓸 명령도 함께 정해져 있다.
+
+네트워크 밖에는 **FMIS**(Farm Management Information System)가 있다. 농민이나 작업을 대신 맡는 업자가 쓰는 사무실 컴퓨터 시스템으로, 농장 관리 소프트웨어가 들어 있다. 장부와 급여, 기계와 제품과 인력의 관리, 밭 관리, 지도 정보 시스템(GIS), 의사 결정 지원, 작업 관리가 그 범위다.
+
+**sequence control system**은 시퀀스 제어를 수행하는 시스템이며, sequence control master와 하나 이상의 client로 이뤄진다. 시퀀스 제어 자체는 Part 14가 정한다(6.10).
+
+### 글자와 문자열 (3.6, 3.7, 3.9, 3.57, 3.68, 3.69)
+
+화면의 글자나 파일 이름을 보내려면 글자를 바이트로 바꿔야 한다. 이때 쓰는 말은 서로 닮아서 헷갈리기 쉽다.
+
+알파벳 한 자처럼 눈에 보이는 글자나 기호 하나가 **character**다. 몇 바이트를 차지하는지는 인코딩에 따라 다르다. 그 가운데 크기가 1바이트인 글자를 **char**라고 하며, 흔히 ISO/IEC 8859의 글자에 쓴다. ISO/IEC 8859-1에서 `0x41`은 "A"다.
+
+크기가 2바이트인 글자는 **WideChar**다. 낮은 자리 바이트부터 적으므로 "A"는 `41 00`이 된다. WideChar를 0개 이상 늘어놓고 맨 앞에 바이트 순서 표시 `FEFF`를 반드시 붙인 것이 **WideString**이다. 예를 들어 "ABC"는 `FF FE 41 00 42 00 43 00`으로 적는다. 길이는 앞의 표시까지 세어 8바이트지만, 화면에 보이는 글자는 셋이다.
+
+글자의 종류는 2바이트로 나타낼 수 있는 65,536가지보다 많다. 그래서 Unicode(ISO/IEC 10646)는 글자 코드를 65,536개씩 묶어 **code plane**이라고 부르고, 0번부터 16번까지 17개를 쓴다. 0번은 `0x000000`~`0x00FFFF`, 1번은 `0x010000`~`0x01FFFF`이고 마지막 16번은 `0x100000`~`0x10FFFF`다.
+
+1번부터 16번에 있는 글자는 WideChar 하나로 적을 수 없어 둘을 짝지어 쓴다. 앞쪽(high) 16비트와 뒤쪽(low) 16비트를 합친 이 32비트 코드가 **surrogate pair**이며, UTF-16 인코딩이 쓰는 방법이다. 실제 바이트를 계산하는 예는 [18장](/study/isobus/18-isobus-overview)에 있다.
+
+## 약어 (4절)
+
+3절에서 풀지 않은 약어 31개가 따로 모여 있다. 여기서는 쓰임새에 따라 셋으로 나누고 뜻을 덧붙였다. 먼저 CAN 프레임과 메시지에 관한 약어다.
+
+| 약어 | 원어 | 뜻 |
 |---|---|---|
-| address | - | 메시지의 출발지 또는 목적지를 정의하는 8-bit 필드 |
-| source address | SA | 29-bit CAN 식별자 안에서 메시지 발신자를 유일하게 식별하는 8-bit 필드. 발신 control function의 주소가 들어간다 |
-| destination address | DA | CAN 식별자 안에서 수신 대상 주소를 나타내는 PDU 특정 필드 |
-| NAME | - | ECU의 각 control function을 나타내는 8-byte 엔티티. CF의 기능 설명과 함께, 주소 충돌 시 중재(arbitration)에 쓰이는 수치값을 제공한다 |
-| preferred address | - | 표준이 지정해 둔, 네트워크 최초 접속 시 기본으로 사용할 SA. 목록은 ISO 11783 데이터베이스에 있다 |
-| initial address | - | 자기 구성(self-configuring) ECU가 최초 전원 인가 시 결정하여 이후 전원 인가 때도 사용하는 SA |
-| self-configurable address | - | ECU 최초 전원 인가 시 내부 계산으로 결정하고, CF가 네트워크에서 클레임하는 SA |
-| non-configurable address | - | 어떤 수단으로도 바꿀 수 없는 SA |
+| CAN | controller area network | 이 네트워크의 바탕이 되는 버스 |
+| IDE | identifier extension bit | 29비트 ID임을 알리는 비트 |
+| SRR | substitute remote request | 확장 프레임에서 RTR 자리를 메우는 비트 |
+| PS_DA | PDU specific_destination address | PS 칸에 DA가 든 경우 |
+| PS_GE | PDU specific_group extension | PS 칸에 GE가 든 경우 |
+| LSB | least significant byte 또는 bit | 가장 낮은 자리의 바이트나 비트 |
+| MSB | most significant byte 또는 bit | 가장 높은 자리의 바이트나 비트 |
+| RTB | request to broadcast | 방송해 달라는 요청 |
+| SLOT | scaling, limits, offset and transfer function | 배율, 범위, 오프셋, 변환 방법 |
+| IG | industry group | 산업의 구분(3.31) |
 
-### CAN 식별자·메시지 구조 관련
+LSB와 MSB는 바이트를 가리킬 때도 있고 비트를 가리킬 때도 있으므로 앞뒤 문맥을 보고 가린다.
 
-| 용어 | 약어 | 정의 요지 |
+다음은 표의 칸을 채우거나 무엇을 식별할 때 쓰는 약어다.
+
+| 약어 | 원어 | 뜻 |
 |---|---|---|
-| protocol data unit | PDU | CAN 데이터 프레임 안에서 전송 정보를 정의하는 ISO 11783 규정 데이터 필드 |
-| PDU format | PF | 29-bit CAN 식별자 내 8-bit 필드. PDU의 형식을 식별하며 PGN 결정에 쓰인다 |
-| PDU specific field | PS | 29-bit CAN 식별자 내 8-bit 필드. DA(목적지 주소) 또는 GE(group extension) 중 하나가 된다 |
-| PDU1 format | - | 특정 목적지로 보내는 메시지용 PDU format. PS 필드에 DA(특정 또는 global)가 들어간다 |
-| PDU2 format | - | group extension 기법으로 정보를 보내는 PDU format. PS 필드에 GE가 들어간다 |
-| group extension | GE | PGN 결정에 필요한 정보의 일부가 되는 PDU 특정 필드 |
-| data page | DP | CAN arbitration 필드 내 1-bit. EDP와 조합하여 4개 메시지 정의 페이지 중 하나를 선택한다 |
-| extended data page | EDP | DP와 조합되는 1-bit 필드. 모든 ISO 11783 메시지는 송신 시 EDP를 0으로 설정한다 |
-| parameter group | PG | 단일/멀티 패킷 메시지 안의 데이터 식별 단위. SA에 의존하지 않으므로 어떤 발신자든 어떤 PG라도 보낼 수 있다. 데이터·명령·요청·ACK·NACK을 포함한다 |
-| parameter group number | PGN | DP·EDP·PF·GE 필드를 3-byte(24-bit)로 표현하여 특정 PG를 식별하는 번호 |
-| suspect parameter number | SPN | CF와 연관된 특정 요소·부품·파라미터를 식별하는 19-bit 번호. PG 내 개별 파라미터마다 부여되며, PG에 없는 진단 관련 항목에도 부여된다 |
-| message | - | 동일 PGN의 정보를 전달하는 1개 이상의 CAN 데이터 프레임 |
-| packet | - | 멀티 프레임 메시지의 단일 CAN 데이터 프레임 |
-| multi-packet message | - | 한 PGN의 데이터 전송에 CAN 프레임 여러 개가 필요할 때 쓰는 메시지. 각 프레임의 CAN 식별자는 같고 데이터만 다르다 |
-| extended transport protocol | ETP | 1786~117440512바이트 데이터를 가진 PG 전송용 프로토콜 |
-| Negative acknowledgement | NACK | 메시지를 이해하지 못했거나 요청 동작을 수행할 수 없음을 알리는 응답 |
+| NA | not allowed | 허용하지 않음 |
+| R | reserved | 예약 |
+| Un | undefined | 정의하지 않음 |
+| P | page | 페이지 |
+| IDn | identification | 식별 |
+| IDr | identifier | 식별자 |
+| IDN | identification number | 식별 번호 |
+| DID | device identifier | 장치 식별자 |
 
-### 장비·기능 구조 관련
+여기서 NA는 값이 없다는 뜻이 아니라 허용하지 않는다는 뜻이다. IDn, IDr, IDN도 글자는 비슷하지만 서로 다른 말이다.
 
-| 용어 | 약어 | 정의 요지 |
+마지막은 시스템, 측정, 파일 형식에 관한 약어다.
+
+| 약어 | 원어 | 뜻 |
 |---|---|---|
-| electronic control unit | ECU | 물리적으로 독립된 하나의 전자 장치. 하나의 ECU가 여러 control function을 담을 수 있다 |
-| control function | CF | 장치 내에서 특정 기능을 수행하는 기능 단위. 네트워크에서 유일한 주소 하나를 가진다 |
-| node | - | ECU의 네트워크 물리 접속점 |
-| device | - | 트랙터·트레일러·작업기 같은 기계 시스템 또는 독립 센서 시스템 |
-| machine | - | 기계 동력을 사용·적용하며 명확한 기능과 작업을 수행하는 device |
-| tractor | - | 연결 시스템의 1차 동력원인 machine. 자주식 장비는 동력원을 내장한 것으로 본다 |
-| implement | - | 특정 작업을 수행하며 보통 트랙터에 부착되는 device 또는 machine |
-| equipment | - | 특정 포장(field) 작업을 수행하는 device 또는 machine (트랙터이거나 트랙터에 부착된 작업기) |
-| mobile implement control system | MICS | ISO 11783 네트워크로 결합되어 이를 사용하는 device들의 집합 |
-| working set | - | 하나의 애플리케이션을 분산 프로세스로 제공하는, 1개 이상 ECU 내 여러 CF의 집합. 구성원은 working-set master가 식별한다 |
-| working-set master | - | working set의 통신 조정자. master의 SA가 working set 전체를 대표하는 식별자·통신 창구가 된다 |
-| industry group | IG | 특정 산업이 사용하는 device 및 기능의 할당 구분 |
+| OSI | open system interconnect | 열린 시스템 사이의 연결(5절) |
+| OEM | original equipment manufacturer | 완성 장비 제조사 |
+| PTO | power take-off | 엔진의 회전력을 작업기에 넘기는 축 |
+| GPS | global positioning system | 위성으로 위치를 재는 시스템 |
+| GIS | geographical information system | 지도 정보 시스템 |
+| UTC | coordinated universal time | 협정 세계시 |
+| WU | world units | 실제 땅에서 잰 단위 |
+| BMG | bit mapped graphics | 비트맵 그림 |
+| RAM | random access memory | 전원을 끄면 지워지는 메모리 |
+| BNF | Backus-Naur format | 문법을 적는 표기법 |
+| XML | extensible markup language | 태그로 구조를 적는 문서 형식 |
+| XSD | XML schema definition | XML 문서의 구조를 정한 파일 |
+| DTD | document type definition | 문서의 구조를 정하는 옛 방식 |
 
-### 기능(functionality)·서버 관련
+목록에 있다고 모두 쓰이는 것은 아니다. RTB, SLOT, BNF, IDn처럼 이 스터디가 근거로 쓴 다른 파트에는 나오지 않는 약어도 섞여 있다.
 
-| 용어 | 약어 | 정의 요지 |
+## OSI 모델과 ISO 11783 (5절)
+
+통신이 하는 일은 흔히 일곱 층으로 나눠 설명한다. 이 참조 모델이 ISO/IEC 7498-1의 OSI다. 아래층은 전선 위로 비트를 나르고, 위층으로 갈수록 사람이 쓰는 기능에 가까워진다. 보내는 쪽에서는 데이터가 맨 위층에서 아래로 내려가며 포장되고, 받는 쪽에서는 아래층에서 위로 올라가며 풀린다.
+
+ISO 11783 네트워크도 필요한 만큼 이 층들의 기능을 갖춘다. 층마다 하는 일은 5절에, 어느 파트가 그 층을 맡는지는 6절에 적혀 있다. 둘을 합치면 다음과 같다.
+
+| 층 | 하는 일 | 맡은 파트 |
 |---|---|---|
-| functionality | - | 시장에서 최종 사용자에게 제공되는, 특정 기능(군)을 수행하는 MICS 구성 요소의 능력. 예: universal terminal(server), task controller basic(client), file server |
-| functionality characteristic | - | ISO 11783 개정에 따른 CF functionality 능력 구분. 예: VT Ver 2 vs Ver 3 |
-| functionality generation | - | CF의 functionality characteristic 수준(세대) 표시 |
-| minimum control function | - | ISO 11783-3, -5, -12에 특정된 최소 기능 |
-| virtual terminal | VT | 그래픽 디스플레이와 입력 장치를 갖추고, 접속된 작업기·working set에 대해 운전자와의 정보 표시·입력을 제공하는 ECU |
-| universal terminal | UT | ISO 11783-6 정의 능력 중 보조 조작기(auxiliary control)를 제외한 functionality |
-| auxiliary input unit | - | 공용 보조 조작기를 제공하는 자율 CF. 물리적으로 ECU 안이나 VT 위에 위치할 수도 있다 |
-| auxiliary old / auxiliary new | AUX-O / AUX-N | ISO 11783-6의 Type 1 / Type 2 보조 조작기 functionality |
-| task controller | TC | MICS에서 process data의 송수신·기록을 담당하는 CF |
-| task controller basic | TC-BAS | 지리 참조가 필요 없는 ISO 11783-10 능력 |
-| task controller geo | TC-GEO | 지리 참조가 필요한 ISO 11783-10 능력 |
-| task controller section control | TC-SC | ISO 11783-10의 구간 제어(section control) 사양 |
-| data logger | DL | TC의 process data 프로토콜을 사용해 데이터 로깅을 수행하는 CF. 텔레메트리 시스템의 일부이거나, device description·process data 외에 브로드캐스트되는 다른 PG까지 수집하는 별도 CF일 수 있다. ISO 11783-10에 정의 |
-| file server | FS | 파일 저장소를 제공하고 파일 취급·접근 명령 집합을 사용하는 mobile implement bus 상의 CF |
-| client | - | 서버 또는 master의 서비스를 이용하는 mobile implement bus 상의 CF |
-| farm management information system | FMIS | 장부·급여·자원·필지 관리, GIS, 의사결정 지원, 작업(task) 관리 소프트웨어를 포함하는 농장 사무용 컴퓨터 시스템 |
-| process data | - | CF들이 주고받는 측정 데이터 및/또는 설정값(set point) 명령 |
-| sequence control system | - | sequence control master와 1개 이상의 client가 ISO 11783-14의 sequence control 기능을 수행하는 시스템 |
+| 7 응용(application) | 사용자에게 분산 정보 서비스 제공 | Part 6~14 |
+| 6 표현(presentation) | 데이터 표기법의 차이 흡수 | 없음 |
+| 5 세션(session) | 응용 사이 세션의 수립, 관리, 종료 | 없음 |
+| 4 전송(transport) | 양 끝 사이의 믿을 만한 전송 | Part 3의 TP와 ETP |
+| 3 네트워크(network) | 연결 기술의 차이 흡수 | Part 4 |
+| 2 데이터 링크(data link) | 블록 단위의 믿을 만한 전송 | Part 3 |
+| 1 물리(physical) | 비트의 전송 | Part 2 |
 
-### 데이터 사전·문자 인코딩 관련
+표에 다 담지 못한 일이 더 있다. 물리 계층은 전선에 접근하는 방법을 기계, 전기, 기능, 절차의 네 면에서 정한다. 데이터 링크 계층은 블록을 보내면서 동기를 맞추고 오류와 순서와 흐름을 제어한다. 네트워크 계층은 연결을 맺고 유지하고 끊는 일도 책임진다. 전송 계층은 양 끝 사이에서 오류를 복구하고 흐름을 조절하며, 아주 큰 메시지를 나눴다가 다시 합친다. 큰 메시지를 나누는 이 일을 ISO 11783에서는 TP와 ETP가 맡는데, 따로 전송 계층 문서를 두지 않고 데이터 링크 문서인 Part 3 안에 넣었다.
 
-| 용어 | 약어 | 정의 요지 |
+5층과 6층에 맡은 파트가 없는 것은 빠뜨린 것이 아니다. OSI 모델을 바탕으로 한 표준이라고 해서 꼭 일곱 층으로 나눌 필요는 없고, 근본이 되는 기능만 지원하면 된다. ISO 11783은 특정 산업의 특정 응용을 위한 통신이라 실제로 쓸 층만 정의했다. 층마다 파트를 하나씩 두고, 나머지 파트는 그 층의 기능을 뒷받침한다.
+
+## 네트워크의 모습과 요구사항 (6절)
+
+### 방송과 두 가지 메시지 형식 (6.1)
+
+ISO 11783의 네트워크는 트랙터 안쪽 장치들의 트랙터 버스(6.6.2)와 작업기가 붙는 작업기 버스(6.6.3)로 이뤄진다. Part 1은 둘을 트랙터 네트워크(tractor network), 작업기 네트워크(implement network)라고 부른다. 두 버스에서는 많은 메시지가 받는 쪽을 정하지 않고 모두에게 방송된다. 데이터가 늘 흐르고 있으니, 어떤 CF든 따로 요청하지 않고도 필요한 데이터를 골라 쓸 수 있다.
+
+한 CF에게만 보내야 하는 메시지도 있다. 이럴 때는 CAN ID 안에 받는 주소를 넣도록 정해 두었다. 그래서 메시지의 형식은 모두에게 보내는 것(global destination)과 한 CF에게 보내는 것(destination-specific)으로 나뉜다. 제조사 독점(proprietary) 통신도 허용되며, 형식은 이 둘 가운데 하나를 쓴다.
+
+### 물리 계층 (6.2)
+
+전선과 커넥터, 전원은 Part 2가 정한다. Part 1에는 그 뼈대만 있다.
+
+ECU의 버스 인터페이스는 ISO 11898-1:2015의 물리 시그널링 서브계층과 ISO 11898-2:2016의 물리 매체 접근 서브계층을 따라야 한다. 버스는 네 가닥을 함께 꼰 4선 꼬임 케이블(quad-twisted cable) 한 줄로 이뤄진다. 가지를 치지 않고 한 줄로 뻗으며, ECU는 저마다 짧은 선으로 이 케이블에 붙는다. 붙는 지점이 node다. 세그먼트의 양 끝에는 능동 TBC를 둔다(3.63).
+
+Part 2는 커넥터도 정한다. 작업기를 트랙터에 연결하는 커넥터, 장비에 이미 깔린 네트워크에 ECU를 더 붙이는 커넥터, 서비스 툴을 꽂는 커넥터가 따로 있다. 네트워크를 움직이는 데 필요한 전원과 그 연결 방법도 Part 2에서 찾는다.
+
+이렇게 이어 붙인 네트워크의 전형적인 모습을 단순하게 그리면 다음과 같다. IBBC는 작업기를 트랙터에 연결하는 분리 커넥터(Implement Bus Breakaway Connector)다.
+
+![엔진과 변속기 ECU가 붙은 트랙터 버스와 VT, TC, 작업기 ECU가 붙은 작업기 버스를 TECU가 잇는 구성](/images/study-isobus/20-two-bus-topology-light.png)
+![엔진과 변속기 ECU가 붙은 트랙터 버스와 VT, TC, 작업기 ECU가 붙은 작업기 버스를 TECU가 잇는 구성](/images/study-isobus/20-two-bus-topology-dark.png)
+
+트랙터 안에는 버스가 둘 있다. 트랙터 버스에는 엔진, 변속기, 히치 제어기가 붙는다. 그림에서는 줄였지만 브레이크 제어기도 이쪽에 붙는다. 작업기 버스에는 VT와 TC가 붙고, 역시 그림에 없는 관리 컴퓨터 게이트웨이가 함께 붙는다. 두 버스 사이는 TECU가 잇는데, 포트 1이 작업기 버스에, 포트 2가 트랙터 버스에 이어져 있다. 서비스 툴을 꽂는 진단 커넥터는 두 버스에 모두 닿아 있고, 작업기 버스에는 ECU를 더 붙일 수 있는 버스 연장 커넥터가 있다.
+
+작업기 버스는 트랙터의 앞뒤에 있는 분리 커넥터를 지나 밖으로 나간다. 뒤에 달거나 끄는 작업기도, 앞이나 옆에 다는 작업기도 이 커넥터로 같은 버스에 들어온다. 작업기 쪽에도 버스를 연장하는 연결이 있어야 하므로(6.6.4), 그 뒤에 작업기를 더 이을 수 있다.
+
+작업기 안의 ECU는 작업기 버스에 바로 붙기도 하고, 작업기 안에 따로 둔 네트워크에 붙기도 한다. 따로 둔 네트워크는 네트워크끼리 잇는 장치인 NIU를 거쳐 작업기 버스와 이어지며(6.4), ISO 11783이 아닌 다른 규격이어도 된다. NIU 하나에 포트가 셋 있어서 안쪽 네트워크 둘을 함께 잇는 구성도 있다. 조명 제어기 같은 ECU가 이런 안쪽 네트워크에 놓인다.
+
+### 데이터 링크 계층 (6.3)
+
+ECU는 ISO 11898-1:2015에 정의된 고전 CAN의 확장 프레임(CEFF, Classical Extended Frame Format), 곧 29비트 ID를 쓰는 프레임으로 통신해야 한다. CAN FD 프레임은 쓰면 안 된다.
+
+이 29비트에 무엇을 담을지는 [Part 3](/study/isobus/appendix-iso-part03)이 정한다. 메시지의 내용은 8비트 PF와 8비트 PS, 그리고 2비트짜리 data page 칸(EDP와 DP)으로 알아본다. 메시지를 보낼 때마다 ID 같은 덧붙는 비트가 따라가므로, 그 부담을 줄이려고 서로 관련된 데이터를 한 PDU에 묶어 담는다. 제조사가 자기 뜻대로 쓰는 제조사 독점 메시지도 따로 정의되어 있다.
+
+데이터가 8바이트를 넘으면 multi-packet 메시지로 보낸다. 1,785바이트까지는 TP(Transport Protocol)를 쓰고, 1,786바이트부터 117 MB까지는 ETP를 쓴다. Part 1은 ETP를 Part 6이 정한다고 적었지만, 지금 그 규정은 Part 3에 있다("표준 안에서 엇갈리는 곳").
+
+메시지마다 다른 것, 곧 전송 주기, 데이터 길이, data page, PF, PS나 DA, 기본 우선순위는 그 응용을 정하는 파트에서 찾는다. 속도 메시지라면 Part 7, TC의 메시지라면 Part 10이다.
+
+### 네트워크 계층 (6.4)
+
+네트워크와 네트워크를 이을 때는 NIU(Network Interconnect Unit)를 쓴다. 구조가 다른 두 네트워크를 연결한다면, 시스템을 꾸미는 쪽(통합자)은 NIU로 두 세그먼트를 서로 격리해야 한다.
+
+시스템이 커져도 NIU가 필요하다. Part 2가 정한 전기적 한계 때문에 한 네트워크에 붙일 수 있는 노드는 30개까지다. 이보다 많은 노드가 필요하면 작업기 시스템의 제조사가 NIU로 네트워크를 나눠 전기 부하의 한계를 지켜야 한다. NIU의 종류와 동작은 [Part 4](/study/isobus/appendix-iso-part04)가 정한다.
+
+### 네트워크 관리 (6.5)
+
+네트워크에서 통신하는 CF에는 저마다 SA가 필요하고, NAME도 하나씩 배정해야 한다. ECU 하나가 CF를 여럿 맡으면 그 수만큼 주소와 NAME이 있어야 한다. VT와 관리 컴퓨터 게이트웨이를 한 ECU에 담은 경우가 그 예다.
+
+CF를 서로 구별하는 64비트 NAME의 구성과, 주소를 정하고 충돌을 푸는 절차는 [Part 5](/study/isobus/appendix-iso-part05)에 있다. 주소는 미리 정해 두기도 하고, 전원이 들어올 때 제어기마다 그때그때 클레임하기도 한다. 미리 정해 둔 주소라고 해서 절차가 생략되지는 않는다. Part 5는 어떤 CF든 주소를 클레임한 뒤에야 다른 메시지를 보낼 수 있게 한다(4.1).
+
+NAME과 주소에 쓰는 번호는 표준 문서에 없고 isobus.net의 데이터베이스에 있다. 6.5는 그 가운데 다섯 가지를 든다. 목록 전체는 7절에 있다.
+
+- ISO 11783의 네트워크 관리 규격을 쓰는 산업
+- 특정 산업에 매이지 않은 CF에 미리 정해 둔 주소(preset address 또는 preferred address)
+- 농업과 임업 장비에 배정된 initial address
+- CF가 쓸 NAME
+- ECU를 만드는 제조사
+
+#### 주소를 읽는 예
+
+트랙터와 작업기 두 대로 이뤄진 네트워크를 예로 보자. 아래 표의 ECU 번호는 ECU를 서로 구별하려고 매긴 것일 뿐, 네트워크에서 쓰는 값이 아니다. 같은 구성을 그린 그림은 [19장](/study/isobus/19-isobus-part1-requirements)에 있다.
+
+| CF | 들어 있는 ECU | 주소 |
 |---|---|---|
-| data dictionary | DD | 데이터 변수와 그 식별자의 목록. ISO 11783-11에 정의 |
-| data dictionary element | DDE | data dictionary에 정의된 파라미터. Process Data Message(PDM)를 통한 제어·모니터링에 쓰인다 |
-| data dictionary identifier | DDI | DDE를 유일하게 식별하는 16-bit 번호. process data message에서 값·명령의 대상 DDE를 지정한다. 목록은 isobus.net |
-| char | - | 크기 1바이트의 단일 문자(주로 ISO/IEC 8859 계열) |
-| character | - | 알파벳 같은 단일 텍스트 자소·기호. 크기는 인코딩에 따라 가변 |
-| WideChar | - | little endian 2바이트로 인코딩되는 단일 문자 (예: 41h 00h = 'A') |
-| WideString | - | WideChar 0개 이상으로 구성되고 항상 byte order mark FEFFh가 앞에 붙는 문자열 |
-| code plane | - | 65536개 문자 코드의 그룹. Unicode/ISO/IEC 10646은 0~16의 17개 code plane으로 구성 |
-| surrogate pair | - | 16-bit high pair + 16-bit low pair로 구성되는 32-bit 문자 코드(UTF-16, code plane 1~16 문자용) |
+| 트랙터 버스의 CF 여섯 | 8~13번에 하나씩 | 35, 7, 30, 31, 3, 0 |
+| TECU | 7번 | 240 |
+| 관리 컴퓨터 게이트웨이 | 6번 | 37 |
+| VT | 6번 | 38 |
+| TC | 5번 | 247 |
+| 작업기 1의 CF 셋 | 2~4번에 하나씩 | a2, a3, a4 |
+| 작업기 2의 CF | 1번 | a1 |
 
-### VT 오브젝트·기타
+6번 ECU는 두 줄에 나온다. ECU 한 대에 VT와 게이트웨이가 함께 들어 있어서, 버스에 붙은 지점은 하나여도 주소는 따로 쓴다. 거꾸로 TECU는 두 버스에 하나씩 붙어 있지만 주소는 240 하나로 나타냈다. 트랙터 버스에는 주소가 7인 CF도 있는데, TECU의 ECU 번호 7과는 아무 관계가 없다.
 
-| 용어 | 정의 요지 |
-|---|---|
-| data mask | VT의 예약 표시 영역에 표시·조작용 오브젝트들을 담는 최상위 UI 오브젝트 |
-| alarm mask | VT에 표시할 경보 정보를 정의하는 오브젝트 |
-| soft key mask | VT에 표시할 soft key 오브젝트들을 담는 오브젝트 |
-| terminating bias circuit (TBC) | 네트워크 세그먼트 양 끝단에 요구되는 회로. CAN_H·CAN_L에 바이어스 전압과 공통 모드 임피던스 종단을 제공한다 |
-| safe state | 제어 시스템이 전부 또는 일부 고장 나도 운전자·주변인에 대한 위험이 허용 수준인 운전 모드 |
-| function | equipment가 목적 중 하나를 달성하는 동작·활동 |
-
-## 약어 (Clause 4)
-
-Clause 3에서 정의되지 않은 약어만 별도로 나열된다. 주요한 것: CAN(controller area network), OSI(open system interconnect), PS_DA/PS_GE(PDU specific 필드가 DA/GE로 쓰일 때), PTO(power take-off), RTB(request to broadcast), SLOT(scaling, limits, offset and transfer function), SRR(substitute remote request), IDE(identifier extension bit), LSB/MSB, OEM, GIS, GPS, UTC, WU(world units), XML/XSD, DTD, BNF, DID(device identifier), IDN(identification number) 등.
-
-## OSI 모델과 ISO 11783의 대응 (Clause 5)
-
-ISO/IEC 7498-1의 OSI 7계층 모델을 참조 틀로 사용한다. 각 계층의 역할은 일반적인 OSI 정의와 같다.
-
-| 계층 | 역할 요지 | ISO 11783에서의 담당 파트 |
-|---|---|---|
-| 7 Application | 사용자·분산 정보 서비스 접근 | -6, -7, -8, -9, -10, -11 등 응용 파트 |
-| 6 Presentation | 데이터 표현(문법) 차이로부터의 독립 | (명시적 분리 없음) |
-| 5 Session | 애플리케이션 간 세션 수립·관리·종료 | (명시적 분리 없음) |
-| 4 Transport | 종단 간 신뢰 전송, 대형 메시지 분할·재조립 | -3(TP), -6(ETP) |
-| 3 Network | 전송·스위칭 기술로부터 상위 계층 독립 | -4 (network interconnect unit) |
-| 2 Data link | 물리 계층 위의 신뢰성 있는 블록 전송 | -3 (CAN extended frame, PDU) |
-| 1 Physical | 물리 매체 상의 비트 스트림 전송 | -2 |
-
-핵심은 다음 두 가지다.
-
-- OSI 모델 기반 표준이라고 해서 7계층으로 명시적으로 분할될 필요는 없다. 근본 기능이 지원되면 된다.
-- ISO 11783은 특정 산업의 특정 응용을 위한 통신 시스템이므로 <strong>필요한 계층만</strong> 정의한다. 계층별로 별도 파트가 배정되고, 나머지 파트들이 계층에 대한 기능 지원을 제공한다.
-
-## 네트워크 구조와 요구사항 (Clause 6)
-
-### 브로드캐스트 중심 설계 (6.1)
-
-ISO 11783 네트워크(트랙터 네트워크·작업기 네트워크)에서는 다수의 메시지가 브로드캐스트된다. 데이터를 특정 목적지로 지정하지 않고 네트워크에 흘리므로, 어떤 CF든 별도의 요청 메시지 없이 그 데이터를 사용할 수 있다. 특정 CF에게 보내야 하는 메시지는 CAN 식별자 안에 destination address를 포함하는 목적지 지정 형식을 쓴다. 즉 메시지 형식은 <strong>global 목적지 형식</strong>과 <strong>destination-specific 형식</strong> 두 가지이며, proprietary 통신도 이 두 형식 중 하나로 허용된다.
-
-### 물리 계층 (6.2, ISO 11783-2)
-
-| 항목 | 내용 |
-|---|---|
-| 기반 규격 | 물리 시그널링 서브계층 ISO 11898-1:2015, 물리 매체 접근 서브계층 ISO 11898-2:2016 |
-| 케이블 구조 | 단일 선형(linear) quad-twisted(4연 꼬임) 케이블. 각 ECU는 노드에서 짧은 리드 케이블(stub)로 본선에 접속 |
-| 종단 | 네트워크 세그먼트 양 끝에 능동형 terminating bias circuit(TBC) |
-| 커넥터 | 작업기-트랙터 연결, 기존 네트워크에의 ECU 추가, 서비스 툴 접속용 커넥터를 -2에서 규정 |
-| 전원 | 네트워크 동작에 필요한 전원 공급원과 그 연결도 -2에서 규정 |
-
-전형적인 물리 구성(표준 Figure 2의 구조)은 다음과 같다.
-
-- <strong>트랙터 내부</strong>: 트랙터 네트워크(엔진, 변속기, 브레이크, 히치 컨트롤러 ECU + 종단)와 작업기 네트워크(VT, 관리 컴퓨터 게이트웨이, task controller, 진단 커넥터, 버스 연장 커넥터)가 있고, 둘을 tractor ECU가 연결한다.
-- <strong>작업기 버스의 연장</strong>: implement bus breakaway connector를 통해 후방 장착·견인 작업기, 전방·측방 장착 작업기로 이어진다.
-- <strong>작업기 내부</strong>: 각 작업기의 ECU들이 작업기 네트워크에 접속하며, 작업기 내부에 ISO 11783 또는 타 규격의 하위 네트워크를 두고 network interconnect unit으로 연결할 수 있다(예: 조명 컨트롤러).
-
-### 데이터 링크 계층 (6.3, ISO 11783-3)
-
-| 항목 | 내용 |
-|---|---|
-| 프레임 형식 | CAN Classical <strong>Extended Frame Format</strong>(29-bit 식별자, ISO 11898-1:2015). CAN FD 프레임 형식은 사용 금지 |
-| PDU 식별 | 8-bit PF + 8-bit PS + 2-bit data page(DP·EDP)로 PDU를 식별. 메시지 오버헤드를 줄이기 위해 연관된 데이터 항목·파라미터 여러 개를 하나의 PDU로 묶는다 |
-| proprietary | 제조사 고유 메시지용 PGN이 별도로 정의됨 |
-| 멀티 패킷 | 8바이트 초과 데이터는 multi-packet 메시지로 전송. -3의 transport protocol이 최대 1785바이트, -6의 extended transport protocol(ETP)이 1786바이트~117MB를 담당 |
-| 응용별 정의 | 각 응용 메시지의 전송 주기, 프레임 길이, DP/PF/PS/DA, 기본 우선순위는 해당 응용을 규정하는 파트에서 정의 |
-
-:::info ETP를 규정하는 파트는 판에 따라 다르다
-Part 1(2017) 6.3은 ETP를 -6의 소관으로 적는다. 반면 이 스터디가 근거로 쓴 ISO 11783-3:2018(FDIS)은 5.11에서 ETP를 데이터 링크 계층 기능으로 직접 정의하고, ISO 11783-6:2018도 오브젝트 풀 전송(Annex C)에서 "ISO 11783-3에 규정된 extended transport protocol"을 참조한다. 최신 판 기준으로는 ETP의 규정을 -3에서 찾는다.
-:::
-
-### 네트워크 계층 (6.4, ISO 11783-4)
-
-서로 다른 네트워크 아키텍처를 가진 두 네트워크를 연결할 때는, 통합자(integrator)가 network interconnect unit을 사용해 세그먼트를 상호 격리해야 한다. 또한 ISO 11783-2가 규정하는 세그먼트당 <strong>30노드 전기적 제한</strong>을 넘는 복잡한 시스템에서는, 작업기 제조사가 network interconnect unit으로 세그먼트를 분할하여 전기 부하 한도를 지켜야 한다.
-
-### 네트워크 관리 (6.5, ISO 11783-5)
-
-- 네트워크에서 통신하는 <strong>모든 CF는 source address(SA)가 필요</strong>하다. 한 ECU가 여러 CF를 수행하면 CF마다 주소가 필요하다.
-- CF의 유일 식별을 위해 ISO 11783-5가 <strong>64-bit NAME</strong>을 규정한다. SA 결정 절차와 주소 충돌 해소 절차도 -5에 정의된다.
-- SA는 사전 설정(preset)되거나, 전원 인가 시 각 컨트롤러가 동적으로 클레임한다.
-- ISO 11783 네트워크에서 통신하는 모든 CF에는 NAME이 할당되어야 한다. VT와 management gateway를 한 ECU에 담는 경우처럼, 하나의 ECU 안에 여러 NAME·주소가 공존할 수 있다.
-- isobus.net 데이터베이스가 관리하는 항목: NAME 필드용 산업(industry) 코드, 비특정 CF용 preset/preferred address, 농림업 장비용 initial address 할당, CF가 사용할 NAME 목록, ECU 제조사 목록.
-
-전형적 토폴로지(표준 Figure 3의 구조)에서는 트랙터 네트워크의 CF들(주소 예: 0, 3, 7, 30, 31, 35), tractor ECU(ECU 번호 7, 주소 240), 작업기 네트워크의 VT(38), management computer gateway(37), task controller(247), 그리고 작업기들의 CF(자기 구성 주소 a1~a4)가 각자 SA를 가지고 연결된다. 그림의 NOTE 2에 따르면 노드 옆(tractor ECU는 두 노드 사이 위쪽)의 작은 숫자는 CF를 담은 ECU의 번호이고 그 반대편 숫자가 CF의 주소다. 따라서 tractor ECU 위쪽의 7은 주소가 아니라 ECU 번호이고, tractor ECU는 두 세그먼트에 노드를 하나씩 두되 주소는 240 하나로 표시된다.
+작업기의 a1~a4는 숫자가 정해지지 않았다는 표시다. 작업기의 CF는 self-configurable address를 쓰므로, 전원이 들어와 클레임이 끝나야 주소가 정해진다. 나머지는 데이터베이스에서 찾을 수 있는 번호다. 전 산업 공통 목록에서 35는 히치 제어, 7은 PTO, 30은 전기 계통, 31은 시동 장치, 3은 변속기, 0은 엔진에 배정되어 있다.
 
 ### 네트워크 세그먼트 (6.6)
 
-ISO 11783은 2개 이상의 네트워크 세그먼트를 지원하며 기본 구분은 다음과 같다.
+#### 두 세그먼트 (6.6.1)
 
-| 세그먼트 | 역할 |
-|---|---|
-| tractor network | 트랙터(또는 1차 동력 유닛)의 구동계·섀시 제어와 데이터 통신 |
-| implement network | 작업기 상호 간, 그리고 작업기와 트랙터(주 동력 유닛) 간 제어·데이터 통신 |
+ISO 11783은 세그먼트를 둘 이상 지원하며, 기본이 되는 것은 둘이다. 트랙터 버스는 트랙터나 시스템의 주 동력 장치에서 구동계와 섀시를 제어하고 데이터를 주고받는 데 쓴다. 작업기 버스는 작업기끼리, 그리고 작업기와 트랙터 사이의 제어와 통신을 맡는다. 두 버스를 이으려면 TECU가 필요하다(6.7.2).
 
-두 세그먼트의 연결에는 <strong>tractor ECU가 필요</strong>하다.
+#### 트랙터 버스 (6.6.2)
 
-<strong>Tractor network</strong>는 트랙터 제조사가 관리하는 세그먼트다.
+트랙터의 구동계와 섀시에 있는 CF끼리 통신하는 버스이며, 트랙터 제조사가 관리한다. 여기에는 강제하는 요구가 없고 권고와 의도만 적혀 있다. 물리 계층은 Part 2를 따르는 것이 권장되고, 트랙터 제조사가 동의하지 않는 CF는 이 버스에 연결하지 않는 것이 표준의 의도다.
 
-- 구동계·섀시의 CF 간 제어·데이터 통신을 제공한다.
-- 물리 계층은 ISO 11783-2 준수가 권장 사항이다(트랙터 내부망이므로 강제가 아니다).
-- 트랙터 네트워크와 작업기 네트워크 모두 트랙터에 온보드로 통합될 수 있다.
-- 트랙터 제조사의 동의 없이는 외부 CF를 트랙터 네트워크에 접속하지 않는 것이 원칙이다.
-- 사용 메시지: ISO 11783-8(구동계)·-7(작업기 응용) 응용 메시지 및 -3의 proprietary 메시지.
+응용 메시지는 Part 8과 Part 7의 것, 그리고 Part 3의 제조사 독점 메시지를 쓸 수 있다. 트랙터 버스와 작업기 버스는 둘 다 트랙터 안에 둘 수 있다.
 
-<strong>Implement network</strong>는 작업기 간, 그리고 트랙터-작업기 간 통신을 지원하도록 설계해야 하는 세그먼트다.
+#### 작업기 버스 (6.6.3)
 
-- ISO 11783의 해당 요구사항을 만족해야 한다(shall). 트랙터 위와 작업기 위에 걸쳐 존재한다.
-- 물리 계층 커넥터는 ISO 11783-2를 준수해야 한다.
-- 응용 메시지는 ISO 11783-7에 정의된다. 구동계 메시지(ISO 11783-8)도 작업기 네트워크의 CF 주소로 사용할 수 있다.
+작업기 버스에는 반드시 지켜야 할 요구가 걸려 있다. 작업기끼리, 그리고 트랙터와 작업기가 통신할 수 있게 설계해야 하고, ISO 11783에서 해당하는 요구사항을 만족해야 한다. 커넥터도 Part 2를 따라야 한다. 트랙터에서 작업기까지 이어져 여러 회사의 장비가 만나는 곳이라 트랙터 버스보다 엄격하게 정한 것으로 보인다(추론).
 
-<strong>권장 구성(6.6.4)</strong>은 주소 운용의 실무 지침이다.
+응용 메시지는 Part 7이 정의한다. 파워트레인 메시지(Part 8)도 작업기 버스의 CF가 쓸 수 있다.
 
-| 항목 | 권장/요구 |
-|---|---|
-| 트랙터 네트워크 CF | isobus.net 데이터베이스의 preferred address 사용 권장 |
-| 접속 작업기의 CF 수 | self-configurable address를 쓰는 <strong>128~237 범위의 110개 주소</strong>로 제한해야 한다(shall) |
-| 작업기 주소 할당 | ISO 11783-5의 절차에 따라야 한다(shall) |
-| 네트워크 연장 | 작업기는 추가 작업기를 직렬(serial) 방식으로 이어 붙일 수 있는 연장 커넥터를 제공해야 한다 |
-| 다수 ECU 작업기 | network interconnection ECU를 두어 추가 ECU를 작업기 네트워크로부터 격리할 수 있다 |
+#### 권장 구성 (6.6.4)
 
-여러 작업기를 동시에 접속할 때는 (노드 수·주소 수 등의) 현실적 제약이 존재한다는 점도 명시되어 있다.
+제목은 권장이지만 꼭 지켜야 할 요구가 섞여 있다.
 
-## 전용 ECU 기능 (6.7)
+- 트랙터 버스의 CF는 데이터베이스에 있는 preferred address를 쓰는 것이 권장된다.
+- 연결된 작업기가 쓰는 CF의 수는 self-configurable address를 쓰는 128~237의 110개 안으로 제한해야 한다.
+- 작업기의 주소는 Part 5의 절차로 배정해야 한다.
+- 작업기는 다른 작업기를 직렬로 더 이을 수 있도록 네트워크를 연장하는 연결을 제공해야 한다.
+- ECU가 여럿인 작업기는 네트워크를 잇는 ECU를 하나 두어, 나머지 ECU를 작업기 버스에서 격리할 수 있다.
 
-### Virtual terminal (6.7.1)
+작업기를 여러 대 이을 때는 현실적인 한계가 있다는 말도 덧붙어 있지만, 한계가 얼마인지는 표준이 정하지 않는다. 주소의 범위는 Part 5에 다르게 적혀 있다("표준 안에서 엇갈리는 곳").
 
-VT는 표준화된 메시지를 사용해 작업기 또는 트랙터의 운전자 인터페이스를 제공한다. 요구사항은 ISO 11783-6에 규정된다. VT는 작업기 네트워크에 접속되며, tractor ECU나 작업기 네트워크에 연결된 트랙터 내부의 다른 ECU도 작업기 working set과 동일한 방법으로 VT를 이용할 수 있다. 즉 트랙터 기능도 작업기와 같은 자격으로 VT 화면을 쓴다.
+### 전용 ECU 기능 (6.7)
 
-### Tractor ECU (6.7.2)
+#### VT (6.7.1)
 
-트랙터 네트워크와 작업기 네트워크 사이에는 <strong>전기적 격리와 메시지 격리를 모두 보장하는 network interconnect unit을 두어야 한다</strong>(shall). 두 네트워크를 모두 갖춘 시스템에서 그 역할을 하는 것이 tractor ECU(또는 유사 유닛)다.
+VT는 표준 메시지로 작업기나 트랙터의 조작 화면을 제공한다. 요구사항은 [Part 6](/study/isobus/appendix-iso-part06)에 있다. 작업기 버스에 붙어 있지만 작업기만 쓰라는 장치는 아니다. TECU나, 작업기 버스에 연결된 트랙터 안의 다른 ECU도 작업기의 Working Set과 같은 방법으로 VT를 쓸 수 있다.
 
-- 작업기 네트워크의 implement control function이 보내는 ISO 11783-7 메시지 요청을 수신·해석한다.
-- 해석한 요청을 트랙터 네트워크의 ECU들과 통신하여 처리한다.
-- 요청·명령한 ECU에게 적절한 acknowledgement 또는 응답을 제공해야 한다.
-- ISO 11783-9에 따라 기본 정보(basic information)를 제공하고 명령 메시지에 따라 동작해야 한다.
+#### TECU (6.7.2)
 
-정리하면 tractor ECU는 게이트웨이이자, 작업기 측에 트랙터 정보(속도, PTO, 히치 등)를 표준 형태로 노출하는 대리자다.
+트랙터 버스와 작업기 버스 사이에는 NIU를 두어 전기도 메시지도 서로 격리해야 한다. 격리해 두면 작업기가 트랙터에 물어볼 길도 막히므로, 둘 사이에서 말을 전해 줄 장치가 필요하다. 두 버스가 모두 있는 시스템이라면, 트랙터나 주 동력 장치를 만든 회사는 이 일을 TECU나 그와 비슷한 장치에 맡길 수 있다.
 
-### Task controller (6.7.3)
+TECU는 작업기의 CF가 Part 7의 메시지를 요청하면 그 뜻을 풀어, 트랙터 버스의 ECU들과 대신 통신한다. 요청하거나 명령한 ECU에는 알맞은 확인 응답이나 응답을 돌려줘야 한다. 또 Part 9에 따라 기본 정보를 제공하고 명령 메시지대로 동작해야 한다. 자세한 것은 [22장](/study/isobus/22-tractor-ecu)과 [Part 9 정리](/study/isobus/appendix-iso-part09)에 있다.
 
-TC는 ISO 11783 네트워크를 통한 작업기 기능의 <strong>스케줄 기반 제어</strong>를 제공한다. 동작 흐름은 다음과 같다.
+#### TC (6.7.3)
 
-1. FMIS 인터페이스로 수신한 작업(task) 데이터를 TC에 저장한다.
-2. TC가 작업을 스케줄링하고, 실행 대상 CF에게 작업기 네트워크로 제어 메시지를 보낸다.
-3. 작업 수행 중 CF들로부터 받은 데이터를 기록한다.
-4. 기록된 데이터를 작업기 네트워크 상의 FMIS 인터페이스를 통해 FMIS로 전송한다.
+TC는 일정에 맞춰 작업기의 기능을 제어하고 그 결과를 기록한다. 작업 데이터는 사무실에서 내려와 밭을 거쳐 다시 사무실로 돌아간다.
 
-TC의 동작과 CF와 주고받는 메시지 형식은 ISO 11783-10, 메시지에 쓰이는 데이터 요소의 정의는 ISO 11783-11의 data dictionary에 규정된다.
+1. FMIS 인터페이스가 받은 작업(task) 데이터를 TC가 저장한다.
+2. TC가 작업의 일정을 잡고, 알맞은 CF에 제어 메시지를 보내 실행하게 한다.
+3. 작업이 진행되는 동안 CF가 보낸 데이터를 TC가 기록한다.
+4. 기록한 데이터는 작업기 버스의 FMIS 인터페이스를 거쳐 FMIS로 간다.
 
-### Farm management computer interface (6.7.4)
+TC의 동작과, CF와 주고받는 메시지의 형식은 [Part 10](/study/isobus/appendix-iso-part10)에 있다. 메시지에 쓰는 데이터 요소의 정의는 [Part 11](/study/isobus/appendix-iso-part11)의 데이터 사전에서 찾는다.
 
-작업기 네트워크는 농장 관리 컴퓨터로의 게이트웨이를 포함할 수 있다. FMIS 쪽 게이트웨이의 물리 인터페이스는 ISO 11783이 규정하지 않는다(자유). FMIS의 파일에서 유래한 데이터를 FMIS 인터페이스에 제공할 때는 ISO 11783-10에 정의된 메시지를 사용해야 한다.
+#### FMIS 인터페이스 (6.7.4)
 
-## 공통 서비스 (6.8 ~ 6.14)
+작업기 버스에는 농장 관리 컴퓨터로 이어지는 게이트웨이를 두어도 된다. 이 게이트웨이가 FMIS와 어떤 선이나 매체로 이어지는지는 ISO 11783이 정하지 않는다. 다만 FMIS의 파일에서 나온 데이터를 FMIS 인터페이스에 줄 때는 Part 10에 정의된 메시지를 써야 한다.
 
-| 절 | 주제 | 내용 요지 |
+### 공통 서비스 (6.8~6.12)
+
+특정 ECU 하나가 아니라 여러 CF가 함께 쓰는 서비스도 있다. Part 1은 다섯 가지를 들고, 하는 일과 그것을 정한 파트만 짧게 적는다.
+
+진단(6.8)은 네트워크가 제대로 동작하지 않을 때 원인이 된 고장을 찾는 일이다. 여기에 쓰는 메시지는 [Part 12](/study/isobus/appendix-iso-part12)가 정하며, 그 파트가 인용하는 다른 진단 표준에도 같은 메시지가 있다.
+
+파일 서버(6.9)는 데이터 파일을 맡아 두는 CF다. 이 CF와, 다른 CF가 파일을 읽고 쓰는 데 쓸 명령은 [Part 13](/study/isobus/appendix-iso-part13)이 정한다.
+
+시퀀스 제어(6.10)는 운전자가 조작한 기능의 순서를 여러 벌 기록해 두었다가, 운전자가 시키면 그대로 재생하는 기능이다. 트랙터의 기능이든 다른 CF의 기능이든 기록할 수 있다. 밭 끝에서 돌 때마다 되풀이하는 조작을 다루는 헤드랜드 관리(headland management)가 이것으로 만드는 대표적인 시스템이며, 메시지는 [Part 14](/study/isobus/appendix-iso-part14)에 있다.
+
+Process Data 메시지(6.11)는 TC가 하나 이상의 CF에 데이터를 보낼 때 쓴다. 작업기 버스에 있는 다른 CF에게 데이터를 보내는 데도 쓸 수 있다. 구조는 Part 10이 정하고, 데이터의 정의는 isobus.net의 데이터 사전에 있다.
+
+Working Set(6.12)은 CF 여럿이 한 응용에 속한다는 것을 네트워크에 알리는 장치다. 정의와 운영 규칙, Working Set을 세우는 데 필요한 메시지는 Part 6과 Part 7에 있다([26장](/study/isobus/26-isobus-network-mgmt)).
+
+### 안전 모드 (6.13)
+
+ISO 11783을 따르는 CF는 VT, 보조 조작 장치, TC에 메시지를 보내 정보를 보여 주고 조작을 맡긴다. 통신이 표준대로 이뤄진다고 해서 그 조작이 안전한 것은 아니다. 그래서 제조사가 지켜야 할 것 두 가지를 따로 요구한다.
+
+- VT, 보조 조작 장치, TC에 요청하는 조작이 해당 안전 표준에 맞게 설계되고 제작되었음을 제조사가 보장해야 한다.
+- 제어기가 제공하는 기능은 의도한 효과를 내면서 사람이 다칠 위험으로 이어지지 않게 설계해야 한다.
+
+전원이나 통신이 끊겼을 때 작업기가 어떻게 동작해야 하는지 같은 더 자세한 요구는 [Part 9](/study/isobus/appendix-iso-part09)의 4.7에 있다.
+
+### 파라미터와 메시지를 더하는 길 (6.14)
+
+트랙터와 작업기 사이의 메시지는 Part 7이, 트랙터 파워트레인의 메시지는 Part 8이 정한다. 여기에 없는 것이 필요하면 특정 응용을 위해 개발한 메시지 묶음을 ISO 11783에 더할 수 있다. 새 번호를 더하거나 있는 번호를 고쳐 달라는 요청은 데이터베이스에 있는 요청 양식으로 유지관리 기관(Maintenance Agency, MA)에 낸다. 절차는 부속서 A에 있다.
+
+## 번호를 모아 둔 데이터베이스 (7절, 부속서 A)
+
+### 일곱 가지 목록 (7절)
+
+PGN, 주소, NAME에 쓰는 번호는 [isobus.net](https://www.isobus.net/isobus/)의 전자 데이터베이스에 있다. 1판은 이 목록을 부속서로 실었지만, 2판은 문서에서 모두 빼고 온라인 목록을 가리키기만 한다. 데이터베이스의 번호는 SAE에도 공식으로 등록되어 J1939 권고 실무(recommended practice)의 일부가 된다.
+
+데이터베이스가 제공하는 현행 목록은 일곱 가지다. 마지막 열은 같은 내용이 담긴 내려받기 파일의 이름이다.
+
+| 목록 | 담긴 것 | 파일 이름 |
 |---|---|---|
-| 6.8 | Diagnostics | 네트워크 오동작의 고장 원인 파악에 사용할 메시지를 ISO 11783-12가 규정한다. 해당 메시지는 참조되는 다른 진단 표준들에도 규정되어 있다 |
-| 6.9 | File server | 데이터 파일 저장소를 제공하는 CF와, 다른 CF가 그 파일을 읽고 쓰는 데 사용할 명령 집합을 ISO 11783-13이 규정한다 |
-| 6.10 | Sequence control | 트랙터 또는 임의 CF의 운전자 조작 기능 시퀀스를 여러 개 기록해 두었다가 운전자 명령으로 재생하는 메시지를 ISO 11783-14가 규정한다. headland management(두렁 선회 관리) 같은 제어 시스템이 대표 사례다 |
-| 6.11 | Process data | process data 메시지는 TC에서 1개 이상의 CF로 데이터를 전송하는 데 쓰이며, 작업기 네트워크의 다른 CF로 데이터를 보낼 때도 쓸 수 있다. 메시지 구조는 ISO 11783-10, 데이터 정의는 isobus.net의 data dictionary |
-| 6.12 | Working sets | 특정 애플리케이션에 연관된 CF 집합을 네트워크에 알리는 메커니즘. working set의 정의, 운영 규칙, 수립 메시지는 ISO 11783-6과 -7에 규정 |
-| 6.13 | Safe mode operation | VT·auxiliary controller·TC로 보내는 정보·제어는 이 표준에 따르되, 거기서 요청되는 제어가 관련 안전 표준에 맞게 설계·제작되었음은 <strong>제조사가 보증해야 한다</strong>. 컨트롤러가 제공하는 기능은 의도한 효과가 발생하되 상해 위험으로 이어지지 않도록 설계해야 한다. 추가 safe mode 요구사항은 ISO 11783-9 |
-| 6.14 | 파라미터·메시지 추가 | 작업기-트랙터 통신 메시지는 -7, 트랙터 구동계 메시지는 -8에 규정. 특정 응용을 위한 메시지 집합을 ISO 11783에 추가할 수 있으며, 신규 코드 추가·갱신 요청은 데이터베이스에 게시된 code request form으로 유지관리 기관(MA)에 제출한다 |
+| Parameter group assignments | 배정된 PGN | SPNs and PGNs |
+| Industry groups | 산업의 번호 | Industry Groups |
+| Industry group 0 preferred addresses | 전 산업 공통 주소 | Global Source Addresses |
+| Industry group 2 initial addresses | 농림업 장비의 주소 | IG2 Source Addresses |
+| NAMEs | 산업마다 다른 기능 번호 | IG Specific NAME Function |
+| All industry NAMEs | 전 산업 공통 기능 번호 | Global NAME Functions |
+| Manufacturer codes | 제조사 번호 | Manufacturer IDs |
 
-:::warning 안전 책임의 소재
-표준은 통신 방법만 정의한다. VT·보조 조작기·TC를 통해 원격으로 구동되는 기능이 안전 표준에 부합하는지, 오동작 시 상해로 이어지지 않는지는 전적으로 제조사 책임이다. 이는 6.13과 ISO 11783-9의 safe state 개념(시스템 일부가 고장 나도 허용 가능한 위험 수준을 유지하는 운전 모드)으로 뒷받침된다.
-:::
+isobus.net의 ISOBUS Parameters 묶음을 CSV로 내려받으면 이 파일이 모두 들어 있다. 목록과 파일의 짝은 이름과 내용을 보고 맞췄다(추론). 프로세스 데이터의 번호인 DDI는 여기에 없고 데이터 사전으로 따로 관리한다([Part 11 정리](/study/isobus/appendix-iso-part11)).
 
-## ISO 11783-1 전자 데이터베이스 (Clause 7)
+제조사 번호 가운데 0은 실험과 개발에만 쓰도록 떼어 둔 값이다. 자기 번호를 받기 전에 시제품을 시험할 때 쓰면 다른 회사의 번호와 겹치지 않는다.
 
-parameter group·address·identity 할당을 담은 전자 데이터베이스는 isobus.net에서 접근한다. 모든 항목은 SAE J1939에 공식 등록된다. 데이터베이스가 제공하는 현행 목록은 다음과 같다.
+### 농림업 장비의 주소 (7절)
 
-| 목록 | 내용 |
+작업기를 만들 때 자주 찾게 되는 것은 농림업(industry group 2)의 주소 목록이다. 데이터베이스의 2025년 9월 26일 판에는 이렇게 배정되어 있다.
+
+| 주소 | 배정된 CF |
 |---|---|
-| Parameter group assignments | 할당된 PGN 목록 |
-| Industry groups | 할당된 industry group 목록 |
-| Industry group 0 preferred addresses | 전 산업 공통(IG 0) preferred address 목록 |
-| Industry group 2 initial addresses | 농림업(IG 2) initial address 목록 |
-| NAMEs | 할당된 NAME(function) 목록 |
-| All industry NAMEs | 전 산업 공통 NAME 목록 |
-| Manufacturer codes | 제조사 코드 목록 |
+| 128~235 | 스스로 주소를 고르는 CF |
+| 236 | DL |
+| 237 | TIM 서버 |
+| 238 | 시퀀스 제어의 마스터 |
+| 239 | 움직이는 부위의 다축 위치 제어 |
+| 240 | TECU |
+| 241 | 탈곡부로 되돌아온 미탈곡물 감시 |
+| 242 | 수확기 헤더 제어 |
+| 243 | 수확 손실 감시 |
+| 244 | 수확물 수분 측정 |
+| 245 | 작업기 버스에 붙은, VT가 아닌 화면 |
+| 246 | 보조 조작 장치가 아닌 운전자 조작 장치 |
+| 247 | TC |
 
-:::tip 실무 포인트
-ISO 11783 스택을 구현할 때 NAME의 manufacturer code, function code, industry group 값과 preferred address는 이 데이터베이스에서 조회·신청한다. 신규 PGN·주소·identity 할당이나 기존 항목의 설명 갱신은 Annex A가 안내하는 대로 isobus.net의 request form으로 신청하며, ISO/TMB가 지정한 유지관리 기관(MA)이 처리하고 SAE J1939 위원회와 코드 등록을 동기화한다.
+236부터는 맡은 기능이 정해진 preferred address다. 그렇다고 고정된 주소는 아니어서, 이 주소를 쓰는 농림업 장비도 모두 self-configurable이어야 한다. 작업기 버스에서 함께 쓰는 VT(38)는 이 목록이 아니라 전 산업 공통 목록에 있다.
+
+### 새 번호를 받는 절차 (부속서 A)
+
+새 PG나 주소, NAME에 쓸 번호가 필요하거나 이미 있는 번호의 설명을 고치고 싶으면 데이터베이스에 있는 요청 양식을 쓴다. 요청은 ISO 기술관리이사회(ISO/TMB)가 지정한 유지관리 기관이 처리하며, 등록한 번호를 SAE J1939 위원회와 맞춰 둔다. 이 기관의 사무국은 독일기계공업협회(VDMA, German Engineering Federation)가 독일 표준화 기구 DIN을 대신해 맡는다.
+
+지금 isobus.net에 올라 있는 것은 SAE J1939 요청 양식이다. DDI는 이 양식을 쓰지 않고 같은 사이트의 신청 화면에서 요청한다.
+
+## 참고 문헌
+
+SAE J1939는 주제별로 문서가 나뉘어 있어 ISO 11783의 파트와 짝을 지어 볼 수 있다. 짝은 문서의 주제를 보고 맞춘 것이다(추론).
+
+- J1939-21(데이터 링크 계층): Part 3
+- J1939-31(네트워크 계층): Part 4
+- J1939-81(네트워크 관리): Part 5
+- J1939-71(차량 응용 계층): Part 8
+- J1939-73(진단): Part 12
+
+여기에 J1939 본편과 J1939-74(구성 가능한 메시지), J1939-75(발전기와 산업용 장비)도 실려 있다.
+
+그 밖에는 OSI 기본 모델(ISO/IEC 7498-1), 문자 집합(ISO/IEC 8859-1, ISO/IEC 10646), 저속 직렬 통신(ISO 11519-1), 견인차와 피견인차 사이의 통신(ISO 11992), CAN으로 하는 진단 통신 DoCAN(ISO 15765)이 있다. 선박 쪽 규격인 IEC 61162-3, NMEA 0183, ITU M.493-9, ITU M.821-1도 목록에 들어 있다.
+
+## 표준 안에서 엇갈리는 곳
+
+파트마다 나온 해가 다르다 보니 같은 것을 다르게 적은 곳이 있다. 어느 쪽을 따라야 하는지, 왜 그런지를 함께 적었다.
+
+### ETP를 정하는 파트 (6.3)
+
+1,786바이트부터 쓰는 ETP가 어디에 규정되어 있는지는 문서마다 다르게 적혀 있다.
+
+| 문서 | ETP가 있다고 적은 곳 |
+|---|---|
+| Part 1:2017 6.3 | Part 6 |
+| Part 13:2011 5.1 | Part 6 |
+| Part 14:2013 D.6 | Part 6 |
+| Part 10:2015 6.6.2 | Part 3 |
+| Part 6:2018 C.2.1 | Part 3 |
+| Part 3:2018 5.11 | 이 절에서 직접 정의 |
+
+실제 규정이 있는 곳은 Part 3이다. Part 3은 TP(5.10.1)와 ETP(5.11.1)를 모두 데이터 링크 계층의 일부로 다룬다고 밝힌다. Part 6을 가리키는 문서를 읽을 때도 ETP는 [Part 3 정리](/study/isobus/appendix-iso-part03)의 5.11에서 찾는다.
+
+### ETP로 보낼 수 있는 최대 크기 (3.22와 ISO 11783-3:2018 5.11.3)
+
+Part 1의 정의는 117,440,512바이트까지이고 Part 3의 계산은 117,440,505바이트까지다. 두 값의 차이는 패킷 하나에 실리는 데이터인 7바이트다. Part 1은 2²⁴ × 7로, Part 3은 (2²⁴ − 1) × 7로 셈했기 때문이다. 패킷의 번호를 3바이트로 적으므로 쓸 수 있는 번호는 2²⁴ − 1까지다. 보내는 쪽은 Part 3의 값을 한계로 잡아야 한다.
+
+### 작업기가 쓰는 주소의 범위 (6.6.4와 ISO 11783-5:2019 4.2.3, 4.3.3.3)
+
+작업기의 CF가 고를 수 있는 주소는 세 곳에 서로 다르게 적혀 있다.
+
+| 문서 | 범위 | 개수 |
+|---|---|---:|
+| Part 1 6.6.4 | 128~237 | 110 |
+| Part 5 4.2.3, 4.3.3.3 | 128~247 | 120 |
+| 데이터베이스의 농림업 주소 목록 | 128~235 | 108 |
+
+Part 5의 범위는 self-configurable address 전체다. 그 위쪽에는 특정 기능의 preferred address가 섞여 있어서, 새 주소를 고를 때는 아래쪽부터 쓰는 것이 권장된다. Part 1은 그 위쪽을 미리 빼고 작업기의 몫을 정한 것으로 보인다(추론). 그런데 지금 목록에는 236과 237에도 DL과 TIM 서버가 배정되어 있다. 128~235에서 고르면 어느 문서로 읽어도 맞는다.
+
+### initial address의 뜻 (3.32, 7절과 ISO 11783-5:2019 4.3.3.4)
+
+Part 1의 정의로는 스스로 주소를 고르는 ECU가 처음 전원을 켰을 때 정한 SA다. Part 5에서는 전원을 켤 때마다 가장 먼저 클레임을 시도하는 주소를 뜻한다. 제품을 만들 때는 preferred address로 맞춰 두고, 다른 주소를 얻게 되면 그 주소로 바꿔 저장해 다음 전원부터 쓴다. 7절의 목록 이름에 나오는 initial address는 농림업의 기능에 배정된 주소를 가리킨다. 구현할 때는 저장하고 바꾸는 시점까지 정한 Part 5를 따른다.
+
+### TECU가 꼭 있어야 하는가 (6.6.1과 6.7.2)
+
+6.6.1은 두 버스를 잇는 데 TECU가 필요하다고 하고, 6.7.2는 격리하는 NIU를 반드시 두되 작업기의 요청을 받는 일은 TECU나 비슷한 장치에 맡길 수 있다고 한다. Part 4의 5.1.3은 두 버스 사이에 TECU라는 특수한 NIU가 있어야 한다고 못 박는다. TECU를 두면 세 곳을 모두 만족한다.
+
+### 이름과 목록의 차이
+
+- 네트워크를 잇는 장치를 Part 1은 network interconnect unit, Part 4는 network interconnection unit이라고 적는다. 6.6.4에 나오는 network interconnection ECU도 같은 장치로 읽힌다(추론).
+- DDE의 E를 Part 1은 element, Part 10은 entity로 푼다. 가리키는 것은 같다([Part 11 정리](/study/isobus/appendix-iso-part11)).
+- 6.5는 데이터베이스에 NAME의 칸에 쓰는 번호가 있다며 다섯 가지를 들지만, 그 가운데 둘은 주소의 목록이다. 정확한 목록은 7절을 본다.
+
+### 문서에서 빠진 옛 표를 가리키는 곳 (ISO 11783-7:2015 A.29.4)
+
+Part 7은 적합성 시험을 한 기관의 제조사 번호를 ISO 11783-1:2007의 부속서 표에서 찾으라고 한다. 그 표는 2판에서 데이터베이스로 옮겨졌으므로, 이제는 Manufacturer codes 목록에서 찾는다.
+
+::: tip 핵심 정리
+- ISO 11783은 열네 파트로 나뉘고 저마다 따로 개정된다. 같은 것을 다르게 적은 곳은 새 판이나 직접 규정한 파트를 따른다.
+- 주소와 NAME은 ECU가 아니라 CF마다 하나씩 붙는다. ECU 하나에 CF가 여럿이면 주소와 NAME도 여럿이다.
+- 고전 CAN의 확장 프레임을 써야 하고 CAN FD는 쓰면 안 된다. 노드가 30개를 넘으면 NIU로 네트워크를 나눈다.
+- 트랙터 버스와 작업기 버스는 전기도 메시지도 서로 격리해야 하고, 그 사이는 TECU가 잇는다.
+- 작업기의 CF는 Part 5의 절차로 주소를 얻는다. 128~235에서 고르면 어느 문서와도 맞는다.
+- PGN, 주소, NAME, 제조사의 번호는 isobus.net에 있고, 새 번호는 요청 양식으로 유지관리 기관에 신청한다.
 :::
-
-## 부속서·참고문헌
-
-- <strong>Annex A(informative)</strong>: 신규 할당·갱신 요청 양식이 isobus.net 데이터베이스에 있다는 안내와 MA의 처리 절차 설명이 전부다.
-- <strong>Bibliography</strong>: OSI 기본 모델(ISO/IEC 7498-1), 문자 집합(ISO/IEC 8859-1, 10646), 견인차-피견인차 통신(ISO 11992), DoCAN 진단(ISO 15765), 해상 전자기기 인터페이스(IEC 61162-3, NMEA 0183, ITU M.493-9/M.821-1), 그리고 SAE J1939 본편과 J1939-21(데이터 링크), -31(네트워크), -71(차량 응용), -73(진단), -74(configurable messaging), -75(발전기·산업), -81(네트워크 관리) 등이 참고로 나열된다. ISO 11783 각 파트가 어느 J1939 문서와 짝을 이루는지 가늠하는 지도 역할을 한다.

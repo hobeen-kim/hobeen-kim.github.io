@@ -1,6 +1,6 @@
 ---
 title: "표준 정리: Part 3(Data link layer)"
-description: "ISO 11783-3(Data link layer)에서 CAN 식별자 구성, PGN 체계, Transport Protocol을 정리한 표준 요약이다."
+description: "CAN 프레임에 메시지를 싣는 규칙과 PGN 체계, 요청과 확인 응답, 긴 데이터를 나눠 보내는 TP와 ETP의 바이트 배치와 시간 값을 ISO 11783-3의 절 순서로 정리한다."
 date: 2026-08-21
 tags: [ISOBUS, ISO11783, 표준정리]
 prev: /study/isobus/appendix-iso-part01
@@ -10,823 +10,1198 @@ next: /study/isobus/appendix-iso-part04
 # ISO 11783-3: Data link layer 정리
 
 ::: info 이 문서에 대해
-ISO 11783-3 표준 원문을 학습 목적으로 재구성한 <strong>비공식 요약·해설</strong>이다. 규범적 판단이 필요할 때는 반드시 원문 표준을 확인해야 한다.
+ISO 11783-3:2018(4판)을 학습 목적으로 다시 정리한 비공식 요약이다. 발행 직전의 최종안(ISO/FDIS 11783-3:2018)을 바탕으로 했다. 규범으로 판단해야 할 때는 표준 문서를 확인한다. 지금의 최신판은 [2026년 3월에 나온 5판](https://www.iso.org/standard/89949.html)이며, 거기서 무엇이 바뀌었는지는 이 페이지에 담지 못했다.
 :::
 
-::: tip 처음 읽는다면
-이 페이지는 데이터 링크 계층(Part 3: CAN 프레임에 메시지를 싣는 규칙과 긴 데이터를 나눠 보내는 방법)을 원문의 절 구조대로 요약한 참고 자료다. PGN 체계, Request와 ACK, TP와 ETP의 바이트 규칙을 원문 순서로 확인할 때 펼쳐 본다. 처음이라면 [9장 J1939 메시지 구조: 29비트 ID, PGN, SPN](/study/isobus/09-j1939-message), [10장 요청과 응답: Request, ACK, Group function](/study/isobus/10-j1939-request-ack), [15장 Transport Protocol 기초: 8바이트보다 긴 데이터 보내기](/study/isobus/15-tp-bam-cmdt)를 먼저 읽는다.
+트랙터와 거기에 달아 쓰는 작업기에는 제어 장치가 여럿 들어 있고, 이 장치들은 버스라고 부르는 통신선 하나를 함께 쓴다. 버스에서는 데이터를 프레임이라는 작은 묶음에 담아 보내는데, 프레임 하나에는 8바이트까지만 들어간다. 그러면 프레임의 어느 칸에 무엇을 적어야 상대가 알아들을까. 다른 장치에 데이터를 달라고 하거나 8바이트보다 긴 데이터를 보내려면 어떻게 해야 할까. ISO 11783-3은 이런 물음에 답하는 문서다. 버스의 바탕이 되는 통신 규격 CAN의 프레임에 ISOBUS의 메시지를 싣는 방법과, 프레임 하나에 담기지 않는 데이터를 나눠 보내는 방법을 정한다.
+
+이 페이지는 그 규칙과 값을 찾아보는 자료라서 표준의 절 순서를 그대로 따르고, 제목의 괄호 안에 절 번호를 적었다. 처음 배운다면 메시지의 구조를 다루는 [9장](/study/isobus/09-j1939-message), 요청과 응답을 다루는 [10장](/study/isobus/10-j1939-request-ack), 긴 데이터를 다루는 [15장](/study/isobus/15-tp-bam-cmdt)을 먼저 읽는다.
+
+표준은 반드시 지킬 것과 권하는 것을 가려 적는다. 이 페이지에서도 요구는 "해야 한다"와 "안 된다"로, 권고는 "좋다"와 "권장된다"로, 허용은 "해도 된다"로 적었다. 바이트와 비트는 모두 1부터 센다. 데이터의 첫 바이트가 Byte 1이고, 바이트에서 가장 높은 자리가 Bit 8이다.
+
+메시지를 주고받는 주체는 CF(Control Function)라고 부른다. 버스에서 주소 하나를 쓰는 기능 단위이고, 제어 장치 한 대에 여럿 들어 있을 수도 있다. CF가 들어 있는 장치 자체를 가리킬 때는 컨트롤러라고 적었다.
+
+::: details 이 페이지의 차례
+[[toc]]
 :::
 
-## 개요
+## 표준의 배경과 범위 (머리말, 1~4절)
 
-ISO 11783-3은 ISO 11783 시리즈 중 데이터 링크 계층을 규정하는 파트다. ISO 11898-1에 정의된 CAN(Controller Area Network) 프로토콜 위에서 애플리케이션 계층의 PDU(Protocol Data Unit)를 Classical Extended Frame Format(CEFF) CAN 데이터 프레임으로 매핑하는 방법, 그리고 한 프레임(8바이트)을 초과하는 데이터를 나르기 위한 전송 계층 프로토콜(Transport Protocol, Extended Transport Protocol)을 정의한다.
+### J1939와의 관계, 4판에서 바뀐 것 (머리말)
 
-이 문서(2018년 4판, ISO/FDIS 11783-3:2018)는 3판(2014)을 대체하며, 주요 변경점은 다음과 같다.
+ISO 11783은 트럭과 대형 버스 같은 상용차의 통신 표준인 SAE J1939를 바탕으로 한다. J1939 문서는 상용차뿐 아니라 건설과 농업 분야도 함께 쓰려고 공동으로 만든 것이다. 덕분에 J1939에 맞춘 전자 장치는 조금만 고치면 농업과 임업 장비에서도 쓸 수 있다. ISO 11783의 목표는 기계에 실린 전자 장치들이 정해진 방법만 따르면 서로 통신할 수 있는 개방형 시스템이다.
 
-- ISO 11898-1 관련 용어 정비(CAN FD 사용 배제)
-- BAM.TP의 패킷 전송 간격을 10 ms까지 허용
-- Request2가 사용될 때 ACKNOWLEDGEMENT PG가 Extended Identifier Type을 지원
+2018년의 4판은 2014년의 3판을 고쳐 대체한 것으로, 기술적으로 크게 세 가지가 바뀌었다.
 
-ISO 11783 자체는 트럭·버스용으로 개발된 SAE J1939를 기반으로 하며, 농업·임업 장비의 ECU(전자 제어 장치)들이 표준화된 방식으로 상호 통신할 수 있는 개방형 시스템을 목표로 한다.
+- 프레임 하나에 데이터를 더 많이 싣는 CAN FD는 쓰지 않고, 그전부터 있던 고전 CAN만 쓴다는 것이 드러나도록 문구를 고쳤다(5.1.1).
+- 긴 데이터를 모두에게 나눠 보낼 때 조각 사이의 간격을 10 ms까지 줄일 수 있게 했다(5.10.2.4).
+- 요청 메시지인 Request2에는 어떤 데이터를 달라는지 좁혀 적는 확장 식별자를 붙일 수 있다. 이렇게 물었을 때 확인 응답도 그 식별자를 담아 답할 수 있게 했다(5.4.5).
 
-:::info 인용 규격
-ISO 11783-1(일반), ISO 11783-5(네트워크 관리), ISO 11783-7(구현 메시지 응용 계층), ISO 11898-1(CAN), ISO 15765-2(DoCAN 진단 전송 프로토콜)가 규범 인용된다. 용어 정의는 ISO 11783-1과 ISO 11898-1을 따른다.
-:::
+### 적용 범위와 인용 규격 (1, 2절)
 
-데이터 링크 계층의 역할은 물리 링크를 통한 신뢰성 있는 데이터 전송이다. 동기화, 순서 제어, 오류 제어, 흐름 제어를 갖춘 CAN classical data frame 송신으로 이를 달성하며, 흐름 제어는 일관된 메시지 프레임 포맷을 통해 이뤄진다.
+CAN(Controller Area Network)은 여러 장치가 선 하나로 통신하는 방식이고, 그 규격은 ISO 11898-1에 있다. ISO 11783-3은 그 위에서 두 가지를 정한다. 하나는 엔진 회전수 같은 값을 주고받는 응용 계층의 메시지를 CAN의 데이터 프레임에 싣는 방법이다. 다른 하나는 프레임 하나에 담기지 않는 메시지를 나눠 보내는 전송 프로토콜과, 그 조각을 프레임에 싣는 방법이다. 두 경우 모두 프레임은 CEFF를 쓴다. 고전 CAN의 두 형식 가운데 메시지의 이름표인 식별자가 더 긴 쪽이다(5.1.1).
 
-## 5.1 Message frame format
+ISO 11783-3은 다음 다섯 규격을 요구의 일부로 인용한다. 연도를 붙이지 않았으므로 각 규격의 최신판이 기준이 된다.
 
-### CAN 프레임 포맷과 ISO 11783
+- [Part 1](/study/isobus/appendix-iso-part01): 공통 용어, 배정된 번호의 목록이 있는 곳
+- [Part 5](/study/isobus/appendix-iso-part05): 주소와, CF의 이름표인 NAME의 관리
+- [Part 7](/study/isobus/appendix-iso-part07): 값의 유효한 범위, 트랙터와 작업기의 메시지
+- ISO 11898-1: CAN의 데이터 링크 계층과 물리 신호
+- ISO 15765-2: CAN 위의 진단 통신(DoCAN)이 쓰는 전송 프로토콜
 
-메시지 프레임 포맷은 ISO 11898-1의 CAN 요구사항을 따르되, 두 문서가 다를 경우 ISO 11783-3이 우선한다. CAN 규격은 정보 라우팅 관점에서 노드 주소를 쓰지 않는다고 기술하지만, ISO 11783은 반대로 여러 control function이 같은 CAN identifier를 쓰는 것을 막기 위해 control function 주소 사용을 요구한다.
+참고 문헌에는 ISO 11783의 모든 파트, J1939의 데이터 링크 계층 문서인 SAE J1939-21, 정보 분야의 양과 단위를 정한 IEC 80000-13:2008이 실려 있다.
 
-ISO 11898-1에는 두 가지 classical 프레임 포맷이 있다.
+### 용어와 데이터 링크 계층이 하는 일 (3, 4절)
 
-| 포맷 | identifier 길이 | ISO 11783에서의 위치 |
+ISO 11783-3은 용어를 따로 정의하지 않고, ISO 11783-1과 ISO 11898-1의 정의를 그대로 쓴다.
+
+제목에 있는 데이터 링크 계층은 통신선을 거쳐 데이터를 믿을 수 있게 옮기는 일을 맡는다. 고전 CAN의 데이터 프레임을 보내면서 동기화, 순서 제어, 오류 제어, 흐름 제어를 함께 한다. 차례로 풀면 받는 쪽이 비트의 박자를 맞추고, 조각을 순서대로 이어 붙이고, 깨진 데이터를 가려내고, 감당할 만큼만 받게 하는 일이다. 이 가운데 흐름 제어는 메시지의 프레임 형식을 한결같이 지켜서 이룬다.
+
+## 메시지 프레임의 형식 (5.1)
+
+### CAN 규격에 얹은 규칙 (5.1.1)
+
+ISOBUS의 프레임은 CAN의 요구를 따라야 하고, CAN에는 없는 요구도 여럿 더 지켜야 한다. 두 문서의 내용이 다르면 ISO 11783-3이 우선한다.
+
+대표적인 차이가 주소다. CAN 규격은 장치의 주소를 쓰지 않는다고 설명하지만, ISO 11783에서는 CF의 주소를 반드시 써야 한다. 두 CF가 똑같은 식별자로 동시에 보내면 버스는 누가 먼저인지 가리지 못하고, 두 메시지가 충돌하기 때문이다. 식별자에 보낸 CF의 주소를 넣으면 여러 CF가 같은 식별자를 쓰는 일을 막을 수 있다. 아직 주소를 정하는 중인 CF들의 메시지만은 식별자가 겹칠 수 있는데, 그때의 절차는 Part 5가 정한다([Part 5 정리](/study/isobus/appendix-iso-part05)).
+
+쓸 수 있는 프레임의 형식도 좁혔다. ISO 11898-1에는 고전 CAN의 형식이 둘 있고, 비트로 서로를 구별할 수 있어서 한 버스에 섞여 있어도 된다.
+
+| 형식 | 식별자 | ISOBUS에서의 쓰임 |
 |---|---|---|
-| CBFF (Classical Base Frame Format) | 11 bit | proprietary 용도로만 허용 (이 문서의 규칙을 따르는 조건) |
-| CEFF (Classical Extended Frame Format) | 29 bit | 표준 통신의 기본 포맷. 모든 ISO 11783 컨트롤러는 CEFF 사용 |
+| CEFF(Classical Extended Frame Format) | 29비트 | 표준 통신 |
+| CBFF(Classical Base Frame Format) | 11비트 | 제조사 독점 메시지 |
 
-<strong>FD Frame Format은 ISO 11783 네트워크에서 사용 금지</strong>다. 또한 ISO 11898-1을 따르지 않아 CEFF 메시지를 통과시키지 못하는 하드웨어는 네트워크에 연결해서는 안 된다.
+표준화된 통신 방법은 CEFF로만 온전히 정의되어 있으므로, ISO 11783 컨트롤러는 CEFF를 써야 한다. CBFF는 제조사가 내용을 정해 자기 장치끼리 쓰는 독점 메시지의 자리이고, 5.1.4의 규칙을 지킬 때만 네트워크에 있어도 된다. CAN FD의 프레임은 어떤 형식이든 쓰면 안 된다. ISO 11898-1을 따르지 않는 하드웨어도 쓰면 안 되는데, 그런 하드웨어로는 CEFF 메시지를 주고받지 못하기 때문이다.
 
-프레임 구조 자체는 CAN 정의 그대로다. 참고로 비트 스터핑 포함 최대 프레임 길이는 CBFF 127 bit, CEFF 150 bit다. CEFF의 arbitration field는 32 bit(11 bit identifier + SRR + IDE + 18 bit identifier)이고 control field 6 bit, data field 0~8 byte, CRC 15 bit 순으로 이어진다.
+### 프레임의 필드 (5.1.1)
 
-### CEFF 기반 PDU 매핑
+프레임은 여러 필드가 정해진 순서로 이어진 것이다. 두 형식에서 다른 것은 중재 필드와 제어 필드의 구성뿐이다. 중재 필드는 여러 컨트롤러가 동시에 보내려 할 때 누가 먼저 보낼지를 정하는 부분이고(5.7), 제어 필드는 데이터의 길이를 알리는 부분이다.
 
-CEFF 메시지 하나는 하나의 PDU를 담는다. PDU는 애플리케이션 계층이 제공하는 정보로부터 조립되는 7개 필드로 구성된다.
-
-- Priority
-- Extended Data Page (EDP)
-- Data Page (DP)
-- PDU Format (PF)
-- PDU Specific (PS): Destination Address(DA), Group Extension(GE), 또는 proprietary
-- Source Address (SA)
-- Data
-
-29 bit identifier에 대한 ISO 11783의 비트 할당은 다음과 같다(SOF 이후 전송 순서 기준).
-
-| CAN 29 bit 식별자 비트 | ISO 11783 할당 |
-|---|---|
-| ID28–ID26 | Priority (P3–P1) |
-| ID25 | EDP |
-| ID24 | DP |
-| ID23–ID16 | PF (PF8–PF1) |
-| ID15–ID8 | PS (PS8–PS1) |
-| ID7–ID0 | SA (SA8–SA1) |
-
-SRR, IDE, RTR, FDF, r0, DLC 등 나머지 비트는 CAN 정의 그대로 유지된다(ISO 11783이 변경하지 않음). 11 bit identifier(CBFF)의 경우 상위 3 bit를 priority, 하위 8 bit를 SA로 파싱하는 최소 정의만 주어진다.
-
-데이터 필드는 Byte 1~8로 기술한다. 각 바이트의 MSB(Bit 8)가 먼저 전송되며, Byte 1이 DLC에 가장 가깝고 Byte 8의 LSB(Bit 1)가 CRC 직전에 마지막으로 전송된다.
-
-:::warning EDP=1, DP=1 프레임
-EDP와 DP가 모두 1인 CAN 프레임은 ISO 15765-2(DoCAN) 포맷 프레임으로 식별된다. 이 프레임의 처리에는 ISO 11783 정의가 적용되지 않고 ISO 15765-2를 따라야 한다.
-:::
-
-### 5.1.3 Parameter group number (PGN)
-
-CAN 데이터 필드 안에서 parameter group을 식별해야 할 때는 24 bit 값으로 표현한다. 전송 순서는 LSB 먼저(LSB → 중간 바이트 → MSB 순)다. 24 bit PGN의 구성은 다음과 같다.
-
-| 구성 요소 | 크기 |
-|---|---|
-| 0으로 고정 | 6 bit |
-| EDP | 1 bit |
-| DP | 1 bit |
-| PF | 8 bit |
-| PS | 8 bit |
-
-식별자 비트 필드를 PGN으로 변환하는 절차: PGN의 상위 6 bit를 0으로 두고, EDP·DP·PF를 다음 10 bit에 복사한다. <strong>PF 값이 240(F0₁₆) 미만이면 PGN의 LSB(하위 8 bit)는 0</strong>으로 두고, 240 이상이면 PS 필드 값을 그대로 넣는다.
-
-이 규칙 때문에 이론상 2¹⁷ = 131 072 조합 중 실제 할당 가능한 PGN은 페이지당 240 + (16 × 256) = 4 336개, 2개 데이터 페이지 합계 8 672개다. 주요 경계값 예시는 다음과 같다.
-
-| EDP | DP | PF | PS | PGN (dec) | PGN (hex) | 비고 |
-|---|---|---|---|---|---|---|
-| 0 | 0 | 0 | 0 | 0 | 000000 | page 0 PDU1 시작 (ISO 할당) |
-| 0 | 0 | 239 | 0 | 61 184 | 00EF00 | Proprietary A |
-| 0 | 0 | 240 | 0 | 61 440 | 00F000 | page 0 PDU2 시작 |
-| 0 | 0 | 254 | 255 | 65 279 | 00FEFF | |
-| 0 | 0 | 255 | 0~255 | 65 280~65 535 | 00FF00~00FFFF | Proprietary B (256개) |
-| 0 | 1 | 0 | 0 | 65 536 | 010000 | page 1 PDU1 시작 |
-| 0 | 1 | 255 | 255 | 131 071 | 01FFFF | page 1 끝 |
-
-### 5.1.4 CBFF(11 bit) 메시지의 취급
-
-ISO 11783 네트워크의 컨트롤러는 CBFF 메시지 포맷을 지원할 수 있으나, CBFF 메시지는 모두 proprietary로 정의된다. 두 포맷의 공존을 위해 11 bit identifier는 상위 3 bit를 priority, 하위 8 bit를 PDU의 SA로 파싱하는 최소 규칙을 따른다.
-
-base frame과 extended frame이 동시에 버스에 접근하면 잘못된 중재가 일어날 수 있다. 11 bit 메시지에서는 SA가 상대적으로 높은 우선순위 위치에 오기 때문에, 29 bit 메시지의 EDP·DP·PF보다 우선해 버릴 수 있다. 따라서 <strong>올바른 버스 중재를 위해 3개의 priority bit를 사용해야 한다</strong>.
-
-## 5.2 Protocol data unit (PDU)
-
-### 5.2.1 구조
-
-애플리케이션/네트워크 계층이 제공한 정보는 하나의 PDU로 조립된다. PDU는 위에서 본 7개 필드로 구성되고, classical CAN 데이터 프레임 1개당 PDU는 정확히 1개다. 다만 일부 PGN 정의는 데이터 전송에 여러 CAN 프레임을 요구한다(multi-packet).
-
-SOF, SRR, IDE, RTR, FDF, CRC, ACK, EOF 및 control field 일부는 CAN 규격이 전적으로 관리하며 데이터 링크 상위 계층에는 보이지 않는다. ISO 11783은 이들을 변경하지 않는다.
-
-| 필드 | Priority | EDP | DP | PF | PS | SA | Data |
-|---|---|---|---|---|---|---|---|
-| 비트 수 | 3 | 1 | 1 | 8 | 8 | 8 | 최대 64 |
-
-### 5.2.2 Priority (P)
-
-- 버스 전송 지연 최적화에만 쓰이며, 수신 컨트롤러는 전역적으로 마스킹(무시)해야 한다.
-- 0(000₂, 최고) ~ 7(111₂, 최저).
-- 기본값: 제어 지향(control oriented) 메시지 3(011₂), 그 외 정보·proprietary·request·NACK 메시지 6(110₂).
-- PGN이 응용 계층 표준에 추가될 때 권장 priority가 배정되지만, 네트워크 튜닝을 위해 제조사가 재프로그램할 수 있어야 한다.
-
-### 5.2.3 Extended data page (EDP), 5.2.4 Data page (DP)
-
-EDP와 DP의 조합이 CAN identifier의 구조를 결정한다. <strong>모든 ISO 11783 메시지는 송신 시 EDP를 0으로 설정</strong>해야 한다.
-
-| EDP (bit 25) | DP (bit 24) | 의미 |
+| 필드 | CBFF | CEFF |
 |---|---|---|
-| 0 | 0 | ISO 11783 page 0 PGN |
-| 0 | 1 | ISO 11783 page 1 PGN |
-| 1 | 0 | ISO 11783 예약 |
-| 1 | 1 | ISO 15765-2 정의 PGN (ISO 11783 범위 밖) |
+| SOF(시작 표시) | 1비트 | 1비트 |
+| 중재 필드 | 12비트 | 32비트 |
+| 제어 필드 | 6비트 | 6비트 |
+| 데이터 필드 | 0~8바이트 | 0~8바이트 |
+| CRC(오류 검사 값) | 15비트 | 15비트 |
+| ACK 필드(수신 확인) | 2비트 | 2비트 |
+| EOF(끝 표시) | 7비트 | 7비트 |
+| 스터핑까지 더한 최대 길이 | 127비트 | 150비트 |
 
-### 5.2.5 PDU format (PF)
+CBFF의 중재 필드는 식별자 11비트와 RTR 1비트다. CEFF는 식별자를 11비트와 18비트로 나누고, 그 사이에 SRR과 IDE를, 맨 뒤에 RTR을 두어 32비트가 된다. 제어 필드의 뒤쪽 4비트는 두 형식 모두 데이터 길이를 적는 DLC다. 그 앞의 두 비트에는 CBFF가 IDE와 FDF를, CEFF가 FDF와 r0을 둔다.
 
-PF는 8 bit 필드로, PDU 포맷(PDU1/PDU2)을 결정하고 PGN 구성에 참여한다. PGN은 명령·데이터·요청·ACK·NACK 등을 식별·라벨링하는 데 쓰인다. 8바이트를 넘는 정보는 multi-packet 메시지로 보내야 하며, 8바이트 이하면 단일 CAN 프레임을 쓴다. 하나의 PGN은 하나 이상의 파라미터(예: 엔진 회전수)를 담을 수 있고, 8바이트 데이터 필드를 최대한 활용하도록 여러 파라미터를 묶는 것이 권장된다.
+식별자와 DLC 사이사이에 든 1비트들은 대부분 프레임의 종류를 알리는 표시다. RTR은 데이터를 달라고 하는 프레임인지, IDE는 식별자가 29비트인지, FDF는 CAN FD인지를 나타낸다. SRR과 r0은 자리만 채운다. CRC와 ACK 필드 사이에는 표에 적지 않은 구분자 1비트가 더 있다.
 
-proprietary PGN은 PDU1·PDU2 양쪽 포맷에 하나씩 정의되어 있으며 해석은 제조사마다 다르다.
+표 마지막 줄의 스터핑은 비트 스터핑을 말한다. 같은 값이 다섯 번 이어지면 반대 값을 하나 끼워 넣는 규칙으로, SOF부터 CRC까지만 적용하고 ACK 필드와 EOF에는 적용하지 않는다. 필드 하나하나가 하는 일은 [4장](/study/isobus/04-can-data-frame)에 있다.
 
-### 5.2.6 PDU specific (PS)
+### 응용 계층의 정보가 프레임이 되기까지 (5.1.2)
 
-PS는 8 bit 필드이며 의미는 PF 값에 따라 달라진다.
+응용 계층은 보낼 값과 우선순위를 묶어 PDU(Protocol Data Unit)를 만든다. PDU는 프레임 하나에 담을 내용을 일곱 칸으로 정리한 것이고, 칸마다 정해진 규칙은 5.2에서 다룬다. 데이터가 8바이트 안에 들어가면 PDU는 곧바로 CEFF 프레임 하나가 된다. 그보다 길면 전송 프로토콜인 TP나 ETP를 거쳐 여러 프레임으로 나뉜다. 그림에 따로 적힌 BAM은 TP로 모두에게 보내는 방식이다.
 
-| PDU 포맷 | PF 범위 | PS의 의미 |
+![보내는 CF의 PDU가 곧바로, 또는 BAM, TP, ETP를 거쳐 CEFF 프레임이 되고 받는 CF에서 거꾸로 올라가는 그림](/images/study-isobus/08-osi-mapping-light.png)
+![보내는 CF의 PDU가 곧바로, 또는 BAM, TP, ETP를 거쳐 CEFF 프레임이 되고 받는 CF에서 거꾸로 올라가는 그림](/images/study-isobus/08-osi-mapping-dark.png)
+
+왼쪽 열은 통신에 필요한 일을 일곱 층으로 나눈 OSI 모델의 층 이름이다. 가운데가 보내는 CF, 오른쪽이 받는 CF이고, 정보는 화살표를 따라 내려갔다가 다시 올라온다. 맨 위의 PG는 함께 보내는 값의 묶음을, SP는 그 안의 값 하나를 가리킨다. 표현, 세션, 네트워크 계층은 이 길에서 하는 일이 없다. 맨 아래 물리 계층은 ISO 11783-2를 따르는 신호와 부품이 맡는다.
+
+### 29비트 식별자의 비트 배치 (5.1.2)
+
+CEFF의 식별자 29비트에는 PDU의 일곱 칸 가운데 데이터를 뺀 여섯 칸이 들어간다. 로직 분석기로 버스의 비트를 직접 볼 때는 몇 번째 비트가 어느 칸인지 알아야 하는데, 맨 앞의 SOF를 1번으로 세면 다음과 같다.
+
+| 프레임 비트 | CAN의 이름 | ISO 11783의 이름 |
 |---|---|---|
-| PDU1 | 0–239 | Destination Address (DA) |
-| PDU2 | 240–255 | Group Extension (GE) |
+| 1 | SOF | SOF |
+| 2~4 | ID28~ID26 | P3~P1(Priority) |
+| 5 | ID25 | EDP |
+| 6 | ID24 | DP |
+| 7~12 | ID23~ID18 | PF8~PF3 |
+| 13, 14 | SRR, IDE | SRR, IDE |
+| 15, 16 | ID17, ID16 | PF2, PF1 |
+| 17~24 | ID15~ID8 | PS8~PS1 |
+| 25~32 | ID7~ID0 | SA8~SA1 |
+| 33 | RTR | RTR(언제나 0) |
+| 34 | FDF | FDF(언제나 0) |
+| 35 | r0 | r0 |
+| 36~39 | DLC4~DLC1 | DLC4~DLC1 |
 
-- DA: 메시지의 목적지 주소. 다른 컨트롤러는 이 메시지를 무시해야 한다. 전역 주소(255)는 모든 컨트롤러가 수신·대응해야 한다.
-- GE: PF의 하위 4 bit와 조합되어 데이터 페이지당 16 × 256 = 4 096개의 parameter group을 제공한다(PDU2 전용).
+ISO 11783의 이름 뒤에 붙은 숫자는 그 칸 안에서의 비트 번호이고, 큰 수가 높은 자리다. PF만은 SRR과 IDE를 사이에 두고 둘로 갈라져 나간다. 소프트웨어가 받는 29비트 값에는 SRR과 IDE가 빠져 있으므로 PF가 다시 붙어 보인다.
 
-PDU1 포맷으로는 데이터 페이지당 240개 PG가 제공되어, 두 페이지 합계 [240 + (16 × 256)] × 2 = 8 672개의 PG를 정의할 수 있다.
+식별자가 아닌 비트는 CAN이 정한 그대로 쓴다. 다만 CAN에서는 메시지에 따라 달라지는 RTR과 FDF가 ISO 11783에서는 언제나 dominant, 곧 0이다. RTR이 0이라는 것은 데이터 프레임만 쓴다는 뜻이고(5.4.1), FDF가 0이라는 것은 고전 CAN 프레임만 쓴다는 뜻이다.
 
-### 5.2.7 Source address (SA)
+### 데이터 필드의 바이트와 비트 (5.1.2)
 
-SA는 8 bit이며, <strong>네트워크에서 하나의 SA는 하나의 control function만 사용</strong>해야 한다. 주소 관리·할당과 SA 중복 방지 절차는 ISO 11783-5에 정의된다.
+데이터 필드의 여덟 바이트는 Byte 1~8이라고 부른다. 바이트는 Byte 1부터 나가고, 바이트 안에서는 높은 자리 비트부터 나간다. 그래서 가장 먼저 나가는 데이터 비트는 Byte 1의 Bit 8로, DLC 바로 뒤에 온다. 가장 나중에 나가는 비트는 Byte 8의 Bit 1로, CRC 바로 앞에 온다.
 
-### 5.2.8 Data field
+### PGN을 만들고 적는 방법 (5.1.3)
 
-<strong>8바이트 이하 데이터</strong>: 한 프레임의 8바이트를 그대로 쓴다. 향후 확장을 위해 PGN 할당 시 8바이트 전부를 배정·예약하는 것이 권장된다. PGN에 연계된 데이터 바이트 수는 한 번 정해지면 바꿀 수 없다(원래 multi-packet으로 정의되지 않았다면 multi-packet으로 바뀔 수도 없다). CAN DLC는 데이터 길이가 8바이트 이하면 정의된 "data length" 값으로, 9바이트 이상이면 8로 설정한다. 예를 들어 REQUEST PGN(59 904)의 데이터 길이는 3바이트이므로 DLC는 3이다.
+값의 묶음인 PG(Parameter Group)에는 저마다 번호가 하나씩 붙는다. 이 번호가 PGN(Parameter Group Number)이고, 메시지의 종류를 나타낸다. 버스에 나가는 메시지에서는 PGN이 식별자의 여러 칸에 나뉘어 있다. 그런데 "이 PGN을 보내 달라"는 요청처럼 데이터 안에 PGN을 적어야 할 때도 있다. 이때는 24비트, 곧 3바이트로 모아 낮은 자리 바이트부터 내보낸다.
 
-<strong>8바이트 초과 데이터(multi-packet)</strong>: 여러 CAN 프레임으로 나눠 통신한다. multi-packet 가능으로 정의된 PG라도 실제 전송할 데이터가 9바이트 미만이면 DLC 8의 단일 프레임으로 보낸다. 9바이트 이상이면 transport protocol 기능을 사용한다. connection management로 연결을 설정·종료하고, data transfer로 "패킷화"된 데이터를 나르며, destination-specific 전송에는 흐름 제어와 핸드셰이킹을 제공한다. multi-packet 응답의 모든 프레임은 DLC 8이어야 하고 미사용 바이트는 "Not Available"로 채운다. 패킷 수는 고정형·가변형 모두 존재한다(예: active diagnostic codes PGN은 가변형).
+| 나가는 순서 | PGN의 바이트 | 담는 값 |
+|---|---|---|
+| 첫째 | 낮은 자리 | PS, PF가 240 미만이면 0 |
+| 둘째 | 가운데 | PF |
+| 셋째 | 높은 자리 | Bit 2에 EDP, Bit 1에 DP |
 
-## 5.3 Protocol data unit (PDU) formats
+셋째 바이트의 나머지 여섯 비트는 0이다. 식별자에서 PGN을 만들 때도 맨 위 6비트는 0으로 두고, 이어지는 10비트에 EDP, DP, PF를 차례로 옮긴다. 남은 8비트에는 PF가 240(`0xF0`) 이상일 때만 PS를 옮기고, 240보다 작으면 0을 넣는다. PF가 240보다 작은 메시지의 PS는 받는 주소라서, 메시지의 종류를 나타내는 번호에 넣지 않는다.
 
-### 5.3.1 두 포맷의 존재 이유
+식별자 `0x18EAFF26`을 예로 들면 PF가 `0xEA`(234)이므로 PGN은 `0x00EA00`, 곧 59904다. 데이터에는 `00 EA 00`으로 적는다. 식별자 `0x18FEEE00`은 PF가 `0xFE`(254)라서 PS까지 번호에 들어간다. PGN은 `0x00FEEE`(65262)이고, 데이터에는 `EE FE 00`으로 적는다. 계산은 [9장](/study/isobus/09-j1939-message)에서 연습할 수 있다.
 
-PDU1(PS = DA)은 특정 목적지로 프레임을 보낼 수 있게 하고, PDU2(PS = GE)는 목적지 지정이 없는 전역 메시지 전용이다. 목적지 지정 통신을 유지하면서 PGN 조합 수를 늘리기 위해 두 포맷을 분리했다. proprietary PG는 양쪽 포맷 모두에 할당돼 있어 충돌 없는 proprietary 통신 방법이 표준화되어 있다.
+### 배정할 수 있는 PGN (5.1.3)
 
-### 5.3.2 PDU1 format
+EDP를 0으로 두면 남은 17비트로 131,072가지(2¹⁷) 값을 만들 수 있다. 그런데 이 가운데 PGN으로 배정할 수 있는 것은 8672개뿐이다. PF가 240보다 작은 240가지는 PS가 번호에 들어가지 않아 PGN이 하나씩만 나온다. PF가 240 이상인 16가지는 PS에 따라 256개씩 나온다. 그래서 한 페이지에 240 + 16 × 256 = 4336개이고, DP로 가르는 페이지가 둘이므로 모두 8672개다.
 
-- PF 0~239가 PDU1이다. PS 필드는 DA.
-- 특정 또는 전역 목적지로 보낼 수 있고, 요청에 의한 응답과 비요청(unsolicited) 송신 모두 가능하다.
-- 목적지가 필요하고 지연이 중요한 PG는 PF = 0부터 증가 방향으로, 지연이 중요하지 않은 PG는 PF = 239부터 감소 방향으로 할당한다.
-- PF = 239(EDP 0, DP 0)는 proprietary 용도로, 이때 PS는 DA다. Proprietary A의 PGN은 61 184.
-- 현재 PDU1로 쓸 수 있는 PGN 수는 2 페이지 × 240 = 480개.
+| DP, PF | PGN | 16진수 | 개수 |
+|---|---|---|---:|
+| 0, 0~238 | 0~60928 | `000000`~`00EE00` | 239 |
+| 0, 239 | 61184 | `00EF00` | 1 |
+| 0, 240~254 | 61440~65279 | `00F000`~`00FEFF` | 3840 |
+| 0, 255 | 65280~65535 | `00FF00`~`00FFFF` | 256 |
+| 1, 0~238 | 65536~126464 | `010000`~`01EE00` | 239 |
+| 1, 239 | 126720 | `01EF00` | 1 |
+| 1, 240~255 | 126976~131071 | `01F000`~`01FFFF` | 4096 |
 
-### 5.3.3 PDU2 format
+두 페이지의 PF 239와 페이지 0의 PF 255는 제조사가 내용을 정하는 자리다(5.4.6). 나머지는 ISO가 배정하며, 지금까지 배정된 번호의 목록은 ISO 11783-1이 안내하는 온라인 데이터베이스에 있다([Part 1 정리](/study/isobus/appendix-iso-part01)). 다만 페이지 1의 PF 255(130816~131071)는 누구의 몫인지 표준 안에서 엇갈린다. 맨 끝의 "표준 안에서 엇갈리는 곳"에 정리했다.
 
-- PF 240~255가 PDU2다. PS 필드는 GE. <strong>전역 메시지 전용</strong>이며, PGN 할당 시 PDU2 포맷을 선택하면 그 PGN은 영원히 특정 목적지로 보낼 수 없다.
-- 빠른 갱신 주기(대략 100 ms 미만)로 송신되는 메시지의 PGN은 PF = 240부터 증가 방향, 요청 시에만·변경 시에만·느린 주기(대략 100 ms 초과)로 보내는 메시지는 PF = 254부터 감소 방향으로 할당한다.
-- PF = 255(EDP 0, DP 0)는 proprietary 용도이며 PS는 제조사가 정의한다. Proprietary B의 PGN 범위는 65 280~65 535.
-- 현재 PDU2로 쓸 수 있는 PGN 수는 2 × 16 × 256 = 8 192개.
+### 11비트 식별자 메시지 (5.1.4)
 
-## 5.4 Message types
+ISO 11783의 메시지는 모두 29비트 식별자를 전제로 하지만, 컨트롤러가 11비트 식별자를 쓰는 CBFF를 함께 지원해도 된다. CBFF 메시지는 모두 제조사 독점 메시지로 친다. 내용은 정하지 않고, 다른 컨트롤러를 방해하지 않도록 식별자를 읽는 방법만 최소한으로 정했다. 앞의 3비트는 Priority이고, 남은 8비트는 보낸 주소(SA)다. PGN은 들어 있지 않다.
 
-### 5.4.1 개요
+![CEFF와 CBFF의 칸을 프레임 비트 번호 순서로 나란히 놓은 배치](/images/study-isobus/04-iso-id-bit-mapping-light.png)
+![CEFF와 CBFF의 칸을 프레임 비트 번호 순서로 나란히 놓은 배치](/images/study-isobus/04-iso-id-bit-mapping-dark.png)
 
-현재 지원되는 메시지 타입은 다섯 가지다: Command, Request, Broadcast/Response, Acknowledgement, Group Function. 메시지 타입은 할당된 PGN으로 식별한다.
+위가 CEFF, 아래가 CBFF다. 4번 비트까지는 뜻이 같지만 5번부터 달라진다. CEFF가 EDP, DP, PF를 내보내는 자리에 CBFF는 SA를 내보낸다. 그래서 Priority가 같은 두 프레임이 동시에 나가면 서로 다른 칸끼리 맞붙게 되고, SA가 작은 CBFF 메시지가 표준 메시지를 밀어낼 수도 있다. 이런 잘못된 중재를 막으려면 Priority 3비트를 알맞게 쓰는 것이 좋다. 비트 단위로 따라간 예는 [5장](/study/isobus/05-can-arbitration)에 있다. CBFF 트래픽을 따로 떼어 낸 서브넷에 두라는 권고도 있다(부속서 D).
 
-:::warning RTR 사용 금지
-CAN의 remote frame용 RTR 비트를 recessive(논리 1)로 쓰는 것은 금지다. 즉 <strong>Remote Transmission Request는 ISO 11783 네트워크에서 사용할 수 없다</strong>. RTR은 CAN identifier만 알리고 데이터 없이 특정 CAN 객체를 "요청"하는 메커니즘인데, ISO 11783은 identifier의 일부를 priority와 SA로 쓰기 때문에 충돌이 생긴다(다른 장치의 SA로 메시지를 보내는 꼴이 됨). 대신 별도의 Request 메커니즘(5.4.3)을 사용한다.
-:::
+## PDU의 일곱 칸 (5.2)
 
-데이터 필드에 들어가는 멀티바이트 파라미터는 <strong>LSB 먼저</strong> 배치한다(예외는 ASCII 데이터 등 별도 명시된 경우). 예를 들어 2바이트 파라미터가 Byte 7~8에 놓이면 LSB가 Byte 7, MSB가 Byte 8이다.
+### 구조 (5.2.1)
 
-### 5.4.2 Command
+PDU는 응용 계층이나 네트워크 계층이 넘긴 정보를 정해진 틀에 나눠 담은 것이다. 다음 일곱 칸으로 이루어져야 하고, 프레임 하나에는 PDU가 하나만 들어간다. 데이터가 길어서 프레임이 여러 개 필요한 PGN도 있다.
 
-특정 또는 전역 목적지에 특정 동작을 지시하는 메시지 타입이다. 수신 측은 이 메시지를 받으면 정해진 동작을 수행해야 한다. PDU1(PS = DA), PDU2(PS = GE) 모두 command에 쓸 수 있다. 예: Transmission Control, Address Request, Torque/Speed Control.
+| 칸 | 비트 수 | 담는 것 |
+|---|---:|---|
+| Priority | 3 | 버스에 먼저 나갈 순서 |
+| EDP(Extended Data Page) | 1 | DP와 함께 식별자의 구조를 정함 |
+| DP(Data Page) | 1 | PGN의 페이지 |
+| PF(PDU Format) | 8 | PDU의 형식, PGN의 일부 |
+| PS(PDU Specific) | 8 | 받는 주소 또는 PGN의 일부 |
+| SA(Source Address) | 8 | 보낸 주소 |
+| 데이터 | 0~64 | 보낼 값 |
 
-### 5.4.3 Request
+프레임에는 SOF, SRR, IDE, RTR, FDF, CRC, ACK, EOF와 제어 필드의 다른 비트도 있지만 PDU에는 넣지 않았다. CAN 규격이 도맡아 처리하고 위쪽 계층에는 보이지 않는 비트이기 때문이다. ISO 11783은 이 비트들을 바꾸지 않는다.
 
-PGN으로 식별되는 Request 메시지 타입은 정보를 전역 또는 특정 목적지에 요청하는 수단이다. 특정 목적지 대상 요청을 destination-specific request라 한다.
+### Priority (5.2.2)
 
-| 항목 | 값 |
+버스에 여러 메시지가 몰렸을 때 급한 것이 덜 기다리게 하는 칸이다. 보낼 때의 순서를 정하는 데만 쓰이므로, 받는 컨트롤러는 어떤 메시지에서든 이 3비트를 가리고 무시하는 것이 좋다.
+
+값은 0(`000`)이 가장 높고 7(`111`)이 가장 낮다. 기본값은 메시지의 성격에 따라 둘로 나뉜다.
+
+- 무언가를 제어하는 메시지: 3(`011`)
+- 그 밖의 정보 메시지와 제조사 독점 메시지, 요청, 거절을 알리는 NACK: 6(`110`)
+
+기본값이 양 끝이 아니어서, 새 PGN이 생기거나 버스가 붐비게 되었을 때 위로도 아래로도 옮길 여지가 있다. PGN이 응용 계층 표준에 더해질 때는 권장값이 하나씩 붙는다. 그래도 제조사가 네트워크를 조정할 수 있도록, 이 값은 다시 설정할 수 있게 만드는 것이 좋다. 긴 데이터를 나르는 TP와 ETP의 메시지는 기본값이 7이고(5.10.4, 5.11.5), 메시지의 주기로 값을 고르는 권고표는 부속서 D에 있다.
+
+### EDP와 DP (5.2.3, 5.2.4)
+
+두 비트를 합쳐 보면 이 식별자를 어떤 구조로 읽어야 하는지 알 수 있다.
+
+| EDP | DP | 뜻 |
+|---:|---:|---|
+| 0 | 0 | ISO 11783의 페이지 0 PGN |
+| 0 | 1 | ISO 11783의 페이지 1 PGN |
+| 1 | 0 | ISO 11783이 예약 |
+| 1 | 1 | ISO 15765-2의 메시지 |
+
+ISO 11783 메시지는 모두 EDP를 0으로 보내야 한다. 그러면 DP가 PGN의 페이지를 고르므로, PF와 PS가 같아도 DP가 다르면 다른 메시지다. 앞으로 나올 정의에서는 PF를 넓히거나 PDU 형식을 새로 만들 수도 있고, Priority나 주소의 범위를 늘릴 수도 있다.
+
+EDP와 DP가 모두 1인 프레임은 CAN 위의 진단 통신을 정한 ISO 15765-2의 것이다. 식별자의 나머지 비트도 ISO 11783의 구조가 아니다. 그러므로 여기서 PGN이나 주소를 뽑아 읽지 말고 ISO 15765-2에 따라 처리해야 한다.
+
+### PF (5.2.5)
+
+PF는 PDU의 형식을 정하고, PGN의 일부가 된다. PGN은 명령과 데이터, 일부 요청, 확인 응답(ACK, NACK)에 모두 붙는 이름표이고, 프레임 하나로 끝나는 메시지에도 여러 개로 나뉘는 메시지에도 쓰인다. 담을 정보가 8바이트 이하면 프레임 하나를 쓰고, 넘으면 여러 프레임으로 나눈 멀티패킷 메시지로 보내야 한다.
+
+PGN 하나에는 엔진 회전수 같은 값을 하나만 담아도 되고 여럿을 담아도 된다. 권장되는 것은 여러 값을 묶어 8바이트를 다 쓰는 쪽이다.
+
+내용을 제조사가 정하는 독점 PGN은 PDU1과 PDU2에 모두 마련되어 있다. 이런 메시지의 뜻은 제조사마다 다르다. 두 회사의 엔진이 표준 PGN을 똑같이 쓰더라도 독점 메시지는 서로 다르기 쉽다.
+
+### PS (5.2.6)
+
+PS의 뜻은 PF의 값에 달렸다.
+
+| PDU 형식 | PF | PS에 담는 것 |
+|---|---|---|
+| PDU1 | 0~239 | 받는 주소(DA) |
+| PDU2 | 240~255 | 그룹 확장(GE) |
+
+받는 주소가 적힌 메시지는 그 주소의 CF에게만 가는 것이므로, 다른 컨트롤러는 무시하는 것이 좋다. 다만 주소가 255이면 모두에게 보낸 것이다. 이때는 모든 컨트롤러가 듣고, 받은 쪽으로서 알맞게 반응해야 한다.
+
+GE(Group Extension)는 PGN의 일부가 되어 메시지의 종류를 늘린다. PF의 위쪽 4비트가 모두 1이면 PS가 GE라는 뜻이고, 이때 PF의 값은 240 이상이 된다. PF의 남은 4비트와 GE 8비트를 합치면 페이지마다 4096개의 PG를 가릴 수 있다. PDU1로는 페이지마다 240개를 더 쓸 수 있으므로, 두 페이지에서 정의할 수 있는 PG는 5.1.3에서 센 대로 [240 + (16 × 256)] × 2 = 8672개다.
+
+### SA (5.2.7)
+
+보낸 CF의 주소를 적는 8비트 칸이다. 네트워크에서 같은 주소를 쓰는 CF는 하나뿐이어야 한다. 주소를 나눠 주고 관리하는 방법과, 같은 주소가 둘 생기지 않게 막는 절차는 ISO 11783-5가 정한다([13장](/study/isobus/13-j1939-address-claim)).
+
+### 데이터 필드의 길이와 DLC (5.2.8)
+
+프레임에는 데이터가 몇 바이트인지 적는 DLC가 따로 있다. 여기에 적을 값은 PG를 어떻게 정의했는지에 달렸다.
+
+| 보내는 PG | DLC | 남는 바이트 |
+|---|---|---|
+| 길이가 8바이트 이하로 정의된 PG | 정의된 길이 | 없음 |
+| 멀티패킷 PG, 이번에는 8바이트 이하 | 8 | `FF` |
+| 멀티패킷 PG, 이번에는 9바이트 이상 | 프레임마다 8 | `FF` |
+
+첫 줄의 예가 Request(PGN 59904)로, 데이터가 3바이트로 정의되어 있어서 DLC도 3이다. 둘째 줄은 놓치기 쉽다. 멀티패킷으로 정의된 PG라도 이번에 보낼 데이터가 9바이트보다 적으면 나눠 보내지 않고 프레임 하나에 실어야 하며, 그때의 DLC는 8이다. 셋째 줄처럼 나눠 보낼 때도 프레임의 DLC는 모두 8이어야 한다. 남는 바이트에 채우는 `FF`는 값이 없다는 뜻(Not Available)이다.
+
+한번 정한 데이터 길이는 바꿀 수 없다. 처음에 멀티패킷으로 정의하지 않은 PGN을 나중에 멀티패킷으로 바꿀 수도 없다. 그래서 앞으로 늘어날 것 같은 PGN에는 처음부터 8바이트를 모두 배정하거나 예약해 두는 것이 권장된다. 그래야 데이터 필드의 일부만 정의한 옛 판과 어긋나지 않게 값을 더할 수 있다.
+
+PGN 하나를 여러 하위 기능이 나눠 쓰는 Group function(5.4.6)에는 규칙이 하나 더 있다. 하위 기능들은 식별자가 늘 같으므로, 데이터 필드의 길이도 같게 써야 한다. 어느 하위 기능인지는 데이터의 내용으로 가린다.
+
+데이터가 9바이트 이상이면 전송 프로토콜로 나눠 보낸다(5.10). 전송을 열고 닫는 일은 연결 관리 기능이, 조각을 나르는 일은 데이터 전송 기능이 맡는다. 한 CF에게 보낼 때는 양쪽이 신호를 주고받는 핸드셰이크와, 받는 속도에 맞춰 보내는 흐름 제어도 함께 한다. 프레임 하나에 담는 바이트 수는 정해져 있지만, 프레임의 수는 메시지에 따라 고정일 수도 있고 그때그때 달라질 수도 있다. 지금 켜져 있는 고장 코드를 알리는 메시지([28장](/study/isobus/28-diagnostics-dm-fmi))가 수가 달라지는 예다.
+
+## 두 가지 PDU 형식 (5.3)
+
+### 형식을 둘로 나눈 까닭 (5.3.1)
+
+받는 주소를 적는 칸이 있으면 한 CF를 골라 보낼 수 있지만, 그만큼 메시지의 종류에 쓸 비트가 줄어든다. 그래서 PS를 주소로 쓰는 PDU1과 종류를 늘리는 데 쓰는 PDU2를 따로 두었다. PDU1로는 특정 CF에게 보낼 수 있다. PDU2로는 받는 쪽을 정할 수 없는 대신 PGN이 훨씬 많아진다.
+
+제조사 독점 PGN은 두 형식에 모두 배정했다. 독점 메시지를 보내는 표준 방법을 두어, 회사마다 만든 메시지가 같은 식별자를 쓰며 부딪히는 일을 막으려는 것이다.
+
+### PDU1 (5.3.2)
+
+PF가 0~239인 메시지다. PS에 받는 주소를 적어 한 CF에게 보내거나, 255를 적어 모두에게 보낸다. 요청을 받고 보내도 되고 요청 없이 보내도 된다. 쓸 수 있는 PGN은 두 페이지에 240개씩 모두 480개다.
+
+번호는 급한 것과 급하지 않은 것을 양 끝에서부터 배정한다. 받는 쪽을 정해야 하면서 늦으면 안 되는 PG는 PF 0에서 시작해 올라가고, 조금 늦어도 되는 PG는 PF 239에서 시작해 내려온다. 그런데 PF 239는 제조사 독점 메시지의 자리라서, 실제로는 238부터 내려온다(5.9.1). 페이지 0의 PF 239가 Proprietary A(PGN 61184)이고, PS에는 받는 주소를 적는다.
+
+### PDU2 (5.3.3)
+
+PF가 240~255인 메시지다. 모두에게 보내는 데만 쓸 수 있어서, PGN을 배정할 때 PDU2를 고르면 그 PGN은 앞으로도 특정 CF에게 보낼 수 없다. 이 제한은 프레임 하나로 보낼 때의 이야기다. 8바이트를 넘어 TP로 나눠 보낼 때는 TP의 프레임이 PDU1이라 한 CF에게도 보낼 수 있다(5.4.3). 요청을 받고 보내도 되고 요청 없이 보내도 되는 것은 PDU1과 같다. 쓸 수 있는 PGN은 2 × 16 × 256 = 8192개다.
+
+번호는 여기서도 양 끝에서부터 배정한다. 대략 100 ms보다 자주 보내는 메시지는 PF 240에서 시작해 올라간다. 요청받을 때나 값이 바뀔 때만 보내는 메시지와 100 ms보다 느리게 보내는 메시지는 PF 254에서 시작해 내려온다. 페이지 0의 PF 255는 제조사 독점 메시지인 Proprietary B의 자리다. PGN은 65280~65535이고, PS의 뜻은 제조사가 정한다.
+
+## 메시지의 종류 (5.4)
+
+### 다섯 종류와 공통 규칙 (5.4.1)
+
+메시지는 하는 일에 따라 명령, 요청, 방송과 응답, 확인 응답, 그룹 기능의 다섯 종류로 나뉜다. 프레임에 종류를 적는 칸은 따로 없고, 배정된 PGN을 보면 어느 종류인지 알 수 있다.
+
+CAN에는 데이터 없이 식별자만 내보내 그 식별자의 데이터를 달라고 하는 리모트 프레임이 있다. 그런데 ISO 11783의 식별자에는 우선순위와 보낸 주소가 들어 있어서, 남의 데이터를 달라는 리모트 프레임은 남의 SA를 달고 나가게 된다. 장치는 다른 장치의 SA로 메시지를 보낼 수 없으므로 이 방법은 쓸 수 없고, 리모트 프레임을 뜻하는 RTR 비트도 recessive(1)로 보내면 안 된다. 데이터를 달라고 할 때는 따로 마련한 Request 메시지를 쓴다(5.4.3).
+
+데이터 필드에 값을 놓는 순서도 모든 종류에 똑같이 적용된다. 여러 바이트로 된 값은 낮은 자리 바이트부터 놓아야 한다. 2바이트 값을 Byte 7과 8에 담는다면 낮은 자리가 Byte 7, 높은 자리가 Byte 8이다. ASCII 글자처럼 예외인 것은 그 메시지의 정의에 따로 적혀 있다.
+
+### 명령 (5.4.2)
+
+명령(Command)은 한 CF 또는 모두에게 어떤 동작을 시키는 메시지다. 변속기 제어(Transmission Control), 주소 요청(Address Request), 토크와 속도 제어(Torque/Speed Control)가 그 예다. 받은 CF는 명령에 정해진 동작을 하게 되어 있다. 명령에는 PDU1과 PDU2를 모두 쓸 수 있다.
+
+### 요청 (5.4.3)
+
+요청(Request)은 다른 CF에게 어떤 PG를 보내 달라고 하는 메시지다. 한 CF를 지정해 물으면 특정 요청(destination-specific request), 모두에게 물으면 전역 요청(global request)이라고 한다.
+
+| 속성 | 값 |
 |---|---|
-| Parameter group name | REQUEST |
-| 용도 | 네트워크 control function(들)에게 parameter group 요청 |
-| 전송 주기 | 사용자 요구에 따름. 일반적으로 초당 2~3회 이하 권장 |
-| Data length | 3 byte (이 PG의 CAN 프레임은 DLC = 3) |
-| Data page / PF / PS | 0 / 234 / DA(전역 또는 특정) |
-| Default priority | 6 |
-| PGN | 59 904 (00EA00₁₆) |
-| Byte 1~3 | 요청하는 PGN (LSB 먼저) |
+| PGN | 59904(`0x00EA00`) |
+| DP, PF | 0, 234 |
+| PS | 받는 주소, 전역 요청이면 255 |
+| 기본 Priority | 6 |
+| 데이터 길이 | 3바이트, DLC도 3 |
+| Byte 1~3 | 요청하는 PGN, 낮은 자리 바이트부터 |
+| 반복 전송 | 필요에 따라, 1초에 두세 번까지 권장 |
 
-PDU1·PDU2 포맷별 송신·요청·응답 조합과 사용되는 transport protocol은 다음과 같다.
+특정 요청과 전역 요청은 PS만 다르다. SA에는 어느 쪽이든 요청하는 CF의 주소가 들어간다.
 
-| PDU 포맷 | 데이터 길이 | Request (PGN 59 904) | Response | 사용 TP |
-|---|---|---|---|---|
-| 1 | ≤ 8 | DA specific | DA specific | 없음 |
-| 1 | ≤ 8 | DA global | DA global | 없음 |
-| 1 | ≤ 8 | 없음(비요청) | DA global 또는 DA specific | 없음 |
-| 1 | > 8 | DA specific | DA specific | RTS/CTS |
-| 1 | > 8 | DA global | DA global | BAM |
-| 1 | > 8 | 없음(비요청) | DA global / DA specific | BAM / RTS/CTS |
-| 2 | ≤ 8 | DA specific | DA global | 없음 |
-| 2 | ≤ 8 | DA global | DA global | 없음 |
-| 2 | ≤ 8 | 없음(비요청) | DA global | 없음 |
-| 2 | > 8 | DA specific | DA specific | RTS/CTS |
-| 2 | > 8 | DA global | DA global | BAM |
-| 2 | > 8 | 없음(비요청) | DA global / DA specific | BAM / RTS/CTS |
+#### 응답을 보내는 상대와 방법
 
-전역/특정 목적지 결정의 일반 규칙:
+응답은 물은 방식을 따른다. 특정 요청에는 요청한 CF에게, 전역 요청에는 모두에게 답한다. 응답이 8바이트를 넘으면 TP로 나눠 보내는데, 한 CF에게는 RTS/CTS를, 모두에게는 BAM을 쓴다(5.10). 그래서 요청은 프레임 하나여도 응답은 여러 프레임일 수 있다. PG의 형식과 길이별로 모으면 다음과 같다.
 
-- 전역 주소로 온 요청에는 전역 주소로 응답한다. <strong>전역 요청에 NACK로 응답하는 것은 금지</strong>다.
-- 특정 주소로 온 요청에는 특정 주소로 응답한다. 해당 PGN을 지원하지 않으면 <strong>NACK가 필수</strong>다. 데이터가 8바이트 이상이면 특정 주소 응답에 RTS/CTS를 써야 한다.
-- 주기적 브로드캐스트나 비요청 메시지는 PDU1·PDU2 모두 전역 또는 특정 DA로 보낼 수 있다.
-- 예외: 8바이트 이하 PDU2 PGN은 DA 필드가 없으므로 항상 전역으로만 보낼 수 있다. Address Claim PGN은 특정 주소로 요청받아도 전역 주소로 응답한다(ISO 11783-5 참조).
-
-Request PGN의 데이터 필드 사용 예:
-
-| 메시지 타입 | PGN | PS (DA) | SA | Data 1~3 |
-|---|---|---|---|---|
-| Global request | 59 904 | 255 | 요청자 SA | 요청 PGN (LSB, mid, MSB) |
-| Specific request | 59 904 | 응답자 SA | 요청자 SA | 요청 PGN (LSB, mid, MSB) |
-
-응답은 항상 특정 출처에서 온다(NACK조차도). 특정 목적지 요청에서 PGN이 지원되면 요청받은 정보를 보내거나, Acknowledgement PGN이 적절한 경우 control byte 0(ACK)·2(Access Denied)·3(Cannot Respond)으로 응답한다. 지원하지 않으면 control byte 1(NACK)로 응답한다. 여기서 "지원하지 않음"은 그 PG를 송신하지 않는다는 뜻이며, 수신 측이 그 PG에 대해 실제로 동작하는지는 이 방법으로 알 수 없다.
-
-:::tip Request 재시도 정책
-Response timeout 안에 응답(PG 또는 ACKNOWLEDGEMENT)을 받지 못하면 같은 Request를 재전송할 수 있다. 재시도는 2회로 제한하는 것이 권장된다(총 3회 발행). 2회 재시도 후에도 응답이 없으면 요청을 포기하거나, 수 분 단위의 긴 시간을 기다린 후 다시 시도한다.
-:::
-
-### 5.4.4 Broadcast/Response
-
-control function이 비요청(unsolicited)으로 정보를 브로드캐스트하거나, command·request에 대한 응답으로 보내는 메시지 타입이다.
-
-### 5.4.5 Acknowledgement
-
-acknowledgement에는 두 형태가 있다.
-
-1. <strong>CAN 프로토콜 수준</strong>: in-frame acknowledgement로 적어도 한 컨트롤러가 메시지를 수신했음을 확인하고, CAN error frame의 부재로 나머지 컨트롤러의 정상 수신을 확인한다.
-2. <strong>응용 계층 수준</strong>: 특정 command·request에 대한 "normal broadcast", "ACK", "NACK" 응답. 어떤 PG에 어떤 acknowledgement가 필요한지는 응용 계층에서 정의한다.
-
-Group Function PG의 경우 Group Function Value 파라미터로 어떤 group function에 대한 응답인지 식별한다(값은 해당 Group Function PG마다 고유, 0~250 범위 사용 권장). 또한 각 acknowledgement에는 원 요청 발신자의 SA를 담는 address acknowledge byte(Byte 5)가 있다. SAE J1939 호환을 위해 이 필드는 PS 필드의 복제다.
-
-| 항목 | 값 |
-|---|---|
-| Parameter group name | ACKNOWLEDGEMENT |
-| 용도 | 송수신 control function 간 핸드셰이크 |
-| 전송 주기 | 이 형태의 acknowledgement가 필요한 PGN 수신 시 |
-| Data length | 8 byte |
-| Data page / PF / PS | 0 / 232 / DA |
-| Default priority | 6 |
-| PGN | 59 392 (00E800₁₆) |
-
-기본 4종의 데이터 필드 배치(control byte 0~3):
-
-| Byte | 내용 |
-|---|---|
-| 1 | Control byte: 0 = ACK, 1 = NACK, 2 = Access Denied(지원하지만 보안상 거부), 3 = Cannot Respond(지원하지만 바쁨, 나중에 재요청) |
-| 2 | Group Function Value (해당 시), 아니면 FF₁₆ |
-| 3~4 | 예약, FF₁₆ 송신 |
-| 5 | Address Acknowledged / Address Negative Acknowledgement / Address Access Denied / Address Busy |
-| 6~8 | 요청됐던 정보의 PGN (LSB 먼저) |
-
-Request2(5.4.7)가 Extended Identifier Type을 쓸 때만 사용하는 특수 control byte가 추가로 정의된다. 의미(ACK/NACK/Access Denied/Cannot Respond)는 동일하고, Extended Identifier의 길이에 따라 Byte 2~4에 Extended Identifier가 실리는 점만 다르다.
-
-| Control byte | 의미 | Extended Identifier Type | Byte 2~4 배치 |
+| PG의 형식과 길이 | 특정 요청의 응답 | 전역 요청의 응답 | 요청 없이 보낼 때 |
 |---|---|---|---|
-| 128 / 129 / 130 / 131 | ACK / NACK / Access Denied / Cannot Respond | One Byte | Byte 2 = Ext. Id., Byte 3~4 = FF₁₆ |
-| 144 / 145 / 146 / 147 | ACK / NACK / Access Denied / Cannot Respond | Two Byte | Byte 2~3 = Ext. Id.(LSB 먼저), Byte 4 = FF₁₆ |
-| 160 / 161 / 162 / 163 | ACK / NACK / Access Denied / Cannot Respond | Three Byte | Byte 2~4 = Ext. Id.(LSB 먼저) |
+| PDU1, 8바이트 이하 | 요청한 CF | 모두 | 한 CF 또는 모두 |
+| PDU1, 8바이트 초과 | 요청한 CF, RTS/CTS | 모두, BAM | 한 CF 또는 모두 |
+| PDU2, 8바이트 이하 | 모두 | 모두 | 모두 |
+| PDU2, 8바이트 초과 | 요청한 CF, RTS/CTS | 모두, BAM | 한 CF 또는 모두 |
 
-그 외 control byte 값(4~127, 132~143, 148~159, 164~255)은 장래 표준을 위한 예약이다. Byte 5(주소)와 Byte 6~8(요청 PGN)의 의미는 기본형과 같다.
+8바이트 이하인 데이터에는 TP를 쓸 수 없다. 요청 없이 보내는 긴 메시지도 한 CF에게는 RTS/CTS, 모두에게는 BAM으로 보낸다.
 
-### 5.4.6 Group function
+표에 담긴 규칙과 예외를 풀어 쓰면 다음과 같다.
 
-Group Function 메시지 타입은 기능 묶음(group of functions)에 쓰인다. proprietary 기능, multi-packet transport 기능, 네트워크 관리(ISO 11783-5), Virtual Terminal(ISO 11783-6), Task Controller(ISO 11783-10), File Server(ISO 11783-13), Sequence Controller(ISO 11783-14)가 Group Function 메시지를 사용한다.
+- 전역 요청에는 전역 주소로 답한다. 이때 NACK으로 답하는 것은 허용되지 않는다.
+- 특정 요청에는 요청한 주소로 답한다. PGN을 지원하지 않으면 반드시 NACK을 보내야 하고, 데이터가 8바이트를 넘으면 RTS/CTS를 써야 한다.
+- 8바이트 이하인 PDU2에는 받는 주소를 적을 칸이 없으므로 언제나 모두에게 보낸다. 특정 요청을 받았을 때도, 요청 없이 보낼 때도 같다.
+- Address Claim은 특정 요청을 받았어도 모두에게 보낸다(ISO 11783-5).
+- 주기적으로 방송하거나 요청 없이 보내는 메시지는 한 CF에게 보내도 되고 모두에게 보내도 된다.
+- 이 밖의 예외는 그 PGN을 정의한 문서에 적혀 있다.
 
-- 각 기능 그룹은 할당된 PGN으로 식별하고, 그룹 내 개별 기능은 데이터 구조(보통 데이터 필드의 첫 바이트)로 정의한다.
-- 이 문서에 정의된 메시지로 부족하면 group function이 자체 request·ACK·NACK 메커니즘을 제공할 수 있다.
-- PGN 59 904 요청으로 특정 Group Function PG의 지원 여부를 확인할 수 있다. 지원하면 control byte 0(ACK)·2·3으로, 지원하지 않으면 1(NACK)로 Acknowledgement PGN을 보낸다. 여기서도 "지원하지 않음"은 그 PG를 송신하지 않는다는 의미다.
+#### 꼭 답해야 할 때와 지원 여부 묻기
 
-proprietary group function은 제조사 간 CAN identifier 사용 충돌 없이 proprietary 메시지를 주고받는 수단을 제공한다. Proprietary A·A2·B 메시지의 데이터 길이는 제조사가 정하므로, 두 제조사가 같은 GE 값을 다른 DLC로 쓸 수 있다. 수신 측이 제조사를 구분해야 한다. <strong>proprietary 메시지의 상시 사용은 최소화해야 하며, CF당 Proprietary A + A2 + B의 합이 네트워크 용량의 2 %를 넘지 않아야 한다</strong>(Annex D 참조).
+특정 요청을 받은 CF는 언제나 답해야 한다. 요청받은 PGN을 지원하지 않으면, 그렇다고 알리는 NACK이 곧 응답이다. 전역 요청은 거꾸로여서, 지원하지 않는 CF가 NACK을 보내면 안 된다.
 
-| 항목 | Proprietary A | Proprietary A2 | Proprietary B |
-|---|---|---|---|
-| 포맷 | PDU1 (destination-specific) | PDU1 (destination-specific) | PDU2 (PS = GE, 제조사 정의) |
-| Data length | 0~1 785 byte (multi-packet 지원) | 0~1 785 byte (multi-packet 지원) | 0~1 785 byte (multi-packet 지원) |
-| Data page / PF / PS | 0 / 239 / DA | 1 / 239 / DA | 0 / 255 / GE |
-| Default priority | 6 | 6 | 6 |
-| PGN | 61 184 (00EF00₁₆) | 126 720 (01EF00₁₆) | 65 280~65 535 (00FF00₁₆~00FFFF₁₆) |
+이 규칙 덕분에 특정 요청은 상대가 어떤 PG를 보낼 줄 아는지 알아보는 데도 쓸 수 있다. 지원하는 CF는 요청받은 정보를 보내야 한다. 데이터 대신 확인 응답(Acknowledgement)으로 답하는 것이 알맞으면, 응답의 종류를 나타내는 Control byte에 0, 2, 3 가운데 하나를 적어야 한다. 지원하지 않는 CF는 여기에 1(NACK)을 적어 보내야 한다. 나머지 칸을 채우는 방법은 5.4.5에 있다.
 
-Proprietary B는 여러 SA가 같은 PGN 값을 서로 다른 용도로 쓸 수 있으므로 주의가 필요하다.
+여기서 지원하지 않는다는 말은 그 PG를 송신하지 않는다는 뜻이다. 그 PG를 받았을 때 동작하는지는 이 방법으로 알 수 없다.
 
-### 5.4.7 Request2
+#### 응답이 없을 때
 
-Request2 PG는 Request(59 904)에 더해, 응답에 Transfer PGN(51 712)을 쓸지 지정하는 기능이 있다. Use Transfer PGN을 yes(01₂)로 지정하면, 수신 control function은 자신이 보고를 담당하는 <strong>모든 control function의 데이터 세트</strong>(자신이 59 904 요청을 받았을 때 보고했을 데이터 포함)를 TRANSFER PGN 형식으로 응답한다. 00₂이면 효과는 59 904 요청과 동일하며 Transfer PGN을 쓰지 않는다.
+정해진 시간(5.13.3의 T3) 안에 데이터도 Acknowledgement도 오지 않으면 같은 요청을 다시 보낼 수 있다. 재시도는 두 번까지, 곧 처음 것을 합쳐 세 번까지만 요청하는 것이 좋다. 그래도 응답이 없으면 그 정보를 더 요청하지 않는 것이 좋다. 꼭 다시 요청하려면 초가 아니라 분 단위로 오래 기다린다.
 
-| 항목 | 값 |
+### 방송과 응답 (5.4.4)
+
+방송과 응답(Broadcast/Response)은 정보를 실어 보내는 메시지다. 요청받지 않고 스스로 알리는 방송일 수도 있고, 명령이나 요청에 돌려주는 응답일 수도 있다.
+
+### 확인 응답 (5.4.5)
+
+메시지가 닿았는지 확인하는 방법은 두 가지다. 첫째는 CAN이 프레임마다 스스로 하는 확인이다. 프레임 안의 ACK 자리를 보면 적어도 한 컨트롤러가 받았다는 것을 알 수 있다. 에러 프레임이 나오지 않았다면, 전원이 켜져 연결된 나머지 컨트롤러도 모두 제대로 받은 것이다.
+
+둘째는 응용 계층이 특정 명령이나 요청에 보내는 응답이다. 보통의 방송이 그 구실을 하기도 하고, ACK이나 NACK을 보내기도 한다. 어떤 PG에 어떤 확인 응답이 필요한지는 응용 계층이 정한다. ACK이나 NACK을 보낼 때 쓰는 메시지가 Acknowledgement이고, 다음과 같이 정의되어 있다.
+
+| 속성 | 값 |
 |---|---|
-| Parameter group name | REQUEST2 |
-| 용도 | PGN 요청 + Transfer PGN 사용 여부 지정 |
-| 전송 주기 | 초당 2~3회 이하 권장. Request2 지원 CF는 destination-specific 요청된 PG 미지원 시 NACK 필수 |
-| Data length | 8 byte (multi-packet 지원) |
-| Data page / PF / PS | 0 / 201 / DA(전역 또는 특정) |
-| Default priority | 6 |
-| PGN | 51 456 (00C900₁₆) |
+| PGN | 59392(`0x00E800`) |
+| DP, PF | 0, 232 |
+| PS | 받는 주소 |
+| 기본 Priority | 6 |
+| 데이터 길이 | 8바이트 |
+| 보내는 때 | 이 확인 응답이 필요한 PGN을 받았을 때 |
 
-데이터 필드:
+#### 응답의 종류와 앞 네 바이트
 
-| Byte | 내용 |
+Byte 1의 Control byte가 응답의 종류를 나타낸다. 이 값에 따라 Byte 2~4에 담기는 것도 달라진다.
+
+| 형태 | Control byte | Byte 2~4 |
+|---|---|---|
+| 기본형 | 0, 1, 2, 3 | Group Function Value, `FF`, `FF` |
+| 확장 식별자 1바이트 | 128, 129, 130, 131 | 식별자, `FF`, `FF` |
+| 확장 식별자 2바이트 | 144, 145, 146, 147 | 식별자 2바이트, `FF` |
+| 확장 식별자 3바이트 | 160, 161, 162, 163 | 식별자 3바이트 |
+
+줄마다 적힌 네 값은 차례로 다음 네 응답을 뜻한다.
+
+- ACK(Positive Acknowledgement): 명령이나 요청을 받아들였다.
+- NACK(Negative Acknowledgement): 지원하지 않거나 들어줄 수 없다.
+- Access Denied: 지원하지만 보안 때문에 거부한다.
+- Cannot Respond: 지원하지만 지금은 바빠서 응답할 수 없다. 나중에 다시 요청하라는 뜻이다.
+
+기본형이 아닌 세 형태는 Request2가 확장 식별자를 붙여 물었을 때만 쓴다(5.4.7). 식별자가 여러 바이트면 낮은 자리 바이트부터 적는다. 표에 없는 Control byte(4~127, 132~143, 148~159, 164~255)는 예약이다.
+
+기본형의 Byte 2에 적는 Group Function Value는 Group function(5.4.6)의 어느 하위 기능에 답하는지를 가리킨다. 대개 요청받은 PG 데이터의 첫 바이트에 있는 값이고, 뜻은 PG마다 다르다. 0~250만 쓰는 것이 바람직하며, 251~255는 ISO 11783-7의 관례를 따른다. 해당하는 것이 없으면 `FF`를 적는다. Byte 3과 4는 예약이므로 `FF`로 채운다.
+
+#### 뒤 네 바이트
+
+Byte 5~8은 어느 형태나 같다.
+
+- Byte 5: 요청이나 명령을 보낸 CF의 주소
+- Byte 6~8: 요청받은 PGN, 낮은 자리 바이트부터
+
+Byte 5에는 PS와 같은 값이 한 번 더 들어간다. SAE J1939와 최대한 호환되게 하려는 것이다. 이 칸의 이름은 응답에 따라 Address Acknowledged, Address Negative Acknowledgement, Address Access Denied, Address Busy로 바뀐다. 버스와 버스를 잇는 장치인 NIU가 연결 없이 온 메시지를 거절할 때만은, ISO 11783-4가 이 칸에 다른 주소를 넣게 한다([Part 4 정리](/study/isobus/appendix-iso-part04)).
+
+예를 들어 로그 `18E82680#01FFFFFF26EBFE00`은 주소 `0x80`이 `0x26`에게 보낸 NACK이고, 요청받은 PGN 65259를 보내지 않는다는 뜻이다. 바이트마다 읽는 과정은 [10장](/study/isobus/10-j1939-request-ack)에 있다.
+
+### Group function (5.4.6)
+
+#### 쓰는 곳과 지원 여부 (5.4.6.1)
+
+PGN 하나를 여러 하위 기능이 함께 쓰는 메시지를 Group function(그룹 기능)이라고 한다. 묶음 전체는 PGN으로 알아보고, 그 안의 어느 기능인지는 데이터의 구조로 가린다. 대개 첫 바이트가 그 구실을 한다. ISO 11783에서는 다음 기능이 이 방식을 쓴다.
+
+- 제조사 독점 메시지(아래)
+- 긴 데이터를 나눠 보내는 전송 기능(5.10, 5.11)
+- 네트워크 관리([Part 5](/study/isobus/appendix-iso-part05))
+- Virtual Terminal([Part 6](/study/isobus/appendix-iso-part06))
+- Task Controller([Part 10](/study/isobus/appendix-iso-part10))
+- File Server([Part 13](/study/isobus/appendix-iso-part13))
+- Sequence Control([Part 14](/study/isobus/appendix-iso-part14))
+
+ISO 11783-3이 정한 요청과 확인 응답만으로 모자라면, Group function이 자기만의 요청이나 ACK, NACK을 따로 둘 수 있다.
+
+상대가 어떤 Group function을 지원하는지는 Request(PGN 59904)로 물어본다. 지원하는 CF는 Acknowledgement로 답하면서 Control byte에 0(ACK)이나 2(Access Denied), 3(Cannot Respond)을 적는다. 지원하지 않으면 1(NACK)을 적는다. 여기서도 지원하지 않는다는 말은 그 PG를 송신하지 않는다는 뜻이고, 받았을 때 동작하는지는 알 수 없다.
+
+#### 제조사 독점 메시지 (5.4.6.1~5.4.6.4)
+
+제조사가 자기 장치끼리 쓸 메시지에 아무 PGN이나 붙이면 다른 회사의 메시지와 식별자가 겹칠 수 있다. 그래서 내용을 제조사가 정해도 되는 PGN을 따로 두었다. 덕분에 받는 쪽도 독점 메시지를 가려내 필요할 때만 쓸 수 있다.
+
+| 속성 | Proprietary A | Proprietary A2 | Proprietary B |
+|---|---|---|---|
+| PGN | 61184 | 126720 | 65280~65535 |
+| 16진수 | `0x00EF00` | `0x01EF00` | `0x00FF00`~`0x00FFFF` |
+| DP, PF | 0, 239 | 1, 239 | 0, 255 |
+| PS | 받는 주소 | 받는 주소 | 제조사가 정한 GE |
+
+셋 다 기본 Priority는 6이고, 데이터는 0~1785바이트까지 실을 수 있어 멀티패킷도 된다. 얼마나 자주 보낼지는 쓰는 쪽이 정한다. 독점 메시지를 쓸지 말지, 데이터를 어떻게 쓸지도 제조사가 고르며, 값의 범위는 표준이 정하지 않는다. A와 A2는 PDU1이라 한 CF를 지정해 보낼 때 쓰고, PDU2인 B는 PS의 뜻까지 제조사가 정한다.
+
+데이터 길이도 제조사가 정하므로, 두 회사가 같은 GE를 쓰면서 길이는 다르게 정할 수 있다. 이런 메시지를 받는 CF는 어느 제조사의 것인지 구별해 읽어야 한다. Proprietary B는 특히 조심해야 한다. 같은 PGN이라도 길이가 부품 회사와 SA마다 다를 수 있고, 여러 SA가 서로 다른 목적으로 쓸 수도 있기 때문이다.
+
+정상적으로 운용하는 동안에는 독점 메시지를 되도록 적게 쓰는 것이 좋다. CF마다 A, A2, B를 모두 더해 네트워크 용량의 2%를 넘지 않는 것이 권장된다(부속서 D).
+
+### Request2 (5.4.7)
+
+Request를 받은 CF는 자기 데이터 하나로만 답한다. 그런데 다른 CF들의 정보까지 대신 보고하는 일을 맡은 CF도 있다. ECU의 식별 정보, 부품의 식별 정보(Component ID), 소프트웨어의 식별 정보가 그렇게 보고되곤 한다. Request2는 이런 CF에게 맡은 데이터를 모두 Transfer 메시지(5.4.8)로 보내 달라고 지정할 수 있는 요청이다. 지원할지는 선택 사항이다.
+
+| 속성 | 값 |
+|---|---|
+| PGN | 51456(`0x00C900`) |
+| DP, PF | 0, 201 |
+| PS | 받는 주소, 전역 요청이면 255 |
+| 기본 Priority | 6 |
+| 데이터 길이 | 8바이트(멀티패킷 지원) |
+| 반복 전송 | 필요에 따라, 1초에 두세 번까지 권장 |
+
+데이터는 요청하는 PGN 뒤에 답하는 방법을 적는 칸이 이어진 모양이다.
+
+| 바이트 | 내용 |
 |---|---|
 | 1~3 | 요청하는 PGN |
-| 4 (bit 1~2) | Use Transfer PGN for response: 00₂ = No, 01₂ = Yes, 10₂ = Undefined, 11₂ = Not Allowed |
-| 4 (bit 3~5) | Control Indicating Extended Identifier Type |
-| 4 (bit 6~8) | 예약 |
-| 5~7 | Extended Identifier Byte 1(LSB)~3(MSB) |
+| 4, Bit 8~6 | 예약 |
+| 4, Bit 5~3 | 확장 식별자의 종류(Extended Identifier Type) |
+| 4, Bit 2~1 | Transfer로 답할지(Use Transfer PGN for response) |
+| 5~7 | 확장 식별자, 낮은 자리 바이트부터 |
 | 8 | 예약 |
 
-Extended Identifier Type(bit 3~5) 값:
+#### Transfer로 답할지 (Byte 4의 Bit 2~1)
 
-| 값 | 의미 |
-|---|---|
-| 000₂ | Extended Identifier 없음. Byte 5~7은 FF₁₆ |
-| 001₂ | One Byte: Byte 5가 요청 대상 PGN의 data byte 1과 매칭될 값. Byte 6~7은 FF₁₆ |
-| 010₂ | Two Byte: Byte 5·6이 대상 PGN의 data byte 1·2와 매칭. Byte 7은 FF₁₆ |
-| 011₂ | Three Byte: Byte 5·6·7이 대상 PGN의 data byte 1·2·3과 매칭 |
-| 100₂~110₂ | 예약 |
-| 111₂ | Take no action / Not applicable |
+`01`(Yes)이면 받은 CF는 요청받은 PGN에 관해 아는 데이터를 모두 Transfer로 보내야 한다. Request를 받았을 때 보고했을 자기 데이터도 여기에 들어간다. `00`(No)이면 Request로 물은 것과 효과가 같다. 응답도 Transfer를 쓰지 않고 Request를 받았을 때와 똑같이 보낸다. `10`은 정의되지 않았고(Undefined), `11`은 허용되지 않는다(Not Allowed).
 
-Request2와 Transfer PGN은 하나의 control function이 <strong>여러 control function에 관한 PGN·데이터 보고를 담당</strong>하는 경우(ECU identification, Component ID, Software Identification 등)에 필요하다. 재시도 정책은 Request와 동일(2회 재시도, 총 3회). <strong>REQUEST2 지원은 선택사항</strong>이다.
+#### 확장 식별자 (Byte 4의 Bit 5~3, Byte 5~7)
 
-### 5.4.8 Transfer
+Group function처럼 데이터의 앞부분으로 하위 기능을 가리는 PGN은, 번호만 적어서는 어느 기능의 데이터를 달라는 것인지 알릴 수 없다. 이때 "데이터가 이 값으로 시작하는 것만 달라"고 고르는 값이 확장 식별자(Extended Identifier)다. Byte 5는 요청한 PGN 데이터의 Byte 1과, Byte 6은 Byte 2와, Byte 7은 Byte 3과 맞춰 본다. 몇 바이트를 쓰는지는 Bit 5~3으로 알린다.
 
-Transfer PGN은 Request2에 대한 응답으로 하나의 PGN에 대해 여러 데이터 세트를 보고하는 메커니즘이다. 각 데이터 세트는 길이와 ISO 11783-5 NAME에서 온 4바이트 식별자로 라벨링된다. 응답하는 control function은 자신이 59 904에 대해 보고했을 정보를 <strong>첫 번째 데이터 세트</strong>로 보고해야 한다. 데이터 세트가 하나뿐이어도 Transfer PG를 사용해 응답한다("Use Transfer PGN" = Yes인 경우).
-
-| 항목 | 값 |
-|---|---|
-| Parameter group name | TRANSFER |
-| 용도 | Request2에서 "Use Transfer PGN for Response" = Yes일 때의 데이터 전송 |
-| 전송 주기 | "Use Transfer PGN" = 01₂인 Request2에 대한 응답 시 |
-| Data length | 9~1 785 byte (multi-packet 지원) |
-| Data page / PF / PS | 0 / 202 / DA(특정 또는 전역) |
-| Default priority | 6 |
-| PGN | 51 712 (00CA00₁₆) |
-
-데이터 배치는 a, b, c, d, (b, c, d)… 반복 구조다.
-
-| 필드 | 내용 |
-|---|---|
-| a (Byte 1~3) | Request2가 요청한 PGN |
-| b (Byte 4) | 해당 데이터 세트의 길이 = b + c + d (길이 바이트 + 식별 바이트 + PGN 데이터) |
-| c (Byte 5~8) | 해당 PGN·데이터에 연계된 control function identity |
-| d | 해당 control function의 요청 PGN 데이터 |
-| 이후 | 두 번째 이하 데이터 세트가 b, c, d 형식으로 반복 |
-
-control function identity(c)의 비트 배치:
-
-| Byte | 비트 | 내용 |
+| Bit 5~3 | 확장 식별자 | Byte 5~7 |
 |---|---|---|
-| 5 | 4~8 | Function Instance |
-| 5 | 1~3 | ECU Instance |
-| 6 | 1~8 | Function |
-| 7 | 2~8 | Device Class (bit 1은 예약) |
+| `000` | 없음 | 모두 `FF` |
+| `001` | 1바이트 | 식별자, `FF`, `FF` |
+| `010` | 2바이트 | 식별자 2바이트, `FF` |
+| `011` | 3바이트 | 식별자 3바이트 |
+| `100`~`110` | 예약 | 정해지지 않음 |
+| `111` | 해당 없음 | 정해지지 않음 |
+
+`000`은 하위 기능을 가리는 바이트가 없는 PGN을 요청할 때 쓴다. 요청하는 장치가 Request2의 이 지시 기능을 지원한다는 표시도 된다. `111`은 아무 동작도 하지 말라는 값이다.
+
+#### Request와 같은 규칙
+
+응답이 없을 때의 재시도 규칙은 Request와 같다. 두 번까지 다시 보내고, 그 뒤에는 포기하거나 분 단위로 기다린다. Request2를 지원하는 CF는 자기를 지정해 물은 PG를 지원하지 않으면 반드시 NACK을 보내야 한다. 확장 식별자를 붙인 물음에는 5.4.5의 확장 식별자 형태로 답한다. 바이트로 만들고 읽는 예는 [11장](/study/isobus/11-j1939-request2-timing)에 있다.
+
+### Transfer (5.4.8)
+
+Request2가 Transfer로 답하라고 지정했을 때 쓰는 응답이다. 데이터마다 길이와 주인의 신원을 붙여, 같은 PGN의 데이터를 여러 CF 몫만큼 한 메시지에 담는다. 작업기 식별(Implement Identification), 부품 식별(Component ID), 소프트웨어 식별(Software Identification)처럼 한 CF가 여럿의 것을 모아 보고하는 PGN에 쓸모가 있다.
+
+| 속성 | 값 |
+|---|---|
+| PGN | 51712(`0x00CA00`) |
+| DP, PF | 0, 202 |
+| PS | 받는 주소, 모두에게 답하면 255 |
+| 기본 Priority | 6 |
+| 데이터 길이 | 9~1785바이트(멀티패킷 지원) |
+| 보내는 때 | Bit 2~1이 `01`인 Request2를 받았을 때 |
+
+데이터는 요청받은 PGN을 한 번 적고, 그 뒤에 CF마다 한 묶음씩 이어 붙인 모양이다. 이 묶음을 데이터 세트라고 한다. 표준은 칸을 a, b, c, d로 부른다.
+
+| 칸 | 길이 | 내용 |
+|---|---|---|
+| a | 3바이트 | 요청받은 PGN, 낮은 자리부터 |
+| b | 1바이트 | 데이터 세트의 길이 |
+| c | 4바이트 | 데이터 주인인 CF의 신원 |
+| d | PGN마다 다름 | 그 CF의 데이터 |
+
+a는 맨 앞에 한 번만 나오고, b, c, d가 CF마다 되풀이된다. b에는 b, c, d를 모두 더한 길이를 적는다. b가 1바이트, c가 4바이트이므로 d의 길이에 5를 더한 값이다.
+
+첫 데이터 세트에는 Request를 받았을 때 보고했을 자기 정보를 담아야 한다. 데이터 세트가 하나뿐이어도 Transfer로 답해야 한다.
+
+신원 c는 CF의 이름표인 NAME의 뒤쪽 4바이트를 그대로 옮긴 것이다([12장](/study/isobus/12-j1939-address-name)). 첫 데이터 세트에서는 Byte 5~8에 놓인다.
+
+| 바이트 | 비트 | 내용 |
+|---|---|---|
+| 5 | 8~4 | Function Instance |
+| 5 | 3~1 | ECU Instance |
+| 6 | 8~1 | Function |
+| 7 | 8~2 | Device Class |
+| 7 | 1 | 예약 |
 | 8 | 8 | Self Configurable Capable |
-| 8 | 5~7 | Industry Group |
-| 8 | 1~4 | Device Class Instance |
+| 8 | 7~5 | Industry Group |
+| 8 | 4~1 | Device Class Instance |
 
-예: 엔진 control function이 트랙터와 트레일러의 VIN을 모두 알고 있을 때, 다른 CF가 "Use Transfer PGN" = 01₂로 전역 Request2를 보내면 엔진은 트랙터 VIN과 트레일러 VIN을 Transfer PGN의 BAM 전송으로 보고한다. 00₂이었다면 트랙터 VIN만 BAM으로 보낸다.
+엔진이 트랙터와 트레일러의 VIN(차량마다 붙는 고유 번호)을 모두 안다고 하자. 다른 CF가 전역 Request2로 VIN을 요청하면서 Transfer로 답하라고 지정했다면, 엔진은 두 VIN을 Transfer에 담아 BAM으로 보낸다. Transfer를 쓰지 말라고 지정했다면 트랙터의 VIN만 보통의 응답으로 보내고, 이때도 BAM을 쓴다.
 
-## 5.5 Message priority ~ 5.8 Error detection
+## 버스에 내보내기 (5.5~5.8)
 
-<strong>5.5 Message priority</strong>: CAN 데이터 프레임 우선순위는 ISO 11898-1을 따른다. CAN identifier 필드의 값이 우선순위를 결정한다: 값이 낮을수록(29 bit 모두 0이 최고) 우선순위가 높고, 클수록(모두 1이 최저) 낮다. 할당은 5.9의 지침을 따라 응용 계층에서 이뤄진다.
+### 메시지의 우선순위 (5.5)
 
-<strong>5.6 Bus access</strong>: 버스가 비어 있으면 어떤 컨트롤러든 송신을 시작할 수 있다. 둘 이상이 동시에 시작하면 CAN identifier를 이용한 contention-based arbitration으로 충돌을 해소한다. 정보도 시간도 잃지 않으며, 최고 우선순위 프레임의 발신 컨트롤러가 버스를 획득한다.
+CAN 데이터 프레임의 우선순위는 ISO 11898-1을 따라야 하며, 식별자의 값으로 정해진다. 값이 작을수록 우선순위가 높아서, 29비트가 모두 0인 식별자가 가장 높고 모두 1인 식별자가 가장 낮다. 어느 메시지에 어떤 값을 줄지는 5.9의 지침에 따라 응용 계층이 정한다.
 
-<strong>5.7 Contention-based arbitration</strong>: 중재 중 각 발신 컨트롤러는 자신이 보낸 비트와 버스에서 관측된 비트를 비교한다. 같으면 계속 송신한다. recessive를 보냈는데 dominant가 관측되면 중재에서 패배해 즉시 물러난다. dominant를 보냈는데 recessive가 관측되면 bit error로 검출한다.
+### 버스 접근 (5.6)
 
-<strong>5.8 Error detection</strong>: 오류 검출 수단: 송신 비트와 버스 관측 비트의 비교, CRC, 스터프 폭 5의 가변 비트 스터핑, 프레임 포맷 검사. 상세는 ISO 11898-1 참조.
+버스가 비어 있으면 어느 컨트롤러든 프레임을 보내기 시작할 수 있다. 둘 이상이 동시에 시작하면 식별자를 견주는 중재로 하나를 고르고, 우선순위가 가장 높은 프레임을 보낸 컨트롤러가 버스를 차지한다. 이긴 프레임은 끊기지 않고 그대로 이어지므로, 이 과정에서 정보도 시간도 잃지 않는다.
 
-## 5.9 Assignment process for SA and PGN
+### 중재 (5.7)
 
-### 5.9.1 일반 원칙
+중재하는 동안 컨트롤러는 자기가 보낸 비트와 버스에서 읽은 비트를 하나씩 견준다. 두 값이 같으면 계속 보낸다. recessive(1)를 보냈는데 dominant(0)가 읽히면 더 급한 메시지가 있다는 뜻이다. 이때는 중재에서 진 것이므로, 비트를 하나도 더 보내지 말고 물러나야 한다. 거꾸로 dominant를 보냈는데 recessive가 읽히면 진 것이 아니라 비트 에러다. 비트마다 승부가 갈리는 과정은 [5장](/study/isobus/05-can-arbitration)에서 따라간다.
 
-parameter group은 PDU1 또는 PDU2 중 하나의 포맷으로만 할당되며, 한 번 정해지면 다른 포맷은 쓸 수 없다. 특정 목적지로 보내야 하는 PG는 반드시 PDU1을 쓴다. PG 할당 시 고려 요소: priority, 갱신 주기, 데이터의 타 CF에 대한 중요도, 데이터 길이.
+### 오류 검출 (5.8)
 
-- PGN 할당 시 기본 priority가 배정되지만 OEM의 네트워크 튜닝을 위해 priority 필드는 프로그래머블할 수 있다.
-- 어떤 PGN이든 요청할 수 있지만, 이미 주기적으로 브로드캐스트되는 메시지에 대한 요청은 강하게 비권장된다.
-- 목적지가 필요한 PGN 할당은 여러 특정 CF 중 하나를 직접 제어(command)하는 파라미터에만 한다. 그 외에는 모든 CF가 접근할 수 있도록 목적지 없는 PGN을 선택한다.
-- 선호 SA는 message priority·갱신 주기·중요도와 무관하게 선형적으로 할당된다.
-- <strong>반복 주기 10 Hz 이상인 메시지는 multi-packet이 허용되지 않는다.</strong>
+전송 중에 생긴 오류를 찾아내는 수단은 네 가지다.
 
-PGN 템플릿(Table 7)의 구획은 다음과 같다. 데이터 페이지 0·1 각각에 대해 PDU1 고속(100 ms 이하, PF 0부터 증가, multi-packet 불가) → PDU1 저속(100 ms 초과, PF 238부터 감소, multi-packet 허용) → Proprietary A(PF 239) → PDU2 고속(PF 240부터 증가, multi-packet 불가) → PDU2 저속(PF 254부터 감소, multi-packet 허용) → Proprietary B(PF 255) 순으로 배치된다. 다만 페이지 1의 PF 255(130 816~131 071)를 Proprietary B로 적은 것은 Table 7뿐이고, 5.4.6.4의 Proprietary B 정의와 Table 2는 페이지 0(65 280~65 535)만 제조사 할당으로 본다.
+- 보낸 비트와 버스에서 읽은 비트의 비교
+- CRC
+- 같은 비트 다섯 개마다 반대 비트를 끼우는 비트 스터핑
+- 프레임 형식의 검사
 
-### 5.9.2 Address assignment criteria
+자세한 방법은 ISO 11898-1에 맡긴다. 이 스터디에서는 [6장](/study/isobus/06-can-error)이 다룬다.
 
-ISO 11783의 미할당 주소는 한정적이므로 새 주소 할당은 효율적이어야 한다. 시스템 내 최대 주소 수는 256을 넘을 수 없다. 주소 정의 추가는 트랙터·임플리먼트 내 특정 기능을 제공하는 장치(엔진·변속기·브레이크·연료 시스템처럼 현재 정의된 주소와 유사한 범위)로 제한되어야 하고, 대다수 ISO 11783 사용자에게 유용해야 한다. ISO 11783 컨트롤러는 ISO 11783-5에 따른 <strong>주소 자기 구성(self-configuring)을 지원해야 한다</strong>.
+## 주소와 PGN의 배정 (5.9)
 
-### 5.9.3 Parameter group assignment criteria
+### 배정의 원칙 (5.9.1)
 
-ISO 11783에는 세 가지 기본 통신 방법이 있고, 이를 적절히 쓰면 한정된 PG를 효율적으로 사용할 수 있다.
+주소와 PGN은 수가 한정되어 있어서 표준이 기준에 따라 나눠 준다. PG를 배정할 때는 먼저 PDU1과 PDU2 가운데 하나를 고르고, 한번 고르면 다른 형식은 쓸 수 없다. 특정 CF를 지정해 보내야 하는 PG에는 반드시 PDU1을 써야 한다. 다만 목적지가 필요한 PGN은 여러 CF 가운데 하나를 직접 제어(명령)하는 값에만 배정해야 한다. 그 밖의 값에는 목적지가 없는 PGN을 골라, 어느 CF든 볼 수 있게 해야 한다.
 
-| 방법 | 적합한 경우 |
-|---|---|
-| PDU1 (PS = DA) | 같은 메시지를 이 목적지 또는 저 목적지로 보내야 하는 경우(예: 복수 엔진 중 하나에만 보내는 torque control) |
-| PDU2 (PS = GE) | 단일/복수 출처에서 단일/복수 목적지로 가되 목적지 지정이 필요 없는 경우 |
-| proprietary PGN 2종 | 표준화가 불필요하거나 proprietary 정보를 통신해야 하는 경우 |
+배정할 때는 다음 네 가지를 따져야 한다.
 
-proprietary 통신은 PDU2 형식(비목적지 지정, PS는 사용자 정의)과 PDU1 형식(목적지 지정, 예: 진단 도구가 같은 네트워크의 여러 컨트롤러 중 특정 컨트롤러와 통신) 두 방식을 제공한다. 단일 제조사 컨트롤러 간 통신처럼 네트워크의 다른 컨트롤러에 일반적으로 유용하지 않은 정보에는 proprietary PG를 쓴다.
+- 우선순위
+- 갱신 주기
+- 그 데이터가 다른 CF에게 얼마나 중요한가
+- 데이터의 길이
 
-할당 판단 순서: proprietary 정보이거나 일반적 관심사가 아니면 proprietary 방식 → 일반적 관심사이고 특정 CF로의 지향이 불필요하면 PDU2 → 일반적 관심사이면서 특정 CF로 보내야 하면 PDU1.
+PGN마다 기본 Priority도 하나씩 배정한다. 완성 장비 제조사(OEM)가 필요할 때 네트워크를 조정할 수 있도록, 이 값은 바꿀 수 있게 만들어도 된다.
 
-### 5.9.4 Data field definition
+배정된 PGN은 무엇이든 요청할 수 있다. 하지만 이미 주기적으로 방송되는 메시지는 기다리면 들어오므로, 요청하지 않도록 강하게 권한다.
 
-CAN 기반 시스템의 메시지 오버헤드를 줄이려면 데이터 필드 8바이트를 최대한 활용해야 한다. 매우 시간 민감한 메시지가 아니라면 연관 파라미터들을 묶어 8바이트를 채운다. 이 원칙은 장래 할당을 위한 PGN 보존에도 기여한다. 데이터 필드를 드문드문 쓰는 PG 정의에는 강한 정당화가 필요하다.
+새 주소나 PGN이 필요하면 신청서를 낸다. 신청서도 ISO 11783-1이 안내하는 데이터베이스에 있다([Part 1 정리](/study/isobus/appendix-iso-part01)).
 
-## 5.10 Transport protocol functions
+### PGN의 구획 (5.9.1)
 
-### 5.10.1 개요
+PGN은 얼마나 자주 보내는 메시지인지에 따라 놓이는 자리가 다르다. 두 페이지의 구획을 그리면 다음과 같다.
 
-transport protocol 기능은 데이터 링크 계층의 일부로 기술되며 두 가지 주 기능으로 나뉜다: 메시지 "패킷화(packetization)"·재조립, 그리고 connection management. 여기서 originating control function은 RTS(Request to Send)를 보내는 쪽, receiving control function은 CTS(Clear to Send)를 보내는 쪽이다.
+![페이지 0과 1에서 PDU1, PF 239, PDU2, PF 255 구획의 경계 PGN과 번호를 배정하는 방향](/images/study-isobus/08-pgn-space-map-light.png)
+![페이지 0과 1에서 PDU1, PF 239, PDU2, PF 255 구획의 경계 PGN과 번호를 배정하는 방향](/images/study-isobus/08-pgn-space-map-dark.png)
 
-| 프로토콜 | 대상 메시지 길이 | 비고 |
+두 페이지의 짜임은 같다. 주기가 100 ms 이하인 빠른 메시지는 구획의 앞에서부터, 그보다 느린 메시지는 뒤에서부터 번호를 받는다. 번호는 구획 안에서 차례대로 매기고, 양쪽이 만나는 경계는 따로 정하지 않았다. 구획마다 시작하는 값과 멀티패킷을 쓸 수 있는지는 다음과 같다.
+
+| 구획 | 페이지 0 | 페이지 1 | 멀티패킷 |
+|---|---|---|---|
+| PDU1, 100 ms 이하 | 0부터 증가 | 65536부터 증가 | 쓸 수 없음 |
+| PDU1, 100 ms 초과 | 60928부터 감소 | 126464부터 감소 | 쓸 수 있음 |
+| PF 239 | 61184 | 126720 | 쓸 수 있음 |
+| PDU2, 100 ms 이하 | 61440부터 증가 | 126976부터 증가 | 쓸 수 없음 |
+| PDU2, 100 ms 초과 | 65279부터 감소 | 130815부터 감소 | 쓸 수 있음 |
+| PF 255 | 65280~65535 | 130816~131071 | 쓸 수 있음 |
+
+빠른 구획에 멀티패킷을 쓸 수 없는 것은 반복 속도가 10 Hz 이상, 곧 주기가 100 ms 이하인 메시지에는 멀티패킷이 허용되지 않기 때문이다. PF 239는 페이지 0에서 Proprietary A, 페이지 1에서 Proprietary A2의 자리다. PF 255는 페이지 0에서 Proprietary B의 자리지만, 페이지 1에서는 표준 안의 설명이 엇갈린다.
+
+주소는 이렇게 나누지 않는다. CF가 먼저 써 보는 선호 주소(preferred SA)는 우선순위나 주기, 중요도와 상관없이 차례대로 배정한다.
+
+### 주소를 배정하는 기준 (5.9.2)
+
+시스템 안에 배정하는 주소는 256개를 넘으면 안 된다. 아직 배정하지 않은 주소가 많지 않으므로 새 주소는 아껴서 배정해야 한다. 그래서 주소를 새로 정의하는 것은 트랙터나 작업기에서 특정한 기능을 맡는 장치로 제한해야 한다. 이미 주소가 정해진 엔진, 변속기, 브레이크, 연료 시스템이 그런 예다. 새로 제안하는 기능도 범위가 이와 비슷하고, ISO 11783을 쓰는 사람 대부분에게 쓸모가 있는 것이 좋다.
+
+ISO 11783 컨트롤러는 쓸 주소를 스스로 고르는 기능(self-configuring)도 지원해야 한다. 그 방법은 ISO 11783-5에 있다([13장](/study/isobus/13-j1939-address-claim)).
+
+### PG를 배정하는 기준 (5.9.3)
+
+농업과 임업에서 새로 제안할 만한 메시지에 견주면 남은 PG는 많지 않다. 그래도 PDU1, PDU2, 제조사 독점이라는 세 가지 통신 방법을 알맞게 가려 쓰면 번호를 아낄 수 있다.
+
+PDU1은 같은 메시지를 이 CF에게도 저 CF에게도 골라 보내야 할 때 쓴다. 엔진이 둘 이상인 기계에서 토크를 제어한다고 하자. 명령은 원하는 엔진에만 가야 하므로 목적지가 있는 PG가 필요하다.
+
+PDU2는 하나 또는 여러 곳에서 보낸 것을 하나 또는 여러 곳에서 받는 경우에 두루 쓴다. 다만 이쪽이나 저쪽 가운데 한 곳에만 보내야 하는 메시지에는 쓸 수 없다.
+
+제조사 독점 PGN은 표준화할 필요가 없거나, 제조사 고유의 정보를 주고받는 것이 중요할 때 쓴다. 한 회사가 만든 컨트롤러끼리 나누는 정보는 대개 다른 컨트롤러에게 쓸모가 없으므로 이 방법이 맞는다. 받는 쪽을 정하지 않고 PS를 마음대로 쓰는 PDU2 방식과, 받는 쪽을 정하는 PDU1 방식이 모두 있다. PDU1 방식은 진단 도구가 여러 컨트롤러 가운데 하나와 이야기할 때 필요하다. 컨트롤러 여럿으로 움직이는 엔진을, 모두 한 네트워크에 연결해 둔 채 진단하려는 경우가 그렇다.
+
+새 메시지에 어느 방법을 쓸지는 다음 순서로 고르는 것이 좋다.
+
+1. 제조사 고유의 정보이거나 널리 쓰일 정보가 아니면 제조사 독점 방식을 쓴다.
+2. 널리 쓰일 정보이고 특정 CF에게 보낼 필요가 없으면 PDU2로 배정을 신청한다.
+3. 널리 쓰일 정보인데 이 CF나 저 CF로 골라 보내야 하면 PDU1로 배정을 신청한다.
+
+이 판단을 흐름도로 그린 것이 [8장](/study/isobus/08-j1939-intro)에 있다.
+
+### 데이터 필드를 채우는 기준 (5.9.4)
+
+프레임에는 데이터 말고도 앞뒤에 붙는 비트가 있어서, 데이터를 적게 실을수록 버스를 낭비하게 된다. 이 부담을 줄이려면 8바이트를 다 써야 한다. 아주 급한 메시지가 아니라면 관련 있는 값들을 묶어 8바이트를 채우는 것이 좋고, 그러면 앞으로 쓸 PGN도 아끼게 된다. 데이터 필드를 듬성듬성 쓰는 PG를 정의하려면 그럴 만한 까닭이 충분해야 한다.
+
+## 전송 프로토콜 TP (5.10)
+
+### 두 프로토콜과 두 가지 일 (5.10.1)
+
+프레임 하나에 들어가지 않는 데이터는 전송 프로토콜로 나눠 보낸다. 어느 프로토콜을 쓸지는 데이터의 길이로 정해진다.
+
+| 프로토콜 | 데이터의 길이 | SAE J1939와의 관계 |
 |---|---|---|
-| Transport Protocol (TP) | 9~1 785 byte | SAE J1939와 조화(harmonized) |
-| Extended Transport Protocol (ETP) | 1 785 byte 초과 | SAE와 조화되지 않음 (5.11) |
+| TP(Transport Protocol) | 9~1785바이트 | 맞춰져 있음 |
+| ETP(Extended Transport Protocol) | 1785바이트 초과 | 맞춰져 있지 않음 |
 
-### 5.10.2 패킷화와 재조립
+TP는 데이터 링크 계층의 일부로 다루며, 하는 일은 크게 둘이다. 하나는 메시지를 패킷이라는 조각으로 나누고 다시 합치는 일이고, 다른 하나는 연결을 관리하는 일이다. 연결은 RTS(Request to Send)라는 메시지로 청한다. 상대가 CTS(Clear to Send)라는 메시지로 답하면 연결이 맺어진다. RTS를 보내는 CF를 originating CF, CTS를 보내는 CF를 receiving CF라고 부르는데, 이 페이지에서는 데이터가 가는 방향을 따라 송신 측과 수신 측으로 적는다. TP가 움직이는 모습을 처음 본다면 [15장](/study/isobus/15-tp-bam-cmdt)과 [16장](/study/isobus/16-tp-connection-rules)이 먼저다.
 
-8바이트를 초과하는 메시지는 하나의 CAN 프레임에 담을 수 없으므로 여러 패킷으로 쪼개 개별 CAN 프레임으로 전송하고, 수신 측에서 sequence number 순으로 재조립한다.
+### 나누고 다시 합치기 (5.10.2)
 
-- 각 패킷의 <strong>데이터 필드 첫 바이트는 sequence number</strong>다. 1~255가 할당되므로 최대 메시지 크기는 255 패킷 × 7 byte = <strong>1 785 byte</strong>다.
-- sequence number는 1부터 시작해 순차 증가하며, 패킷은 1번부터 오름차순으로 순서대로 전송해야 한다.
-- 마지막 패킷을 제외한 각 패킷은 원본 메시지의 7바이트를 담는다. 마지막 패킷도 데이터 필드는 8바이트로, sequence number + 최소 1바이트의 실데이터 + 남는 바이트는 FF₁₆으로 채운다.
-- <strong>multi-packet 브로드캐스트(BAM)의 패킷 간 간격은 10~200 ms</strong>다. 특정 목적지 대상 multi-packet에서는 (CTS가 2개 이상을 허용한 경우) 송신 측이 패킷 간 최대 200 ms를 유지해야 하며 최소 시간 요구는 없다.
-- 한 multi-packet 메시지의 모든 데이터 패킷은 같은 CAN identifier를 가진다는 점을 수신 측이 인지해야 한다.
-- 재조립: 패킷들을 sequence number 순으로 단일 바이트 열로 조립해 해당 대형 메시지를 담당하는 응용 개체에 전달한다.
+8바이트를 넘는 메시지는 작은 패킷으로 나눠 프레임마다 하나씩 싣는다(5.10.2.1). 받는 쪽이 원래대로 이어 붙이려면 몇 번째 조각인지 알아야 하므로, 패킷의 첫 바이트에는 시퀀스 번호를 적는다. 번호가 1바이트를 차지해 데이터는 7바이트씩 들어간다. 번호는 1~255이므로 TP로 보낼 수 있는 최대 길이는 255 × 7 = 1785바이트다(5.10.2.2).
 
-### 5.10.3 Transport Protocol: Connection management
+시퀀스 번호는 1부터 하나씩 차례로 매겨야 하고, 패킷도 1번부터 그 순서대로 보내야 한다(5.10.2.3). 마지막을 뺀 모든 패킷에는 원래 메시지를 7바이트씩 담아야 한다. 마지막 패킷도 데이터 필드는 8바이트이며, 시퀀스 번호와 1바이트 이상의 데이터를 담고 남는 바이트는 `FF`로 채운다(5.10.2.4).
 
-#### 가상 연결
+패킷 사이의 간격은 누구에게 보내는지에 따라 다르다(5.10.2.4, 5.13.3).
 
-connection management는 destination-specific 전송을 위한 두 control function 간 가상 연결의 개설·사용·종료를 다룬다. 가상 연결은 <strong>단일 PGN으로 기술되는 하나의 대형 메시지 전송을 위한 두 CF의 일시적 결합</strong>이다. 일대다(브로드캐스트) 연결에는 흐름 제어와 종료 절차가 없다.
+| 받는 쪽 | 패킷 사이의 간격 |
+|---|---|
+| 모두(BAM) | 10~200 ms |
+| 한 CF(RTS/CTS) | 0~200 ms |
 
-#### Multi-packet broadcast (BAM)
+한 CF에게 보낼 때의 간격은 CTS가 패킷을 둘 이상 허락했을 때 지킬 값이다.
 
-multi-packet 메시지를 브로드캐스트하려면 먼저 <strong>BAM(Broadcast Announce Message)</strong>을 전역 목적지 주소로 보낸다. BAM은 브로드캐스트할 대형 메시지의 PGN, 크기, 패킷 수를 담은 예고다. 관심 있는 CF는 수신·재조립에 필요한 자원을 할당해야 한다. 이후 Data Transfer PGN(60 160)으로 데이터를 보낸다.
+받는 쪽은 패킷을 시퀀스 번호 순서대로 이어 하나의 바이트열로 만들어야 하고, 이것을 그 메시지를 맡은 응용 프로그램에 넘긴다(5.10.2.5). 한 메시지의 패킷은 식별자가 모두 같다. 그러니 몇 번째 조각인지는 식별자가 아니라 시퀀스 번호로 가려야 한다.
 
-#### Connection initiation (RTS/CTS)
+### 연결 관리 (5.10.3)
 
-- 연결은 originating CF가 DA로 <strong>RTS</strong>를 보내며 시작된다. RTS에는 전체 메시지 크기(byte), 총 패킷 수, CTS 하나당 보낼 수 있는 최대 패킷 수, 전송할 메시지의 PGN이 담긴다.
-- RTS를 받은 CF는 연결을 수락하거나 거절할 수 있다. 수락하려면 <strong>CTS</strong>를 보낸다. CTS에는 받을 수 있는 패킷 수와 기대하는 첫 패킷의 sequence number가 담긴다. 수신 CF는 수락한 패킷 수를 처리할 충분한 자원을 확보해야 한다. 새로 열린 연결에서 첫 기대 sequence number는 1이다.
-- 거절하려면 <strong>Connection Abort</strong>로 응답한다. 사유는 무엇이든 될 수 있다(자원·메모리 부족 등). RTS를 검토하고 연결하지 않기로 했다면 Connection Abort를 보내는 것이 좋다. originating CF가 타임아웃을 기다리지 않고 새 연결로 넘어갈 수 있다.
-- 연결 성립 시점: originating CF(RTS 측)는 대응 CTS를 수신했을 때, receiving CF(CTS 측)는 RTS에 대한 CTS를 성공적으로 송신했을 때.
+#### 가상 연결 (5.10.3.1)
 
-#### Data transfer와 흐름 제어
+긴 메시지를 한 CF에게 보내는 동안에는 두 CF가 서로 연결되어 있다고 여긴다. PGN 하나로 나타내는 메시지 하나를 옮기려고 잠시 맺는 이 관계를 가상 연결(virtual connection)이라고 하고, 연결 하나로 이루어지는 전송 한 번을 세션이라고도 부른다. 연결 관리는 이 연결을 열고, 쓰고, 닫는 방법을 정한다. 한 CF가 여럿에게 보낼 때는 흐름 제어도, 닫는 절차도 없다.
 
-- 데이터 전송은 originating CF가 CTS를 받은 후 시작된다(BAM의 경우 CTS 없이 진행). Data Transfer 패킷은 Data Transfer PGN을 쓰지만 데이터 바이트는 RTS/BAM의 Byte 6~8에 예고된 PGN에 속한다. 데이터 필드 첫 바이트는 sequence number다.
-- destination-specific 전송의 흐름 제어는 receiving CF가 조정한다. 흐름을 잠시 멈추려면 <strong>패킷 수 0의 CTS</strong>(CTS(0))를 보낸다. 수 초간 멈춰야 하면 연결이 끊기지 않도록 <strong>Tₕ(0,5 s)마다 CTS(0)를 반복 송신</strong>해야 한다. 나머지 비트 필드는 모두 1("Don't care")로 채운다.
+#### 모두에게 알리기 (5.10.3.2)
 
-#### Connection closure
+긴 메시지를 모두에게 보내려면 먼저 BAM(Broadcast Announce Message)을 전역 주소로 보내, 곧 긴 메시지가 나간다고 알려야 한다. BAM에는 보낼 메시지의 PGN과 크기, 나눈 패킷의 수가 들어 있다. 그 데이터가 필요한 CF는 받아서 합치는 데 쓸 자원을 마련해야 한다. 그다음 데이터 전송 메시지인 TP.DT(PGN 60160)로 패킷을 보낸다.
 
-오류가 없을 때의 종료는 두 경우다.
+#### 연결 열기 (5.10.3.3)
 
-- <strong>전역 목적지(BAM)</strong>: 데이터 수신 외에 별도의 종료 절차가 없다. 연결 종료 시점: originating CF는 마지막 패킷을 보냈을 때, receiving CF는 마지막 패킷을 받았거나 T1 타임아웃이 발생했을 때.
-- <strong>특정 목적지(RTS/CTS)</strong>: 마지막 패킷을 받은 receiving CF가 <strong>End of Message ACK(TP.CM_EndOfMsgACK)</strong>를 originating CF에 보낸다. 이것이 연결 종료 신호이며, 다른 CF가 연결을 재사용할 수 있도록 이 종료가 필요하다.
+한 CF에게 보낼 때는 송신 측이 그 주소로 RTS를 보내 연결을 시작한다. RTS에는 전체 메시지의 크기와 패킷 수, CTS 하나에 답해 보낼 수 있는 최대 패킷 수, 나를 메시지의 PGN이 들어 있다.
 
-Connection Abort 규칙:
+RTS를 받은 CF는 연결을 받아들일 수도 거절할 수도 있다. 받아들이려면 CTS를 보낸다. CTS에는 받을 수 있는 패킷 수와 처음 받을 패킷의 시퀀스 번호가 들어 있고, 새로 연 연결에서는 이 번호가 1이다. 수신 측은 받겠다고 한 만큼의 패킷을 처리할 자원을 확보해야 한다. CTS 하나로 메시지의 패킷을 모두 허락하지 않아도 되며, 나머지는 다음 CTS로 허락한다.
 
-- 전역 목적지 메시지에는 receiving CF의 Connection Abort 사용이 허용되지 않는다.
-- destination-specific 전송에서는 양측 어느 쪽이든 언제든 Connection Abort로 연결을 종료할 수 있다. 예를 들어 receiving CF가 처리 자원이 없다고 판단하면 abort reason 2로 abort할 수 있고, 이 메시지를 받으면 이미 전달된 패킷은 폐기된다.
-- 타임아웃 등 어떤 사유로든 연결을 닫기로 하면 abort reason 3의 Connection Abort를 보낸다.
+거절하려면 Connection Abort로 답한다. 자원이나 메모리가 모자라서일 수도 있고, 다른 까닭이어도 된다. RTS를 살펴보고 연결하지 않기로 했다면 Connection Abort를 보내는 것이 좋다. 그래야 송신 측이 타임아웃을 기다리지 않고 다음 연결로 넘어갈 수 있다.
 
-한쪽 CF의 고장도 연결 종료를 유발한다. 예시: 추가 패킷이 기대되는 상황에서 마지막 패킷 수신 후 T1 초과, CTS 송신 후 T2 초과(originating CF 고장), 마지막 패킷 송신 후 T3 동안 CTS·ACK 없음(receiving CF 고장), CTS(0) 후 T4 동안 CTS 없음.
+연결이 맺어졌다고 보는 때는 양쪽이 다르다. 송신 측은 RTS에 대한 CTS를 받았을 때, 수신 측은 RTS에 답하는 CTS를 성공적으로 보냈을 때다. 연결을 닫으려고 Connection Abort를 보내야 하는지도 이 기준으로 판단한다.
 
-:::info TP 타이밍 파라미터
-| 기호 | 값 | 의미 |
+#### 데이터 보내기와 흐름 제어 (5.10.3.4)
+
+송신 측은 CTS를 받은 뒤에 데이터를 보내기 시작한다. BAM으로 알린 전송에는 CTS가 없으므로 기다리지 않는다. 데이터 패킷에는 TP.DT의 PGN이 붙지만, 그 안의 데이터는 RTS나 BAM의 Byte 6~8이 알린 PGN의 것이다.
+
+한 CF에게 보내는 동안의 흐름 제어는 수신 측이 맡는다. 연결을 연 채로 데이터를 잠시 멈추게 하려면, 보낼 패킷 수를 0으로 적은 CTS를 보내야 한다. 이것을 CTS(0) 또는 hold라고 한다. 몇 초씩 멈춰야 한다면 연결이 끊기지 않았음을 알리도록 Th(0.5 s)마다 한 번씩 CTS(0)를 되풀이해야 한다. CTS(0)의 나머지 칸은 비트를 모두 1로 채우는데, 부속서 B의 예를 보면 Byte 6~8의 PGN은 그대로 적는다.
+
+#### 연결 닫기 (5.10.3.5)
+
+오류가 없을 때 연결을 닫는 방법은 둘이다. 모두에게 보낸 전송은 데이터를 다 받는 것으로 끝나고, 따로 닫는 절차가 없다. 한 CF에게 보낸 전송은 마지막 패킷을 받은 수신 측이 EndOfMsgACK(End of Message Acknowledgement)를 보내 끝낸다. 수신 측이 연결을 닫았다고 알리는 신호이며, 이렇게 닫아야 다른 CF가 이어서 연결을 쓸 수 있다.
+
+끝까지 가지 못하는 연결은 Connection Abort로 닫는다. 한 CF에게 보내는 전송에서는 송신 측이든 수신 측이든 아무 때나 연결을 끊을 수 있다. 예를 들어 수신 측이 메시지를 처리할 자원이 없다고 판단하면 사유 2로 끊을 수 있고, 이미 넘어간 패킷은 버려진다. 모두에게 보내는 전송에서는 수신 측이 Connection Abort를 쓰면 안 된다.
+
+상대가 고장 나 아무것도 오지 않을 때도 연결은 닫힌다. 언제까지 기다릴지는 다음 시간 값으로 정해져 있다. 송신 측과 수신 측 모두 메시지를 보내기도 하고 받기도 하므로, 보낼 때 지킬 시간과 기다릴 시간이 양쪽에 다 있다.
+
+| 이름 | 값(ms) | 재는 쪽 | 재는 구간 |
+|---|---:|---|---|
+| Tr | 200 | 양쪽 | 응답하거나 다음 패킷을 보낼 때까지 |
+| Th | 500 | 수신 측 | CTS(0)를 되풀이하는 간격 |
+| T1 | 750 | 수신 측 | 패킷을 받고 다음 패킷까지 |
+| T2 | 1250 | 수신 측 | CTS를 보내고 첫 패킷까지 |
+| T3 | 1250 | 송신 측 | RTS나 마지막 패킷 뒤 응답까지 |
+| T4 | 1050 | 송신 측 | CTS(0)를 받고 다음 CTS까지 |
+
+CTS가 허락한 패킷이 남았는데 T1이 지나도록 다음 것이 오지 않거나, CTS를 보내고 T2가 지나도 아무 데이터가 없으면 수신 측은 송신 측에 문제가 생겼다고 본다. 마지막 패킷을 보내고 T3가 지나도록 CTS도 확인 응답도 없으면 송신 측은 수신 측에 문제가 생겼다고 본다. CTS(0)를 받고 T4가 지나도록 다음 CTS가 없을 때도 마찬가지다. 이 가운데 하나라도 일어나면 연결은 닫힌다. 타임아웃을 비롯해 어떤 까닭으로든 연결을 닫기로 한 쪽은 사유 3의 Connection Abort를 보내야 한다. 그런데 5.10.4.5는 까닭에 맞는 사유를 적으라고 한다. 둘을 어떻게 맞춰 읽을지는 맨 끝의 "표준 안에서 엇갈리는 곳"에 정리했다.
+
+연결이 닫혔다고 보는 때를 모으면 다음과 같다.
+
+| 방식 | 송신 측 | 수신 측 |
 |---|---|---|
-| Tr | 200 ms | 응답 시간 |
-| Th | 500 ms | CTS(0)에 의한 연결 유지(hold) 반복 주기 |
-| T1 | 750 ms | 패킷 수신 후 다음 패킷 대기 한도 (수신 측) |
-| T2 | 1 250 ms | CTS 송신 후 데이터 대기 한도 |
-| T3 | 1 250 ms | 마지막 패킷 송신 후 CTS/ACK 대기 한도 |
-| T4 | 1 050 ms | CTS(0) 후 다음 CTS 대기 한도 |
-:::
+| BAM | 마지막 패킷을 보냈을 때 | 마지막 패킷을 받거나 T1이 지났을 때 |
+| RTS/CTS | EndOfMsgACK를 받았을 때 | EndOfMsgACK를 보냈을 때 |
+| RTS/CTS, 중단 | Abort를 보내거나 받았을 때 | Abort를 보내거나 받았을 때 |
 
-RTS/CTS 연결의 종료 시점 정리:
+송신 측은 T3나 T4가 지났을 때, 수신 측은 T1이나 T2가 지났거나 세션을 일찍 끝내고 싶을 때 Abort를 보낸다.
 
-- originating CF: 전체 PGN 전송 완료 후 TP.CM_EndOfMsgACK 수신 시, 어떤 사유로든(T3·T4 타임아웃 등) Connection Abort 송신 시, Connection Abort 수신 시.
-- receiving CF: 전체 PGN 수신 완료 후 TP.CM_EndOfMsgACK 송신 시, Connection Abort 수신 시, 어떤 사유로든(조기 중단, T1·T2 타임아웃 등) Connection Abort 송신 시.
+### 연결 관리 메시지 TP.CM (5.10.4)
 
-### 5.10.4 Connection management 메시지 (TP.CM)
+#### 메시지의 정의 (5.10.4.1)
 
-#### PG 정의
+연결을 열고 닫고 흐름을 조절하는 메시지는 다섯 가지이고, 모두 PGN 하나를 함께 쓴다.
 
-연결의 개설·종료와 흐름 제어에 쓰이는 메시지 타입이다. TP.CM은 5개의 connection management 메시지를 제공한다: RTS, CTS, End of Message Acknowledgement, Connection Abort, BAM.
-
-| 항목 | 값 |
+| 속성 | 값 |
 |---|---|
-| Parameter group name | TRANSPORT PROTOCOL: CONNECTION MANAGEMENT (TP.CM) |
-| 용도 | 9바이트 이상 데이터를 가진 PG의 전송 |
-| Data length | 8 byte |
-| Data page / PF / PS | 0 / 236 / DA |
-| Default priority | 7 |
-| PGN | 60 416 (00EC00₁₆) |
+| PGN | 60416(`0x00EC00`) |
+| DP, PF | 0, 236 |
+| PS | 받는 주소, BAM이면 255 |
+| 기본 Priority | 7 |
+| 데이터 길이 | 8바이트 |
+| 쓰는 때 | 9바이트 이상인 PG를 보낼 때 |
+| 반복 전송 | 나르는 PGN에 따름 |
 
-파라미터 값 범위:
+어느 메시지인지는 Byte 1의 Control byte로 가린다. Byte 6~8에는 언제나 나르는 메시지의 PGN이 낮은 자리 바이트부터 들어가고, 가운데 칸은 메시지마다 다르다.
 
-| 파라미터 | 범위 |
-|---|---|
-| Control byte | 16 = RTS, 17 = CTS, 19 = EndOfMsgACK, 32 = BAM, 255 = Conn_Abort. 그 외(0~15, 18, 20~31, 33~254)는 예약 |
-| Total message size | 9~1 785 (2 byte). 0~8과 1 786~65 535는 불허 |
-| Total number of packets | 2~255 (1 byte). 0·1 불허 |
-| Maximum number of packets | 2~255 (1 byte). 0·1 불허 |
-| Number of packets that can be sent | 0 또는 1~255 (1 byte). 0은 연결 hold 의미 |
-| Next packet number to be sent | 1~255 (1 byte). 0 불허 |
-| Sequence number | 1~255 (1 byte). 0 불허 |
+| 메시지(Control byte) | Byte 2~3 | Byte 4 | Byte 5 |
+|---|---|---|---|
+| TP.CM_RTS (16) | 전체 크기 | 총 패킷 수 | CTS당 최대 패킷 수 |
+| TP.CM_CTS (17) | 보낼 패킷 수, 다음 번호 | `FF` | `FF` |
+| TP.CM_EndOfMsgACK (19) | 전체 크기 | 총 패킷 수 | `FF` |
+| TP.CM_BAM (32) | 전체 크기 | 총 패킷 수 | `FF` |
+| TP.Conn_Abort (255) | 사유, `FF` | `FF` | `FF` |
 
-5개 메시지의 데이터 필드 배치:
+전체 크기는 바이트 수를 2바이트로 적은 값이다. CTS는 Byte 2에 보내도 되는 패킷 수를, Byte 3에 다음에 보낼 패킷의 번호를 적는다. Abort는 Byte 2에 끊는 사유를 적는다. 표의 `FF`는 예약된 칸이라 그 값으로 채워 보내야 하고, BAM의 Byte 5만 요구가 아니라 권고로 적혀 있다. BAM은 전역 주소로, 나머지 넷은 상대의 주소로 보낸다.
 
-| Byte | TP.CM_RTS (16) | TP.CM_CTS (17) | TP.CM_EndOfMsgACK (19) | TP.Conn_Abort (255) | TP.CM_BAM (32) |
-|---|---|---|---|---|---|
-| 1 | Control byte 16 | Control byte 17 | Control byte 19 | Control byte 255 | Control byte 32 |
-| 2~3 | 전체 메시지 크기(byte) | 2: 보낼 수 있는 패킷 수, 3: 다음 기대 패킷 번호 | 전체 메시지 크기(byte) | 2: Abort reason, 3: 예약(FF₁₆) | 전체 메시지 크기(byte) |
-| 4 | 총 패킷 수 | 예약(FF₁₆) | 총 패킷 수 | 예약(FF₁₆) | 총 패킷 수 |
-| 5 | CTS당 최대 패킷 수 (FF₁₆ = 제한 없음) | 예약(FF₁₆) | 예약(FF₁₆) | 예약(FF₁₆) | 예약(FF₁₆) |
-| 6~8 | 대상 PGN | 대상 PGN | 대상 PGN | 대상 PGN | 대상 PGN |
+칸에 넣을 수 있는 값의 범위도 정해져 있다.
 
-목적지: RTS·CTS·EndOfMsgACK·Conn_Abort는 destination-specific, BAM은 global destination이다. CTS의 Byte 2 값은 RTS의 Byte 4와 Byte 5 중 작은 값을 넘을 수 없다.
+| 값 | 쓸 수 있는 범위 | 쓸 수 없는 값 |
+|---|---|---|
+| 전체 크기(Total message size), 바이트 | 9~1785 | 0~8, 1786~65535 |
+| 총 패킷 수(Total number of packets) | 2~255 | 0, 1 |
+| CTS당 최대 패킷 수(Maximum number of packets) | 2~255 | 0, 1 |
+| 보낼 패킷 수(Number of packets that can be sent) | 0~255 | 없음 |
+| 다음 패킷 번호(Next packet number to be sent) | 1~255 | 0 |
+| TP.DT의 시퀀스 번호(Sequence number) | 1~255 | 0 |
 
-#### TP.CM_RTS
+보낼 패킷 수 0은 hold를 뜻한다. CTS당 최대 패킷 수가 255(`FF`)이면 송신 측이 제한을 두지 않는다는 뜻이다. Control byte에서 다섯 메시지에 쓰지 않은 값(0~15, 18, 20~31, 33~254)은 예약이다.
 
-네트워크의 다른 CF가 자신과 가상 연결을 열고 싶다는 것을 알리는 메시지다. SA는 originating CF, DA는 수신 대상 CF다. Byte 5로 originating CF는 CTS 하나에서 지정할 수 있는 패킷 수를 제한할 수 있다. receiving CF가 이 제한을 지키면, originating CF는 수신 측이 놓친 패킷을 항상 재전송할 수 있음이 보장된다. <strong>같은 SA에서 같은 PGN에 대해 여러 RTS가 오면 가장 최근 RTS를 따르고 이전 RTS는 폐기한다(이 경우 abort 메시지는 보내지 않는다)</strong>. RTS는 originating CF만 송신한다.
+#### TP.CM_RTS (5.10.4.2)
 
-#### TP.CM_CTS
+다른 CF와 가상 연결을 열고 싶다고 알리는 메시지로, 송신 측만 보낸다. SA에는 송신 측의 주소를, DA에는 긴 메시지를 받을 CF의 주소를 적는다.
 
-RTS에 대한 응답으로, 일정량의 대형 메시지 데이터를 받을 준비가 됐음을 알린다. 허용량은 RTS의 Byte 4·5 중 작은 값 이하여야 한다. <strong>연결이 이미 성립된 후 CTS가 여러 개 수신되면 연결을 abort해야 하며</strong>, originating CF가 abort할 때는 abort reason 4를 쓴다. receiving CF는 이전 CTS의 마지막 데이터 패킷을 받았거나 타임아웃되기 전에는 다음 CTS를 보낼 수 없다. 타임아웃 시 receiving CF는 connection abort 또는 CTS 중 선택할 수 있다. 오류를 동반한 데이터 전송의 경우:
+송신 측은 Byte 5로 CTS 하나가 허락할 수 있는 패킷 수를 제한할 수 있다. 수신 측이 이 제한을 지키면, 송신 측은 수신 측이 어떤 까닭으로든 받지 못한 패킷을 언제나 다시 보낼 수 있다.
 
-- 누락·오류 패킷이 검출됐지만 마지막 패킷은 정상 수신 → 누락된 패킷부터 재전송을 요구하는 CTS를 보낸다.
-- 마지막 패킷을 포함한 누락으로 T1 타임아웃 → receiving CF는 CTS 또는 abort reason 4의 connection abort 중 선택한다.
+같은 SA가 같은 PGN의 RTS를 여러 번 보내면 가장 최근 것을 따르고 앞의 것은 버려야 한다. 이때 버린 RTS를 두고 Abort를 보내면 안 된다.
 
-<strong>CTS를 통한 재전송 요구는 2회 이하 권장이며, 한도 도달 시 abort reason 5의 Connection Abort를 보낸다.</strong> 연결이 성립되지 않은 상태에서 CTS를 받으면 무시한다. CTS는 흐름 제어일 뿐 아니라 그 CTS의 패킷 번호 이전 데이터의 정상 수신 확인이기도 하다. 따라서 이전 CTS 정보가 손상된 경우 다음 패킷으로 넘어가기 전에 그 손상 정보에 대한 CTS를 보내야 한다. CTS는 receiving CF만 송신한다.
+#### TP.CM_CTS (5.10.4.3)
 
-#### TP.CM_EndOfMsgACK
+데이터를 얼마만큼 받을 준비가 되었는지 알리는 메시지로, 수신 측만 보낸다. RTS에 답할 때부터 전송이 끝날 때까지 여러 번 나갈 수 있어서 지킬 것이 많다.
 
-전체 메시지가 정상 수신·재조립됐음을 receiving CF가 originating CF에 알리는 메시지다. receiving CF는 세션의 마지막 Data Transfer 후 EndOfMsgACK를 바로 보내지 않음으로써 연결을 유지할 수 있다(필요 시 패킷 재전송을 받기 위해). originating CF가 최종 Data Transfer 이전에 EndOfMsgACK를 받으면 무시한다. EndOfMsgACK는 receiving CF만 송신하며, 한 번만 보낸다.
+- 허락하는 패킷 수는 RTS의 Byte 4(총 패킷 수)와 Byte 5(CTS당 최대 패킷 수) 가운데 작은 값을 넘으면 안 된다.
+- 앞선 CTS가 허락한 마지막 패킷을 받았거나 타임아웃이 난 뒤에만 다음 CTS를 보내야 한다.
+- 연결이 맺어지지 않았는데 CTS를 받으면 무시해야 한다.
+- 연결이 맺어진 뒤에 CTS가 여러 번 오면 연결을 끊어야 한다. 송신 측이 끊을 때는 사유 4의 Abort를 보내야 한다. 사유 4의 뜻으로 보아, 묶음마다 하나씩 오는 정상적인 CTS가 아니라 데이터를 보내는 중에 또 온 CTS를 말한다(추론).
 
-#### TP.Conn_Abort
+CTS는 흐름을 조절할 뿐 아니라 받은 것을 확인해 주기도 한다. "이 번호부터 보내라"는 말은 그 앞의 패킷을 모두 제대로 받았다는 뜻이 된다. 그래서 앞선 CTS로 받은 데이터가 깨졌다면, 다음 패킷으로 넘어가기 전에 깨진 부분을 다시 달라는 CTS를 먼저 보내야 한다. 송신 측은 마지막으로 허락받은 묶음만 가지고 있으면 언제든 다시 보낼 수 있고, RTS의 Byte 5로 그 묶음의 크기를 조절할 수 있다.
 
-가상 연결에 참여한 어느 쪽이든 전송 완료 전에 연결을 닫거나 연결 성립 자체를 막기 위해 쓴다. RTS를 받은 CF는 자원이 충분한지 판단해야 하며(힙 메모리 확보 실패, 처리 여력 부족 등), 연결이 성립되지 않았어도 Connection Abort를 보낼 수 있다. originating CF가 타임아웃을 기다리지 않고 다른 연결을 시도할 수 있게 하기 위함이다.
+수신 측이 패킷을 놓쳤을 때 할 일은 마지막 패킷을 받았는지에 달렸다.
 
-<strong>originating CF(RTS 측)는 Connection Abort 수신 즉시 송신을 중단해야 한다. 즉시가 불가능하면 중단 절차는 32개 데이터 패킷·50 ms를 넘지 않아야 한다.</strong> Connection Abort 송수신 후에는 관련해 수신된 모든 데이터 패킷을 무시한다. Conn_Abort는 양쪽 모두 송신할 수 있다.
+- 빠지거나 깨진 패킷이 있어도 마지막 패킷은 받았다면, 빠진 패킷부터 다시 보내 달라는 CTS를 보낸다.
+- 마지막 패킷까지 빠져 T1이 지났다면, CTS를 보낼지 사유 4의 Abort를 보낼지 수신 측이 고른다. 이 사유 번호는 사유 표의 뜻과 엇갈려서 맨 끝에 따로 정리했다.
 
-Connection Abort 사유 코드(Table 8):
+다시 보내 달라는 요청은 두 번까지가 권장된다. 한도에 이르면 사유 5의 Abort를 보내야 한다.
 
-| 값 | 의미 |
-|---|---|
+#### TP.CM_EndOfMsgACK (5.10.4.4)
+
+메시지를 모두 받아 제대로 합쳤다고 알리는 메시지로, 수신 측만 한 번 보낸다. 수신 측은 마지막 패킷을 받고도 이 메시지를 바로 보내지 않고 연결을 열어 둘 수 있다. 필요하면 패킷을 다시 받기 위해서다. 마지막 패킷을 보내기도 전에 EndOfMsgACK가 오면 송신 측은 무시한다.
+
+#### TP.Conn_Abort (5.10.4.5)
+
+메시지를 다 옮기지 않은 채 연결을 닫거나, 연결이 맺어지는 것을 처음부터 막는 메시지다. 송신 측도 수신 측도 보낼 수 있다.
+
+RTS를 받은 CF는 메시지를 처리할 자원이 충분한지 판단해야 한다. 메시지 전체를 담을 메모리를 얻지 못했거나, 다른 일로 바빠 긴 메시지를 다룰 겨를이 없을 수도 있다. 이럴 때는 연결이 아직 맺어지지 않았어도 Abort를 보낼 수 있다. 송신 측이 타임아웃을 기다리지 않고 다른 연결을 시도하게 하려는 것이다. 어느 쪽이든 타임아웃을 비롯한 까닭으로 데이터를 다 옮기기 전에 연결을 닫기로 했다면, 알맞은 사유를 적은 Abort를 보내야 한다.
+
+Abort를 받은 송신 측은 곧바로 송신을 멈춰야 한다. 그럴 수 없더라도 멈추기까지 데이터 패킷 32개를 넘거나 50 ms를 넘으면 안 된다. Abort를 보내거나 받은 뒤에 도착하는 그 연결의 데이터 패킷은 모두 무시해야 한다.
+
+사유는 Byte 2에 다음 번호로 적는다.
+
+| 사유 | 뜻 |
+|---:|---|
 | 0 | 예약 |
-| 1 | 이미 하나 이상의 connection-managed 세션에 있어 추가 세션을 지원할 수 없음 |
-| 2 | 시스템 자원이 다른 작업에 필요해 이 세션을 종료함 |
-| 3 | 타임아웃 발생으로 세션을 닫는 abort |
-| 4 | 데이터 전송 중에 CTS 수신 |
-| 5 | 최대 재전송 요구 한도 도달 |
-| 6 | 예기치 않은 data transfer 패킷 |
-| 7 | 잘못된 sequence number (소프트웨어가 복구 불가) |
-| 8 | 중복 sequence number (소프트웨어가 복구 불가) |
-| 9 | "Total message size"가 1 785 byte 초과 |
+| 1 | 이미 맡은 세션이 있어 더 받을 수 없음 |
+| 2 | 다른 작업에 자원이 필요해 세션을 끝냄 |
+| 3 | 타임아웃 |
+| 4 | 데이터를 보내는 중에 CTS를 받음 |
+| 5 | 재전송 요청이 한도에 이름 |
+| 6 | 예상하지 못한 데이터 패킷 |
+| 7 | 잘못된 시퀀스 번호, 소프트웨어로 복구할 수 없음 |
+| 8 | 중복된 시퀀스 번호, 소프트웨어로 복구할 수 없음 |
+| 9 | 전체 크기가 1785바이트를 넘음 |
 | 10~249 | 예약 |
 | 250 | 표에 없는 사유 |
-| 251~255 | ISO 11783-7 정의에 따름 |
+| 251~255 | ISO 11783-7의 정의를 따름 |
 
-#### TP.CM_BAM
+어떤 상황에서 누가 어느 사유를 보내는지는 [16장](/study/isobus/16-tp-connection-rules)에 모아 두었다.
 
-대형 메시지의 브로드캐스트가 임박했음을 네트워크의 모든 CF에 알린다. parameter group과 보낼 바이트 수를 정의하며, BAM 송신 후 "패킷화"된 브로드캐스트 데이터를 담은 Data Transfer 메시지가 이어진다. BAM은 originating CF만 송신한다.
+#### TP.CM_BAM (5.10.4.6)
 
-### 5.10.5 Data Transfer 메시지 (TP.DT)
+긴 메시지를 곧 방송한다고 네트워크의 모든 CF에 알리는 메시지로, 송신 측만 보낸다. 어떤 PG를 몇 바이트 보낼지 알린 다음, 나눈 데이터를 담은 TP.DT를 잇따라 보낸다.
 
-TP.DT는 parameter group에 연계된 데이터를 실어 나르는 메시지로, multi-packet 전송의 개별 패킷이다(예: 5개 패킷으로 나뉜 메시지 → TP.DT 5개). originating CF만 송신한다.
+### 데이터 전송 메시지 TP.DT (5.10.5)
 
-| 항목 | 값 |
+나눈 조각을 하나씩 나르는 메시지로, 송신 측만 보낸다. 메시지를 다섯 패킷으로 나눴다면 TP.DT가 다섯 번 나간다.
+
+| 속성 | 값 |
 |---|---|
-| Parameter group name | TRANSPORT PROTOCOL: DATA TRANSFER (TP.DT) |
-| 용도 | 8바이트 초과 데이터를 가진 PG의 데이터 전송 |
-| Data length | 8 byte |
-| Data page / PF | 0 / 235 |
-| PS | DA. BAM 데이터 전송은 global(255), RTS/CTS 데이터 전송은 global 불허 |
-| Default priority | 7 (운반하는 PGN과 무관하게 적용) |
-| PGN | 60 160 (00EB00₁₆) |
-| Byte 1 | Sequence number (1~255) |
-| Byte 2~8 | "패킷화"된 데이터 7 byte |
+| PGN | 60160(`0x00EB00`) |
+| DP, PF | 0, 235 |
+| PS | BAM이면 255, RTS/CTS이면 상대의 주소 |
+| 기본 Priority | 7, 나르는 PGN과 상관없음 |
+| 데이터 길이 | 8바이트 |
+| Byte 1 | 시퀀스 번호, 1~255 |
+| Byte 2~8 | 나눈 데이터 7바이트 |
+| 반복 전송 | 나르는 PGN에 따름 |
 
-multi-packet PG의 마지막 패킷은 8바이트 미만이 필요할 수 있으며, 남는 바이트는 FF₁₆으로 채운다.
+RTS/CTS로 보내는 데이터에는 전역 주소를 쓸 수 없다. 마지막 패킷에서 남는 바이트는 `FF`로 채워야 한다.
 
-### 5.10.6 Transport Protocol 연결 제약
+### 연결의 제약 (5.10.6)
 
-- 추가 세션을 처리할 수 없는 CF는 다른 CF의 연결 시도를 거절해야 한다. <strong>같은 SA에서 같은 목적지로 기존 세션과 다른 PGN에 대한 RTS가 와도 거절해야 한다</strong>. 두 경우 모두 abort reason 1의 Connection Abort를 보내 요청 측이 타임아웃 없이 다른 연결로 넘어갈 수 있게 한다.
-- <strong>각 CF는 특정 목적지당 동시에 하나의 destination-specific TP 연결만 시작할 수 있다.</strong> TP.DT에는 SA·DA만 있고 전송 중인 데이터의 PGN이 없기 때문이다. ETP 세션은 TP 연결과 병행해 열 수 있다.
-- <strong>하나의 originating CF는 동시에 하나의 multi-packet BAM만 보낼 수 있다</strong>(TP.DT에 PGN·연결 식별자가 없기 때문). 반면 수신 측은 서로 다른 SA에서 온 여러 multi-packet 메시지가 상호 끼워 넣어져(interleaved) 수신될 수 있음을 인지해야 한다.
-- CF는 같은 SA로부터의 RTS/CTS 세션 1개와 BAM 세션 1개를 동시에 지원할 수 있어야 한다. 하나는 global DA, 다른 하나는 specific DA이므로 <strong>DA로 두 세션을 구분</strong>한다.
-- 다중 동시 세션 지원 여부와 무관하게, 같은 SA라도 DA가 다른 TP.DT/ETP.DT 메시지를 구별할 수 있어야 하며, 수신 데이터 관리는 DA와 SA를 함께 사용한다. 병렬 TP/ETP 세션의 송신자는 수신자가 세션 중 하나 또는 둘 다를 임의 기간 hold할 수 있어 어느 세션이 먼저 끝날지 예측할 수 없음을 인지해야 한다.
-- TP는 9바이트 이상 PGN 전송용이다. multi-packet 가능으로 정의된 PGN이라도 전송할 데이터가 9바이트 미만이면 DLC 8의 단일 CAN 프레임으로 보낸다.
-- 같은 PG가 8바이트 이하일 때는 비-TP 형태로, 8바이트 초과일 때는 TP 형태로 보내질 수 있고, 두 형태가 동시에 송신될 수도 있다. 비-TP 형태는 세션이 아니므로 같은 PGN의 TP 형태 세션을 닫지 않는다.
+TP.DT에는 보낸 주소와 받는 주소만 있고, 나르는 데이터의 PGN도 연결의 번호도 없다. 여러 연결을 함께 다룰 때의 제약은 대부분 여기서 나온다.
 
-## 5.11 Extended transport protocol functions
+#### 더 받을 수 없을 때 (5.10.6.1)
 
-### 5.11.1 개요
+세션을 하나 더 감당할 수 없는 CF는 다른 CF가 열려는 연결을 거절하는 것이 좋다. 같은 SA가 이미 진행 중인 세션과 같은 목적지로 다른 PGN의 RTS를 보냈을 때는 반드시 거절해야 한다. PGN까지 같은 RTS라면 거절하지 않고 새것을 따른다(5.10.4.2). 거절할 때는 사유 1의 Abort를 보내는 것이 좋다. 연결하려던 쪽이 타임아웃을 기다리지 않고 다음 연결로 넘어갈 수 있기 때문이다.
 
-ETP는 TP와 유사한 방식으로 기술되며 5.10이 요구사항의 기반이다. 5.10에 대한 참조는 공통 동작·요구사항을 정의하고, 구현은 ETP 메시지로 한다(예: TP.CM_CTS에 대한 요구사항은 ETP.CM_CTS로 구현).
+#### 동시에 다룰 연결의 수와 종류 (5.10.6.2)
 
-<strong>1 785바이트를 초과하는 메시지</strong>는 TP 세션에 담을 수 없으므로 ETP를 사용한다. ETP는 3바이트의 extended data packet offset을 사용해 최대 메시지 크기가 <strong>2²⁴ − 1 패킷 × 7 byte = 117 440 505 byte</strong>다. ETP의 타이밍은 TP와 동일하다.
+먼저 보내는 쪽에는 다음 제한이 있다.
 
-### 5.11.4 연결 관리 흐름
+- 같은 목적지로는 RTS/CTS 연결을 한 번에 하나만 시작할 수 있다. ETP 세션은 TP 연결과 나란히 열어도 된다.
+- BAM 전송도 한 번에 하나만 보낼 수 있다.
 
-ETP의 control byte는 5개다.
+받는 쪽은 여러 전송이 섞여 오는 것을 가려낼 수 있어야 한다.
 
-| Control byte | 메시지 |
+- 서로 다른 SA가 보낸 멀티패킷 메시지는 패킷이 뒤섞여 올 수 있다.
+- 같은 SA가 보내는 RTS/CTS 세션 하나와 BAM 세션 하나는 동시에 지원할 수 있어야 한다. 하나는 받는 주소가 특정 주소이고 다른 하나는 전역 주소이므로, DA로 둘을 구별해야 한다.
+- 세션을 동시에 여럿 지원하지 않더라도, SA는 같고 DA가 다른 TP.DT와 ETP.DT는 구별해야 한다. 받은 데이터는 DA와 SA를 함께 써서 관리해야 한다.
+
+TP와 ETP 세션을 나란히 보내는 CF는 어느 쪽이 먼저 끝날지 예측할 수 없다는 점도 알아야 한다. 수신 측이 한쪽이나 양쪽을 얼마든지 오래 hold할 수 있기 때문이다.
+
+#### TP를 쓰는 데이터 (5.10.6.3)
+
+TP는 9바이트 이상인 데이터를 옮기려고 만든 것이다. 멀티패킷으로 정의된 PGN이라도 이번에 보낼 데이터가 9바이트보다 적으면 DLC가 8인 프레임 하나로 보내야 한다(5.2.8).
+
+#### 같은 PGN이 두 형태로 올 때 (5.10.6.4)
+
+같은 PG가 8바이트 이하일 때는 프레임 하나로, 8바이트를 넘을 때는 TP로 갈 수 있다. 두 형태가 동시에 오가는 일도 있다. 프레임 하나로 온 것은 세션이 아니므로, 그것을 받았다고 진행 중인 같은 PGN의 TP 세션을 닫지는 않는다.
+
+## 확장 전송 프로토콜 ETP (5.11)
+
+### TP에서 물려받은 것과 달라진 것 (5.11.1~5.11.3)
+
+ETP는 TP의 규칙(5.10)을 바탕으로 하고, 5.11은 ETP만의 특징을 정한다. TP의 규칙은 메시지 이름만 ETP의 것으로 바꿔 읽으면 된다. TP.CM_CTS가 지켜야 할 요구라면 ETP.CM_CTS도 지켜야 한다. 시간 값도 TP와 같다(5.11.4.1).
+
+1785바이트를 넘는 메시지는 TP 세션 하나에 담기지 않는다. ETP도 메시지를 7바이트씩 나눠 프레임마다 하나씩 싣고, 받는 쪽이 시퀀스 번호 순서로 합치는 것은 같다. 다른 것은 패킷을 세는 방법이다. 시퀀스 번호는 여전히 255까지뿐이지만, 여기에 더할 오프셋을 3바이트로 따로 알려 훨씬 큰 번호까지 센다. 그래서 연결 하나로 보낼 수 있는 패킷은 2²⁴ − 1개이고, 최대 크기는 여기에 7을 곱한 117,440,505바이트다.
+
+### 전송이 이어지는 순서 (5.11.4)
+
+ETP의 연결 관리 메시지도 다섯 가지다. TP와 견주면 BAM이 없고, 오프셋을 알리는 DPO(Data Packet Offset)가 새로 있다. BAM이 없으므로 ETP로는 한 CF에게만 보낼 수 있다.
+
+| Control byte | 메시지 | 하는 일 |
+|---:|---|---|
+| 20 | ETP.CM_RTS | 보내도 되는지 묻기 |
+| 21 | ETP.CM_CTS | 보낼 패킷 허락 |
+| 22 | ETP.CM_DPO | 패킷 번호의 오프셋 알림 |
+| 23 | ETP.CM_EOMA | 모두 받았다는 확인 |
+| 255 | ETP.Conn_Abort | 연결 중단 |
+
+전송은 다음 순서로 이어진다.
+
+1. 송신 측이 ETP.CM_RTS를 보낸다.
+2. 수신 측이 ETP.CM_CTS로 보낼 수 있는 패킷 수(0~255)와 첫 패킷의 번호를 알린다. 패킷 수가 0이면 연결을 연 채 기다리라는 뜻이다.
+3. 송신 측이 ETP.CM_DPO로 오프셋을 먼저 알리고, 허락받은 수만큼 ETP.DT를 보낸다.
+4. 송신 측은 다음 ETP.CM_CTS를 기다렸다가 DPO와 DT를 또 보낸다. 데이터가 끝날 때까지 되풀이한다.
+5. 모두 받은 수신 측이 ETP.CM_EOMA를 보내 끝낸다.
+
+패킷의 실제 번호는 마지막으로 받은 DPO의 오프셋에 ETP.DT의 시퀀스 번호를 더한 값이다. 오프셋이 255이고 시퀀스 번호가 1이면 256번째 패킷이 된다. 4000바이트를 보내는 과정을 바이트까지 따라간 예가 [17장](/study/isobus/17-etp)에 있다.
+
+### 연결 관리 메시지 ETP.CM (5.11.5)
+
+#### 메시지의 정의 (5.11.5.1, 5.11.5.2)
+
+TP.CM과 같은 일을 하지만 PGN은 다르다.
+
+| 속성 | 값 |
 |---|---|
-| 20 | ETP.CM_RTS (Extended Request To Send) |
-| 21 | ETP.CM_CTS (Extended Clear To Send) |
-| 22 | ETP.CM_DPO (Extended Data Packet Offset) |
-| 23 | ETP.CM_EOMA (Extended End of Message Acknowledgement) |
-| 255 | ETP.Conn_Abort (Extended Connection Abort) |
+| PGN | 51200(`0x00C800`) |
+| DP, PF | 0, 200 |
+| PS | 받는 주소 |
+| 기본 Priority | 7 |
+| 데이터 길이 | 8바이트 |
+| 쓰는 때 | 1786바이트 이상인 PG를 보낼 때 |
+| 반복 전송 | 나르는 PGN에 따름 |
 
-메시지 시퀀스: originating CF가 ETP.CM_RTS를 보낸다 → receiving CF가 보낼 수 있는 패킷 수(0~255)와 첫 세션의 시작 패킷 번호를 담은 ETP.CM_CTS를 돌려보낸다(패킷 수 0은 연결 hold) → originating CF가 <strong>ETP.CM_DPO를 먼저 보내고</strong> 이어서 필요한 수의 ETP.DT를 보낸다 → 다음 ETP.CM_CTS를 기다렸다가 다음 DPO + ETP.DT 묶음을 반복한다 → 전체 수신 완료 시 receiving CF가 ETP.CM_EOMA를 보낸다.
+다섯 메시지 모두 상대의 주소로 보낸다. Byte 1은 Control byte이고 Byte 6~8은 나르는 메시지의 PGN이다. 가운데 네 바이트에 담는 것은 메시지마다 다르다.
 
-<strong>확장 메시지에서 각 패킷의 실제 시퀀스 = 마지막으로 받은 extended data packet offset + ETP.DT의 sequence number</strong>다.
+| 메시지 | Byte 2~5 | 쓸 수 있는 범위 |
+|---|---|---|
+| ETP.CM_RTS | 보낼 바이트 수 | 1786~117,440,505 |
+| ETP.CM_CTS | 보낼 패킷 수, 다음 패킷 번호 | 0~255, 1~16,777,215 |
+| ETP.CM_DPO | 적용할 패킷 수, 오프셋 | 1~255, 0~16,777,214 |
+| ETP.CM_EOMA | 옮긴 바이트 수 | 1786~117,440,505 |
+| ETP.Conn_Abort | 사유, `FF` 세 개 | 5.11.5.7의 표 |
 
-### 5.11.5 ETP.CM 메시지 정의
+RTS와 EOMA는 바이트 수 하나를 네 바이트에 걸쳐 적는다. CTS와 DPO는 앞의 값을 Byte 2에, 뒤의 값을 Byte 3~5에 적는다. Abort는 Byte 2에 사유를 적고, 예약된 Byte 3~5는 `FF`로 채우는 것이 좋다. Control byte에서 다섯 메시지에 쓰지 않은 값(0~19, 24~254)은 예약이다.
 
-ETP.CM은 TP.CM과 다른 PGN을 사용한다.
+칸 사이에는 지킬 조건이 셋 있다.
 
-| 항목 | 값 |
-|---|---|
-| Parameter group name | EXTENDED TRANSPORT PROTOCOL: CONNECTION MANAGEMENT (ETP.CM) |
-| 용도 | 1 786바이트 이상 데이터를 가진 PG의 전송 |
-| Data length | 8 byte |
-| Data page / PF / PS | 0 / 200 / DA |
-| Default priority | 7 |
-| PGN | 51 200 (00C800₁₆) |
+- CTS의 보낼 패킷 수와 다음 패킷 번호를 더하고 1을 뺀 값은 16,777,215를 넘을 수 없다.
+- DPO의 오프셋은 언제나 대응하는 CTS의 다음 패킷 번호보다 1 작다. 오프셋에 시퀀스 번호를 더한 값도 16,777,215를 넘을 수 없다.
+- DPO의 패킷 수는 CTS의 패킷 수보다 크면 안 된다. 더 작다면 수신 측은 DPO가 정한 만큼의 패킷을 받도록 세션을 조정해야 한다.
 
-파라미터 범위: Total message size 1 786~117 440 505 (4 byte), Total number of packets 및 Number of packets that can be sent 256~16 777 215 (3 byte, 0~255 불허), Next packet number 1~16 777 215 (3 byte), Data packet offset 0~16 777 214 (3 byte), Sequence number 1~255 (1 byte, 0 불허). 단, 아래 메시지 배치에서 ETP.CM_CTS의 패킷 수는 Byte 2 하나(0~255)이고 ETP.CM_RTS에는 총 패킷 수 필드가 없어, 원문의 이 범위 목록과 맞지 않는다. 구현은 메시지 배치를 따른다.
+#### ETP.CM_RTS (5.11.5.3)
 
-각 메시지의 데이터 필드 배치:
+다른 CF와 ETP로 가상 연결을 열고 싶다고 알리는 메시지다. SA에는 송신 측의 주소를, DA에는 받을 CF의 주소를 적는다. TP.CM_RTS와 달리 패킷 수를 적는 칸이 없다.
 
-| Byte | ETP.CM_RTS (20) | ETP.CM_CTS (21) | ETP.CM_DPO (22) | ETP.CM_EOMA (23) | ETP.Conn_Abort (255) |
-|---|---|---|---|---|---|
-| 1 | Control byte 20 | Control byte 21 | Control byte 22 | Control byte 23 | Control byte 255 |
-| 2 | 전송 바이트 수 (2~5, 4 byte) | 보낼 패킷 수 (0 또는 1~255) | offset 적용 패킷 수 (1~255) | 전송된 바이트 수 (2~5, 4 byte) | Abort reason |
-| 3~5 | ↑ | 다음 보낼 패킷 번호 (3 byte) | Data packet offset (3 byte) | ↑ | 예약 (FF₁₆) |
-| 6~8 | 대상 PGN | 대상 PGN | 대상 PGN | 대상 PGN | 대상 PGN |
+#### ETP.CM_CTS (5.11.5.4)
 
-모든 ETP.CM 메시지는 destination-specific이다. 주요 규칙:
+RTS에 답해, 데이터를 얼마만큼 받을 준비가 되었는지 알리는 메시지다. 패킷 수를 0으로 적으면 연결을 연 채 멈춘다. 이 CTS(0)에는 ETP.CM_DPO로 답하지 않는다.
 
-- ETP.CM_CTS: 보낼 패킷 수 + 다음 패킷 번호 − 1은 16 777 215를 넘을 수 없다. Byte 2가 0이면 연결 hold이며, <strong>CTS "0"에는 ETP.CM_DPO로 응답하지 않는다</strong>.
-- ETP.CM_DPO: offset 값은 항상 대응하는 ETP.CM_CTS의 Byte 3~5(다음 패킷 번호)보다 1 작다. n + 임의 패킷의 sequence number는 16 777 215를 넘을 수 없다. <strong>DPO의 Byte 2는 CTS의 Byte 2 이하</strong>여야 하며, 더 작으면 수신 측은 DPO가 정의한 데이터 블록과 후속 ETP.DT를 수용하도록 세션을 조정해야 한다.
-- ETP.CM_DPO의 역할: 하나의 CTS 그룹 안에서 패킷 번호가 매겨지는 기준 offset을 설정한다. 실제 확장 메시지 시퀀스 번호 = ETP.DT sequence number + DPO offset.
-- ETP.CM_EOMA: 전체 확장 메시지가 정상 수신·재조립됐음을 알린다.
-- ETP.Conn_Abort: 전송 완료 전 연결 종료. RTS를 받은 CF는 자원 판단 후 패킷 수 0(hold)으로 응답하거나 abort할 수 있다. 표에 없는 사유는 코드 250을 쓴다(5.11.5.7 본문은 254라고 적지만 Table 9는 250을 "그 밖의 사유"로 정의한다).
+#### ETP.CM_DPO (5.11.5.5)
 
-ETP Connection Abort 사유(Table 9)는 1~8이 TP와 동일하고, 9부터 ETP 고유 코드다. TP의 9("Total message size" 1 785 초과)에 해당하는 코드는 없다.
+CTS 하나가 허락한 묶음 안에서 패킷 번호를 셀 기준을 정하는 메시지다. 묶음마다 시퀀스 번호가 1부터 다시 시작하므로, 이 오프셋을 더해야 메시지 전체에서 몇 번째 패킷인지 알 수 있다.
 
-| 값 | 의미 |
-|---|---|
-| 1~8 | TP와 동일(위 TP.Conn_Abort의 사유 코드 표, 원문 Table 8) |
-| 9 | 예기치 않은 EDPO 패킷 |
-| 10 | EDPO의 PGN이 잘못됨 |
-| 11 | EDPO 패킷 수가 CTS보다 큼 |
-| 12 | 잘못된 EDPO offset |
-| 13 | 폐기됨(deprecated). 250 사용 |
-| 14 | ECTS의 PGN이 잘못됨 |
-| 15 | ECTS가 요구한 패킷이 메시지 크기 초과 |
+#### ETP.CM_EOMA (5.11.5.6)
+
+메시지를 모두 받아 제대로 합쳤다고 수신 측이 송신 측에 알리는 메시지다.
+
+#### ETP.Conn_Abort (5.11.5.7)
+
+메시지를 다 옮기지 않은 채 연결을 닫는 메시지로, 송신 측도 수신 측도 보낼 수 있다. ETP.CM_RTS를 받은 CF는 TP에서처럼 자원이 충분한지 판단해야 한다. 모자라면 패킷 수가 0인 CTS로 연결을 연 채 기다리게 할 수도 있고, Abort로 연결을 닫을 수도 있다. 어느 쪽이든 데이터를 다 옮기기 전에 연결을 닫기로 했다면, 타임아웃일 때를 포함해 알맞은 사유를 적은 Abort를 보내야 한다.
+
+| 사유 | 뜻 |
+|---:|---|
+| 0 | 예약 |
+| 1~8 | TP와 같음(5.10.4.5) |
+| 9 | 예상하지 못한 DPO |
+| 10 | DPO의 PGN이 잘못됨 |
+| 11 | DPO의 패킷 수가 CTS보다 많음 |
+| 12 | DPO의 오프셋이 잘못됨 |
+| 13 | 폐기됨, 250을 대신 씀 |
+| 14 | CTS의 PGN이 잘못됨 |
+| 15 | CTS가 요청한 패킷이 메시지 크기를 넘음 |
 | 16~249 | 예약 |
-| 250 | 기타 사유 |
-| 251~255 | ISO 11783-7 정의에 따름 |
+| 250 | 표에 없는 사유 |
+| 251~255 | ISO 11783-7의 정의를 따름 |
 
-### 5.11.6 ETP.DT
+9부터는 TP와 뜻이 다르다. 사유 9는 TP에서 전체 크기가 1785바이트를 넘었다는 뜻이지만 ETP에서는 예상하지 못한 DPO가 왔다는 뜻이다. 그러므로 사유를 읽기 전에 PGN을 보고 TP.CM인지 ETP.CM인지부터 가려야 한다.
 
-| 항목 | 값 |
+### 데이터 전송 메시지 ETP.DT (5.11.6)
+
+나눈 조각을 하나씩 나르는 메시지로, 300패킷으로 나눴다면 ETP.DT가 300번 나간다. TP.DT와 배치는 같고 PGN이 다르다.
+
+| 속성 | 값 |
 |---|---|
-| Parameter group name | EXTENDED TRANSPORT PROTOCOL: DATA TRANSFER (ETP.DT) |
-| 용도 | 1 785바이트 초과 데이터를 가진 PG의 데이터 전송 |
-| Data length | 8 byte |
-| Data page / PF / PS | 0 / 199 / DA |
-| Default priority | 7 |
-| PGN | 50 944 (00C700₁₆) |
-| Byte 1 | Sequence number (1~255). <strong>ETP.CM_DPO 다음의 첫 ETP.DT는 항상 sequence number 1</strong> |
-| Byte 2~8 | "패킷화"된 데이터 7 byte |
+| PGN | 50944(`0x00C700`) |
+| DP, PF | 0, 199 |
+| PS | 받는 주소 |
+| 기본 Priority | 7 |
+| 데이터 길이 | 8바이트 |
+| Byte 1 | 시퀀스 번호, 1~255 |
+| Byte 2~8 | 나눈 데이터 7바이트 |
+| 쓰는 때 | 1785바이트를 넘는 PG를 보낼 때 |
+| 반복 전송 | 나르는 PGN에 따름 |
 
-마지막 패킷의 남는 바이트는 FF₁₆으로 채운다.
+ETP.CM_DPO 다음에 오는 첫 ETP.DT의 시퀀스 번호는 언제나 1이어야 한다. 마지막 패킷에서 남는 바이트는 `FF`로 채운다.
 
-### 5.11.7 ETP 연결 제약
+### 연결의 제약 (5.11.7)
 
-병렬 TP/ETP 세션의 송신자는 수신자가 세션 중 하나 또는 둘 다를 임의 기간 hold할 수 있으므로 어느 세션이 먼저 완료될지 예측할 수 없다(5.10.6.2와 동일).
+5.10.6.2에서 본 것이 여기에도 적용된다. TP와 ETP 세션을 나란히 보내는 CF는, 수신 측이 한쪽이나 양쪽을 얼마든지 오래 hold할 수 있어 어느 쪽이 먼저 끝날지 예측할 수 없다는 점을 알아야 한다.
 
-## 5.12 PDU 처리 요구사항
+## 받은 메시지의 처리 (5.12)
 
-PDU 해석의 권장 절차는 Annex A에, 메시지 타입·PDU 포맷 사용 예는 Annex C에 있다. <strong>컨트롤러는 데이터 링크가 100 % 사용률일 때에도 메시지를 잃지 않을 만큼 빠르게 데이터 링크 메시지를 처리할 수 있어야 한다.</strong> 저사용률 상황에서도 back-to-back 메시지를 잃지 않아야 한다. "빠른 처리"가 즉시 응답 생성을 뜻하는 것은 아니며, 새 메시지가 이전 메시지를 덮어쓰지(overrun) 않아야 한다는 의미다.
+컨트롤러는 버스가 100% 차 있을 때도 메시지를 잃지 않을 만큼 빠르게 처리할 수 있어야 한다. 버스가 한산할 때도 프레임이 쉴 틈 없이 연달아 오는 순간이 있으므로, 그때도 놓치면 안 된다. 빠르게 처리하라는 말은 응답을 곧바로 만들라는 뜻이 아니라, 새 메시지가 앞 메시지를 덮어쓰지 않게 하라는 뜻이다.
 
-## 5.13 Application notes
+받은 PDU를 해석하는 순서의 예는 부속서 A에, 메시지의 종류와 PDU 형식을 쓰는 예는 부속서 C에 있다.
 
-### 고속 데이터와 요청 스케줄링
+## 적용할 때 알아 둘 것 (5.13)
 
-- <strong>High data rates</strong>: 갱신 주기가 빠르고 지연 요구가 엄격한 데이터는 가능하면 하드웨어 기반 메시지 필터링이 가능하도록 설계한다.
-- <strong>Request scheduling</strong>: 요청 예정 정보가 요청 송신 전에 이미 수신됐다면 요청을 취소해야 한다(예: 요청 스케줄링 50 ms 전에 정보가 수신되면 요청하지 않는다). 브로드캐스트가 권장되는 PG는 요청하지 않는다. 단 권장 브로드캐스트 주기가 특수한 필요를 초과하는 경우는 예외가 될 수 있다.
+### 자주 바뀌는 데이터 (5.13.1)
 
-### 응답 시간·타임아웃 기본값
+자주 갱신되고 늦으면 안 되는 데이터는, 가능하면 하드웨어 필터를 쓸 수 있게 정하는 것이 좋다. 하드웨어 필터는 CAN 칩이 식별자를 보고 필요 없는 메시지를 미리 걸러 주는 기능이다. 프로그램이 꺼내야 할 메시지가 그만큼 줄어든다.
 
-- 응답이 요구되는 모든 컨트롤러는 <strong>0,20 s(Tr) 이내</strong>에 응답해야 한다.
-- 응답을 기다리는 모든 컨트롤러는 포기·재시도 전에 <strong>최소 1,25 s(T3)</strong>를 기다려야 한다. 이 값들은 버스 접근·브리지 경유 전달 지연이 원치 않는 타임아웃을 만들지 않도록 보장한다.
-- 필요 시 특정 응용에는 다른 시간 값을 쓸 수 있다(예: 고속 제어 메시지는 20 ms 응답 기대). 더 빠른 응답을 위해 버퍼된 메시지의 재정렬이 필요할 수 있다. 최소 응답 시간 제한은 없다.
-- destination-specific multi-packet의 패킷 간 시간은 0~200 ms(back-to-back 허용, 같은 identifier를 가질 수 있음). CTS 메커니즘으로 패킷 간 간격을 강제할 수 있다(흐름 제어).
-- <strong>multi-packet 브로드캐스트의 패킷 간 시간은 10~200 ms</strong>. 최소 10 ms는 수신 CF가 CAN 하드웨어에서 메시지를 꺼낼 시간을 보장한다. 수신 CF는 T1 = 750 ms 타임아웃을 사용한다(최대 송신 간격 200 ms보다 큼).
+### 요청하지 않아도 될 때 (5.13.2)
 
-T3 = 1,25 s의 산정 예: 브리지 하나의 최대 순방향 지연 50 ms × 브리지 10개(트랙터 1 + 트레일러 5 + 돌리 4) = 편도 500 ms의 네트워크 지연, 재전송 요구(CTS에 의한 재요청) 한도 2회(총 3회 요청, 한도 도달 시 abort reason 5), 타임아웃 마진 50 ms.
+요청하려던 정보가 요청을 보내기 전에 들어왔다면 그 요청은 취소하는 것이 좋다. 보내기로 한 때보다 50 ms 먼저 정보가 들어온 경우가 그렇다. 방송하도록 권장되는 PG도 요청하지 않는 것이 좋다. 다만 특별한 쓰임에 비해 권장 방송 주기가 너무 길면 예외가 될 수 있다.
 
-### 필수 응답 등
+### 응답 시간과 타임아웃 (5.13.3)
 
-- <strong>전역 요청에는 해당 PG를 사용하는 모든 CF가 응답해야 하며, 요청자 자신도 포함된다.</strong> 전역 요청에 대한 Acknowledgement는 허용되지 않는다. 요청자가 스스로 응답하지 않으면 다른 CF들이 요청된 정보에 대해 잘못된 결론을 내릴 수 있기 때문이다(예: address request).
-- 주기적으로 브로드캐스트되는 PGN은 대부분 전역 목적지로 보내는 것이 바람직하다.
-- <strong>일반적인 임플리먼트 운용 중 CTS당 최대 패킷 수는 16 권장.</strong>
+응답해야 하는 컨트롤러는 모두 0.20 s(Tr) 안에 응답해야 한다. 응답을 기다리는 컨트롤러는 적어도 1.25 s(T3)를 기다린 다음에 포기하거나 다시 시도해야 한다. 버스를 얻느라, 또는 버스와 버스를 잇는 브리지를 지나느라 늦어진 응답을 타임아웃으로 여기지 않게 하는 값이다.
 
-## Annex A (참고): 전형적인 PDU 수신 루틴
+쓰임에 따라서는 다른 값을 쓸 수 있다. 고속 제어 메시지라면 20 ms 안의 응답을 기대할 수도 있는데, 이렇게 빨리 응답하려면 보내려고 쌓아 둔 메시지의 순서를 바꿔야 할 수도 있다. 응답 시간의 하한은 없다.
 
-CAN IC에서 메시지를 수신하면 어디에 저장할지 결정하기 위한 검사를 수행한다. 3개 priority bit는 버스 중재에만 쓰이므로 수신 측에서는 사용하지 않는다. 하나의 컨트롤러가 여러 기능을 수행하면 여러 주소를 가질 수 있다. 권장 분기 로직:
+TP의 패킷 간격도 여기서 정한다. 한 CF에게 보낼 때는 0~200 ms여서, 식별자가 같은 메시지가 쉬지 않고 연달아 올 수도 있다. 간격을 벌리고 싶으면 CTS로 조절한다. 모두에게 보낼 때는 CTS가 없으므로 간격을 10~200 ms로 지켜야 하며, 하한 10 ms가 수신 측이 CAN 하드웨어에서 메시지를 꺼낼 시간을 보장한다. 이때 수신 측의 타임아웃은 T1, 곧 750 ms여야 한다. 패킷 간격의 최댓값인 200 ms보다 길어서, 규칙대로 오는 패킷을 놓쳤다고 여길 일이 없다.
 
-1. PGN = Request PGN이고 목적지가 specific인 경우: DA가 자신의 주소이면 4바이트 ID와 3바이트 데이터를 request queue에 저장.
-2. PGN = Request PGN이고 목적지가 global인 경우: 4바이트 ID와 3바이트 데이터를 request queue에 저장.
-3. PF < 240 (PDU1): DA가 global이든 specific이든, 관심 PGN의 점프 테이블을 사용해 SA가 특별 관심 대상이면 데이터 8바이트를 전용 버퍼에, 아니면 12바이트 메시지(ID + 데이터)를 순환 큐에 저장.
-4. PF ≥ 240 (PDU2): 관심 PGN 점프 테이블 사용, SA가 특별 관심 대상이면 전용 버퍼에, 아니면 12바이트 메시지를 순환 큐에 저장.
+T3의 1.25 s는 다음 조건을 가정한 값이다.
 
-## Annex B (참고): Transport protocol 전송 시퀀스 예
+- 브리지 하나를 지나는 데 최대 50 ms가 걸리고, 브리지는 모두 10개다. 트랙터 한 대, 트레일러 다섯 대, 돌리 네 대를 이은 경우다. 그래서 한 방향의 지연은 500 ms다.
+- 다시 요청하는 것은 두 번까지, 곧 요청은 모두 세 번이다. CTS로 패킷을 다시 달라고 할 때의 조건이고, 한도에 이르면 사유 5의 Abort를 보내야 한다.
+- 타임아웃의 여유는 50 ms다.
 
-connection mode 데이터 전송의 예시 시퀀스 모음이다. 대표 시나리오는 다음과 같다.
+가는 길과 오는 길 500 ms씩에 응답 시간 Tr 200 ms와 여유 50 ms를 더하면 꼭 1250 ms가 된다(추론).
 
-<strong>B.1 오류 없는 전송</strong>: component identification(PGN 65 259) 23바이트를 4패킷으로 전송하는 예.
+### 전역 요청에 꼭 답해야 하는 CF (5.13.4)
 
-1. originating CF가 TP.CM_RTS(16, 크기 23, 패킷 4, 최대 255, PGN 65 259) 송신.
-2. receiving CF가 TP.CM_CTS(17, 패킷 2, 시작 1): 패킷 1부터 2개 수신 준비.
-3. TP.DT 1(데이터 1~7), TP.DT 2(데이터 8~14) 전송.
-4. receiving CF가 CTS(0): 연결은 유지하되 당장 수신 불가(hold). 최대 500 ms 후 다시 CTS를 보내야 한다.
-5. receiving CF가 TP.CM_CTS(패킷 2, 시작 3) → TP.DT 3(데이터 15~21), TP.DT 4(데이터 22~23 + 나머지 FF₁₆) 전송.
-6. receiving CF가 TP.CM_EndOfMsgACK(19, 23, 4, 255, 65 259) 송신. 연결 종료.
+전역 요청을 받으면 요청받은 PG를 쓰는 CF가 모두 응답해야 한다. 요청한 CF 자신도 그 데이터가 있으면 응답해야 한다. 모든 CF가 답하리라고 기대하는 자리에서 요청한 CF만 빠지면, 다른 CF들이 요청받은 정보를 두고 잘못된 결론을 내릴 수 있다. 모두에게 주소를 물어 놓고 자기 주소는 알리지 않는 경우가 그렇다. 전역 요청에 Acknowledgement로 답하는 것은 허용되지 않는다.
 
-각 구간에는 5.10.3.5의 타이밍(Tr ≤ 200 ms, T1 ≤ 750 ms, T2 = 1 250 ms, T3 = 1 250 ms, T4 ≤ 1 050 ms, Th ≤ 500 ms)이 적용된다.
+### 방송의 목적지와 CTS의 크기 (5.13.5, 5.13.6)
 
-<strong>B.2 오류를 동반한 전송</strong>: 패킷 2가 체크섬 실패 등으로 오류 판정되면, receiving CF는 CTS(패킷 1개, 시작 2)로 패킷 2 재전송을 요구한다. 재전송 후 CTS(패킷 2, 시작 3)를 보내는데, 이는 패킷 1·2의 정상 수신 확인이기도 하다. 마지막 패킷까지 정상 수신하면 EndOfMsgACK를 보낸다.
+주기적으로 방송하는 PGN은 대부분 모두에게 보내는 편이 바람직하다.
 
-<strong>B.3 브로드캐스트 전송</strong>: tractor identification(PGN 65 260) 17바이트를 브로드캐스트하는 예. TP.CM_BAM(32, 17, 3, 255, 65 260) 송신 후 TP.DT 1~3을 각각 10~200 ms 간격으로 전송한다. 어떤 수신 CF도 acknowledgement를 하지 않는다. 수신 측은 패킷마다 T1(750 ms) 타임아웃을 적용한다.
+한 CF에게 긴 데이터를 보낼 때의 권고도 하나 있다. 작업기를 보통으로 운용하는 동안에는 CTS 하나가 허락하는 패킷 수를 최대 16으로 두는 것이 권장된다.
 
-<strong>B.4 / B.5 Maximum Number of Packets 파라미터</strong>: B.4는 양쪽 모두 RTS Byte 5(CTS당 최대 패킷 수) 파라미터를 지원해 originating CF가 수신 측의 요구량을 제한하는 예다. B.5는 originating CF만 지원하고 receiving CF는 지원하지 않는 상황으로, 이때 originating CF는 수신 측 CTS 한도를 따라야 한다(5개씩 보내고 싶어도 CTS가 7개를 지시하면 7개 전송).
+## 부속서 A: 수신 루틴의 예 (참고)
 
-:::warning 재전송 데이터의 일관성
-B.5의 예에서 패킷 7 전송 후 수신 측이 패킷 1에 대한 CTS를 다시 보내면, originating CF가 정보를 재계산해야 할 수 있어 두 번째 전송의 패킷 1이 원래 패킷 1과 다른 데이터를 담을 수 있다. 동적 데이터를 가진 PGN(예: 65 227)은 이런 위험이 있고, 정적 데이터 PGN(예: 65 242)은 문제가 없다.
+CAN 칩에서 메시지를 받으면 저장할지, 저장한다면 어디에 저장할지부터 정해야 한다. 표준은 그 전형적인 순서를 참고용으로 보여 준다. Priority 3비트는 중재에만 쓰이므로 여기서는 보지 않는다.
+
+1. PGN이 Request이고 받는 주소가 특정 주소이면, 그 주소가 자기 것일 때 식별자 4바이트와 데이터 3바이트를 요청 대기열에 저장한다.
+2. PGN이 Request이고 전역 요청이면, 마찬가지로 요청 대기열에 저장한다.
+3. PF가 240보다 작으면(PDU1) 관심 있는 PGN을 점프 테이블에서 찾는다. 보낸 CF가 특별히 관심 있는 상대이면 데이터 8바이트를 전용 버퍼에 저장한다. 아니면 식별자와 데이터를 합친 12바이트를 순환 큐에 저장한다. 받는 주소가 전역이든 특정 주소든 같다.
+4. PF가 240 이상이면(PDU2) 3번과 똑같이 찾아 저장한다.
+
+점프 테이블은 PGN마다 처리할 곳을 적어 둔 표이고, 순환 큐는 끝까지 차면 처음으로 돌아가 다시 쓰는 대기열이다. 컨트롤러 하나가 여러 기능을 맡으면 주소도 여럿일 수 있다. 3번에는 받는 주소가 자기 것인지 확인하는 단계가 없지만, 다른 주소로 온 메시지는 무시하는 것이 좋으므로(5.2.6) 넣는 편이 맞는다(추론). 이 확인까지 넣은 흐름도와 코드가 [11장](/study/isobus/11-j1939-request2-timing)에 있다.
+
+## 부속서 B: TP 전송의 예 (참고)
+
+표준은 TP로 긴 데이터를 옮기는 장면 일곱 가지를 예로 든다. 괄호 안의 수는 메시지의 칸을 Byte 1부터 10진수로 적은 것이다. 여러 바이트로 된 크기와 PGN은 한 수로 적었다.
+
+### 오류 없는 전송
+
+부품 식별 정보(PGN 65259) 23바이트를 4패킷으로 보낸다. 가운데에 수신 측이 한 번 쉬어 간다.
+
+![23바이트를 4패킷으로 보내며 한 번 hold하는 전송에서 송신 측과 수신 측이 재는 시간](/images/study-isobus/11-tp-timing-light.png)
+![23바이트를 4패킷으로 보내며 한 번 hold하는 전송에서 송신 측과 수신 측이 재는 시간](/images/study-isobus/11-tp-timing-dark.png)
+
+1. RTS(16, 23, 4, 255, 65259): 23바이트를 4패킷으로 보내려 한다.
+2. CTS(17, 2, 1, 255, 255, 65259): 1번부터 2개를 받을 수 있다.
+3. DT 1에 데이터의 1~7번째 바이트를, DT 2에 8~14번째 바이트를 담아 보낸다.
+4. CTS(17, 0, 255, 255, 255, 65259): 연결은 두되 지금은 받을 수 없다. 늦어도 500 ms 뒤에는 CTS를 다시 보내야 한다.
+5. CTS(17, 2, 3, 255, 255, 65259): 3번부터 2개를 받을 수 있다.
+6. DT 3에 15~21번째 바이트를, DT 4에 22번째와 23번째 바이트를 담아 보낸다. DT 4의 남는 다섯 바이트는 `FF`다.
+7. EndOfMsgACK(19, 23, 4, 255, 65259): 모두 받았고 연결을 닫는다.
+
+그림 양옆의 막대는 5.10.3.5의 시간 값을 누가 어디서 재는지 보여 준다. 이 값들은 브리지가 10개인 가장 나쁜 경우를 가정하고 계산한 것이다(5.13.3).
+
+### 패킷 하나가 깨진 전송
+
+같은 메시지를 보내는데 2번 패킷의 체크섬이 맞지 않았거나, 수신 측이 오류로 판단한 경우다.
+
+![DT 2가 깨지자 수신 측이 CTS로 2번만 다시 요청하고, 이어서 3번부터 받아 끝내는 순서](/images/study-isobus/16-retransmit-cts-light.png)
+![DT 2가 깨지자 수신 측이 CTS로 2번만 다시 요청하고, 이어서 3번부터 받아 끝내는 순서](/images/study-isobus/16-retransmit-cts-dark.png)
+
+수신 측은 CTS(17, 1, 2, 255, 255, 65259)로 2번 하나만 다시 달라고 한다. 다시 받은 다음에는 CTS(17, 2, 3, 255, 255, 65259)로 3번부터 2개를 요청하는데, 이 CTS가 1번과 2번을 제대로 받았다는 확인을 겸한다. 마지막 패킷까지 제대로 받으면 EndOfMsgACK로 끝낸다.
+
+### 모두에게 보내는 전송
+
+트랙터 식별 정보(PGN 65260) 17바이트를 3패킷으로 방송한다. 송신 측은 BAM(32, 17, 3, 255, 65260)을 보내고, 10~200 ms 간격으로 DT 1, DT 2, DT 3을 보낸다. DT 3에는 15~17번째 바이트와 `FF` 네 개가 들어간다. 수신 측은 패킷마다 T1(750 ms)까지 기다리고, 받았다는 확인은 아무도 보내지 않는다.
+
+### 최대 패킷 수를 양쪽이 지키는 전송
+
+송신 측이 RTS의 Byte 5로 CTS 하나에 5패킷까지만 허락해 달라고 하고, 수신 측도 이 값을 따르는 경우다. 메시지는 44바이트, 7패킷이다.
+
+1. RTS(16, 44, 7, 5, 65242)로 연결을 청한다.
+2. CTS(17, 5, 1, 255, 255, 65242)에 답해 DT 1~5를 보낸다.
+3. CTS(17, 2, 6, 255, 255, 65242)에 답해 DT 6과 DT 7을 보낸다. DT 7에는 43번째와 44번째 바이트와 `FF` 다섯 개가 들어간다.
+4. 모두 받은 수신 측이 EndOfMsgACK(19, 44, 7, 255, 65242)로 끝낸다.
+
+### 최대 패킷 수를 수신 측이 모르는 전송
+
+송신 측은 Byte 5로 5패킷까지만 허락해 달라고 했지만, 수신 측이 이 값을 지원하지 않는 경우다. 이때는 송신 측이 수신 측의 CTS를 따라야 한다. RTS(16, 46, 7, 5, 65227)에 수신 측이 CTS(17, 7, 1, 255, 255, 65227)로 답했으므로, 5개씩 보내고 싶었더라도 7개를 이어 보낸다. DT 7에는 43~46번째 바이트와 `FF` 세 개가 들어가고, EndOfMsgACK(19, 46, 7, 255, 65227)로 끝난다.
+
+::: warning 다시 보낸 패킷의 내용이 달라질 수 있다
+이 예에서 7번까지 받은 수신 측이 1번부터 다시 달라고 하면, 송신 측은 데이터를 다시 계산해야 할 수도 있다. 그러면 두 번째로 보낸 1번 패킷이 처음 것과 달라질 수 있다. PGN 65227(이전 고장 코드)처럼 값이 바뀌는 데이터가 그렇다. PGN 65242(소프트웨어 식별 정보)처럼 바뀌지 않는 데이터라면 문제가 없다.
 :::
 
-<strong>B.6 CTS 그룹의 마지막 패킷 누락</strong>: receiving CF는 세션 abort를 피하기 위해 CTS(재전송 요구)를 보낸다.
+### 묶음의 마지막 패킷이 빠진 전송
 
-<strong>B.7 타임아웃 시 CTS</strong>: 느린 송신 CF의 경우: 12패킷 CTS 그룹 전송 중 수신 측의 재전송 CTS가 마지막 데이터 패킷 송신 전에 도착하면, 송신 CF는 abort reason 4로 세션을 abort한다(재전송 CTS가 abort를 막지 못하는 사례). 빠른 송신 CF의 경우: 재전송 CTS가 마지막 데이터 패킷 송신 후·T3 타임아웃 전에 도착하면 송신 CF가 CTS를 수용해 세션 abort를 피할 수 있다.
+100바이트를 15패킷으로, CTS 하나에 5개씩 보내는 전송이다. 둘째 묶음(6~10번)을 보내다가 10번이 사라졌다. 9번을 받고 T1(750 ms)이 지나면 수신 측은 세션이 끊기는 것을 막으려고 10번 하나를 다시 달라는 CTS를 보낸다. 송신 측은 10번을 보낸 뒤로 T3(1250 ms)를 재고 있었고, 그 안에 CTS가 왔으므로 10번을 다시 보낸다. 그다음 CTS로 11~15번을 받고 EndOfMsgACK로 끝난다.
 
-## Annex C (참고): 통신 모드 예시
+### 다시 달라는 CTS가 통할 때와 통하지 않을 때
 
-엔진 ECU를 예로 든 메시지 타입 사용 시나리오다.
+80바이트, 12패킷을 CTS 하나로 모두 허락한 전송이다. 수신 측은 1번과 2번만 받고 3번부터 놓쳤다. T1이 지나자 수신 측은 CTS(17, 10, 3, …)로 3번부터 10개를 다시 달라고 한다. 결과는 송신 측의 속도에 따라 갈린다.
 
-1. <strong>BROADCAST/RESPONSE</strong>: 엔진 시리얼 번호(Component ID, PGN 65 259 = 00FEEB₁₆)를 브로드캐스트한다.
-2. <strong>DESTINATION SPECIFIC REQUEST (PGN 59 904)</strong>: 엔진 시리얼 번호에 대한 특정 요청을 받으면, 데이터를 담은 RESPONSE 또는 NACK로 응답한다.
-3. <strong>GLOBAL REQUEST</strong>: 전역 요청을 받으면 데이터를 가진 특정 CF가 RESPONSE를 보낸다. 전역 요청에는 acknowledgement를 쓰지 않는다.
-4. <strong>COMMAND</strong>: 일부 command는 작업 완료의 확인이 필요할 수 있다. 이때 ACK(= COMMAND COMPLETE) 또는 NACK(= COMMAND NOT ABLE TO BE COMPLETED)를 돌려보낼 수 있다.
-5. <strong>ACK/NACK</strong>: command·request를 처리할 수 없으면(잘못된 요청) NACK를 보내며, NACK 데이터 필드에는 문제된 PGN이 담긴다. COMMAND·REQUEST의 PGN을 목적지가 인식하지 못해도 NACK를 보내야 한다. <strong>PGN은 인식하지만 파라미터가 가용하지 않으면 데이터 값을 255로 채운 정상 응답을 보낸다.</strong>
+- 패킷마다 200 ms가 걸리는 느린 송신 측은 CTS가 왔을 때 아직 12번까지 다 보내지 못했다. 데이터를 보내는 중에 온 CTS이므로 사유 4의 Abort로 세션을 끊는다.
+- 패킷마다 50 ms가 걸리는 빠른 송신 측은 이미 12번까지 보내고 T3를 재며 기다리는 중이다. CTS를 받아들여 3번부터 다시 보내고, 세션은 이어진다.
 
-:::tip ACK 생략 가능
-command에는 항상 동작 성공 여부를 확인할 수단이 있다. 다른 확인 수단이 있으면 ACK 메시지는 필수가 아니며, 이는 버스 트래픽 최소화에 도움이 된다. 예를 들어 엔진에 대한 torque command는 엔진이 내보내는 torque mode 비트와 torque 값으로 확인할 수 있다.
-:::
+다시 달라는 CTS를 보낸다고 언제나 세션을 살릴 수 있는 것은 아니다. 두 경우의 시각을 하나씩 계산한 표가 [16장](/study/isobus/16-tp-connection-rules)에 있다.
 
-## Annex D (참고): 네트워크 대역폭 활용
+## 부속서 C: 통신 방식의 예 (참고)
 
-ISO 11783 같은 개방형 시스템에서는 CAN 네트워크 대역폭 활용이 매우 중요하다. 설계가 부주의하면 메시징 수요가 네트워크 용량을 초과할 수 있다. 대역폭·지연을 관리하는 수단은 proprietary PG·CBFF 통신 사용 제한, 주기 메시지의 주기를 실용적인 한도에서 최대한 느리게 설정, PG의 기본 priority다. 강력 권장 사항:
+엔진(SA 0)이 일련번호를 알리고, 요청에 답하고, 명령에 응답하는 장면이다. 일련번호는 부품 식별 정보(PGN 65259, `0x00FEEB`)에 담긴다. 요청하는 CF의 주소는 3이고, 명령하는 CF의 주소는 240이다.
 
-- 정상 운용 중 proprietary 메시지 사용 최소화: Proprietary A + A2 + B의 합이 네트워크 용량의 2 % 이하.
-- CBFF 메시징은 CEFF와 공존할 수 있지만, CEFF ISO 11783 네트워크 대역폭 보존을 위해 <strong>CBFF 트래픽은 서브넷으로 격리</strong>하는 것이 권장된다.
-- 기본 priority는 아래 분류에 따라 적용한다.
+| 메시지 | PF, PS, SA | 데이터 |
+|---|---|---|
+| 방송 또는 응답 | 254, 235, 0 | 236912(일련번호) |
+| 특정 요청 | 234, 0, 3 | PGN 65259 |
+| 특정 요청의 NACK | 232, 3, 0 | 1, 255, 255, 255, 3, PGN 65259 |
+| 전역 요청 | 234, 255, 3 | PGN 65259 |
+| 명령 | 명령의 PF, 0, 240 | 명령마다 다름 |
+| 명령의 ACK | 232, 240, 0 | 0, 255, 255, 255, 240, 명령의 PGN |
+| 명령의 NACK | 232, 240, 0 | 1, 255, 255, 255, 240, 명령의 PGN |
 
-| Priority | SAE J1939 정의 | ISO 11783 권장 주기 | ISO 11783 권장 정의 |
-|---|---|---|---|
-| 0 | | | Reserved |
-| 1 | | 10~20 ms | Machine to Machine Control |
-| 2 | | 20~50 ms | System Protection |
-| 3 | Control | 50~100 ms | Operator Based Control |
-| 4 | | 100~200 ms | High System Status |
-| 5 | | 200~400 ms | Medium System Status |
-| 6 | Status | 400 ms~∞ | Low System Status, UI, E/TP.CM |
-| 7 | Data Transfer | ETP·TP Data | Large Data Transfer |
+요청 없이 방송할 때와 요청에 답할 때의 프레임은 모양이 같다. 특정 요청을 받으면 데이터나 NACK으로 답한다. 전역 요청에는 그 데이터를 가진 CF가 데이터로 답하고, 확인 응답은 쓰지 않는다.
 
-주기 메시지는 더 느린(대체로 더 낮은 priority의) 메시지보다 먼저 통신될 수 있도록 주기를 기준으로 priority를 정한다. 새 메시지는 이 표를 기준으로 priority를 정의하고, 기존 메시지를 새 시스템에 적용할 때는 기본 priority의 적절성을 재검토해야 한다.
+명령에 따라서는 일을 마쳤는지 따로 확인받고 싶을 때가 있다. 그때는 마쳤으면 ACK을, 할 수 없었으면 NACK을 돌려줄 수 있다. 다만 ACK은 필수가 아니다. 명령에는 성공했는지 확인할 방법이 늘 있고, ACK 말고 다른 방법이 있으면 ACK을 빼서 버스를 덜 쓴다. 엔진에 토크를 명령했다면 엔진이 내보내는 토크 모드 비트와 토크 값으로 결과를 알 수 있다.
 
-:::details 참고 문헌 (Bibliography)
-ISO 11783 전 파트, SAE J1939-21(Data link layer), IEC 80000-13:2008(정보 과학·기술의 양과 단위).
+명령이나 요청이 잘못되어 들어줄 수 없으면, 문제가 된 PGN을 담아 NACK을 보낸다. 지정받은 CF가 PGN을 알아보지 못했을 때도 NACK을 보내는 것이 좋다. PGN은 알아보았는데 값이 없을 때는 NACK이 아니라, 값을 255로 채운 보통의 응답을 보낸다. 같은 장면을 식별자와 바이트로 읽은 예가 [10장](/study/isobus/10-j1939-request-ack)에 있다.
+
+## 부속서 D: 네트워크 대역폭 (참고)
+
+여러 회사의 장치가 함께 붙는 개방형 시스템에서는 메시지가 네트워크의 용량을 넘을 수도 있으므로, 대역폭을 조심스럽게 써야 한다. 대역폭과 지연을 조절하는 수단은 셋이다. 제조사 독점 PG와 CBFF 통신을 줄이고, 주기적으로 보내는 메시지를 쓸모가 있는 한 천천히 보내고, PG의 기본 Priority를 알맞게 정하는 것이다. 표준은 다음을 강하게 권한다.
+
+- 정상 운용 중에는 제조사 독점 메시지를 되도록 적게 쓴다. Proprietary A, A2, B를 모두 더해 네트워크 용량의 2%를 넘지 않는 것이 좋다.
+- CBFF는 CEFF와 함께 쓸 수 있지만, CEFF 네트워크의 대역폭을 지키려면 CBFF 트래픽을 서브넷으로 떼어 놓는다.
+- 기본 Priority는 다음 표에 따라 나눠 적용한다.
+
+| Priority | 주기 | ISO 11783의 용도 | SAE J1939의 용도 |
+|---:|---|---|---|
+| 0 | 정하지 않음 | Reserved | 정하지 않음 |
+| 1 | 10~20 ms | Machine to Machine Control | 정하지 않음 |
+| 2 | 20~50 ms | System Protection | 정하지 않음 |
+| 3 | 50~100 ms | Operator Based Control | Control |
+| 4 | 100~200 ms | High System Status | 정하지 않음 |
+| 5 | 200~400 ms | Medium System Status | 정하지 않음 |
+| 6 | 400 ms 이상 | Low System Status, UI, E/TP.CM | Status |
+| 7 | ETP와 TP의 데이터 | Large Data Transfer | Data Transfer |
+
+1은 기계끼리 주고받는 제어, 2는 시스템 보호, 3은 운전자가 하는 제어에 해당한다. 4~6은 시스템의 상태를 중요한 정도에 따라 나눈 것이고, 7은 대용량 데이터를 옮길 때 쓴다. 0은 예약이라 쓰지 않는다. E/TP.CM은 ETP.CM과 TP.CM을 함께 이르는 말이다.
+
+주기로 Priority를 정하는 것은 자주 보내는 메시지가 느린 메시지보다 먼저 나가게 하려는 것이다. 용도의 이름은 어떤 메시지가 그 자리에 맞는지 가늠하는 길잡이다. 새 메시지의 Priority는 이 표로 정하고, 이미 있는 메시지를 새 시스템에 쓸 때는 기본값이 알맞은지 다시 살펴보는 것이 좋다.
+
+## 표준 안에서 엇갈리는 곳
+
+표준을 그대로 따르려 해도 두 곳의 내용이 달라 하나를 골라야 할 때가 있다. 다른 회사의 장치와 연결할 때 문제가 되기 쉬운 것부터 적었다.
+
+### 타임아웃으로 끊을 때의 사유 (5.10.3.5와 5.10.4.3)
+
+5.10.3.5는 어떤 까닭으로든 연결을 닫으면 사유 3의 Abort를 보내라고 한다. 5.10.4.3은 마지막 패킷까지 빠져 T1이 지난 경우에 사유 4를 보내라고 한다. 그런데 사유 4의 뜻은 데이터를 보내는 중에 CTS를 받았다는 것이라 송신 측에서 일어나는 일이다. 수신 측의 타임아웃에는 사유 3이 맞아 보인다. 받는 쪽은 이 상황에서 3과 4가 모두 올 수 있다고 여기는 편이 안전하다(추론).
+
+5.10.3.5를 글자 그대로 따르면 나머지 사유는 쓸 자리가 없어진다. 5.10.4.5가 알맞은 사유를 적으라고 하므로, 사유 3은 타임아웃에 쓰고 나머지는 사유 표의 뜻대로 쓴다고 읽으면 두 절이 어울린다(추론).
+
+### ETP에서 표에 없는 사유 (5.11.5.7)
+
+본문은 표에 없는 사유라면 254를 쓰라고 하고, 바로 아래의 표는 250을 쓰라고 한다. TP의 표도 250이고, 254는 두 표 모두에서 ISO 11783-7에 맡긴 범위(251~255)에 든다. 보낼 때는 250을 쓰고, 받을 때는 254도 같은 뜻으로 받아들이는 편이 안전하다(추론).
+
+### ETP.CM의 값 범위 (5.11.5.2)
+
+값의 범위를 모아 둔 목록에는 총 패킷 수와 보낼 패킷 수가 256~16,777,215의 3바이트 값이고 0~255는 쓸 수 없다고 되어 있다. 그런데 메시지의 배치를 보면 CTS의 보낼 패킷 수는 Byte 2 한 바이트(0~255)이고, RTS에는 총 패킷 수를 적는 칸이 아예 없다. 이 페이지는 배치를 따랐다. 목록을 그대로 검사 코드로 옮기면 정상적인 CTS를 모두 거절하게 된다.
+
+### TP.CM과 ETP.CM의 Priority (5.10.4.1, 5.11.5.2와 부속서 D)
+
+메시지의 정의는 기본 Priority를 7로 적었고, 부속서 D의 표는 E/TP.CM을 6에 넣었다. 부속서 D는 참고용이므로 정의의 7을 기본값으로 쓰는 편이 안전하다(추론). 받는 쪽은 Priority를 보지 않으니 어느 값으로 보내도 통신은 된다.
+
+### 페이지 1의 PF 255 (5.1.3, 5.4.6.4, 5.9.1)
+
+PGN 130816~131071의 256개는 절마다 다르게 다룬다. PGN의 구획을 보여 주는 표(5.9.1)는 이 자리를 Proprietary B라고 적었다. 하지만 Proprietary B의 정의(5.4.6.4)는 페이지 0의 65280~65535뿐이고, PGN의 수를 세는 표(5.1.3)는 이 자리를 ISO의 몫으로 센다. 독점 메시지에는 정의가 분명한 A, A2, B만 쓰는 편이 안전하다(추론).
+
+### RTS/CTS를 써야 하는 길이 (5.4.3과 5.10.6.3)
+
+5.4.3의 규칙은 데이터가 8바이트 이상이면 RTS/CTS를 써야 한다고 적었다. 같은 절의 표는 8바이트 초과로 나누고, 5.10.6.3도 TP를 9바이트 이상에 쓴다고 한다. 8바이트는 프레임 하나에 다 들어가므로 이 페이지는 8바이트 초과를 따랐다.
+
+### PDU2를 한 CF에게 보낼 수 있는가 (5.3.3과 5.4.3)
+
+5.3.3은 PDU2로는 모두에게만 보낼 수 있다고 하고, 5.4.3의 표는 8바이트를 넘는 PDU2를 한 CF에게 RTS/CTS로 보낼 수 있다고 한다. PDU2 프레임에는 받는 주소를 적을 칸이 없지만, 나눠 보낼 때 쓰는 TP의 프레임은 PDU1이라 주소를 적을 수 있다. 5.3.3을 프레임 하나로 보낼 때의 이야기로 읽으면 두 절이 어울린다.
+
+### CTS 하나로 모두 허락할 수 있는가 (5.10.3.3과 부속서 B)
+
+5.10.3.3의 참고는 CTS 하나에 메시지의 패킷을 모두 담을 수 없다고 적었다. 그런데 부속서 B에는 7패킷이나 12패킷을 CTS 하나로 모두 허락하는 예가 있고, 5.10.4.3도 총 패킷 수까지는 허락해도 된다고 한다. 이 페이지는 모두 허락하지 않아도 된다는 뜻으로 읽었다(추론).
+
+### 급하지 않은 PDU1이 시작하는 자리 (5.3.2와 5.9.1)
+
+5.3.2는 PF 239부터 내려온다고 하고, 5.9.1의 표는 238부터 내려온다. 239는 Proprietary A의 자리이므로 238로 읽는다.
+
+### ETP를 정한 파트 (5.11과 ISO 11783-1:2017 6.3)
+
+ISO 11783-1은 1786바이트 이상을 옮기는 두 번째 전송 프로토콜을 ISO 11783-6이 정한다고 적었다. 하지만 지금은 ISO 11783-3의 5.11이 ETP를 정의하고, ISO 11783-6:2018도 ETP를 쓸 때 ISO 11783-3을 가리킨다. ETP의 정의는 여기서 찾으면 된다.
+
+### 프레임의 최대 길이 (5.1.1)
+
+표준의 그림은 CEFF의 최대 길이를 비트 스터핑까지 더해 150비트로 적었다. 그런데 끼워 넣은 비트도 다음 다섯 개를 셀 때 함께 세므로, 비트의 배치에 따라서는 4비트마다 하나씩 끼워져 이보다 길어진다. 식별자 `0x01FE7C04`에 데이터 `3C 3C 3C 3E 0F 0F 0F C1`을 실으면, 끼워 넣는 비트가 24개여서 152비트가 된다. 규칙만으로 따진 한계는 CEFF가 157비트, CBFF가 132비트다([7장](/study/isobus/07-can-fd)). 버스 부하를 계산할 때 150비트는 넉넉한 어림값이지 넘을 수 없는 한계는 아니다.
+
+### 전송 예의 오기 (부속서 B)
+
+표준의 그림에는 잘못 적힌 수가 있다. 이 페이지는 고쳐 적었다.
+
+- 오류 없는 전송: 둘째와 넷째 DT를 DT 1, DT 3으로 적었다. DT 2, DT 4가 맞다.
+- 최대 패킷 수를 쓰는 두 전송: DT 6의 데이터를 38~42번째 바이트로 적었다. 36~42번째가 맞다.
+- 최대 패킷 수를 수신 측이 모르는 전송: EndOfMsgACK의 총 패킷 수를 1로 적었다. 7이 맞다.
+- 다시 달라는 CTS가 통하는 전송: T3를 1750 ms로 적었다. 1250 ms가 맞다.
+
+### 이름과 숫자
+
+- EndOfMsgACK를 TP.CM_EOMA나 TP.EndOfMsgACK로 적은 곳이 있고, ETP의 사유 표는 DPO를 EDPO, CTS를 ECTS로 적었다. 모두 같은 메시지다.
+- PGN의 수를 세는 표(5.1.3)는 페이지 1의 PF 239에 배정할 수 있는 수를 240으로 적었다. 같은 표의 누적 합계 4576과 맞으려면 1이어야 한다.
+- 제조사 독점 PGN을 5.2.5와 5.9.3은 둘로 셌다. 정의된 것은 A, A2, B 셋이다.
+- PGN의 구획 표(5.9.1)는 Priority를 1비트로 풀이했다. 실제로는 3비트다. 본문은 이 표에 기본 Priority를 적는 열이 있다고 설명하지만 4판의 표에는 그 열이 없다.
+- 제조사 독점 메시지의 2% 한도를 5.4.6.1은 CF마다의 합으로, 부속서 D는 그런 말 없이 합으로 적었다. 네트워크 전체의 합으로 지키면 어느 쪽으로 읽어도 문제가 없다.
+
+::: tip 핵심 정리
+- 29비트 식별자에는 Priority와 PGN, 보낸 주소가 들어 있다. PF가 240보다 작으면 한 CF를 지정할 수 있는 PDU1이고, 240 이상이면 모두에게 보내는 PDU2다.
+- 메시지는 명령, 요청, 방송과 응답, 확인 응답, Group function의 다섯 종류이며 PGN으로 가린다.
+- 특정 요청을 받은 CF는 지원하지 않는 PGN이어도 NACK으로 답해야 한다. 전역 요청에는 ACK도 NACK도 보내지 않는다.
+- 요청받은 CF는 0.20 s 안에 응답해야 한다. 요청한 CF는 적어도 1.25 s를 기다린 다음에 포기하거나 다시 시도한다.
+- 8바이트를 넘는 데이터는 TP로, 1785바이트를 넘는 데이터는 ETP로 나눠 보낸다. TP로 모두에게 보낼 때는 BAM을 쓰고, 한 CF에게 보낼 때는 RTS와 CTS로 연결을 맺는다.
+- 제조사 독점 메시지는 Proprietary A, A2, B의 PGN으로 보낸다. 평소에는 네트워크 용량의 2%를 넘지 않는 것이 권장된다.
 :::

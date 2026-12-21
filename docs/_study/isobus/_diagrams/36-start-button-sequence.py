@@ -33,7 +33,7 @@ def draw(d):
     msg("vt", "ecu", 80, "Button Activation (PGN E600h)", "Object ID 0x0014 (20), 코드 1 (Pressed)")
     act("ecu", 73.5, "살포 시스템 시작")
     msg("ecu", "vt", 66.5, "Button Activation 응답 (PGN E700h)",
-        "v5 이하 선택, v6 이상 200 ms 이내 필수", ls="--")
+        "버전 5까지는 선택, 버전 6부터는 200 ms 안에 필수", ls="--")
     msg("vt", "ecu", 59, "Button Activation (PGN E600h)", "코드 0 (Released)")
     msg("ecu", "vt", 52.5, "Button Activation 응답 (PGN E700h)", ls="--")
     act("ecu", 46.5, "살포량 센서 읽기 (예: 120 kg/h)", w=25)

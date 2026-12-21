@@ -29,18 +29,18 @@ next: /study/isobus/48-ddop-basics
 
 자동차 계기판에는 거리계가 두 개 있다. 여행 한 번의 거리를 재고 0으로 되돌릴 수 있는 트립 거리계와, 차가 만들어진 뒤로 달린 거리를 모두 세는 누적 거리계다. ISOBUS 작업기도 같은 두 가지 총계를 센다. 다만 트립 거리계와 달리, 태스크를 잠시 멈췄다 다시 시작하면 TC가 저장해 둔 값을 되돌려 주어 이어서 센다. 이 장은 총계를 세고 기록하는 규칙, 위치에 따라 목표값을 보내는 규칙, 그리고 한 기계의 값을 다른 기계가 받아 제어하는 Peer Control을 본다.
 
-이 장에서 TC(Task Controller)는 TC 서버를, 클라이언트는 TC에 연결해 일하는 작업기 쪽 ECU를 말한다.
+앞으로 TC(Task Controller)라고 하면 TC 서버를, 클라이언트라고 하면 TC에 연결해 일하는 작업기 쪽 ECU를 말한다.
 
 ## 1. Totals: 작업 전체 살포량은 누가 어떻게 세나
 
-이 절은 "이번 작업에서 모두 몇 ha를 뿌렸나"라는 숫자가 어떻게 만들어지는지 본다. 태스크가 중간에 멈췄다 다시 시작해도 숫자가 끊기지 않아야 한다는 점이 핵심이다.
+"이번 작업에서 모두 몇 ha를 뿌렸나"라는 숫자는 어떻게 만들어질까? 태스크가 중간에 멈췄다 다시 시작해도 숫자가 끊기지 않아야 한다.
 
 ### 사례: 점심때 멈췄다 오후에 이어 뿌린 작업
 
 농부가 아침에 살포 태스크를 시작해 3 ha를 뿌리고 점심때 일시정지했다. 오후에 재개해 2 ha를 더 뿌리고 완료했다. FMIS(Farm Management Information System, 농장 관리 소프트웨어)에 남아야 할 이 태스크의 총면적은 5 ha다. 한편 살포기 자체가 산 뒤로 뿌린 누적 면적은 태스크와 상관없이 계속 늘어야 한다. 앞의 숫자가 task total, 뒤의 숫자가 lifetime total이다.
 
-![task total과 lifetime total의 시간 흐름: 태스크를 시작하면 task total이 0에서 세기 시작해 일시정지 때 3 ha에서 멈춘다. 재개하면 0으로 리셋된 뒤 TC가 보낸 3 ha로 복원돼 완료 때 5 ha가 된다. lifetime total은 태스크 사건과 상관없이 1,195 ha에서 1,200 ha까지 이어진다](/images/study-isobus/47-total-counters-light.png)
-![task total과 lifetime total의 시간 흐름: 태스크를 시작하면 task total이 0에서 세기 시작해 일시정지 때 3 ha에서 멈춘다. 재개하면 0으로 리셋된 뒤 TC가 보낸 3 ha로 복원돼 완료 때 5 ha가 된다. lifetime total은 태스크 사건과 상관없이 1,195 ha에서 1,200 ha까지 이어진다](/images/study-isobus/47-total-counters-dark.png)
+![task total과 lifetime total의 시간 흐름](/images/study-isobus/47-total-counters-light.png)
+![task total과 lifetime total의 시간 흐름](/images/study-isobus/47-total-counters-dark.png)
 
 그림에서 재개 순간을 보자. 클라이언트는 재개를 시작처럼 처리해 task total을 0으로 되돌린다. 그 직후 TC가 일시정지 때 저장해 둔 3 ha를 Value command(3)로 보내 주고, 클라이언트는 거기서부터 이어서 센다. 그래서 완료 때 5 ha가 된다. lifetime total은 이런 사건에 영향을 받지 않는다(1,195 ha 같은 숫자는 예시 값이다).
 
@@ -48,7 +48,7 @@ next: /study/isobus/48-ddop-basics
 
 총계(total)는 면적·거리·시간·투입량 같은 누적값이다. 표준은 두 종류를 나눈다.
 
-| 구분 | task total | lifetime total |
+| 견줄 점 | task total | lifetime total |
 |---|---|---|
 | TC가 값을 정할 수 있나 | 있다: 태스크를 시작·재개할 때 이어서 셀 값을 내려준다 | 없다: 요청하고 저장만 한다 |
 | DDOP 표시 | trigger total + properties settable | trigger total + settable 0 |
@@ -88,14 +88,16 @@ Time 요소는 태스크 파일 안에서 작업 구간 하나의 시작·끝 �
 
 lifetime total을 다루는 TC·DL은 1·2·4·5와 같은 책임을 진다. TC Status의 순서도 정해져 있다. 0→1을 알리는 TC Status는 total 값을 설정하기 전에, 1→0을 알리는 TC Status는 최종 total을 요청하기 전에 보낸다. total이 주기적으로 Process Data로 들어오고 있다면 정지 시점의 요청을 생략할 수도 있다. Time 요소와 TimeLog의 XML·바이너리 구조는 [56장](/study/isobus/56-practice-isoxml)과 [57장](/study/isobus/57-practice-binary-files)에서 다룬다.
 
-![task total 처리 타임라인: TC Status로 totals active가 0에서 1이 되면 클라이언트가 total을 0으로 리셋하고, TC가 저장값을 Value command로 복원하고, measurement와 PDACK·초기값이 오가고, 주기 Request value로 수집하다가, 1에서 0이 되면 클라이언트가 measurement를 멈추고 TC가 최종 total을 요청해 Time 요소에 저장하는 흐름](/images/study-isobus/19-task-totals-timeline-light.png)
-![task total 처리 타임라인: TC Status로 totals active가 0에서 1이 되면 클라이언트가 total을 0으로 리셋하고, TC가 저장값을 Value command로 복원하고, measurement와 PDACK·초기값이 오가고, 주기 Request value로 수집하다가, 1에서 0이 되면 클라이언트가 measurement를 멈추고 TC가 최종 total을 요청해 Time 요소에 저장하는 흐름](/images/study-isobus/19-task-totals-timeline-dark.png)
+![task total 처리 타임라인](/images/study-isobus/19-task-totals-timeline-light.png)
+![task total 처리 타임라인](/images/study-isobus/19-task-totals-timeline-dark.png)
 
 그림은 왼쪽 띠의 네 단계(시작·재개, 측정 설정, 주기 수집, 일시정지·완료)로 읽는다. 실선은 TC가, 점선은 클라이언트가 보내는 메시지다.
 
 [45장](/study/isobus/45-tc-process-data-basics) 10절에서 본 대로 totals active 비트가 바뀌는 순간 클라이언트는 그 TC가 건 measurement를 모두 멈춘다. 그래서 재개 뒤에는 measurement를 다시 걸어야 한다.
 
 ### 바이트로 보기
+
+태스크를 다시 시작하거나 멈출 때 오가는 프레임을 바이트로 적으면 이렇다.
 
 | 단계 | 프레임 | 뜻 |
 |---|---|---|
@@ -115,7 +117,6 @@ def build_frame(command, element, ddi, value):
     byte1 = ((element & 0xF) << 4) | (command & 0xF)
     return (bytes([byte1, element >> 4]) + ddi.to_bytes(2, "little")
             + value.to_bytes(4, "little", signed=True))
-
 
 hexs = lambda f: f.hex(" ").upper()
 
@@ -162,14 +163,14 @@ DDI 57343 props=[] triggers=['time', 'distance', 'threshold', 'on change', 'tota
 
 ## 2. Default data logging: DDI `0xDFFF`로 기본 기록 켜기
 
-이 절은 TC가 기록할 값을 하나하나 지정하지 않고, 클라이언트에게 "기본으로 기록할 값을 알아서 보내라"고 맡기는 방법을 본다.
+TC는 기록할 값을 하나하나 지정하지 않고, 클라이언트에게 "기본으로 기록할 값을 알아서 보내라"고 맡길 수도 있다.
 
 보통은 FMIS가 태스크 파일에 DataLogTrigger("이 DDI를 이런 조건으로 기록하라"는 요소, 46장)를 적어 DDI를 하나하나 지정한다. Default data logging은 그 대신, 클라이언트가 고른 데이터를 클라이언트가 정한 주기·트리거로 보내게 하는 방법이다. 특수 DDI `0xDFFF`(57343, RequestDefaultProcessData)를 쓴다. 쓰는 경우는 두 가지다.
 
 - 클라이언트의 DPD가 너무 많아 TC가 무엇을 어떤 주기로 받아야 할지 모를 때. 고르는 일을 클라이언트에 맡긴다.
 - FMIS가 태스크마다 `DFFF`를 넣어 "로깅을 켜라"는 뜻만 전할 때.
 
-| 항목 | 규칙 |
+| 정한 것 | 규칙 |
 |---|---|
 | 요청 방법 | Request value(Command 2), DDI `0xDFFF` |
 | 요청 대상 | 장치의 element 0에서만 |
@@ -190,7 +191,7 @@ default set은 DPD properties의 bit 1로, "기본 기록에 넣을 값"이라�
 ISO 11783-10(TC를 정하는 표준 문서)은 default logging을 설명하면서 경운기(Tiller) DDOP를 XML로 예시한다. DPD의 C 속성(properties)과 D 속성(trigger)을 비트로 풀면 다음과 같다.
 
 | DPD | DDI | C | D | 해석 |
-|---|---|---|---|---|
+|---|---|---:|---:|---|
 | 2 | `0x0074`(116) "Area" | 2 | 16 | settable + total → task total |
 | 3 | `0x0077`(119) "Time ON" | 2 | 16 | settable + total → task total |
 | 4 | `0x008D`(141) "Work ON/OFF" | 1 | 3 | default set, 시간·거리 간격 |
@@ -203,13 +204,9 @@ task total 두 개는 default set이 아니고(권장 그대로), 작업 상태�
 
 ## 3. 로그 레코드 규칙과 Log Count(DDI `0x0093`) (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
+값은 따로따로 도착한다. TC는 이것을 TimeLog의 한 줄(레코드)로 묶어야 한다.
 
-이 절은 TC가 따로따로 도착하는 값을 TimeLog의 한 줄(레코드)로 묶는 규칙을 본다.
-
-DDI마다 송신 주기와 응답 지연이 다르다. 그래서 TC는 들어오는 값을 어느 레코드(TimeLog 한 줄)에 넣을지 규칙이 필요하다. 아래의 TimeLog 인스턴스는 TimeLog 레코드 한 줄을 말한다.
+DDI마다 전송 주기와 응답 지연이 다르다. 그래서 TC는 들어오는 값을 어느 레코드(TimeLog 한 줄)에 넣을지 규칙이 필요하다. 아래의 TimeLog 인스턴스는 TimeLog 레코드 한 줄을 말한다.
 
 1. 시간·위치는 TimeLog 인스턴스당 최대 한 번 기록한다.
 2. process data 값도 TimeLog 인스턴스당 최대 한 번이다. TC 성능 때문에 낮은 주기로만 기록할 수 있다면 어떤 값이 남을지는 TC 설계에 달렸다.
@@ -233,7 +230,6 @@ def cut_records(stream, leader):
             continue
         current[ddi] = value          # 규칙 d: 받은 값은 한 번만 기록된다
     return records
-
 
 # 6.8.4 예 3: A가 가장 자주 오는 DDI
 ex3 = [("A", 1), ("B", 1), ("A", 2), ("C", 1), ("A", 3), ("A", 4)]
@@ -263,7 +259,7 @@ TimeLog 바이너리 파일 구조는 [57장](/study/isobus/57-practice-binary-f
 
 ## 4. 위치에 따라 setpoint 보내기: site-specific 제어
 
-이 절은 TC가 처방 맵의 목표값을 언제, 어느 Element에 보내는지 정하는 규칙을 본다. 밭의 위치마다 다른 양을 뿌리는 제어를 site-specific(위치별) 제어라고 부른다.
+TC는 처방 맵의 목표값을 언제, 어느 Element에 보낼까? 밭의 위치마다 다른 양을 뿌리는 제어를 site-specific(위치별) 제어라고 부른다.
 
 TC는 태스크 데이터의 지오메트리(처방 맵의 도형 정보)를 실제 위치와 맞춰 Process Data 송신 시점을 정한다. 45장 11절에서 본 "새 처리 구역(TreatmentZone)에 들어갈 때 setpoint를 보낸다"는 규칙의 세부는 다음과 같다.
 
@@ -275,9 +271,9 @@ TC는 태스크 데이터의 지오메트리(처방 맵의 도형 정보)를 실
 
 ### 위치에 지연을 더한다
 
-수도꼭지를 틀어도 긴 호스 끝에서는 물이 조금 늦게 나온다. 살포기도 목표값을 받은 뒤 실제 살포량이 바뀌기까지 시간이 걸리고, 그동안 기계는 앞으로 간다. 그래서 TC는 그만큼 앞의 위치에 맞는 setpoint를 미리 보낼 수 있다.
+수도꼭지를 틀어도 긴 호스 끝에서는 물이 조금 늦게 나온다. 살포기도 목표값을 받은 뒤 실제 살포량이 바뀌기까지 시간이 걸리고, 그동안 기계는 앞으로 간다. 그래서 TC는 그만큼 앞의 위치에 맞는 setpoint를 미리 보내야 한다.
 
-표준은 TC가 "클라이언트 element의 위치를 grid에서 찾아 그 클라이언트의 동작 지연과 결합해" 데이터를 보낸다고 설명한다. 그 지연을 DDOP로 알리는 DDI가 Physical Setpoint Time Latency(142)다.
+TC는 그 element가 지금 지도의 어느 칸에 있는지 찾고, 기계가 반응하는 데 걸리는 시간까지 더해 보낼 값을 고른다. 그 시간을 DDOP로 알리는 DDI가 Physical Setpoint Time Latency(142)다. 이 값이 있으면 TC는 반드시 그만큼 앞당겨 보내야 한다. 실제값이 늦게 보고되는 시간(DDI 143)도 알려 주었다면, 기록할 때 지도의 자리를 그만큼 바로잡아야 한다.
 
 - TC가 위치 갱신을 받고 rate 변경 명령을 보낸다. rate가 바뀌기 시작하는 시점을 T2, 바뀜이 끝나는 시점을 T4라 하면 T4−T2(ms)가 클라이언트가 보고하는 142 값이다.
 - 보정하는 TC는 T2에 받은 위치를 T4 시점의 추정 위치로 옮기고, 그 위치의 setpoint를 보낸다.
@@ -294,13 +290,13 @@ Prescription Control State(158)는 처방에 따른 rate 제어를 켜고 끄는
 3. ENABLED/ON을 받은 클라이언트는 대응하는 setpoint를 정해 둔 안전 값으로 리셋한다.
 4. TC는 on change measurement로 158의 변화를 받는다.
 
-섹션 제어의 Section Control State(DDI 160)도 같은 4단계 규칙을 따른다. ENABLED/ON 같은 상태가 어떤 정수인지는 ISO 11783-10이 아니라 ISOBUS Data Dictionary(7절)가 정한다. DDOP 쪽 배치는 [50장](/study/isobus/50-ddop-commands-design)에서 본다.
+섹션 제어의 Section Control State(DDI 160)도 같은 4단계 규칙을 따른다. 상태를 나타내는 정수는 온라인 사전(7절)이 정한다. 0은 수동이거나 꺼짐, 1은 자동이거나 켜짐, 2는 오류, 3은 정의되지 않았거나 없음이다. DDOP 쪽 배치는 [50장](/study/isobus/50-ddop-commands-design)에서 본다.
 
 <small>근거: ISO 11783-10 6.8, 6.8.1, F.3.4.4, F.3.4.6, F.3.5.3</small>
 
 ## 5. Peer Control: 다른 기계가 정한 값으로 제어하기
 
-이 절은 TC가 아닌 다른 기계가 setpoint를 정해 작업기에 직접 넘기는 방법을 본다. 달리면서 재는 센서와 살포기를 짝지을 때 쓴다.
+TC가 아닌 다른 기계가 setpoint를 정해 작업기에 직접 넘길 수도 있다. 달리면서 재는 센서와 살포기를 짝지을 때 쓴다.
 
 ### 사례: 작물 센서가 살포량을 정한다
 
@@ -308,8 +304,8 @@ Prescription Control State(158)는 처방에 따른 rate 제어를 켜고 끄는
 
 Peer control은 어떤 CF(Control Function, 버스에서 주소 하나를 쓰는 제어 기능)가 다른 CF의 setpoint 공급원(source)이 되게 하고, 그 할당을 TC가 정하고 기록하는 장치다(ISO 11783-10 버전 4). 작업 계획 때는 정할 수 없고 실행 중에 정해지는 setpoint(예를 들어 주행하며 재는 센서가 직접 rate를 정하거나 처방 맵 rate를 고치는 경우)를 표준 방식으로 rate controller에 넘기려고 만들었다.
 
-![Peer Control의 세 역할: TC가 센서 CF(setpoint value source, DDI 1 control source)에 Assign Transmitter, 살포기 rate controller(setpoint value user, DDI 1 settable)에 Assign Receiver를 보내 짝을 짓고, 둘은 Ack로 답한다. 그 뒤 센서 CF가 살포기에 Value command로 setpoint를 직접 보낸다](/images/study-isobus/47-peer-control-roles-light.png)
-![Peer Control의 세 역할: TC가 센서 CF(setpoint value source, DDI 1 control source)에 Assign Transmitter, 살포기 rate controller(setpoint value user, DDI 1 settable)에 Assign Receiver를 보내 짝을 짓고, 둘은 Ack로 답한다. 그 뒤 센서 CF가 살포기에 Value command로 setpoint를 직접 보낸다](/images/study-isobus/47-peer-control-roles-dark.png)
+![값을 정하는 기계, 받는 작업기, 둘을 짝지어 주는 TC의 세 역할](/images/study-isobus/47-peer-control-roles-light.png)
+![값을 정하는 기계, 받는 작업기, 둘을 짝지어 주는 TC의 세 역할](/images/study-isobus/47-peer-control-roles-dark.png)
 
 역할은 셋이다.
 
@@ -321,6 +317,8 @@ Peer control은 어떤 CF(Control Function, 버스에서 주소 하나를 쓰는
 
 ### 두 CF의 DDOP 요건
 
+Peer Control에 참여하려면 두 CF의 DDOP에 그럴 수 있다는 표시가 있어야 한다.
+
 | 역할 | DPD 요건 |
 |---|---|
 | setpoint value user(rate controller) | 그 DDI의 DPD properties가 settable(bit 2) |
@@ -330,22 +328,24 @@ settable과 control source는 함께 설 수 없다. source도 settable DPD를 �
 
 ### 운영 규칙
 
-| 항목 | 규칙 |
+언제 할당하고 언제까지 답해야 하는지는 다음과 같이 정해져 있다.
+
+| 정한 것 | 규칙 |
 |---|---|
-| 할당 시점 | 태스크가 inactive → active로 바뀔 때마다, 외부 source에 할당된 device element마다 |
+| 할당 시점 | 멈춰 있던 태스크가 실행될 때마다, 외부 source에 할당된 device element마다 |
 | 응답 기한 | 250 ms. 응답이 없으면 거부로 본다(하위 호환) |
-| source 송신 | 태스크 active 동안 1초 주기 + on change(최대 5 Hz) |
+| source 송신 | 태스크가 실행되는 동안 1초 주기 + on change(최대 5 Hz) |
 | 수신 타임아웃 | 3 s 동안 setpoint가 없으면 user는 TC 통신을 잃은 것처럼 대응 |
-| TC 통신 상실 | TC Status로 판단한다. 양쪽 모두 태스크가 inactive가 된 것처럼 대응 |
-| 태스크 inactive | user는 setpoint 거부, source는 송신 중지, 양쪽 모두 할당 취소 |
-| 할당 없음·무효 | user는 태스크 active 동안 TC의 setpoint만 받는다 |
-| 해제 | task totals가 active → inactive가 되면 끊긴다. 그 전에 끊으려면 같은 필드로 Unassign 모드를 보낸다 |
+| TC 통신 상실 | TC Status로 판단한다. 양쪽 모두 태스크가 멈춘 것처럼 대응 |
+| 태스크가 멈춤 | user는 setpoint 거부, source는 송신 중지, 양쪽 모두 할당 취소 |
+| 할당 없음·무효 | user는 태스크가 실행되는 동안 TC의 setpoint만 받는다 |
+| 해제 | 태스크 총계의 집계가 끝나면(task totals active 비트가 1에서 0) 끊긴다. 그 전에 끊으려면 같은 필드로 Unassign 모드를 보낸다 |
 | 기록 | 할당은 Task 요소의 ControlAssignment(CAT)로 저장해 같은 태스크를 다시 시작할 때 쓰고 FMIS도 참조한다 |
 
 표의 "하위 호환"은 이런 뜻이다. peer control을 모르는 옛 버전 장비는 할당 메시지에 답하지 않는다. 그래서 답이 없으면 거부로 처리해야 옛 장비와 섞여도 문제가 생기지 않는다. ControlAssignment(CAT)는 태스크 파일에 할당 내용을 적는 요소다.
 
-![Peer control 할당 절차: 태스크가 active가 되면 TC가 source에 Assign Transmitter(mode 3), user에 Assign Receiver(mode 0)를 보내고, 각자 250 ms 안에 Ack(mode 5, 2)로 답한 뒤 source가 user에게 Value command를 1 Hz와 on change로 직접 보내며, 3 s 미수신이나 태스크 inactive에서 할당이 풀리는 흐름](/images/study-isobus/19-peer-control-sequence-light.png)
-![Peer control 할당 절차: 태스크가 active가 되면 TC가 source에 Assign Transmitter(mode 3), user에 Assign Receiver(mode 0)를 보내고, 각자 250 ms 안에 Ack(mode 5, 2)로 답한 뒤 source가 user에게 Value command를 1 Hz와 on change로 직접 보내며, 3 s 미수신이나 태스크 inactive에서 할당이 풀리는 흐름](/images/study-isobus/19-peer-control-sequence-dark.png)
+![TC가 두 클라이언트를 짝지어 주고, 한쪽이 다른 쪽에 목표값을 직접 보내는 순서](/images/study-isobus/19-peer-control-sequence-light.png)
+![TC가 두 클라이언트를 짝지어 주고, 한쪽이 다른 쪽에 목표값을 직접 보내는 순서](/images/study-isobus/19-peer-control-sequence-dark.png)
 
 그림은 위에서부터 할당, 응답, 직접 전송, 해제 순서다. 그림의 DETx·DETy는 source와 user 쪽 element, "9 / mode 3"은 command 9의 mode 값 3이라는 뜻이다(6절).
 
@@ -353,11 +353,7 @@ settable과 control source는 함께 설 수 없다. source도 settable DPD를 �
 
 ## 6. Peer Control 메시지의 바이트 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
-이 절은 5절의 할당 메시지(command 9, Peer Control Assignment)를 바이트 단위로 연다.
+5절의 할당 메시지(command 9, Peer Control Assignment)를 바이트 단위로 열어 보자.
 
 ### 메시지 배치
 
@@ -412,7 +408,6 @@ source -> user  33 00 01 00 20 0B 20 00                      Value command, elem
 def element_bytes(low_nibble_owner, element):
     return ((element & 0xF) << 4) | low_nibble_owner, element >> 4
 
-
 def assignment(element, ddi, mode, dest_element, name):
     b1, b2 = element_bytes(0x9, element)
     b5 = ((dest_element & 0xF) << 4) | mode
@@ -420,11 +415,9 @@ def assignment(element, ddi, mode, dest_element, name):
     return (bytes([b1, b2]) + ddi.to_bytes(2, "little") + bytes([b5, b6])
             + name.to_bytes(8, "little"))
 
-
 def assignment_ack(element, ddi, ack_mode):
     b1, b2 = element_bytes(0x9, element)
     return bytes([b1, b2]) + ddi.to_bytes(2, "little") + bytes([0xF0 | ack_mode, 0xFF, 0xFF, 0xFF])
-
 
 hexs = lambda f: f.hex(" ").upper()
 USER_NAME = 0xA00C8400073FFFC7       # 예시 NAME(Part 10 D.19 예의 값)
@@ -457,9 +450,9 @@ print(hexs(to_src)); print(hexs(to_user)); print(hexs(direct))
 
 ## 7. ISO 11783-11: DDI 사전은 무엇을 정하나
 
-이 절은 지금까지 쓴 DDI 번호들이 어디서 정해지고, TC 구현이 그 사전에 무엇을 기대는지 본다.
+지금까지 쓴 DDI 번호들은 어디서 정해졌을까? 그리고 TC는 그 사전에 무엇을 기대고 있을까?
 
-ISO 11783-11:2011(DDI 목록을 정하는 표준 문서, 이하 Part 11)은 본문이 3쪽뿐이다. 범위는 "Part 10(ISO 11783-10, TC를 정하는 표준 문서)의 Process Data 메시지에 쓰는 데이터 요소의 식별자"이고, 실제 목록은 싣지 않는다. 대신 온라인 ISOBUS Data Dictionary(isobus.net)를 필수 참조 문서로 지정하고, Process Data 메시지로 보내는 가변 데이터는 이 사전 정의를 따라야 한다고 정한다. 사전 유지관리는 ISO/TMB(ISO 기술관리이사회)가 지명한 maintenance agency(유지관리 기관)인 VDMA(독일 기계공업협회)가 맡는다. 절별 요약은 [Part 11 정리](/study/isobus/appendix-iso-part11)에 있다.
+ISO 11783-11:2011(DDI 목록을 정하는 표준 문서, 이하 Part 11)은 본문이 두 쪽뿐이다. Part 10(ISO 11783-10, TC를 정하는 표준 문서)의 Process Data 메시지에 쓰는 데이터 요소에 번호를 붙이는 방법만 정하고, 실제 목록은 싣지 않는다. 대신 온라인 ISOBUS Data Dictionary(isobus.net)를 필수 참조 문서로 지정하고, Process Data 메시지로 보내는 가변 데이터는 이 사전 정의를 따라야 한다고 정한다. 사전 유지관리는 ISO/TMB(ISO 기술관리이사회)가 지명한 maintenance agency(유지관리 기관)인 VDMA(독일 기계공업협회)가 맡는다. 절별 요약은 [Part 11 정리](/study/isobus/appendix-iso-part11)에 있다.
 
 ### 사전 항목(DDE)이 갖출 것
 
@@ -484,11 +477,13 @@ Part 10은 process data variable도 "범위·분해능·단위 속성으로 이�
 - TC-GEO 서버는 사전의 모든 DDI를 지원해야 한다.
 - Prescription Control State(158)와 Section Control State(160)의 값 정의. Part 10의 기능별 지침은 사전 정의에 동작 규칙만 더한다(4절).
 
-TC-BAS, TC-GEO, TC-LOG는 TC가 지원하는 기능 묶음의 이름이다. 차례로 기본 기능(총계 기록), 위치 기반 제어, 데이터 기록을 뜻한다([44장](/study/isobus/44-tc-multi-dl-functionality)).
+TC-BAS, TC-GEO, LOG는 TC가 지원하는 기능 묶음의 이름이다. 차례로 기본 기능(총계 기록), 위치 기반 제어, 데이터 기록을 뜻한다([44장](/study/isobus/44-tc-multi-dl-functionality)).
 
 사전이 바뀌면 TC 서버의 적합성 범위도 바뀐다는 뜻이다. TC 서버를 만든다면 사전 내보내기 파일을 버전으로 관리하고, 모르는 DDI의 값은 버리지 말고 원시값 그대로 기록하는 편이 안전하다(추론).
 
 ### Part 10이 직접 쓰는 특수 값
+
+DDI 가운데 몇 개는 측정값이 아니라 특별한 쓰임을 나타낸다.
 
 | 값 | 이름 | 쓰는 곳 |
 |---|---|---|
@@ -498,7 +493,7 @@ TC-BAS, TC-GEO, TC-LOG는 TC가 지원하는 기능 묶음의 이름이다. 차�
 | DDI `0xFFFF` | not available | PDACK·Status의 "해당 없음"(46장) |
 | element `0xFFF` | not available | 같은 용도(46장) |
 
-독점(proprietary, 제조사가 자체로 정한) DDI는 Part 10이 "독점 DDI 값 범위"라는 말로 언급하지만, 그 범위의 숫자는 Part 10과 Part 11 어디에도 없다. 온라인 사전에서 확인해야 한다(확인 필요). 범위가 어디든 메시지 형식은 46장에서 본 메시지 형식 그대로다.
+독점(proprietary, 제조사가 자체로 정한) DDI의 범위는 온라인 사전이 57344~65534(`0xE000`~`0xFFFE`)로 정해 두었다. 메시지 형식은 46장에서 본 그대로지만 값의 뜻은 그 제조사만 안다. 그래서 다른 회사의 독점 DDI는 처리하지 않는 것이 권장된다.
 
 ::: warning DDI 범위 표기가 두 곳에서 다르다
 Part 10의 DDOP 오브젝트 정의는 DPD의 DDI 필드를 0~65535로, 메시지 정의는 메시지 DDI의 데이터 범위를 0~65255로 적는다. 파서가 65255보다 큰 DDI를 버리면 not available(`0xFFFF`)을 담은 PDACK·Status까지 버리게 된다. 필드는 2바이트 전체(0~65535)로 받고, 의미 판정은 사전과 위 특수 값 표로 하는 편이 안전하다(추론).
@@ -509,7 +504,7 @@ Part 10의 DDOP 오브젝트 정의는 DPD의 DDI 필드를 0~65535로, 메시�
 ::: tip 핵심 정리
 - task total은 태스크마다 0에서 세고, 일시정지 때 TC가 받아 저장했다가 재개 때 되돌려 준다. lifetime total은 태스크와 상관없이 계속 센다.
 - default data logging은 element 0에 DDI `0xDFFF`를 Request value로 보내 켜고, "Task totals active" 1→0 전이로만 꺼진다.
-- TC는 Element가 새 처리 구역에 들어갈 때 setpoint를 보내고, 기계의 반응 지연(DDI 142)만큼 앞 위치의 값을 미리 보낼 수 있다.
+- TC는 Element가 새 처리 구역에 들어갈 때 setpoint를 보내고, 기계의 반응 지연(DDI 142)만큼 앞 위치의 값을 미리 보내야 한다.
 - Peer Control은 TC가 source와 user를 짝지어 주면 source가 user에게 setpoint를 직접 보내는 방식이다(버전 4).
 - DDI의 이름·범위·분해능·단위는 온라인 DDI 사전이 정하고, ISO 11783-11은 그 사전을 따르라고 정한다.
 :::
@@ -524,7 +519,7 @@ Part 10의 DDOP 오브젝트 정의는 DPD의 DDI 필드를 0~65535로, 메시�
 
 1. task total이다. 태스크를 재개할 때 TC가 저장해 둔 값을 되돌려 줘야 이어서 셀 수 있기 때문이다. 그래서 task total DPD는 settable이고, lifetime total DPD는 settable이 아니다.
 2. default data logging을 끄는 방법은 "Task totals active"의 1→0 전이뿐이다. 비트가 0일 때 켜면 끌 수단이 없다.
-3. TC와의 통신을 잃은 것처럼 대응한다. 운영 규칙 표를 이어 읽으면, 태스크가 inactive가 된 것처럼 setpoint를 거부하고 할당을 취소하는 것이다.
+3. TC와의 통신을 잃은 것처럼 대응한다. 운영 규칙 표를 이어 읽으면, 태스크가 멈춘 것처럼 setpoint를 거부하고 할당을 취소하는 것이다.
 4. ① 재개 때 totals active 0→1 TC Status가 나갔는지 ② 그 직후 TC가 저장해 둔 Total Area를 Command 3(DDI 116 = `0x0074`)으로 해당 element에 보냈는지 ③ 이후 클라이언트가 보고한 값이 복원 값에서 이어지는지 ④ 일시정지 때 1→0 TC Status 뒤에 Request value로 최종값을 받아 Time 요소에 저장했는지. ②가 없으면 TC 쪽, ②가 있는데 0부터 세면 클라이언트 쪽 문제다.
 :::
 

@@ -4,7 +4,7 @@ from _common import diagram
 CAN_ID_PARTS = [
     ("Priority", "3", "blue"),
     ("PGN", "65097 (0xFE49)", "purple"),
-    ("SA", "0x0E", "orange"),
+    ("SA", "0xF0", "orange"),
 ]
 
 DATA = ["A0", "0F", "00", "00", "FF", "FF", "FF", "FF"]
@@ -18,7 +18,7 @@ def draw(d):
     x0 = 6
     widths = [16, 34, 16]
     gap = 2.0
-    d.text(x0, top_y + h + 2.0, "CAN ID = 0x0CFE490E", size=10, ha="left", color=P["text"])
+    d.text(x0, top_y + h + 2.0, "CAN ID = 0x0CFE49F0", size=10, ha="left", color=P["text"])
     x = x0
     for (label, value, color), w in zip(CAN_ID_PARTS, widths):
         d.box(x, top_y, w, h, P[color])
@@ -52,4 +52,4 @@ def draw(d):
            "0x0FA0 = 4000 -> 4.0 m/s", size=9, color=P["accent"], weight="bold")
 
 
-diagram("12-speed-message", draw, w=13, h=4.6, xmax=100, ymax=32)
+diagram("12-speed-message", draw, w=13, h=4.8, xmax=100, ymax=33.5)

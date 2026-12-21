@@ -56,7 +56,7 @@ def draw(d):
     d.text(rx1 + 1.2, y3 + h3 / 2, "위치 없는 참조 목록\n(Soft Key Mask, Key Group, Input List)",
            size=8, color=P["dim"], ha="left")
 
-    # 매크로 참조 펼치기: 8비트 / 16비트(v5+)
+    # 매크로 참조 펼치기: 8비트 / 16비트(버전 5부터)
     mx0, mx1 = spans["매크로 목록"]
     m8x0 = 73
     m8x1 = cells(d, m8x0, y2, [("Event ID", "1B", "gray"), ("Macro ID", "1B", "gray")], 11.5, h2)
@@ -69,7 +69,7 @@ def draw(d):
                                  ("Event ID", "1B", "gray"), ("Macro ID 상위", "1B", "gray")],
                   9.6, h3, size=8)
     d.text((m8x0 + m8x1) / 2, (y2 - 1.8 + y3 + h3 + 1.6) / 2, "또는", size=8, color=P["dim"])
-    d.text((m16x0 + m16x1) / 2, y3 + h3 + 1.6, "16비트 참조(v5+, 개수 2로 셈)", size=8,
+    d.text((m16x0 + m16x1) / 2, y3 + h3 + 1.6, "16비트 참조(버전 5부터, 개수 2로 셈)", size=8,
            color=P["orange"])
 
 

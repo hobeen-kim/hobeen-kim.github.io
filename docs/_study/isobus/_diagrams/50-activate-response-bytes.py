@@ -18,7 +18,7 @@ ROWS = [
 ]
 BIT_LISTS = [
     (2, "Byte 2", ["bit 1  DDOP에 오류 (Byte 3~7 참조)", "bit 2  활성화 중 메모리 부족",
-                   "bit 3  기타 오류", "bit 4  같은 structure label의 다른 DDOP (v4)"]),
+                   "bit 3  기타 오류", "bit 4  같은 structure label의 다른 DDOP (버전 4)"]),
     (7, "Byte 7", ["bit 1  지원하지 않는 method·attribute", "bit 2  모르는 오브젝트 참조 (누락)",
                    "bit 3  기타 오류", "bit 4  휘발성 메모리에서 삭제함"]),
 ]

@@ -1,4 +1,4 @@
-"""CH10 §10 네트워크 초기화 시퀀스 3종: Part 5 Figure 4·5·10 (light/dark PNG)."""
+"""CH10 §10 네트워크 초기화 시퀀스 3종 (light/dark PNG)."""
 from _common import diagram
 
 
@@ -71,7 +71,7 @@ def draw(d):
     for y in (43, 41.5, 40):
         d.arrow(bus, y, cf, y, color=P["violet"])
     d.text(124, 45.5, "AC: SA=X, Y, Z", size=8, color=P["violet"])
-    bracket(d, cf - 1.5, 40, 28, "RTxD")
+    bracket(d, cf - 1.5, 50, 28, "RTxD")
     msg(d, cf, bus, 28, "Cannot Claim\nSA=254, NAME", color=P["orange"])
     d.text(124, 20, "이후: 요청 응답·\ncommanded-address\n응답만 송신", size=8, color=P["dim"])
 

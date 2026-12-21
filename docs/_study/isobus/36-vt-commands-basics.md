@@ -31,12 +31,12 @@ VT 화면은 작업기와 VT가 나누는 대화로 움직인다. 작업기는 V
 
 ## 1. VT와 작업기의 두 방향 대화
 
-이 절은 VT 메시지 전체를 두 갈래로 나누는 기준을 본다. 결론부터 말하면, 누가 먼저 말을 꺼내는지가 PGN을 정하고 첫 바이트가 무슨 말인지를 정한다.
+VT 메시지는 크게 두 갈래로 나뉜다. 결론부터 말하면, 누가 먼저 말을 꺼내는지가 PGN을 정하고 첫 바이트가 무슨 말인지를 정한다.
 
 표준은 VT를 쓰는 작업기 쪽 ECU 묶음을 Working Set이라고 부른다([29장](/study/isobus/29-vt-basics)). 이 장의 본문은 쉽게 "작업기"라고 쓰고, 표와 오브젝트 이름(Working Set 오브젝트 등)에서만 표준 이름을 쓴다.
 
-![작업기와 VT 사이의 두 방향 대화: 작업기가 먼저 보내는 명령(PGN 0xE700)과 VT의 응답(PGN 0xE600), VT가 먼저 보내는 활성화 메시지(PGN 0xE600)와 작업기의 응답(PGN 0xE700), 오른쪽의 운전자 조작](/images/study-isobus/36-two-way-dialogue-light.png)
-![작업기와 VT 사이의 두 방향 대화: 작업기가 먼저 보내는 명령(PGN 0xE700)과 VT의 응답(PGN 0xE600), VT가 먼저 보내는 활성화 메시지(PGN 0xE600)와 작업기의 응답(PGN 0xE700), 오른쪽의 운전자 조작](/images/study-isobus/36-two-way-dialogue-dark.png)
+![작업기와 VT 사이의 두 방향 대화](/images/study-isobus/36-two-way-dialogue-light.png)
+![작업기와 VT 사이의 두 방향 대화](/images/study-isobus/36-two-way-dialogue-dark.png)
 
 그림 위쪽은 작업기가 먼저 말하는 경우다. 작업기가 명령을 보내면 VT가 처리한 뒤 응답한다. 그림 아래쪽은 VT가 먼저 말하는 경우다. 운전자가 버튼을 누르면 VT가 활성화 메시지로 알리고, 작업기가 응답한다.
 
@@ -63,7 +63,7 @@ ISO 11783-6(VT를 정하는 표준 문서)은 이 대화에 PGN(Parameter Group 
 
 ## 2. VT가 작업기에게 알리는 활성화 메시지
 
-운전자가 화면을 만지면 VT는 그 사실을 작업기에게 알린다. 작업기는 이 알림을 받아야 살포를 시작하거나 설정값을 쓰는 실제 일을 한다. 이 절은 그런 알림의 종류와, 키를 누르고 있을 때의 규칙을 본다.
+운전자가 화면을 만지면 VT는 그 사실을 작업기에게 알린다. 작업기는 이 알림을 받아야 살포를 시작하거나 설정값을 쓰는 실제 일을 한다.
 
 모든 VT→ECU 메시지는 목적지 지정 방식으로 전송되며, PGN <strong>0xE600</strong>(58880)을 사용한다(1절). 반대 방향인 ECU→VT 메시지에는 별도의 PGN <strong>0xE700</strong>(59136)이 예약되어 있다.
 
@@ -78,8 +78,8 @@ ISO 11783-6(VT를 정하는 표준 문서)은 이 대화에 PGN(Parameter Group 
 | **VT ESC Message** | E600h | ESC 키 입력 (입력 취소) | Input Object ID |
 | **VT Change Numeric Value** | E600h | 운전자가 Input Number·Input List·Input Boolean 등에 숫자 값 입력 완료 | Object ID, 새 값 |
 | **VT Change String Value** | E600h | 운전자가 Input String에 문자열 입력 완료 | Object ID, 새 문자열 |
-| **VT Change Active Mask** | E600h | 표시하려는 마스크·Key Group에서 누락 오브젝트 참조나 오류 감지 시 (심각한 오류면 풀 삭제까지 통지) | 마스크 Object ID, 에러 코드, 오류 오브젝트 ID |
-| **VT On User-Layout Hidden or Shown** | E600h | 사용자 레이아웃 표시 상태 변경 | Object ID, 상태 |
+| **VT Change Active Mask** | E600h | 표시하려는 마스크·Key Group에서 누락 오브젝트 참조나 오류 감지 시 (심각한 오류면 풀 삭제까지 통지) | 마스크 Object ID, 오류 코드, 오류 오브젝트 ID |
+| **VT On User-Layout Hide/Show** | E600h | 사용자 레이아웃 표시 상태 변경 | Object ID, 상태 |
 
 표에 나온 말 몇 가지를 풀어 둔다.
 
@@ -103,7 +103,7 @@ Soft Key Activation과 Button Activation에는 키가 어떤 상태인지 알리
 | 2 | Held (길게 누르는 중, 반복 전송) |
 | 3 | Aborted (누르다 취소) |
 
-코드 1과 0은 상태가 바뀐 순간에 한 번씩 나간다. 운전자가 키를 계속 누르고 있으면 코드 2 메시지가 <strong>200 ms</strong>마다 반복 전송된다. 작업기는 메시지 간격이 300 ms를 넘으면 키가 릴리스된 것으로 처리해야 한다. 뗌 메시지를 놓쳐도 키가 계속 눌린 것으로 남지 않게 하는 안전장치로 볼 수 있다.
+코드 1과 0은 상태가 바뀐 순간에 한 번씩 나간다. 운전자가 키를 계속 누르고 있으면 코드 2 메시지가 <strong>200 ms</strong>마다 반복 전송된다. 메시지 간격이 300 ms를 넘으면 작업기는 키가 릴리스된 것으로 처리하는 것이 좋다. 뗌 메시지를 놓쳐도 키가 계속 눌린 것으로 남지 않게 하는 안전장치로 볼 수 있다.
 
 코드 3(Aborted)은 VT 버전 4부터 있다. 터치 화면에서 버튼을 누른 채 손가락을 버튼 밖으로 밀어낸 경우처럼, 누름을 취소할 수단이 있는 VT는 코드 0 대신 코드 3을 보낸다. 그래서 작업기는 "눌렀다 뗌"과 "누르다 취소"를 구별할 수 있다.
 
@@ -115,12 +115,12 @@ Soft Key Activation과 Button Activation에는 키가 어떤 상태인지 알리
 
 응답이 꼭 필요한지는 VT 버전에 따라 다르다. VT 버전은 VT와 작업기가 표준의 어느 판 규칙을 따르는지 나타내는 번호다([29장](/study/isobus/29-vt-basics)). 아래의 "조합"은 VT와 작업기가 함께 따르는 버전을 말한다.
 
-- v5 이하 조합에서는 응답이 선택이다.
-- <strong>v6 이상 조합에서는 200 ms 이내 응답이 필수</strong>다.
-- 300 ms 안에 응답이 없으면 VT는 최대 3회 재시도한다.
+- 버전 5 이하 조합에서는 응답이 선택이다.
+- <strong>버전 6 이상 조합에서는 200 ms 이내 응답이 필수</strong>다.
+- 300 ms 안에 응답이 없으면 VT는 3번까지 다시 보내는 것이 좋다(권고).
 - 그래도 응답이 없으면 VT는 그 작업기가 예기치 않게 꺼진 것(unexpected shutdown)으로 취급한다.
 
-버튼을 빠르게 연타하면 메시지와 응답이 겹쳐 오갈 수 있다. 어느 응답이 어느 메시지의 것인지 가리려고, v6부터는 메시지에 실리는 4비트 <strong>TAN(Transaction Number)</strong>으로 메시지-응답 쌍을 짝맞춘다. 식당의 주문 번호와 같다. 주방이 "3번 주문 받았다"고 답하면 홀 직원은 어느 주문에 대한 답인지 헷갈리지 않는다.
+버튼을 빠르게 연타하면 메시지와 응답이 겹쳐 오갈 수 있다. 어느 응답이 어느 메시지의 것인지 가리려고, 버전 6부터는 메시지에 실리는 4비트 <strong>TAN(Transaction Number)</strong>으로 메시지-응답 쌍을 짝맞춘다. 식당의 주문 번호와 같다. 주방이 "3번 주문 받았다"고 답하면 홀 직원은 어느 주문에 대한 답인지 헷갈리지 않는다.
 
 TAN은 4비트라 0~15 가운데 하나다. VT는 새 메시지를 보낼 때마다 TAN을 바꾸고(예: 1씩 늘림), 작업기는 응답에 받은 TAN을 그대로 싣는다. 같은 메시지를 재시도할 때는 TAN을 바꾸지 않는다.
 
@@ -128,9 +128,9 @@ TAN은 4비트라 0~15 가운데 하나다. VT는 새 메시지를 보낼 때마
 
 ## 3. 작업기가 VT에게 보내는 명령
 
-작업기는 센서 값이 바뀌면 화면 숫자를 고치고, 상황이 바뀌면 다른 화면을 띄운다. 이 절은 그때 쓰는 명령을 쓰임별로 묶어 보고, 명령 하나를 바이트로 읽어 본다.
+작업기는 센서 값이 바뀌면 화면 숫자를 고치고, 상황이 바뀌면 다른 화면을 띄운다. 그때 쓰는 명령을 쓰임별로 묶어 보고, 하나를 골라 바이트로 읽어 보자.
 
-작업기→VT 명령은 <strong>PGN 0xE700</strong>(59136) 목적지 지정 메시지로 전송된다. 모든 명령에는 오류 코드(에러 코드)를 담은 응답(response)이 정의되어 있다. 오류 코드는 VT가 명령을 처리하다 문제가 생기면 응답에 넣는 값이고, 0이면 성공이다. 송신자는 응답을 받은 뒤 다음 명령을 보내는 것이 원칙이다. 단, <strong>1.5초</strong> 안에 응답이 없으면 다음 명령을 보낼 수 있다. 응답과 오류 코드를 읽는 법은 [37장](/study/isobus/37-vt-command-details)에서 자세히 본다.
+작업기→VT 명령은 <strong>PGN 0xE700</strong>(59136) 목적지 지정 메시지로 전송된다. 모든 명령에는 오류 코드를 담은 응답(response)이 정의되어 있다. 오류 코드는 VT가 명령을 처리하다 문제가 생기면 응답에 넣는 값이고, 0이면 성공이다. 송신자는 응답을 받은 뒤 다음 명령을 보내는 것이 원칙이다. 단, <strong>1.5초</strong> 안에 응답이 없으면 다음 명령을 보낼 수 있다. 응답과 오류 코드를 읽는 법은 [37장](/study/isobus/37-vt-command-details)에서 자세히 본다.
 
 아래 표들에서 명령 이름 뒤 괄호 속 `A8h` 같은 값은 그 명령의 VT function 코드다.
 
@@ -171,10 +171,7 @@ AID(Attribute ID)는 오브젝트의 속성(배경색, 폭 등)마다 붙은 번
 
 Container는 여러 오브젝트를 한 묶음으로 담는 오브젝트다. 숨기고 싶은 오브젝트를 Container에 넣어 두면 Container째로 숨기거나 보일 수 있다.
 
-| 명령어 이름 | 설명 |
-|-------------|------|
-| **Hide/Show Object** (A0h) | Container 오브젝트의 표시/숨김 제어. 개별 오브젝트를 숨기려면 Container로 묶어야 한다 |
-| **Enable/Disable Object** (A1h) | 입력 오브젝트의 활성화/비활성화 |
+Hide/Show Object(A0h)는 Container를 숨기거나 보이게 하는 명령이다. 오브젝트 하나만 숨기고 싶어도 Container에 넣어야 한다. Enable/Disable Object(A1h)는 입력 오브젝트를 켜고 끄는 명령이며, 버전 4부터는 Button에, 버전 5부터는 Animation에도 쓸 수 있다.
 
 ### 명령 하나를 바이트로 읽기: Change Numeric Value
 
@@ -186,8 +183,8 @@ CAN 데이터 프레임 하나는 데이터를 최대 8바이트 싣는다([4장
 
 그림의 Command Byte가 VT function 코드다.
 
-![Change Numeric Value 메시지 8바이트 구조: Byte1 Command Byte(0xA8), Byte2-3 Object ID(LE), Byte4 예약(0xFF), Byte5-8 새 값(32bit unsigned, LE)](/images/study-isobus/17-change-numeric-value-layout-light.png)
-![Change Numeric Value 메시지 8바이트 구조: Byte1 Command Byte(0xA8), Byte2-3 Object ID(LE), Byte4 예약(0xFF), Byte5-8 새 값(32bit unsigned, LE)](/images/study-isobus/17-change-numeric-value-layout-dark.png)
+![Change Numeric Value 메시지 8바이트 구조](/images/study-isobus/17-change-numeric-value-layout-light.png)
+![Change Numeric Value 메시지 8바이트 구조](/images/study-isobus/17-change-numeric-value-layout-dark.png)
 
 예를 들어 살포량을 보여 주는 Output Number `0x000B`를 120으로 바꾸는 명령은 `A8 0B 00 FF 78 00 00 00`이다. 한 바이트씩 읽으면 다음과 같다.
 
@@ -280,7 +277,7 @@ VT는 같은 첫 바이트 `A8`로 응답하고, 명령의 Byte 4(예약) 자리
 
 ## 5. 버튼 하나가 화면 숫자를 바꾸기까지
 
-지금까지 본 메시지와 명령을 하나의 흐름으로 이어 본다. 이 절은 시간 순서 그림 두 개로 큰 흐름을 잡고, 6절에서 같은 흐름을 바이트로 따라간다.
+지금까지 본 메시지와 명령을 하나의 흐름으로 이어 본다. 시간 순서로 그린 그림 두 개로 큰 흐름을 잡고, 같은 흐름을 6절에서 바이트로 따라간다.
 
 그림 읽는 법은 다음과 같다.
 
@@ -293,14 +290,14 @@ VT는 같은 첫 바이트 `A8`로 응답하고, 명령의 Byte 4(예약) 자리
 
 운전자가 VT의 "시작" 버튼을 눌렀을 때, 살포 시스템이 시작되고 화면의 상태값이 갱신되는 전체 흐름이다. 이 예의 "시작" 버튼(Object ID 20)은 4절 XML의 "설정" 버튼과 번호만 같은 별개의 예시다.
 
-![시작 버튼 시퀀스: 운전자가 시작 버튼을 터치하면 VT가 Button Activation(Pressed, Object ID 0x0014)을 보내고 작업기 ECU가 살포를 시작한 뒤 응답, 뗌(Released)과 응답이 이어지고, 작업기가 살포량 120을 Change Numeric Value(Output Number 0x000B)로 보내 화면에 표시하며, 이후 100 ms 주기로 값을 갱신하는 흐름](/images/study-isobus/36-start-button-sequence-light.png)
-![시작 버튼 시퀀스: 운전자가 시작 버튼을 터치하면 VT가 Button Activation(Pressed, Object ID 0x0014)을 보내고 작업기 ECU가 살포를 시작한 뒤 응답, 뗌(Released)과 응답이 이어지고, 작업기가 살포량 120을 Change Numeric Value(Output Number 0x000B)로 보내 화면에 표시하며, 이후 100 ms 주기로 값을 갱신하는 흐름](/images/study-isobus/36-start-button-sequence-dark.png)
+![운전자가 시작 버튼을 눌렀다 떼는 동안 VT와 작업기가 주고받는 메시지 순서](/images/study-isobus/36-start-button-sequence-light.png)
+![운전자가 시작 버튼을 눌렀다 떼는 동안 VT와 작업기가 주고받는 메시지 순서](/images/study-isobus/36-start-button-sequence-dark.png)
 
 단계별로 읽으면 다음과 같다.
 
 1. 운전자가 "시작" 버튼(Button 오브젝트 `0x0014`, 20)을 터치한다.
 2. VT가 Button Activation(활성화 코드 1, Pressed)을 PGN `E600h`로 보낸다.
-3. 작업기 ECU가 살포 시스템을 시작하고, Button Activation 응답을 PGN `E700h`로 보낸다. 이 응답은 v5 이하에서는 선택이고 v6 이상에서는 200 ms 이내에 보내야 한다.
+3. 작업기 ECU가 살포 시스템을 시작하고, Button Activation 응답을 PGN `E700h`로 보낸다. 이 응답은 버전 5 이하에서는 선택이고 버전 6 이상에서는 200 ms 이내에 보내야 한다.
 4. 운전자가 손을 떼면 VT가 Button Activation(활성화 코드 0, Released)을 보내고, 작업기가 다시 응답한다.
 5. 작업기는 살포량 센서 값(예: 120 kg/h)을 읽어 Change Numeric Value로 Output Number `0x000B`에 120을 보낸다.
 6. VT가 화면에 "살포량: 120 kg/h"를 표시한다. 그 뒤로는 작업기가 새 센서 값을 읽을 때마다 같은 명령으로 화면을 갱신한다.
@@ -311,8 +308,8 @@ VT는 같은 첫 바이트 `A8`로 응답하고, 명령의 Byte 4(예약) 자리
 
 작업기가 이상을 감지하면 경보 화면(Alarm Mask)을 띄우고, 운전자가 확인하면 원래 작업 화면으로 돌아온다.
 
-![Alarm Mask 전환 시퀀스: 작업기 ECU가 온도 임계값 초과(92°C > 90°C)를 감지해 Change Active Mask로 Alarm Mask 0x0003을 띄우고, 운전자가 확인 소프트키를 누르면 VT가 Soft Key Activation을 보내고, 작업기가 Change Active Mask로 Data Mask 1에 복귀하는 흐름](/images/study-isobus/36-alarm-mask-sequence-light.png)
-![Alarm Mask 전환 시퀀스: 작업기 ECU가 온도 임계값 초과(92°C > 90°C)를 감지해 Change Active Mask로 Alarm Mask 0x0003을 띄우고, 운전자가 확인 소프트키를 누르면 VT가 Soft Key Activation을 보내고, 작업기가 Change Active Mask로 Data Mask 1에 복귀하는 흐름](/images/study-isobus/36-alarm-mask-sequence-dark.png)
+![Alarm Mask 전환 시퀀스](/images/study-isobus/36-alarm-mask-sequence-light.png)
+![Alarm Mask 전환 시퀀스](/images/study-isobus/36-alarm-mask-sequence-dark.png)
 
 1. 작업기 ECU가 온도 임계값 초과(92°C > 90°C)를 감지한다.
 2. 작업기가 Change Active Mask로 Active Mask를 Alarm Mask(`0x0003`, 3)로 바꾼다.
@@ -321,8 +318,6 @@ VT는 같은 첫 바이트 `A8`로 응답하고, 명령의 Byte 4(예약) 자리
 5. 작업기가 다시 Change Active Mask로 원래 Data Mask(ID 1)를 띄워 일반 작업 화면이 돌아온다.
 
 이 그림도 흐름을 보이려고 응답 화살표를 생략했다. 실제로는 명령과 활성화 메시지마다 응답이 따른다. 경보 화면을 내리는 것은 운전자의 확인 키 자체가 아니라 작업기가 보내는 Change Active Mask라는 점을 눈여겨 둔다. 경보의 우선순위와 소리 규칙은 [39장](/study/isobus/39-vt-alarm-activation)에서 본다.
-
-정리하면, 버튼 클릭 → Button Activation → 작업기 처리 → Change Numeric Value → 화면 갱신이 기본 상호작용 패턴이다.
 
 <small>근거: ISO 11783-6 4.6.10.1, F.22, F.34, H.1, H.4</small>
 
@@ -335,7 +330,7 @@ VT는 같은 첫 바이트 `A8`로 응답하고, 명령의 Byte 4(예약) 자리
 3. 운전자가 입력 필드에 숫자를 입력한다
 4. 작업기가 표시값을 갱신한다
 
-Object ID는 4절의 매크로 예시(`working_set_id="0"`, `new_active_mask="2"`)와 5절의 그림(Output Number ID `0x000B`, "살포량" 표시값)에서 쓴 값을 그대로 이어받는다. 운전자가 소프트키로 설정 화면을 연 뒤, 입력 필드에 살포량 목표치 <strong>150</strong>을 입력해 확정하면 작업기가 같은 Output Number(`0x000B`)를 150으로 갱신하는 흐름이다. VT와 작업기는 모두 v6 이상이라고 가정한다. 그래서 활성화 메시지마다 TAN이 실린다.
+Object ID는 4절의 매크로 예시(`working_set_id="0"`, `new_active_mask="2"`)와 5절의 그림(Output Number ID `0x000B`, "살포량" 표시값)에서 쓴 값을 그대로 이어받는다. 운전자가 소프트키로 설정 화면을 연 뒤, 입력 필드에 살포량 목표치 <strong>150</strong>을 입력해 확정하면 작업기가 같은 Output Number(`0x000B`)를 150으로 갱신하는 흐름이다. VT와 작업기는 모두 버전 6 이상이라고 가정한다. 그래서 활성화 메시지마다 TAN이 실린다.
 
 단계마다 나오는 프레임 표는 이렇게 읽는다.
 
@@ -348,7 +343,7 @@ Object ID는 4절의 매크로 예시(`working_set_id="0"`, `new_active_mask="2"
 
 오가는 메시지: VT가 Soft Key Activation으로 "눌렀다"와 "뗐다"를 차례로 알리고, 작업기가 그때마다 같은 8바이트로 응답한다.
 
-소프트키 Object ID는 `0x0032`(50), 부모는 현재 표시 중인 Data Mask `0x0001`(1), 소프트키 코드는 `5`다. v6 이상이므로 Byte 8의 상위 니블에 TAN이 실린다. 니블(nibble)은 4비트, 곧 16진수 한 자리다. Soft Key Activation의 바이트 배치는 다음과 같다.
+소프트키 Object ID는 `0x0032`(50), 부모는 현재 표시 중인 Data Mask `0x0001`(1), 소프트키 코드는 `5`다. 버전 6 이상이므로 Byte 8의 상위 니블에 TAN이 실린다. 니블(nibble)은 4비트, 곧 16진수 한 자리다. Soft Key Activation의 바이트 배치는 다음과 같다.
 
 | 바이트 | 내용 | 첫 프레임의 값 |
 |---|---|---|
@@ -357,7 +352,7 @@ Object ID는 4절의 매크로 예시(`working_set_id="0"`, `new_active_mask="2"
 | 3~4 | 키(Key 오브젝트)의 Object ID | `32 00` → `0x0032` |
 | 5~6 | Parent Object ID: 보이는 Data Mask·Alarm Mask, 또는 키가 든 Key Group | `01 00` → `0x0001` |
 | 7 | key code. 0은 알람 ACK 전용 | `05` |
-| 8 | 위 4비트 TAN, 아래 4비트는 예약이라 `F`. v5 이하 VT는 `FF` | `1F` → TAN 1 |
+| 8 | 위 4비트 TAN, 아래 4비트는 예약이라 `F`. 버전 5 이하 VT는 `FF` | `1F` → TAN 1 |
 
 | 시각 | 방향 | PGN | 8바이트 hex | 의미 |
 |---|---|---|---|---|
@@ -366,7 +361,7 @@ Object ID는 4절의 매크로 예시(`working_set_id="0"`, `new_active_mask="2"
 | t=180 ms | VT→ECU | E600h | `00 00 32 00 01 00 05 2F` | Soft Key Activation, code=0(Released), TAN=2 |
 | t=185 ms | ECU→VT | E700h | `00 00 32 00 01 00 05 2F` | 응답 |
 
-누름부터 뗌까지 180 ms로 <strong>200 ms 홀드 반복 주기</strong>보다 짧기 때문에 code=2(Still held) 프레임은 한 번도 나오지 않는다. 릴리스는 상태 변화(code 0)로 명시적으로 통지된다. TAN이 1에서 2로 바뀐 것도 "새 상태 변화 이벤트"이기 때문이다. 같은 상태를 재전송(재시도)할 때는 TAN을 바꾸지 않는다.
+누름부터 뗌까지 180 ms로 <strong>200 ms 홀드 전송 주기</strong>보다 짧기 때문에 code=2(Still held) 프레임은 한 번도 나오지 않는다. 릴리스는 상태 변화(code 0)로 명시적으로 통지된다. TAN이 1에서 2로 바뀐 것도 "새 상태 변화 이벤트"이기 때문이다. 같은 상태를 재전송(재시도)할 때는 TAN을 바꾸지 않는다.
 
 ### 2단계: 작업기가 화면을 전환한다
 
@@ -394,7 +389,7 @@ Change Active Mask 명령은 Byte 2~3에 Working Set 오브젝트 ID, Byte 4~5�
 | 1 | `03` | `05` |
 | 2~3 | 입력 오브젝트의 Object ID | Object ID |
 | 4 | 선택 여부: 1 = 선택됨(포커스 있음), 0 = 선택 해제 | 위 4비트 TAN, 아래 4비트 `F` |
-| 5 | Bit 0 = 1이면 편집용으로 열림(v4부터), 나머지 비트는 0 | 새 값의 시작(Byte 5~8, 리틀 엔디언) |
+| 5 | Bit 0 = 1이면 편집용으로 열림(버전 4부터), 나머지 비트는 0 | 새 값의 시작(Byte 5~8, 리틀 엔디언) |
 | 6~7 | 예약 `FF FF` | 새 값 계속 |
 | 8 | 위 4비트 TAN, 아래 4비트 `F` | 새 값 계속 |
 
@@ -426,13 +421,9 @@ VT Change Numeric Value는 "값이 실제로 바뀌었는지와 무관하게" �
 
 ::: tip 이 흐름에서 확인되는 규칙
 - <strong>방향이 PGN을 정한다</strong>: 1·3단계(VT가 먼저 보냄)는 항상 E600h, 2·4단계(작업기가 먼저 보냄)는 항상 E700h다. Soft Key Activation(`0x00`), VT Select Input Object(`0x03`), VT Change Numeric Value(`0x05`)는 VT가 먼저 보내는 활성화 메시지이고, Change Active Mask(`0xAD`), Change Numeric Value(`0xA8`)는 작업기가 먼저 보내는 명령이다. 같은 "보내고 응답받는" 짝이라도 어느 쪽이 먼저 보내는 메시지인지에 따라 발신 방향과 PGN이 고정된다.
-- <strong>명령-응답 규칙</strong>: 표의 모든 프레임에 응답이 따라붙고, 다음 프레임은 그 응답 이후에만 나간다. 작업기 명령(2·4단계)은 1.5 s 안에 응답이 없으면 다음 명령을 보낼 수 있다. 활성화 메시지(1·3단계, v6 이상)는 200 ms 이내 응답이 필수이며 300 ms 안에 안 오면 최대 3회 재시도한다.
+- <strong>명령-응답 규칙</strong>: 표의 모든 프레임에 응답이 따라붙고, 다음 프레임은 그 응답 이후에만 나간다. 작업기 명령(2·4단계)은 1.5 s 안에 응답이 없으면 다음 명령을 보낼 수 있다. 활성화 메시지(1·3단계, 버전 6 이상)는 200 ms 이내 응답이 필수이며 300 ms 안에 안 오면 VT가 3번까지 다시 보내는 것이 권장된다.
 - <strong>TAN</strong>은 활성화 메시지에만 실린다. Soft Key Activation은 Byte 8의 상위 니블, VT Select Input Object도 Byte 8의 상위 니블, VT Change Numeric Value는 Byte 4의 상위 니블이다. 작업기 명령과 그 응답(2·4단계)에는 TAN이 없다. 이 쌍은 애초에 겹쳐 발생할 일이 드물고 순차적으로 처리되기 때문이다.
-- <strong>홀드·릴리스</strong>: 1단계처럼 누름-뗌 간격이 200 ms 미만이면 "Still held(code 2)" 프레임 없이 곧바로 릴리스로 끝난다. 반대로 200 ms를 넘겨 누르고 있으면 그 사이 code=2 프레임이 200 ms 간격으로 반복되고, 작업기는 이 반복이 300 ms 넘게 끊기면 릴리스로 간주해야 한다.
-:::
-
-::: details 원문을 가진 독자를 위한 메모
-TAN을 싣는 바이트의 <strong>하위 4비트</strong>는 Soft Key Activation(H.2)뿐 아니라 VT Select Input Object(H.8)·VT Change Numeric Value(H.12)에서도 원문이 "Bits 3~0 Reserved, set to F16"으로 규정한다. 위 표의 `Fh`는 이 규정을 따른 값이다. Change Active Mask 명령·응답의 꼬리 바이트도 F.34(Byte 6~8)·F.35(Byte 5~8)에 Reserved FF16으로 명시되어 있다. 두 PGN이 메시지 묶음(부록)이 아니라 방향에 배정된다는 점은 C.1과 Table A.5에서 확인할 수 있다.
+- <strong>홀드·릴리스</strong>: 1단계처럼 누름-뗌 간격이 200 ms 미만이면 "Still held(code 2)" 프레임 없이 곧바로 릴리스로 끝난다. 반대로 200 ms를 넘겨 누르고 있으면 그 사이 code=2 프레임이 200 ms 간격으로 반복되고, 작업기는 이 반복이 300 ms 넘게 끊기면 릴리스로 보는 것이 좋다.
 :::
 
 아래 코드는 위 표의 프레임 14개를 파이썬으로 다시 조립해, 모두 8바이트인지와 대표 프레임 값이 표와 같은지 확인한다. `tan_byte()`는 TAN을 위 4비트에, `F`를 아래 4비트에 넣고, `le()`는 값을 리틀 엔디언 바이트 목록으로 바꾼다. 주석 괄호 속의 영문자·숫자 번호는 표준 문서의 절 번호라서 몰라도 코드를 읽는 데 지장이 없다.
@@ -447,7 +438,6 @@ def le(value, nbytes):
 
 def hx(bs):
     return " ".join(f"{b:02X}" for b in bs)
-
 
 # 1) Soft Key Activation (H.2~H.3, VT function=0)
 key_obj, parent_mask, key_code = 0x0032, 0x0001, 0x05
@@ -491,7 +481,7 @@ print("14 frames, all 8 bytes: OK")
 ::: tip 핵심 정리
 - VT와 작업기는 두 PGN으로 대화한다. VT가 먼저 보내는 활성화 메시지는 `0xE600`(VT to ECU), 작업기가 먼저 보내는 명령은 `0xE700`(ECU to VT)을 쓰고, 응답은 반대 방향 PGN으로 간다. 모두 목적지 지정 방식이다.
 - 첫 바이트(VT function 코드)가 메시지 종류를 정한다. 명령과 그 응답은 같은 코드를 쓰므로 PGN과 첫 바이트를 함께 봐야 한다.
-- 활성화 메시지는 버튼·소프트키·터치·ESC 같은 운전자 조작과 입력값(VT Change Numeric/String Value)을 작업기에 전한다. v6 이상에서는 200 ms 안에 응답해야 하고, TAN으로 메시지와 응답을 짝짓는다.
+- 활성화 메시지는 버튼·소프트키·터치·ESC 같은 운전자 조작과 입력값(VT Change Numeric/String Value)을 작업기에 전한다. 버전 6 이상에서는 200 ms 안에 응답해야 하고, TAN으로 메시지와 응답을 짝짓는다.
 - 명령은 화면 값 갱신(Change Numeric/String Value), 화면 전환(Change Active Mask), 속성 변경에 쓰며, 응답을 받은 뒤 다음 명령을 보낸다(1.5초 타임아웃).
 - 매크로는 오브젝트 풀에 미리 넣어 둔 이벤트 기반 자동 동작으로, 작업기 개입 없이 VT가 실행한다.
 - 버튼 클릭 → Button Activation → 작업기 처리 → Change Numeric Value → 화면 갱신이 기본 상호작용 패턴이다.

@@ -32,13 +32,13 @@ next: /study/isobus/49-ddop-bytes
 
 ## 1. DDOP란: 작업기의 자기소개서
 
-이 절에서는 DDOP가 무엇이고, DDOP가 없으면 왜 곤란한지 본다.
+DDOP가 무엇이고, 없으면 왜 곤란할까?
 
 ### TC는 작업기에 대해 아무것도 모른다
 
 TC(Task Controller, 처방에 따라 작업기에 명령을 내리고 작업 기록을 남기는 장치)는 버스에 연결된 작업기에 대해 아무런 사전 정보가 없다. 작업기에 섹션(Section, 붐에서 따로 켜고 끌 수 있는 한 구간)이 몇 개인지 TC는 알 수 없다. 작업기가 어떤 DDI(Data Dictionary Identifier, 값의 종류를 가리키는 번호. [45장](/study/isobus/45-tc-process-data-basics)에서 봤다)를 지원하는지, 작업 폭이 얼마인지도 알 수 없다.
 
-이 장에서는 TC 쪽 장치를 그냥 TC라고 부른다. 작업기 안에서 TC와 대화하는 ECU(Electronic Control Unit, 전자 제어 장치)는 TC 클라이언트, 줄여서 클라이언트라고 부른다.
+앞으로 TC 쪽 장치는 그냥 TC라고 부른다. 작업기 안에서 TC와 대화하는 ECU(Electronic Control Unit, 전자 제어 장치)는 TC 클라이언트, 줄여서 클라이언트라고 부른다.
 
 ### 정의
 
@@ -46,8 +46,8 @@ TC(Task Controller, 처방에 따라 작업기에 명령을 내리고 작업 기
 
 > DDOP는 "작업기의 자기소개서"이다.
 
-![왼쪽은 위에서 내려다본 붐 살포기로, 트랙터 뒤에 탱크와 붐이 달리고 붐은 폭 171.4 cm인 섹션 7개로 나뉜다. 오른쪽은 이 살포기의 자기소개서 문장 일곱 줄과, 각 문장이 담기는 오브젝트 DVC, DET, DPT, DPD, DVP를 짝지은 표다](/images/study-isobus/48-ddop-self-intro-light.png)
-![왼쪽은 위에서 내려다본 붐 살포기로, 트랙터 뒤에 탱크와 붐이 달리고 붐은 폭 171.4 cm인 섹션 7개로 나뉜다. 오른쪽은 이 살포기의 자기소개서 문장 일곱 줄과, 각 문장이 담기는 오브젝트 DVC, DET, DPT, DPD, DVP를 짝지은 표다](/images/study-isobus/48-ddop-self-intro-dark.png)
+![왼쪽은 위에서 내려다본 붐 살포기로, 트랙터 뒤에 탱크와 붐이 달리고 붐은 폭 171.4 cm인 섹션 7개로 나뉜다](/images/study-isobus/48-ddop-self-intro-light.png)
+![왼쪽은 위에서 내려다본 붐 살포기로, 트랙터 뒤에 탱크와 붐이 달리고 붐은 폭 171.4 cm인 섹션 7개로 나뉜다](/images/study-isobus/48-ddop-self-intro-dark.png)
 
 그림 왼쪽은 위에서 내려다본 살포기이고, 오른쪽은 이 살포기가 TC에게 내미는 자기소개서다. 문장마다 오른쪽에 적힌 세 글자(DVC, DET 등)가 그 문장을 담는 오브젝트의 종류다. 다섯 종류는 2절에서 하나씩 본다.
 
@@ -64,13 +64,9 @@ TC(Task Controller, 처방에 따라 작업기에 명령을 내리고 작업 기
 - TC는 작업기의 구조를 파악하고 알맞은 명령을 고른다.
 - 지원되지 않는 DDI로 명령하는 일을 미리 막는다.
 
-정리하면, TC는 DDOP에 적힌 내용으로 작업기를 이해하고, 적힌 범위 안에서만 명령한다.
-
 ## 2. DDOP를 이루는 다섯 가지 오브젝트
 
-이 절에서는 자기소개서를 이루는 다섯 종류의 카드, 곧 오브젝트를 하나씩 본다. 다섯 종류가 서로를 번호로 가리키며 나무 구조를 이룬다는 점이 핵심이다.
-
-DDOP는 5가지 타입의 오브젝트로 구성된다.
+자기소개서는 다섯 종류의 카드, 곧 오브젝트로 이루어진다. 다섯 종류가 서로를 번호로 가리키며 나무 구조를 이룬다.
 
 | 오브젝트 타입 | 역할 | 주요 속성 |
 |--------------|------|-----------|
@@ -96,8 +92,8 @@ DDOP는 5가지 타입의 오브젝트로 구성된다.
 
 다섯 오브젝트는 나무처럼 이어진다. DVC가 뿌리이고, DET가 가지, DPD와 DPT가 가지에 달린 잎이다. DVP는 여러 잎이 함께 쓰는 표시 규칙이다.
 
-![DDOP 오브젝트 나무 구조. 맨 위 DVC(살포기 전체) 아래에 루트 DET(type Device)가 있고, 그 아래로 Section 1·2·3 DET와 작업 폭 9 m를 담은 DPT가 달린다. Section 1 아래에 DDI 1 Setpoint와 DDI 2 Actual을 담은 DPD 두 개가 있고, 두 DPD는 단위 L/ha, Scale 0.0001인 DVP 하나를 함께 가리킨다](/images/study-isobus/48-ddop-object-tree-light.png)
-![DDOP 오브젝트 나무 구조. 맨 위 DVC(살포기 전체) 아래에 루트 DET(type Device)가 있고, 그 아래로 Section 1·2·3 DET와 작업 폭 9 m를 담은 DPT가 달린다. Section 1 아래에 DDI 1 Setpoint와 DDI 2 Actual을 담은 DPD 두 개가 있고, 두 DPD는 단위 L/ha, Scale 0.0001인 DVP 하나를 함께 가리킨다](/images/study-isobus/48-ddop-object-tree-dark.png)
+![DVC 아래에 루트 DET가 있고, 섹션 DET와 값, 속성, 표시 방법 오브젝트가 이어지는 DDOP의 나무 구조](/images/study-isobus/48-ddop-object-tree-light.png)
+![DVC 아래에 루트 DET가 있고, 섹션 DET와 값, 속성, 표시 방법 오브젝트가 이어지는 DDOP의 나무 구조](/images/study-isobus/48-ddop-object-tree-dark.png)
 
 그림은 섹션 3개짜리 살포기로 줄여 그렸다. 화살표는 "위 오브젝트가 아래 오브젝트를 가진다(가리킨다)"로 읽는다. Section 2·3 아래에도 Section 1과 같은 DPD가 붙지만 그림을 단순하게 하려고 뺐다. 전체 모습은 4절 예제에서 본다.
 
@@ -144,20 +140,18 @@ DDOP는 5가지 타입의 오브젝트로 구성된다.
 3. Number of decimals가 2라면 소수 둘째 자리까지 보여 준다: 200.00
 4. 단위 기호 L/ha(헥타르당 리터, 1 ha는 100 m × 100 m 넓이)를 붙인다.
 
-정리하면, DVC는 장치 전체, DET는 장치 안의 부품 단위, DPD는 바뀌는 값, DPT는 고정된 값, DVP는 그 값을 보여 주는 방법이다.
-
 <small>근거: ISO 11783-10 A.2~A.7</small>
 
 ## 3. DDOP를 TC에 올리는 순서
 
-이 절에서는 작업기가 자기소개서를 어떤 순서로 TC에게 건네는지 본다.
+작업기는 정해진 순서대로 자기소개서를 TC에게 건넨다.
 
 DDOP 관련 메시지는 모두 <strong>클라이언트가 TC(또는 DL)에게 보내는 요청</strong>과 그에 대한 TC의 응답으로 구성된다. DL(Data Logger)은 기록만 맡는 TC 비슷한 장치다([44장](/study/isobus/44-tc-multi-dl-functionality)). TC가 먼저 DDOP를 요구하는 것이 아니다. 클라이언트가 자신의 device descriptor(장치 설명. 표준 메시지 이름에서 DDOP를 부르는 말)를 TC에 질의하고, 전송하고, 활성화하는 흐름이다.
 
 관공서에 서류를 낼 때와 비슷하다. 먼저 "예전에 낸 서류가 있나요?"를 묻는다. 없으면 "이만큼 낼 건데 받을 자리가 있나요?"를 확인한 뒤 서류를 낸다. 마지막으로 "이 서류로 처리해 주세요"라고 한다.
 
-![DDOP 전송 순서를 위에서 아래로 그린 시퀀스 그림. 왼쪽 세로줄이 TC 클라이언트(작업기 ECU), 오른쪽 세로줄이 TC다. 주소 클레임 뒤 클라이언트가 Working Set Master와 Request Structure Label을 보내고 TC가 Structure Label로 답한다. TC에 DDOP가 없거나 버전이 다르면 Request Object-pool Transfer와 응답, Object-pool Transfer와 응답이 오가고, 이미 있으면 기존 DDOP를 쓴다. 마지막으로 Object-pool Activate와 Activate Response가 오간다](/images/study-isobus/48-ddop-transfer-sequence-light.png)
-![DDOP 전송 순서를 위에서 아래로 그린 시퀀스 그림. 왼쪽 세로줄이 TC 클라이언트(작업기 ECU), 오른쪽 세로줄이 TC다. 주소 클레임 뒤 클라이언트가 Working Set Master와 Request Structure Label을 보내고 TC가 Structure Label로 답한다. TC에 DDOP가 없거나 버전이 다르면 Request Object-pool Transfer와 응답, Object-pool Transfer와 응답이 오가고, 이미 있으면 기존 DDOP를 쓴다. 마지막으로 Object-pool Activate와 Activate Response가 오간다](/images/study-isobus/48-ddop-transfer-sequence-dark.png)
+![DDOP 전송 순서를 위에서 아래로 그린 시퀀스 그림](/images/study-isobus/48-ddop-transfer-sequence-light.png)
+![DDOP 전송 순서를 위에서 아래로 그린 시퀀스 그림](/images/study-isobus/48-ddop-transfer-sequence-dark.png)
 
 그림은 위에서 아래로 시간이 흐른다. 실선 화살표는 클라이언트가 보내는 요청이고, 점선 화살표는 TC의 응답이다. 메시지 이름 옆 괄호 속 두 자리 16진수(01, 11 등)는 그 메시지의 첫 바이트다(6절에서 설명한다). 순서를 말로 풀면 다음과 같다.
 
@@ -180,10 +174,10 @@ DDOP 데이터는 일반적으로 수백 바이트~수 킬로바이트에 달하
 
 ## 4. 연습 예제: 3섹션 붐 살포기의 DDOP
 
-이 절에서는 섹션 3개짜리 작은 살포기의 DDOP를 설계해 본다. 오브젝트마다 번호(Object ID)를 붙이고, 누가 누구를 가리키는지 표로 정리한다.
+섹션 3개짜리 작은 살포기의 DDOP를 설계해 보자. 오브젝트마다 번호(Object ID)를 붙이고, 누가 누구를 가리키는지 표로 정리한다.
 
 ::: warning 단순화한 예제다
-이 예제는 다섯 오브젝트를 익히기 위한 최소 구성이다. 섹션마다 DDI 289(Setpoint Work State)를 두는 방식은 실제 섹션 제어 규칙에 어긋난다. 규칙에 맞는 설계는 [49장](/study/isobus/49-ddop-bytes)과 [50장](/study/isobus/50-ddop-commands-design)에서 본다.
+이 예제는 다섯 오브젝트를 익히기 위한 최소 구성이다. 섹션마다 DDI 289(Setpoint Work State)를 두는 방식은 실제 섹션 제어 규칙에 어긋난다. 섹션마다 살포량을 따로 주려면 섹션뿐 아니라 맨 위의 붐에도 목표 살포량, 실제 살포량, 처방 제어 스위치(DDI 158)가 있어야 한다. 규칙에 맞는 설계는 [49장](/study/isobus/49-ddop-bytes)과 [50장](/study/isobus/50-ddop-commands-design)에서 본다.
 :::
 
 ### 대상: 3섹션 붐 살포기
@@ -196,8 +190,8 @@ Setpoint는 TC가 정해 주는 목표값이고, Actual은 작업기가 실제�
 
 ### DDOP 계층 구조
 
-![3섹션 붐 살포기의 DDOP 계층. Object 0 DVC 아래 Object 2 루트 DET(Element 0)가 있고, 그 아래에 Object 3·4·5 Section DET(Element 1·2·3, 각 3 m)와 Object 6 DPT(작업 폭 9 m)가 달린다. 섹션마다 DPD가 셋(DDI 1 Setpoint, DDI 2 Measurement, DDI 289)씩 붙어 Object 7~15가 되고, 섹션마다 DDI 1과 DDI 2 DPD가 Object 16 DVP(L/ha, Scale 0.0001)를 가리킨다](/images/study-isobus/48-three-section-tree-light.png)
-![3섹션 붐 살포기의 DDOP 계층. Object 0 DVC 아래 Object 2 루트 DET(Element 0)가 있고, 그 아래에 Object 3·4·5 Section DET(Element 1·2·3, 각 3 m)와 Object 6 DPT(작업 폭 9 m)가 달린다. 섹션마다 DPD가 셋(DDI 1 Setpoint, DDI 2 Measurement, DDI 289)씩 붙어 Object 7~15가 되고, 섹션마다 DDI 1과 DDI 2 DPD가 Object 16 DVP(L/ha, Scale 0.0001)를 가리킨다](/images/study-isobus/48-three-section-tree-dark.png)
+![3섹션 살포기의 DDOP에서 오브젝트마다 번호를 붙이고 부모와 참조를 이은 나무 구조](/images/study-isobus/48-three-section-tree-light.png)
+![3섹션 살포기의 DDOP에서 오브젝트마다 번호를 붙이고 부모와 참조를 이은 나무 구조](/images/study-isobus/48-three-section-tree-dark.png)
 
 그림의 "Obj"는 Object ID, "El"은 Element Number다. 위에서부터 DVC(뿌리), 루트 DET와 DPT, 섹션 DET 셋, 섹션마다 DPD 셋, 맨 아래 DVP 순이다. 이 예제에서 DDI 289 DPD는 DVP를 가리키지 않는다. 가리킬 DVP가 없는 칸에는 "없음" 표시를 넣는다(5절).
 
@@ -257,7 +251,7 @@ Setpoint는 TC가 정해 주는 목표값이고, Actual은 작업기가 실제�
 
 ## 5. 오브젝트 속을 들여다보기: 필드와 폭
 
-지금까지 오브젝트를 말로 설명했다. 이 절에서는 오브젝트 하나가 어떤 칸(필드)으로 이루어지고, 칸마다 몇 바이트를 차지하는지 본다. 4절 예제의 값으로 칸을 직접 채워 본다.
+지금까지 오브젝트를 말로 설명했다. 이번에는 오브젝트 하나가 어떤 칸(필드)으로 이루어지고, 칸마다 몇 바이트를 차지하는지 본다. 4절 예제의 값으로 칸을 직접 채워 본다.
 
 ### 모든 오브젝트에 공통인 머리
 
@@ -266,7 +260,7 @@ Setpoint는 TC가 정해 주는 목표값이고, Actual은 작업기가 실제�
 다른 오브젝트를 가리키는 칸에 가리킬 대상이 없으면 NULL Object ID `0xFFFF`(=65535)를 넣는다. 번호 칸을 비워 둘 수는 없으니, 실제 오브젝트에는 쓰지 않는 가장 큰 값을 "가리키는 것 없음" 표시로 정해 둔 것이다.
 
 ::: tip 이 절에서 보는 범위
-이 절은 <strong>타입별로 어떤 필드가 몇 바이트인지</strong>까지만 본다. 바이트열에서 각 필드가 정확히 몇 번째에 놓이는지는 [49장](/study/isobus/49-ddop-bytes)에서 본다. 미리 말하면, 모든 레코드는 Table ID(ASCII 3바이트, `DVC`·`DET` 등)로 시작하고 그 뒤에 Object ID 2바이트가 온다. 오브젝트 타입은 숫자 코드가 아니라 이 세 글자로 싣는다.
+여기서는 <strong>타입별로 어떤 필드가 몇 바이트인지</strong>까지만 본다. 바이트열에서 각 필드가 정확히 몇 번째에 놓이는지는 [49장](/study/isobus/49-ddop-bytes)에서 본다. 미리 말하면, 모든 레코드는 Table ID(ASCII 3바이트, `DVC`·`DET` 등)로 시작하고 그 뒤에 Object ID 2바이트가 온다. 오브젝트 타입은 숫자 코드가 아니라 이 세 글자로 싣는다.
 :::
 
 ### DET: 계층을 만드는 필드
@@ -307,8 +301,8 @@ ISO 11783-11은 DDI 목록(데이터 사전)을 정하는 표준 문서다. 마�
 | 7 (Setpoint) | 1 | bit2(settable)=1, 나머지 0 | `0x02` | §4 표에 트리거 명시 없음 | 확인 불가 |
 | 8 (Measurement) | 2 | 전부 0(설정 불가) | `0x00` | bit4(on change)=1, 나머지 0 | `0x08` |
 
-![DPD의 속성 바이트와 트리거 바이트를 비트 8칸으로 그린 그림. 속성 바이트는 bit 1 default set, bit 2 settable, bit 3 control source를 쓰고 bit 4~8은 0이다. Object 7은 bit 2만 1이라 0x02다. 트리거 바이트는 bit 1 time interval, bit 2 distance interval, bit 3 threshold limits, bit 4 on change, bit 5 total을 쓰고 bit 6~8은 0이다. Object 8은 bit 4만 1이라 0x08이다](/images/study-isobus/48-dpd-bits-light.png)
-![DPD의 속성 바이트와 트리거 바이트를 비트 8칸으로 그린 그림. 속성 바이트는 bit 1 default set, bit 2 settable, bit 3 control source를 쓰고 bit 4~8은 0이다. Object 7은 bit 2만 1이라 0x02다. 트리거 바이트는 bit 1 time interval, bit 2 distance interval, bit 3 threshold limits, bit 4 on change, bit 5 total을 쓰고 bit 6~8은 0이다. Object 8은 bit 4만 1이라 0x08이다](/images/study-isobus/48-dpd-bits-dark.png)
+![DPD의 속성 바이트와 트리거 바이트를 비트 8칸으로 그린 그림](/images/study-isobus/48-dpd-bits-light.png)
+![DPD의 속성 바이트와 트리거 바이트를 비트 8칸으로 그린 그림](/images/study-isobus/48-dpd-bits-dark.png)
 
 Object 8의 트리거 바이트를 단계별로 만들어 보자.
 
@@ -320,13 +314,11 @@ Object 7의 속성 바이트도 같은 방법으로 만든다. settable은 bit 2
 
 <strong>Object 7의 Properties 바이트가 `0x02`로 bit2(settable)를 세운 것</strong>이 [45장의 "전체 흐름"](/study/isobus/45-tc-process-data-basics)에서 말한 "DDOP에 없는 DDI는 쓸 수 없다"의 실체다. TC가 `[DDI=1, Element=3, Value=200]`처럼 Value Command(값을 정해 주는 명령)를 내려도, 대상 Element에 연결된 DPD의 Properties 바이트에 bit2가 서 있지 않으면 작업기는 이를 받아들일 근거가 없다. 그래서 작업기는 PDACK(Process Data Acknowledge, 명령을 처리하지 못했을 때 돌려주는 응답) 오류 코드(bit5, "process data가 settable 아님")로 거부한다. PDACK는 [46장](/study/isobus/46-tc-commands-pdack)에서 다뤘다. Object 8은 반대로 bit2가 0이므로 TC가 setpoint로 내릴 수 없고, 오직 작업기가 측정값을 올리는 용도로만 쓰인다.
 
-정리하면, 속성 바이트는 "TC가 이 값을 정해 줄 수 있는가"를, 트리거 바이트는 "작업기가 이 값을 언제 보고할 수 있는가"를 비트로 밝힌다.
-
 <small>근거: ISO 11783-10 A.3, A.4</small>
 
 ## 6. DDOP를 나르는 메시지: Device descriptor 명령
 
-이 절에서는 3절에서 본 메시지들이 실제로 어떤 바이트로 시작하는지 본다. DDOP는 살포량 같은 값을 나르는 Process Data 메시지와 같은 PGN(메시지 종류 번호)을 쓴다.
+3절에서 본 메시지들은 실제로 어떤 바이트로 시작할까? DDOP는 살포량 같은 값을 나르는 Process Data 메시지와 같은 PGN(메시지 종류 번호)을 쓴다.
 
 [45장](/study/isobus/45-tc-process-data-basics)에서 다룬 Process Data 메시지(PGN 51968/`0xCB00`, Command 4비트 + Element/DDI/Value)는 살포량 같은 "값"을 나를 때의 구조다. DDOP 자체를 실어 나르는 메시지는 같은 PGN 위에서 <strong>Command 1(Device descriptor)</strong>의 하위 명령(subcommand, 서브커맨드라고도 한다)으로 오간다. Byte 1의 자리 배치는 형식적으로 같다. 하위 4비트가 Command(`0001`)이고, 상위 4비트는 이번엔 Element Number가 아니라 하위 명령을 나타낸다.
 
@@ -359,7 +351,6 @@ Command 1의 하위 명령은 모두 14개다. 여기서 본 3개 말고 나머�
 def properties_byte(default=False, settable=False, control_source=False):
     return (int(default) << 0) | (int(settable) << 1) | (int(control_source) << 2)
 
-
 def trigger_byte(time_interval=False, distance_interval=False,
                   threshold=False, on_change=False, total=False):
     return (
@@ -370,11 +361,9 @@ def trigger_byte(time_interval=False, distance_interval=False,
         | (int(total) << 4)
     )
 
-
 def device_descriptor_byte1(subcommand):
     command = 1  # Device descriptor
     return (subcommand << 4) | command
-
 
 # Object 7 (DDI 1 Setpoint): settable만 세운다
 print(hex(properties_byte(settable=True)))          # 0x2

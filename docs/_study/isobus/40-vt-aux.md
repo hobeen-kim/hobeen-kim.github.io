@@ -1,6 +1,6 @@
 ---
 title: "보조 입력(AUX): 조이스틱을 기능에 연결하기"
-description: "조이스틱 같은 보조 입력 장치의 입력을 작업기 기능에 연결하는 AUX-N 할당 절차와 메시지, 할당이 저장되고 풀리는 조건, learn mode와 v6 잠금을 익힌다."
+description: "조이스틱 같은 보조 입력 장치의 입력을 작업기 기능에 연결하는 AUX-N 할당 절차와 메시지, 할당이 저장되고 풀리는 조건, learn mode와 버전 6 잠금을 익힌다."
 date: 2026-04-13
 tags: [ISOBUS, VT, AUX, Auxiliary Control, Joystick, ISO-11783-6]
 prev: /study/isobus/39-vt-alarm-activation
@@ -14,7 +14,7 @@ next: /study/isobus/41-tc-basics
 - AUX-O(Type 1)와 AUX-N(Type 2)의 차이와, AUX-N이 입력을 SA 대신 NAME으로 식별하는 이유를 말할 수 있다.
 - 입력 타입, 기능 타입, Function attributes 비트를 보고 할당이 가능한지 판단할 수 있다.
 - Preferred Assignment, VT 검증, Status Enable, Assignment로 이어지는 할당 절차를 따라가고, 할당이 풀리는 원인을 진단할 수 있다.
-- learn mode와 v6 잠금에서 Status 메시지의 Operating State 비트를 해석할 수 있다.
+- learn mode와 버전 6 잠금에서 Status 메시지의 Operating State 비트를 해석할 수 있다.
 :::
 
 ::: tip 시작하기 전에
@@ -32,18 +32,16 @@ next: /study/isobus/41-tc-basics
 
 ## 1. AUX 한눈에 보기: 조이스틱 버튼을 작업기 기능에 연결하기
 
-[29장](/study/isobus/29-vt-basics)은 AUX의 구성 요소(입력 유닛, 기능, 할당)와 Preferred Assignment의 큰 흐름을 짧게 봤다. 이 절은 등장하는 장치 셋과 그 사이를 오가는 메시지를 그림 한 장으로 먼저 정리한다. 나머지 절은 이 그림의 화살표를 하나씩 자세히 본다. AUX의 규칙은 VT 표준 문서 ISO 11783-6에 있고, 이 장에서는 줄여서 Part 6이라고 부른다.
+[29장](/study/isobus/29-vt-basics)은 AUX의 구성 요소(입력 유닛, 기능, 할당)와 Preferred Assignment의 큰 흐름을 짧게 봤다. 이번에는 등장하는 장치 셋과 그 사이를 오가는 메시지를 그림 한 장으로 정리한다. 나머지 절은 이 그림의 화살표를 하나씩 자세히 본다. AUX의 규칙은 VT 표준 문서 ISO 11783-6에 있고, 이 장에서는 줄여서 Part 6이라고 부른다.
 
-![조이스틱(AUX 입력 유닛)의 입력 0x0005, 0x0006을 VT(function instance 0)의 할당 표가 작업기(기능 Working Set)의 기능 0x0101, 0x0102에 연결하는 그림: ① 작업기가 VT에 선호 할당 요청, ② VT가 조이스틱에 상태 메시지 켜기, ③ VT가 작업기에 할당 알림, ④ 조이스틱이 입력 값(Status)을 버스 전체에 보내고 할당받은 기능이 읽음](/images/study-isobus/40-aux-big-picture-light.png)
-![조이스틱(AUX 입력 유닛)의 입력 0x0005, 0x0006을 VT(function instance 0)의 할당 표가 작업기(기능 Working Set)의 기능 0x0101, 0x0102에 연결하는 그림: ① 작업기가 VT에 선호 할당 요청, ② VT가 조이스틱에 상태 메시지 켜기, ③ VT가 작업기에 할당 알림, ④ 조이스틱이 입력 값(Status)을 버스 전체에 보내고 할당받은 기능이 읽음](/images/study-isobus/40-aux-big-picture-dark.png)
+![조이스틱의 입력 두 개를 VT의 할당 표가 작업기의 기능 두 개에 잇는 큰 그림](/images/study-isobus/40-aux-big-picture-light.png)
+![조이스틱의 입력 두 개를 VT의 할당 표가 작업기의 기능 두 개에 잇는 큰 그림](/images/study-isobus/40-aux-big-picture-dark.png)
 
 그림의 세 장치는 다음과 같다.
 
-| 장치 | 하는 일 |
-|---|---|
-| AUX 입력 유닛(조이스틱) | 조작구마다 Auxiliary Input 오브젝트를 담은 오브젝트 풀을 VT에 올린다. 조작 값을 Status 메시지로 알린다 |
-| VT(function instance 0) | 어느 입력을 어느 기능에 연결할지 정하고 검사한다. 운전자는 VT의 할당 화면에서 할당을 바꿀 수 있다 |
-| 작업기(기능 Working Set) | 기능마다 Auxiliary Function 오브젝트를 담은 풀을 VT에 올린다. 선호 할당을 저장해 두었다가 요청한다 |
+- AUX 입력 유닛(조이스틱): 조작구마다 Auxiliary Input 오브젝트를 담은 오브젝트 풀을 VT에 올리고, 조작한 값을 Status 메시지로 알린다.
+- VT(function instance 0): 어느 입력을 어느 기능에 연결할지 정하고 검사한다. 운전자는 VT의 할당 화면에서 이 연결을 바꿀 수 있다.
+- 작업기(기능을 가진 Working Set): 기능마다 Auxiliary Function 오브젝트를 담은 풀을 VT에 올린다. 선호 할당을 저장해 두었다가 요청한다.
 
 입력 유닛도 자기 오브젝트 풀을 VT에 올리고 Working Set Maintenance를 보내는 하나의 Working Set이다. 이 장에서는 기능을 가진 쪽과 구별하려고 입력 유닛이라고 부른다. function instance는 NAME 안에서 같은 기능을 가진 장치를 구별하는 번호다([12장](/study/isobus/12-j1939-address-name)). 트랙터에 VT가 여러 대 있으면 function instance가 0인 VT만 AUX 할당을 맡는다(4절).
 
@@ -60,13 +58,11 @@ next: /study/isobus/41-tc-basics
 
 ## 2. AUX-O와 AUX-N: 두 방식의 차이
 
-현장에서는 AUX-O(옛 방식)와 AUX-N(새 방식)이라는 이름을 쓴다. 이 절은 두 방식이 무엇이 다른지, 왜 새 방식이 입력을 NAME으로 식별하는지 본다. 결론부터 말하면 v3 이상 장치는 AUX-N만 쓰고, 이 장의 나머지도 AUX-N만 다룬다.
-
-29장에서 쓴 AUX-O·AUX-N은 현장에서 쓰는 이름이고, Part 6에는 나오지 않는다. Part 6은 VT version 2 방식의 항목에 "Type 1", version 3 이상 방식에 "Type 2"를 붙여 구분한다. 두 방식은 프로토콜과 알고리즘이 호환되지 않는다.
+현장에서는 옛 방식을 AUX-O, 새 방식을 AUX-N이라고 부른다. Part 6에는 이 이름이 나오지 않는다. 대신 VT 버전 2 방식의 항목에는 "Type 1", 버전 3 이상 방식의 항목에는 "Type 2"를 붙인다. 두 방식은 프로토콜과 알고리즘이 서로 달라 함께 쓸 수 없다. 버전 3 이상인 장치는 AUX-N만 쓰고, 이 장의 나머지도 AUX-N만 다룬다.
 
 표의 괄호 안 숫자는 오브젝트 종류 번호(type)이고, 백틱 안의 두 자리 16진수는 메시지의 Byte 1(VT function 코드)이다.
 
-| 항목 | Type 1(AUX-O, v2) | Type 2(AUX-N, v3부터) |
+| 견줄 점 | Type 1(AUX-O, 버전 2) | Type 2(AUX-N, 버전 3부터) |
 |---|---|---|
 | 오브젝트 | Auxiliary Function Type 1(29), Auxiliary Input Type 1(30) | Auxiliary Function Type 2(31), Auxiliary Input Type 2(32), Auxiliary Control Designator Type 2 Object Pointer(33) |
 | 기능 타입 | 3가지: latching Boolean, analogue, non-latching Boolean | 15가지(0~14, 3절 표) |
@@ -75,9 +71,9 @@ next: /study/isobus/41-tc-basics
 | 상태 메시지 | Auxiliary Input Type 1 status(`21`): 1초 + 변경 시, 최대 초당 5회 | Auxiliary Input Type 2 Status(`26`): VT가 enable해야 송신, 1초 + 변경 즉시, 입력당 최대 20 Hz |
 | 선호 할당 | 없음 | 기능 Working Set이 저장하고 Preferred Assignment(`22`)로 전달 |
 | 입력 유닛 생존 감시 | AUX 전용 메시지 없음 | Auxiliary Input Type 2 Maintenance(`23`), 100 ms |
-| 잠금(lock) | 없음 | v6: Status Byte 8의 Bit 2·3 |
+| 잠금(lock) | 없음 | 버전 6: Status Byte 8의 Bit 2·3 |
 
-v3 이상 VT는 Type 1 오브젝트를 파싱·검증은 하지만 할당에는 쓰지 않는다. v3 이상 Working Set은 타입 29·30을 쓰면 안 되고, v3 이상 VT는 Type 1 메시지를 보내지 않는다.
+버전 3 이상 VT는 Type 1 오브젝트를 파싱·검증은 하지만 할당에는 쓰지 않는다. 버전 3 이상 Working Set은 타입 29·30을 쓰면 안 되고, 버전 3 이상 VT는 Type 1 메시지를 보내지 않는다.
 
 입력 식별을 SA에서 NAME으로 바꾼 이유는 단계별로 보면 이해하기 쉽다.
 
@@ -91,7 +87,7 @@ Part 6이 이 이유를 직접 적지는 않으므로 이것은 추론이다.
 
 ## 3. 연결할 수 있는 짝: 입력과 기능의 타입과 속성
 
-아무 입력이나 아무 기능에 연결할 수는 없다. 켜고 끄기만 하는 스위치로 아날로그 레버가 할 일을 시킬 수는 없기 때문이다. 이 절은 VT가 할당을 허락하는 조건, 곧 타입과 Function attributes 속성을 본다.
+아무 입력이나 아무 기능에 연결할 수는 없다. 켜고 끄기만 하는 스위치로 아날로그 레버가 할 일을 시킬 수는 없기 때문이다. 그래서 VT는 타입과 Function attributes 속성을 보고 할당을 허락할지 정한다.
 
 ### Function attributes 바이트
 
@@ -113,11 +109,11 @@ critical은 안전에 중요한 조작이라는 뜻이다. ISO 15077은 농업�
 - `0x43` = `0100 0011`: 하위 5비트 `00011` = 타입 3, Bit 6 = 1(Assignment Restriction)
 - `0x83` = `1000 0011`: 하위 5비트 `00011` = 타입 3, Bit 7 = 1(Single-assignment)
 
-Assignment Restriction은 이전 판에서 "Assignment Lock"이라 불렀다. v6의 입력 잠금(lock)과는 다른 개념이다(8절).
+Assignment Restriction은 이전 판에서 "Assignment Lock"이라 불렀다. 버전 6의 입력 잠금(lock)과는 다른 개념이다(8절).
 
 ### 기능 타입과 입력 타입
 
-기능 타입과 입력 타입은 <strong>정확히 같아야</strong> 할당된다. 할당을 운전자가 했든 Working Set이 했든 VT가 이를 보장해야 한다. 타입별 Status 값의 뜻을 줄여 보면 아래 표와 같다. Value 1과 Value 2는 입력이 보내는 Status 메시지(6절)의 두 값 칸이다. 전체 정의는 [ISO 11783-6 정리 부록](/study/isobus/appendix-iso-part06)의 Auxiliary control 항목에 있다.
+기능 타입과 입력 타입은 <strong>정확히 같아야</strong> 할당된다. 할당을 운전자가 했든 Working Set이 했든 VT가 이를 보장해야 한다. 타입별 Status 값의 뜻을 줄여 보면 아래 표와 같다. Value 1과 Value 2는 입력이 보내는 Status 메시지(6절)의 두 값 칸이다. 전체 정의는 [Part 6 메시지 부록](/study/isobus/appendix-iso-part06-messages)의 Auxiliary control 항목에 있다.
 
 표의 래치(latching)는 놓아도 그 자리에 머무는 것, 모멘터리(momentary)는 놓으면 제자리로 돌아오는 것이다([38장](/study/isobus/38-vt-macro-input) 참고). 전이(transition)는 상태가 바뀌는 것, 예를 들어 Off에서 On으로 바뀌는 것이다.
 
@@ -147,8 +143,8 @@ Assignment Restriction은 이전 판에서 "Assignment Lock"이라 불렀다. v6
 
 이제 할당이 실제로 맺어지는 순서를 본다. 결론부터 말하면 순서는 "입력 유닛 준비, 기능 Working Set의 선호 할당 요청, VT 검증, 입력 쪽 Status Enable, 기능 쪽 Assignment, 상태 송신"이다. 각 메시지의 바이트는 5절(심화)에서 본다.
 
-![AUX-N 할당 시퀀스: 입력 유닛이 Maintenance(Status=0)를 브로드캐스트하고 풀을 올린 뒤 Status=1 Ready로 바꾸면, 기능 WS가 Preferred Assignment를 보내고, VT가 할당 처리 후 입력 유닛에 Status Enable, 기능 WS에 Assignment Type 2를 보내 각각 응답을 받고, 입력 유닛이 Status를 브로드캐스트하며, 운전자가 해제하면 Assignment(NULL)와 Status Enable(disable)이 나가는 흐름](/images/study-isobus/17-aux-assignment-sequence-light.png)
-![AUX-N 할당 시퀀스: 입력 유닛이 Maintenance(Status=0)를 브로드캐스트하고 풀을 올린 뒤 Status=1 Ready로 바꾸면, 기능 WS가 Preferred Assignment를 보내고, VT가 할당 처리 후 입력 유닛에 Status Enable, 기능 WS에 Assignment Type 2를 보내 각각 응답을 받고, 입력 유닛이 Status를 브로드캐스트하며, 운전자가 해제하면 Assignment(NULL)와 Status Enable(disable)이 나가는 흐름](/images/study-isobus/17-aux-assignment-sequence-dark.png)
+![입력 유닛이 풀을 올리고 준비를 알린 뒤, 기능과 입력이 할당되고 상태 메시지가 오가는 순서](/images/study-isobus/17-aux-assignment-sequence-light.png)
+![입력 유닛이 풀을 올리고 준비를 알린 뒤, 기능과 입력이 할당되고 상태 메시지가 오가는 순서](/images/study-isobus/17-aux-assignment-sequence-dark.png)
 
 그림은 조이스틱 하나와 작업기 하나로 할당이 만들어지고 해제되는 흐름이다. Part 6에 실린 할당 흐름 그림을 줄여 다시 그렸고, 그림의 WS는 Working Set의 줄임이다. 위에서 아래로 읽으면 다음과 같다.
 
@@ -167,7 +163,7 @@ Assignment Restriction은 이전 판에서 "Assignment Lock"이라 불렀다. v6
 
 ### Preferred Assignment: 기능 Working Set이 원하는 할당
 
-Preferred Assignment command(`22`, v3부터)는 기능 Working Set이 "어느 입력을 어느 기능에 연결하고 싶은가"를 VT에 알리는 명령이다. 구현에서 지켜야 할 규칙은 다음과 같다.
+Preferred Assignment command(`22`, 버전 3부터)는 기능 Working Set이 "어느 입력을 어느 기능에 연결하고 싶은가"를 VT에 알리는 명령이다. 구현에서 지켜야 할 규칙은 다음과 같다.
 
 - 이 명령은 그 Working Set의 <strong>할당 전체</strong>를 나타낸다. 명령에 없는 기능은 미할당이다. VT는 명령에 없는 기능을 "할당 제거" 명령으로 해석한다.
 - 네트워크에 없는 입력 유닛을 참조하면 안 된다. 기능 Object ID는 메시지 안에 한 번씩만 나와야 하고, 이를 지키는 것은 Working Set 책임이다.
@@ -212,7 +208,7 @@ VT는 할당 결과를 Auxiliary Assignment Type 2 command(`24`)로 기능 Worki
 Preferred Assignment 비트는 <strong>운전자의 조작에서 비롯된 경우에만</strong> 0이다. 운전자가 할당 화면에서 입력을 고른 경우와, 운전자가 할당을 지운 경우다. Preferred Assignment 명령에서 비롯된 할당, 오류 상황(입력 유닛의 unexpected shutdown, 통신 오류)에 따른 제거 등 나머지는 모두 1이다. "아무것도 할당하지 않음"도 운전자의 선택이면 새 선호 할당으로 저장된다는 뜻이다.
 
 | 할당이 바뀐 이유 | Bit 7 | 기능 Working Set이 할 일 |
-|---|---|---|
+|---|---:|---|
 | 운전자가 할당 화면에서 입력을 고름 | 0 | 새 선호 할당으로 저장 |
 | 운전자가 할당을 지움 | 0 | "할당 없음"을 새 선호 할당으로 저장 |
 | Preferred Assignment 명령에서 비롯됨 | 1 | 저장하지 않음 |
@@ -226,13 +222,11 @@ Preferred Assignment 비트는 <strong>운전자의 조작에서 비롯된 경�
 
 ## 5. 할당 메시지의 바이트 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
-이 절은 4절의 메시지를 바이트로 본다. 2바이트 이상 값은 리틀 엔디언(낮은 자리 바이트가 먼저)이다. 8바이트를 넘는 메시지는 한 CAN 프레임에 들어가지 않으므로 TP(Transport Protocol, 긴 데이터를 여러 프레임으로 나눠 보내는 방식, [15장](/study/isobus/15-tp-bam-cmdt))로 간다. `FF`는 쓰지 않는 자리를 채우는 값이고, `FFFF`는 "없음"을 뜻하는 NULL ID다.
+4절의 메시지를 바이트로 보자. 2바이트 이상 값은 리틀 엔디언(낮은 자리 바이트가 먼저)이다. 8바이트를 넘는 메시지는 한 CAN 프레임에 들어가지 않으므로 TP(Transport Protocol, 긴 데이터를 여러 프레임으로 나눠 보내는 방식, [15장](/study/isobus/15-tp-bam-cmdt))로 간다. `FF`는 쓰지 않는 자리를 채우는 값이고, `FFFF`는 "없음"을 뜻하는 NULL ID다.
 
 ### Preferred Assignment command(`22`)
+
+작업기가 원하는 입력과 기능의 짝을 VT에 알리는 명령이다.
 
 | 바이트 | 내용 |
 |---|---|
@@ -278,7 +272,7 @@ VT는 명령을 받으면 즉시 검증해 Preferred Assignment response(8바이
 
 ### Assignment response
 
-VT는 이 명령을 보낸 뒤 그 Working Set의 응답을 받기 전에는 그 Working Set에 다른 입력을 할당하지 않는다. 2 s 안에 응답이 없으면 재전송하고, 3회 실패하면 그 기능을 쓸 수 없다고 운전자에게 알린다. 기능 Working Set은 <strong>1 s 안에</strong> 응답해야 한다. 응답은 `24 01 01 00 FF FF FF FF`처럼 Byte 2~3에 기능 ID, Byte 4에 오류를 담는다. Bit 0 = 1이면 할당 거부다. 이때 VT는 운전자에게 알리고, 그 입력에 다른 기능이 없으면 상태 메시지를 끌 수 있다. Bit 1은 v5 이하에서 "이미 같은 입력에 할당됨"이었지만 오류가 아니며 동작을 바꾸면 안 된다. v6부터는 예약이다.
+VT는 이 명령을 보낸 뒤 그 Working Set의 응답을 받기 전에는 그 Working Set에 다른 입력을 할당하지 않는다. 2 s 안에 응답이 없으면 재전송하고, 3회 실패하면 그 기능을 쓸 수 없다고 운전자에게 알린다. 기능 Working Set은 <strong>1 s 안에</strong> 응답해야 한다. 응답은 `24 01 01 00 FF FF FF FF`처럼 Byte 2~3에 기능 ID, Byte 4에 오류를 담는다. Bit 0 = 1이면 할당 거부다. 이때 VT는 운전자에게 알리고, 그 입력에 다른 기능이 없으면 상태 메시지를 끌 수 있다. Bit 1은 버전 5 이하에서 "이미 같은 입력에 할당됨"이었지만 오류가 아니며 동작을 바꾸면 안 된다. 버전 6부터는 예약이다.
 
 ### Auxiliary Input Status Type 2 Enable(`25`)
 
@@ -296,7 +290,7 @@ VT는 이 명령을 보낸 뒤 그 Working Set의 응답을 받기 전에는 그
 
 ## 6. 입력 유닛이 보내는 메시지: Status와 Maintenance
 
-입력 유닛은 두 가지를 보낸다. 조작구의 값을 알리는 Status와, "나 아직 살아 있다"를 알리는 Maintenance다. 이 절은 두 메시지의 규칙과 PGN 함정, 그리고 입력 유닛이 구성을 바꿀 때의 절차를 본다.
+입력 유닛은 두 가지를 보낸다. 조작구의 값을 알리는 Status와, "나 아직 살아 있다"를 알리는 Maintenance다. 두 메시지는 PGN을 잘못 고르기 쉽고, 입력 유닛이 구성을 바꿀 때는 따로 밟을 절차가 있다.
 
 ### Auxiliary Input Type 2 Status(`26`)
 
@@ -307,7 +301,7 @@ VT는 이 명령을 보낸 뒤 그 Working Set의 응답을 받기 전에는 그
 | 2, 3 | Auxiliary Input Object ID |
 | 4, 5 | Value 1. 아날로그는 0.001 556 29 %/bit, 유효 `0000`~`FAFF`, 예약 `FB00`~`FDFF`, 오류 `FE00`~`FEFF`, N/A `FF00`~`FFFF` |
 | 6, 7 | Value 2(같은 인코딩) |
-| 8 | Operating State: Bit 0 learn mode, Bit 1 learn mode에서 조작됨, Bit 2 잠김(v6), Bit 3 잠긴 중 조작 감지(v6) |
+| 8 | Operating State: Bit 0 learn mode, Bit 1 learn mode에서 조작됨, Bit 2 잠김(버전 6), Bit 3 잠긴 중 조작 감지(버전 6) |
 
 Value 칸의 값 구간은 다음 뜻이다. 유효 구간은 정상 값, 예약 구간은 나중을 위해 비워 둔 값, 오류 구간은 센서나 스위치에 문제가 생겼다는 표시, N/A(Not Available)는 값을 줄 수 없다는 표시다. "0.001 556 29 %/bit"는 원시값 1이 0.001 556 29 %라는 뜻이라, 원시값에 이 수를 곱하면 %가 된다.
 
@@ -342,14 +336,14 @@ CAN ID `0x0CE6FF2C`를 두 자리씩 나누면 `0C`(우선순위 3, 예약·데�
 
 입력 유닛이 할당된 입력 오브젝트를 바꾸거나 지워야 할 때는 정해진 절차를 따른다.
 
-1. 상태 메시지가 켜진 입력이 있었다면 AUX가 잠시 쓸 수 없을 수 있다고 운전자에게 알린다. v6에서 생긴 Working Set 쪽 의무다. 재구성 원인을 아는 쪽이 Working Set뿐이라 경고를 한 곳에서 하도록 정했다.
+1. 상태 메시지가 켜진 입력이 있었다면 AUX가 잠시 쓸 수 없을 수 있다고 운전자에게 알린다. 버전 6에서 생긴 Working Set 쪽 의무다. 재구성 원인을 아는 쪽이 Working Set뿐이라 경고를 한 곳에서 하도록 정했다.
 2. Maintenance 송신을 <strong>500 ms보다 길게</strong> 멈춘다.
 3. Status = Initializing으로 송신을 재개한다. Model Identification Code는 바뀐 구성을 반영해 달라져야 한다.
 4. 풀을 갱신한다. 기존 풀을 지우거나 부분 갱신을 보낸다.
 5. 오류 없는 End of Object Pool response를 받으면 Status = Ready로 바꾼다.
 
-![입력 유닛 재구성 시간축: 0~600 ms에 Maintenance(Ready)를 100 ms마다 보내다가 송신을 500 ms보다 길게 멈추고, 마지막 송신 300 ms 뒤인 900 ms에 VT와 기능 Working Set이 할당을 모두 제거하며, 1300 ms에 새 Model ID로 Initializing을 재개해 풀을 갱신하고, End of Object Pool response(오류 없음) 뒤 Ready가 되면 기능 Working Set이 Preferred Assignment를 다시 보냄](/images/study-isobus/40-aux-maintenance-timeline-light.png)
-![입력 유닛 재구성 시간축: 0~600 ms에 Maintenance(Ready)를 100 ms마다 보내다가 송신을 500 ms보다 길게 멈추고, 마지막 송신 300 ms 뒤인 900 ms에 VT와 기능 Working Set이 할당을 모두 제거하며, 1300 ms에 새 Model ID로 Initializing을 재개해 풀을 갱신하고, End of Object Pool response(오류 없음) 뒤 Ready가 되면 기능 Working Set이 Preferred Assignment를 다시 보냄](/images/study-isobus/40-aux-maintenance-timeline-dark.png)
+![입력 유닛이 Maintenance를 멈추면 300 ms 뒤 할당이 지워지고, 다시 시작해 준비를 알리는 시간 축](/images/study-isobus/40-aux-maintenance-timeline-light.png)
+![입력 유닛이 Maintenance를 멈추면 300 ms 뒤 할당이 지워지고, 다시 시작해 준비를 알리는 시간 축](/images/study-isobus/40-aux-maintenance-timeline-dark.png)
 
 그림의 시각은 설명을 위해 고른 예다. Part 6은 이 절차가 기능과 입력의 연결을 안전하게 끊었다 다시 잇는 수단이라고 설명한다. 2단계의 "500 ms 넘게 멈춤"은 7절 표의 300 ms 타임아웃보다 길다. 그래서 VT와 기능 Working Set이 반드시 할당을 끊은 뒤 새 구성으로 다시 연결되도록 고른 값으로 보인다(추론).
 
@@ -357,7 +351,7 @@ CAN ID `0x0CE6FF2C`를 두 자리씩 나누면 `0C`(우선순위 3, 예약·데�
 
 ## 7. 할당이 저장되는 조건과 풀리는 조건
 
-할당이 왜 저장되고 왜 풀리는지 알면 "어제는 됐는데 오늘은 안 된다" 같은 장애를 빨리 찾을 수 있다. 이 절은 두 조건을 표로 정리한다.
+할당이 왜 저장되고 왜 풀리는지 알면 "어제는 됐는데 오늘은 안 된다" 같은 장애를 빨리 찾을 수 있다. 저장되는 조건과 풀리는 조건을 하나씩 보자.
 
 선호 할당은 기능 Working Set이 저장한다.
 
@@ -382,29 +376,13 @@ CAN ID `0x0CE6FF2C`를 두 자리씩 나누면 `0C`(우선순위 3, 예약·데�
 
 입력 유닛이 사라졌을 때 Preferred Assignment 비트를 1로 보내는 이유가 중요하다. 비트가 0이면 기능 Working Set이 "할당 없음"을 새 선호 할당으로 저장해, 조이스틱이 다시 연결돼도 예전 할당이 복원되지 않는다. 기능 Working Set은 "Working State"(Part 6이 따로 정의하지 않은 말로, 작업기가 작업에 들어간 상태로 읽힌다)에 들어갔는데 필요한 기능이 할당되지 않았으면 운전자에게 할당 화면에서 할당하라고 알리는 등 조치해야 한다.
 
-::: details 원문을 가진 독자를 위한 메모
-위 "할당이 풀리는 경우" 표의 행별 근거 조항이다.
-
-| 원인 | 근거 |
-|---|---|
-| 운전자가 다른 입력으로 덮어쓰거나 NULL을 할당 | J.6 규칙 9, J.5 단계 8~9 |
-| 충돌 감지 | J.5 단계 6~7 |
-| Preferred Assignment에 그 기능이 없음 | J.5 단계 5, J.7.7 |
-| 입력 유닛의 Maintenance가 300 ms 동안 없음 | J.7.10 |
-| 할당이 걸린 Working Set의 풀 삭제·통신 상실 | J.5, 4.6.9 |
-| 기능 Working Set이 할당을 거부(응답 Bit 0) | J.7.6 |
-| Working Set 전원 차단 | J.6 규칙 9 |
-
-이 장의 나머지 대응: 3절 타입 표는 J.4.6(Table J.5), 4절 그림은 Figure J.7을 줄인 것, 4절 충돌 조건 표는 J.5 단계 6, "Preferred Assignment는 반드시 한 번 보낸다"는 J.6 규칙 1, 5절의 할당 제거 두 형태는 J.7.5 Figure J.10, 선호 할당 저장 규칙은 J.6 규칙 8, 3절의 "Assignment Lock" 개명은 J.1이다.
-:::
-
 <small>근거: ISO 11783-6 J.5, J.6, J.7.5~J.7.10</small>
 
 ## 8. 능력 조회, learn mode, 버전 6의 잠금
 
-마지막으로 할당을 돕는 장치 세 가지를 본다. 지금 어떤 AUX 입력·기능이 있는지 묻는 능력 조회, 조작구를 직접 움직여 할당하는 learn mode, 오조작을 막는 v6 잠금이다.
+마지막으로 할당을 돕는 장치 세 가지를 본다. 지금 어떤 AUX 입력·기능이 있는지 묻는 능력 조회, 조작구를 직접 움직여 할당하는 learn mode, 오조작을 막는 버전 6 잠금이다.
 
-### Auxiliary Capabilities(v5부터)
+### Auxiliary Capabilities(버전 5부터)
 
 어떤 CF(Control Function, 버스에 참여하는 하나의 기능 단위)든 function instance 0 VT에 "지금 어떤 AUX 입력·기능이 있는가"를 물을 수 있다(Type 2 전용). 기능 Working Set은 이 정보로 지금 시스템의 입력 장치에 맞는 기능 제공 전략을 세울 수 있고, 진단에도 쓸 수 있다.
 
@@ -428,7 +406,7 @@ learn mode는 운전자가 할당 화면에서 기능을 고른 뒤 <strong>실�
 
 ### 버전 6의 잠금(lock)
 
-v6는 상태 메시지에 "잠김" 상태를 추가했다. 오조작을 막으려고 조작구를 잠그는 기능이다. 잠그는 방법은 고유 설계다. 입력 하나만 잠글 수도 있고, 다기능 조이스틱의 "lock" 스위치처럼 여러 입력을 한 번에 잠글 수도 있다. 현재 잠금 상태를 운전자가 볼 수 있게 표시하는 것이 권고다.
+버전 6은 상태 메시지에 "잠김" 상태를 추가했다. 오조작을 막으려고 조작구를 잠그는 기능이다. 잠그는 방법은 고유 설계다. 입력 하나만 잠글 수도 있고, 다기능 조이스틱의 "lock" 스위치처럼 여러 입력을 한 번에 잠글 수도 있다. 현재 잠금 상태를 운전자가 볼 수 있게 표시하는 것이 권고다.
 
 - 잠긴 동안 Value는 <strong>잠근 순간의 값</strong>으로 고정된다(Byte 8 Bit 2 = 1).
 - 잠긴 상태에서 조작구를 움직이면 Value는 그대로 두고 Interaction Detected(Bit 3)를 1로 세운다. 잠금이 풀리면 Bit 3은 0으로 돌아간다.
@@ -436,8 +414,8 @@ v6는 상태 메시지에 "잠김" 상태를 추가했다. 오조작을 막으�
 
 단계로 나누면 그림과 같다.
 
-![v6 AUX 입력 잠금의 네 단계: 1 평상시(Value가 조작을 따라감, Bit 2 = 0, Bit 3 = 0), 2 잠김(Value가 잠근 순간 값 50 %에 고정, Bit 2 = 1), 3 잠긴 채 조작(Value는 그대로, Bit 2 = 1, Bit 3 = 1, 예: 26 05 00 80 7D FF FF 0C), 4 잠금 해제(Bit 2 = 0, Bit 3 = 0)](/images/study-isobus/40-aux-lock-states-light.png)
-![v6 AUX 입력 잠금의 네 단계: 1 평상시(Value가 조작을 따라감, Bit 2 = 0, Bit 3 = 0), 2 잠김(Value가 잠근 순간 값 50 %에 고정, Bit 2 = 1), 3 잠긴 채 조작(Value는 그대로, Bit 2 = 1, Bit 3 = 1, 예: 26 05 00 80 7D FF FF 0C), 4 잠금 해제(Bit 2 = 0, Bit 3 = 0)](/images/study-isobus/40-aux-lock-states-dark.png)
+![버전 6 AUX 입력 잠금의 네 단계](/images/study-isobus/40-aux-lock-states-light.png)
+![버전 6 AUX 입력 잠금의 네 단계](/images/study-isobus/40-aux-lock-states-dark.png)
 
 `26 05 00 80 7D FF FF 0C`는 "입력 `0x0005`(타입 3)가 50 %에서 잠겼고, 잠긴 뒤 운전자가 조작구를 건드렸다"는 뜻이다. 한 칸씩 보면 `26`은 Status, `05 00`은 입력 `0x0005`, `80 7D`는 Value 1 = `0x7D80` = 50 %, `FF FF`는 Value 2(타입 3에서는 예약)다. 마지막 `0C`는 2진수 `0000 1100`이라 Bit 2(잠김)와 Bit 3(잠긴 중 조작 감지)가 1이다. 기능 Working Set은 50 %를 새 명령으로 해석하면 안 된다. 잠금 전의 값이 그대로 실려 있을 뿐이다.
 
@@ -519,7 +497,7 @@ print("block C: OK")
 - AUX-N(Type 2)은 입력을 SA가 아니라 NAME과 Object ID로 식별한다. 그래서 선호 할당을 저장했다가 다음 전원 사이클에 복원할 수 있다.
 - 입력 타입과 기능 타입은 정확히 같아야 하고, Function attributes의 Critical Control, Assignment Restriction, Single-assignment 비트도 지켜야 한다.
 - AUX-N 할당은 Preferred Assignment, VT 검증, Status Enable, Assignment Type 2 순서다. Preferred Assignment 비트가 저장 여부를 정하고, 입력 유닛의 Maintenance가 300 ms 끊기면 할당이 풀린다.
-- learn mode에서는 상태 메시지가 VT로만 가고 기능은 반응하지 않는다. v6 잠금 중에는 Value가 고정되고 Bit 2·3으로 잠김과 조작 감지를 알린다.
+- learn mode에서는 상태 메시지가 VT로만 가고 기능은 반응하지 않는다. 버전 6 잠금 중에는 Value가 고정되고 Bit 2·3으로 잠김과 조작 감지를 알린다.
 :::
 
 ::: details 확인 문제

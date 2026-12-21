@@ -26,14 +26,14 @@ next: /study/isobus/44-tc-multi-dl-functionality
   - Command: 그 메시지 안에서 "무슨 종류의 말인지"를 가리키는 4비트 값
 :::
 
-[41장 8절](/study/isobus/41-tc-basics)에서 클라이언트가 TC와 연결하는 9단계를 표로 봤다. 이 장은 그 표를 실제 메시지 흐름으로 펼친다. 전화에 비유하면 41장은 "전화를 걸고, 인사하고, 용건을 말한다"는 순서였고, 이 장은 말이 몇 초 간격으로 오가는지, 통화가 끊기면 어떻게 하는지, 수화기로 오가는 신호(바이트)가 어떻게 생겼는지 본다. 1~6절은 흐름과 규칙이고, 7절은 바이트를 읽기 위한 준비, 8~10절은 구현자를 위한 바이트 세부다.
+[41장 8절](/study/isobus/41-tc-basics)에서 클라이언트가 TC와 연결하는 9단계를 봤다. 이 장은 그 단계를 실제 메시지 흐름으로 펼친다. 전화에 비유하면 41장은 "전화를 걸고, 인사하고, 용건을 말한다"는 순서였고, 이 장은 말이 몇 초 간격으로 오가는지, 통화가 끊기면 어떻게 하는지, 수화기로 오가는 신호(바이트)가 어떻게 생겼는지 본다. 1~6절은 흐름과 규칙이고, 7절은 바이트를 읽기 위한 준비, 8~10절은 구현자를 위한 바이트 세부다.
 
 ## 1. 연결 시퀀스 한눈에 보기
 
-연결 절차를 표로만 보면 어떤 메시지가 누구에게서 누구에게 가는지 감이 잘 오지 않는다. 이 절은 두 장치 사이에 오가는 메시지를 시간 순서대로 그린 시퀀스 그림으로 전체 흐름을 먼저 본다.
+연결 절차를 단계로만 읽으면 어떤 메시지가 누구에게서 누구에게 가는지 감이 잘 오지 않는다. 그래서 두 장치 사이에 오가는 메시지를 시간 순서대로 그린 시퀀스 그림으로 전체 흐름부터 본다.
 
-![TC 클라이언트와 TC/DL 사이의 연결 시퀀스: 양쪽이 주소 클레임 후 6 s를 기다리고, TC Status(2 s 주기)를 받은 클라이언트가 Working Set Master와 Client Task를 보낸 뒤 버전을 양방향으로 교환하고, DDOP를 활성화하는 동안 TC는 Busy 상태를 보내며, 어느 한쪽의 주기 메시지가 6 s 끊기면 각자 정리 동작을 한다](/images/study-isobus/18-connection-sequence-light.png)
-![TC 클라이언트와 TC/DL 사이의 연결 시퀀스: 양쪽이 주소 클레임 후 6 s를 기다리고, TC Status(2 s 주기)를 받은 클라이언트가 Working Set Master와 Client Task를 보낸 뒤 버전을 양방향으로 교환하고, DDOP를 활성화하는 동안 TC는 Busy 상태를 보내며, 어느 한쪽의 주기 메시지가 6 s 끊기면 각자 정리 동작을 한다](/images/study-isobus/18-connection-sequence-dark.png)
+![TC 클라이언트와 TC/DL 사이의 연결 시퀀스](/images/study-isobus/18-connection-sequence-light.png)
+![TC 클라이언트와 TC/DL 사이의 연결 시퀀스](/images/study-isobus/18-connection-sequence-dark.png)
 
 그림은 왼쪽 세로줄이 클라이언트, 오른쪽 세로줄이 TC(또는 DL)이고, 위에서 아래로 시간이 흐른다. 화살표가 메시지 하나다. 위에서부터 읽으면 다음과 같다.
 
@@ -48,7 +48,7 @@ next: /study/isobus/44-tc-multi-dl-functionality
 
 그림에서 DDOP는 device descriptor object pool, 즉 작업기가 자기 구조를 알리는 설명서다. 줄여서 "풀(pool)"이라고도 부른다.
 
-이 그림은 41장의 9단계 표에 없는 세부를 세 가지 더 보여 준다.
+이 그림은 41장의 9단계에 없는 세부를 세 가지 더 보여 준다.
 
 1. <strong>풀을 검증하는 동안에도 TC Status는 2 s 주기를 지킨다.</strong> 이때 TC Status는 Busy로 나간다. Byte 5 bit 4 = 1, Byte 6 = 처리 중인 클라이언트의 SA, Byte 7 = 실행 중인 device descriptor 명령의 Byte 1이다(아래 9절). Activate 응답을 기다리는 클라이언트는 이 바이트로 TC가 자기 풀을 처리 중인지 볼 수 있다(추론).
 2. <strong>활성화가 끝나야 클라이언트가 태스크에 들어간다.</strong> Activate Response 뒤에 TC는 device description을 파일 세트에 추가하고, 태스크가 실행 중이면 그 태스크에 DeviceAllocation과 AllocationStamp를 추가한 다음 measurement를 시작한다.
@@ -66,25 +66,19 @@ DDOP 단계 안에서도 메시지가 여러 번 오간다. Request Localization
 
 ## 2. 초기화 단계마다 덧붙는 조건 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
+[41장 8절](/study/isobus/41-tc-basics)의 9단계는 요약이다. 표준은 단계마다 조건과 버전별 차이를 덧붙인다. 같은 단계 번호로 덧붙는 내용만 모으면 다음과 같다.
 
-[41장 8절](/study/isobus/41-tc-basics)의 9단계 표는 요약이다. 표준은 단계마다 조건과 버전별 차이를 덧붙인다. 같은 단계 번호로 덧붙는 내용만 모으면 다음과 같다.
+1. Part 5의 절차로 주소 클레임을 끝내고 6 s 기다린다. Part 5도 클레임에 성공한 CF가 250 ms 동안은 (address claimed 요청에 답하는 것 말고는) 송신을 시작하지 못하게 한다.
+2. <strong>선택한</strong> TC가 TC Status를 보내기 시작할 때까지 기다린다. 어느 TC를 고르는지는 [44장](/study/isobus/44-tc-multi-dl-functionality)에서 본다.
+3. Working Set Master와 Working Set Member 메시지(Part 7, PGN 65037 `0xFE0D`와 PGN 65036 `0xFE0C`)로 자신이 Working Set Master임을 밝힌다. 같은 메시지를 VT 초기화 같은 다른 용도로 보내도 된다. 버전 3 이전에는 TC가 Working Set 전체와 통신할 수 있었지만, 버전 4부터는 TC와 통신하는 것을 Working Set Master CF 하나로 한정한다.
+4. Client Task를 보내기 시작한다. 주소 클레임이 끝나고 최소 6 s가 지난 뒤여야 한다.
+5. Request Version으로 TC의 버전을 묻는다. TC가 필요한 버전이나 기능을 지원하지 않으면 자기 버전과 기능을 TC 수준으로 낮춘다. 버전 4부터는 의무이고, 그 전에는 버전 3 이상의 기능을 쓰려 할 때의 권고였다.
+6. 버전 4인 TC가 보내는 Request Version을 기다렸다가 답한다. TC가 클라이언트의 정보를 올바르게 처리하기 위해서다.
+7. 원하면 언어와 형식 메시지를 요청한다.
+8. 자기 DDOP가 TC에 이미 있는지 묻는다.
+9. 있으면 활성화한다. 없으면 device descriptor 메시지로, 크기에 따라 TP나 ETP(Part 3)를 써서 보낸 뒤 활성화한다.
 
-| 단계 | 표준이 덧붙이는 조건 | 버전 차이 |
-|---|---|---|
-| 1 | Part 5 절차로 주소 클레임을 끝내고 6 s 기다린다. Part 5도 클레임에 성공한 CF가 250 ms 동안은 (address claimed 요청 응답 말고는) 송신을 시작하지 못하게 한다 | |
-| 2 | <strong>선택한</strong> TC가 TC Status를 보내기 시작할 때까지 기다린다. 어느 TC를 선택하는지는 [44장](/study/isobus/44-tc-multi-dl-functionality) | |
-| 3 | Working Set Master·Working Set Member 메시지(Part 7, PGN 65037 `0xFE0D` / PGN 65036 `0xFE0C`)로 자신이 Working Set Master임을 밝힌다. 같은 메시지를 VT 초기화 같은 다른 용도로 보내도 된다 | 버전 3 이전에는 TC가 WS 전체와 통신할 수 있었다. 버전 4부터는 WSM 메시지로 식별은 하되 TC와의 통신은 WSM CF 하나로 한정한다 |
-| 4 | Client Task 송신 시작. 주소 클레임이 끝나고 최소 6 s가 지난 뒤여야 한다 | |
-| 5 | Request Version으로 TC 버전을 묻는다. TC가 필요한 버전·기능을 지원하지 않으면 자기 버전·기능을 TC 수준으로 낮춘다 | 버전 4부터 의무. 이전에는 버전 3 이상 기능을 쓰려 할 때의 권고였다 |
-| 6 | 버전 4 TC가 보내는 Request Version을 기다렸다가 응답한다. TC가 클라이언트 정보를 올바르게 처리하기 위해서다 | 버전 4 |
-| 7 | 언어·형식 메시지 요청(선택) | |
-| 8 | 자기 DDOP가 TC에 이미 있는지 묻는다 | |
-| 9 | 있으면 activate, 없으면 device descriptor 메시지와 TP 또는 ETP(Part 3)로 전송한 뒤 activate. TP와 ETP는 DDOP 크기로 고른다 | |
-
-표의 낯선 말을 풀면 다음과 같다.
+낯선 말을 풀면 다음과 같다.
 
 - Part 5(ISO 11783-5)는 주소 클레임을 정하는 표준 문서다. 250 ms 규칙은 주소를 막 정한 장치가 곧바로 다른 메시지를 보내지 않고, 같은 주소를 원하는 장치가 경합 클레임을 낼 시간을 두는 것이다. 이 250 ms 동안 경합이 없어야 클레임이 성공한다([13장](/study/isobus/13-j1939-address-claim)).
 - WS(Working Set)는 한 기계를 이루는 ECU 묶음이고, WSM(Working Set Master)은 그 대표다. PGN 65037(=`0xFE0D`)이 Working Set Master, PGN 65036(=`0xFE0C`)이 Working Set Member 메시지다([26장](/study/isobus/26-isobus-network-mgmt)).
@@ -94,13 +88,6 @@ TC 쪽 다섯 단계는 41장 표와 그대로 대응한다. 두 가지만 덧�
 
 - 1단계의 "전역(255)으로 address claimed 요청 송신"은 표준이 이유를 적지 않는다. 다만 이 요청으로 TC가 이미 버스에 있는 CF들의 NAME과 SA 대응을 처음부터 모을 수 있다. 클라이언트는 NAME으로만 유일하게 구분되기 때문이다(추론).
 - 5단계는 "클라이언트가 TC 버전을 요청한 <strong>뒤에</strong>" TC가 클라이언트 버전을 요청한다는 순서 규정이다. 버전 4에서 추가됐고, 그 전의 TC는 클라이언트 버전을 물을 의무가 없었다.
-
-::: details 원문을 가진 독자를 위한 메모
-- 41장 8절의 클라이언트 9단계와 ISO 11783-10:2015 6.6.2의 대응: 1 = a)+b), 2 = c), 3 = d), 4 = e), 5 = f), 6 = g), 7 = h), 8 = i), 9 = j). 원문은 a)~j) 10개 항목으로 적고, 41장 표의 1단계가 a)와 b)를 합친 것이다.
-- TC 5단계는 6.6.1 a)~e)와 1:1로 대응한다.
-- 단계 1의 250 ms 규칙: ISO 11783-5:2019 4.5.2 d). 단계 3의 메시지: ISO 11783-7 B.23. 단계 4의 6 s 조건: 6.6.3. 단계 5의 Request Version: B.5.2. 단계 9의 전송 메시지: Annex B.
-- 1단계 해설의 "클라이언트는 NAME으로만 유일하게 구분된다"는 5.3에 근거한다.
-:::
 
 <small>근거: ISO 11783-10 5.3, 6.6.1, 6.6.2, 6.6.3</small>
 
@@ -134,7 +121,6 @@ TC 쪽 다섯 단계는 41장 표와 그대로 대응한다. 두 가지만 덧�
 ```python
 MIN_GAP_MS, PERIOD_MS = 200, 2000
 
-
 def tc_status_send_times(change_times_ms, until_ms):
     pending, sent, last = sorted(change_times_ms), [], None
     while True:
@@ -147,7 +133,6 @@ def tc_status_send_times(change_times_ms, until_ms):
             return sent
         sent.append(nxt)
         last = nxt
-
 
 times = tc_status_send_times([2500, 2550, 6100], until_ms=9000)
 print(times)
@@ -179,8 +164,8 @@ assert min(gaps) >= MIN_GAP_MS and max(gaps) <= PERIOD_MS
 
 [41장 8절](/study/isobus/41-tc-basics)의 초기화 절차와 이 장의 셧다운 규칙을 구현 단위로 묶으면 다음 상태가 나온다. 상태 이름은 표준 용어가 아니라 정리용이다.
 
-![TC 클라이언트 연결 상태: 주소 확보, 대기(6 s), TC 탐색, 연결 수립, DDOP를 차례로 지나 운용 상태가 된다. 운용 중 TC Status가 6 s 끊기면 TC 탐색으로 돌아가고, Key Switch Off면 셧다운으로 가며, 셧다운에서 Key Switch가 Not Off로 돌아오면 다시 초기화한다](/images/study-isobus/43-client-connection-states-light.png)
-![TC 클라이언트 연결 상태: 주소 확보, 대기(6 s), TC 탐색, 연결 수립, DDOP를 차례로 지나 운용 상태가 된다. 운용 중 TC Status가 6 s 끊기면 TC 탐색으로 돌아가고, Key Switch Off면 셧다운으로 가며, 셧다운에서 Key Switch가 Not Off로 돌아오면 다시 초기화한다](/images/study-isobus/43-client-connection-states-dark.png)
+![TC 클라이언트 연결 상태](/images/study-isobus/43-client-connection-states-light.png)
+![TC 클라이언트 연결 상태](/images/study-isobus/43-client-connection-states-dark.png)
 
 | 상태 | 하는 일 | 다음 상태로 가는 조건 |
 |---|---|---|
@@ -194,7 +179,7 @@ assert min(gaps) >= MIN_GAP_MS and max(gaps) <= PERIOD_MS
 
 - Activate Response가 오류면 TC/DL은 그 풀을 휘발성 메모리에서 지운다. 다시 활성화하려면 풀을 다시 전송해야 한다. 휘발성 메모리는 전원이 꺼지면 내용이 사라지는 메모리다.
 - TC Status가 끊긴 뒤의 재초기화를 표준은 "초기화 절차를 다시 시작한다"고만 적는다. 이미 주소를 가진 클라이언트라면 TC 탐색부터 다시 밟는 구현이 자연스럽다(추론). 그림의 주황 점선 화살표가 이 추론을 따른 것이다.
-- 단, 셧다운 중의 TC Status 끊김은 예외다. 아래 5절 표의 클라이언트 규칙 d)에 따라 비정상 종료로 보지 않는다.
+- 단, 셧다운 중의 TC Status 끊김은 예외다. 아래 5절의 클라이언트 규칙 d)에 따라 비정상 종료로 보지 않는다.
 
 <small>근거: ISO 11783-10 6.6.2~6.6.4, B.6.11</small>
 
@@ -212,15 +197,21 @@ Key Switch 상태는 Wheel-based speed and distance(PGN 65096) Byte 8 bits 4~3�
 - 2비트 값 네 가지 중 `10`(error)과 `11`(not available)은 특수값이다. 센서가 고장 났거나 그 값을 보낼 수 없는 장치도 메시지 형식은 맞춰 보내야 하므로, "값이 없다"를 나타내는 자리를 따로 둔 것이다.
 - 비트 위치를 실제 프레임에서 읽는 예는 [42장 7절](/study/isobus/42-tc-task)에 있다. 클라이언트는 이 2비트가 `01`에서 `00`으로 바뀌는 순간을 셧다운 시작으로 본다.
 
-| TC | 클라이언트 |
-|---|---|
-| a) "예상치 못한 클라이언트 종료 감지 로직"을 끈다. 한 클라이언트는 바로 꺼지고 다른 클라이언트는 ECU Power를 붙잡고 있을 때, 평소의 6 s 타임아웃 때문에 오퍼레이터에게 쓸데없는 알림이 가지 않게 하려는 것이다 | a) Maintain Power 메시지(Part 7, PGN 65095 `0xFE47`)를 보내 자기 상태를 알리고, 필요하면 이 메시지로 ECU Power·Actuator Power 유지를 요청한다 |
-| b) 활성 DDOP를 가진 클라이언트들의 마지막 Maintain Power 요청 이후 최소 2 s 동안 서비스를 유지한다. 셧다운 중 수집하던 데이터를 올바르게 마무리하기 위해서다 | b) Maximum time of tractor power를 감시해 자기 전원 관리에 쓴다 |
-| c) Key Switch를 계속 감시하다가 Off → Not Off로 돌아오면 TC Status를 끊고 표준 초기화를 다시 한다 | c) TC에 Connection Deactivate를 보내 "예상치 못한 종료"로 보이지 않게 한다 |
-| | d) TC Status나 다른 TC 메시지가 끊겨도 TC의 비정상 종료로 보지 않는다. 따라서 <strong>다른 TC로 연결을 시도하지 않는다</strong> |
-| | e) Key Switch를 계속 감시하다가 Off → Not Off로 돌아오면 재초기화한다 |
+시스템 셧다운이 시작되면 TC는 다음과 같이 한다.
 
-표를 시간 순서로 엮어 보면 이렇다.
+- a) "예상치 못한 클라이언트 종료 감지 로직"을 끈다. 한 클라이언트는 바로 꺼지고 다른 클라이언트는 ECU Power를 붙잡고 있을 때, 평소의 6 s 타임아웃 때문에 운전자에게 쓸데없는 알림이 가지 않게 하려는 것이다.
+- b) 활성 DDOP를 가진 클라이언트들의 마지막 Maintain Power 요청 뒤 적어도 2 s 동안 서비스를 유지한다. 셧다운 중에 모으던 데이터를 올바르게 마무리하기 위해서다.
+- c) Key Switch를 계속 감시하다가 Off에서 Not Off로 돌아오면 TC Status를 끊고 표준 초기화를 다시 한다.
+
+클라이언트가 할 일은 다음과 같다.
+
+- a) Maintain Power 메시지(Part 7, PGN 65095 `0xFE47`)를 보내 자기 상태를 알리고, 필요하면 이 메시지로 ECU Power와 Actuator Power를 유지해 달라고 요청한다.
+- b) Maximum time of tractor power를 감시해 자기 전원 관리에 쓴다.
+- c) TC에 Connection Deactivate를 보내 "예상치 못한 종료"로 보이지 않게 한다.
+- d) TC Status나 다른 TC 메시지가 끊겨도 TC의 비정상 종료로 보지 않는다. 따라서 <strong>다른 TC로 연결을 시도하지 않는다</strong>.
+- e) Key Switch를 계속 감시하다가 Off에서 Not Off로 돌아오면 재초기화한다.
+
+이것을 시간 순서로 엮어 보면 이렇다.
 
 1. 오퍼레이터가 키를 끈다. Key Switch 상태가 `01`에서 `00`이 된다.
 2. 클라이언트는 Maintain Power로 "아직 정리 중이니 전원을 잠시 유지해 달라"고 요청하고, 남은 전원 시간을 지켜본다.
@@ -234,7 +225,7 @@ Key Switch 상태는 Wheel-based speed and distance(PGN 65096) Byte 8 bits 4~3�
 - 버전 3 이하 클라이언트도 경고 없이 통신을 끊을 수 있다. 일부 구버전 클라이언트는 Key Switch를 아예 보지 않고 전원이 끊길 때까지 평소처럼 동작한다.
 
 ::: warning 셧다운을 끊김으로 오해하는 구현
-키를 끄자마자 클라이언트가 "TC 연결 끊김" 경고를 띄우거나 TC 번호 2로 갈아타면 위 표의 클라이언트 d) 위반이다. 반대로 TC가 키 오프 직후 클라이언트들의 Client Task 끊김마다 경고를 띄우면 TC a) 위반이다. 양쪽 모두 Key Switch Off 이후의 끊김을 정상으로 다뤄야 한다.
+키를 끄자마자 클라이언트가 "TC 연결 끊김" 경고를 띄우거나 TC 번호 2로 갈아타면 위의 클라이언트 규칙 d) 위반이다. 반대로 TC가 키 오프 직후 클라이언트들의 Client Task 끊김마다 경고를 띄우면 TC a) 위반이다. 양쪽 모두 Key Switch Off 이후의 끊김을 정상으로 다뤄야 한다.
 :::
 
 <small>근거: ISO 11783-10 6.6.4, 6.6.4.1, 6.6.4.2, B.6.10. ISO 11783-7 A.11, A.12, B.4</small>
@@ -254,12 +245,6 @@ Key Switch 상태는 Wheel-based speed and distance(PGN 65096) Byte 8 bits 4~3�
 
 <small>근거: ISO 11783-10 6.6.3, 6.6.4.3</small>
 
-::: tip 정리
-- 초기화에서 버전 4가 바꾼 것은 버전 질의·응답 의무와 WSM 한정이다.
-- 활성화 중에도 TC Status는 2 s 주기와 200 ms 간격을 지키며 Busy를 보고한다. 6 s 끊김 처리는 TC와 클라이언트가 대칭이다.
-- Key Switch Off 이후의 끊김은 정상 셧다운이다. 클라이언트는 Maintain Power와 Deactivate를 보내고 다른 TC로 옮기지 않는다.
-:::
-
 ## 7. 연결 메시지의 공통 틀: PGN 51968
 
 이제 메시지 바이트를 읽을 차례다. TC와 클라이언트가 주고받는 메시지는 모두 같은 틀을 쓰므로, 이 틀을 먼저 알면 뒤의 메시지들이 쉽게 읽힌다.
@@ -272,7 +257,7 @@ TC 관련 메시지는 모두 Process Data PG 하나를 쓴다. Data page 0, PDU
 우체국 봉투 하나(PGN 51968)에 여러 종류의 서류를 넣고, 서류 첫 칸(Byte 1 아래쪽 4비트)에 서류 종류를 적는 방식이라고 생각하면 된다. 받는 쪽은 봉투 번호가 아니라 첫 칸을 보고 서류를 나눈다.
 
 | Command | 메시지 | 기본 우선순위 | 목적지 |
-|---|---|---|---|
+|---|---|---:|---|
 | `0x0` | Technical data: Request Version, Version, Request Identify TC, Identify TC response | 5 | 지정(Request Identify TC는 보통 전역) |
 | `0x1` | Device descriptor: Structure Label부터 Object-pool Activate/Deactivate까지 | 5 | 지정 |
 | `0xE` | Task Controller Status | 3 | 전역 |
@@ -305,18 +290,14 @@ Command에 따라 우선순위를 3·4·5로 나눈 것은 버전 4다. 버전 3
 
 이 장에서 볼 세 메시지의 8바이트 배치를 한 그림에 모았다. 칸마다 위 글자가 값이나 이름, 아래 글자가 짧은 설명이다. N/A(not available)는 "이 칸은 해당 없음"을 뜻하는 특수값 `FF`다.
 
-![Version, TC Status, Client Task 세 메시지의 8바이트 배치 비교: Version은 Byte 1 0x10 뒤에 버전·부팅 시간·옵션 2바이트·붐·섹션·채널 수가 오고, TC Status는 0xFE와 not available FF 세 바이트 뒤에 상태 비트·클라이언트 SA·처리 중인 명령·예약이 오며, Client Task는 0xFF와 FF 세 바이트 뒤에 Task totals active를 되돌리는 상태 바이트와 0으로 채운 예약 바이트가 온다](/images/study-isobus/18-connection-messages-layout-light.png)
-![Version, TC Status, Client Task 세 메시지의 8바이트 배치 비교: Version은 Byte 1 0x10 뒤에 버전·부팅 시간·옵션 2바이트·붐·섹션·채널 수가 오고, TC Status는 0xFE와 not available FF 세 바이트 뒤에 상태 비트·클라이언트 SA·처리 중인 명령·예약이 오며, Client Task는 0xFF와 FF 세 바이트 뒤에 Task totals active를 되돌리는 상태 바이트와 0으로 채운 예약 바이트가 온다](/images/study-isobus/18-connection-messages-layout-dark.png)
+![Version, TC Status, Client Task 세 메시지의 8바이트 배치 비교](/images/study-isobus/18-connection-messages-layout-light.png)
+![Version, TC Status, Client Task 세 메시지의 8바이트 배치 비교](/images/study-isobus/18-connection-messages-layout-dark.png)
 
 <small>근거: ISO 11783-10 B.1.1, B.2</small>
 
 ## 8. Version 메시지: 버전과 능력 알리기 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
-연결 초기에 TC와 클라이언트는 서로 "몇 버전이고, 무엇을 할 수 있는지"를 묻고 답한다. 이 절은 그 질문과 답의 바이트를 읽는다. 이 절의 바이트 표는 모두 같은 방식으로 읽는다. Byte 번호는 1부터 세고, "bit 1"은 그 바이트의 가장 낮은 자리 비트, "bits 8~5"는 위쪽 4비트다.
+연결 초기에 TC와 클라이언트는 서로 "몇 버전이고, 무엇을 할 수 있는지"를 묻고 답한다. 이 절의 바이트 표는 모두 같은 방식으로 읽는다. Byte 번호는 1부터 세고, "bit 1"은 그 바이트의 가장 낮은 자리 비트, "bits 8~5"는 위쪽 4비트다.
 
 ### Request Version과 Version
 
@@ -330,18 +311,33 @@ Byte 1의 아래 4비트(0000)가 Command "technical data"이고, 위 4비트(00
 
 Version은 그 응답이다. Byte 1 = `0x10`(bits 8~5 = 0001 Version)이다.
 
-| Byte | 필드 | 값과 규칙 | 정의된 버전 |
-|---|---|---|---|
-| 1 | Command·파라미터 | `0x10` | |
-| 2 | 버전 번호 | 0 = DIS, 1 = FDIS.1, 2 = FDIS.2·초판 IS, 3 = 2판 DIS(E2.DIS), 4 = 2판 FDIS·IS(E2.FDIS/E2.IS) | |
-| 3 | Boot time | 전원 사이클부터 첫 TC Status 송신까지 걸리는 최대 초. 정보가 없으면 `FF`. TC·DL만 의미 있는 값을 넣고 <strong>클라이언트는 `FF`</strong> | v3 |
-| 4 | Provided options | bit 1 TC-BAS(documentation, task total을 어느 수준에서든 처리), bit 2 위치 기반 제어 없는 TC-GEO(위치 기반 로깅), bit 3 위치 기반 제어 있는 TC-GEO, bit 4 peer control assignment, bit 5 TC-SC, bits 6~8 = 0(예약) | v3 |
-| 5 | Provided options byte 2 | 전부 0(예약) | v3 |
-| 6 | 섹션 제어 붐 수 | TC는 지원하는 최대치, 클라이언트는 제어할 수 있는 수. 섹션 제어 붐 = Section Control State DDI(160)를 참조하는 DPD를 가진 DeviceElement | v3 |
-| 7 | 섹션 수 | 모든 붐의 섹션 합. TC는 최대치, 클라이언트는 제어 가능한 수 | v3 |
-| 8 | 위치 기반 제어 채널 수 | TC는 최대치, 클라이언트는 제어 가능한 수. 채널 = Prescription Control State DDI(158)를 참조하는 DPD를 가진 DeviceElement | v3 |
+| Byte | 필드 | 정의된 버전 |
+|---:|---|---|
+| 1 | Command·파라미터(`0x10`) | |
+| 2 | 버전 번호 | |
+| 3 | Boot time | 버전 3 |
+| 4 | Provided options | 버전 3 |
+| 5 | Provided options byte 2 | 버전 3 |
+| 6 | 섹션 제어 붐 수 | 버전 3 |
+| 7 | 섹션 수 | 버전 3 |
+| 8 | 위치 기반 제어 채널 수 | 버전 3 |
 
-표의 낯선 말을 풀면 다음과 같다.
+버전 번호(Byte 2)는 판이 아니라 초안 단계까지 나눠 센 번호다. 0은 DIS, 1은 FDIS.1, 2는 FDIS.2와 초판 IS, 3은 2판 DIS(E2.DIS), 4는 2판 FDIS와 IS(E2.FDIS/E2.IS)다.
+
+Boot time(Byte 3)은 전원이 들어온 뒤 첫 TC Status를 보내기까지 걸리는 최대 시간(초)이다. 모르면 `FF`다. TC와 DL만 뜻이 있는 값을 넣고 <strong>클라이언트는 `FF`</strong>를 적는다.
+
+Provided options(Byte 4)는 지원하는 기능을 비트로 알린다. Byte 5는 전부 0(예약)이다.
+
+- bit 1: TC-BAS(documentation, task total을 어느 수준에서든 처리)
+- bit 2: 위치 기반 제어가 없는 TC-GEO(위치 기반 로깅)
+- bit 3: 위치 기반 제어가 있는 TC-GEO
+- bit 4: peer control assignment
+- bit 5: TC-SC
+- bit 6~8: 0(예약)
+
+Byte 6~8에는 TC라면 지원하는 최대치를, 클라이언트라면 제어할 수 있는 수를 적는다. 섹션 제어 붐은 Section Control State DDI(160)를 참조하는 DPD를 가진 DeviceElement이고, 섹션 수는 모든 붐의 섹션을 더한 것이다. 위치 기반 제어 채널은 Prescription Control State DDI(158)를 참조하는 DPD를 가진 DeviceElement다.
+
+낯선 말을 풀면 다음과 같다.
 
 - DIS, FDIS, IS는 국제 표준이 만들어지는 단계 이름이다. DIS(Draft International Standard)는 초안, FDIS(Final DIS)는 최종 초안, IS는 발행된 표준이다. E2는 2판(Edition 2)이다. 현재 판(2015년 2판)이 버전 4다.
 - Boot time은 "전원을 켜고 몇 초 안에 TC Status를 보내기 시작하는가"다. 클라이언트가 TC를 얼마나 기다릴지 정할 때 쓴다([44장](/study/isobus/44-tc-multi-dl-functionality)).
@@ -385,10 +381,8 @@ TC → 클라이언트:  10 04 0A 1F 00 02 18 04
 ```python
 PROCESS_DATA_PF = 0xCB
 
-
 def can_id(priority, da, sa):
     return (priority << 26) | (PROCESS_DATA_PF << 16) | (da << 8) | sa
-
 
 OPTION_BITS = {
     0x01: "TC-BAS",
@@ -397,7 +391,6 @@ OPTION_BITS = {
     0x08: "peer control",
     0x10: "TC-SC",
 }
-
 
 def decode_version(data):
     assert len(data) == 8
@@ -412,7 +405,6 @@ def decode_version(data):
         "sections": data[6],
         "channels": data[7],
     }
-
 
 tc_version = decode_version(bytes.fromhex("10 04 0A 1F 00 02 18 04"))
 client_version = decode_version(bytes.fromhex("10 04 FF 11 00 01 07 00"))
@@ -465,10 +457,6 @@ ProvidedCapabilities 값 1·2·4·8·16은 Version 메시지 Byte 4의 bit 1~5�
 
 ## 9. TC Status와 Client Task (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
 2 s마다 오가는 두 주기 메시지의 바이트를 읽는다. TC Status는 TC의 상태 보고, Client Task는 클라이언트의 생존 신고다.
 
 ### Task Controller Status
@@ -499,12 +487,12 @@ Byte 1~4는 Process Data 메시지가 평소에 element number(값의 주인인 
 - element number·DDI의 not available 값은 버전 2에서 도입됐고, 클라이언트는 TC Status를 처리할 때 이 필드를 무시해야 한다.
 - Byte 8은 "예약"이라고만 적혀 있고 채움 값이 없다. 아래 예제는 `FF`로 둔 가정이고, 수신 측은 Byte 8 값에 의존하지 않는 편이 안전하다(추론).
 
-| 바이트 열 | 해석 |
-|---|---|
-| `FE FF FF FF 01 00 00 FF` | bit 1만 1: 태스크 실행 중, Busy 아님 |
-| `FE FF FF FF 09 80 81 FF` | bit 1 + bit 4: 태스크 실행 중이면서 SA `0x80` 클라이언트의 device descriptor 명령 `0x81`(Object-pool Activate/Deactivate)을 처리 중 |
+TC Status 두 개를 풀어 보면 다음과 같다.
 
-두 번째 줄을 한 바이트씩 읽어 보자.
+- `FE FF FF FF 01 00 00 FF`: bit 1만 1이다. 태스크를 실행하고 있고 바쁘지 않다.
+- `FE FF FF FF 09 80 81 FF`: bit 1과 bit 4가 1이다. 태스크를 실행하면서, SA `0x80`인 클라이언트의 device descriptor 명령 `0x81`(Object-pool Activate/Deactivate)을 처리하고 있다.
+
+두 번째 프레임을 한 바이트씩 읽어 보자.
 
 1. Byte 1 `FE`: TC Status 메시지다.
 2. Byte 2~4 `FF FF FF`: 쓰지 않는 칸이다.
@@ -538,13 +526,9 @@ TC/DL은 이 메시지의 element·DDI 필드를 무시한다. bit 1을 되돌�
 
 ## 10. Connection Deactivate의 실체 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
+셧다운(5절)과 다른 TC로 옮기기([44장](/study/isobus/44-tc-multi-dl-functionality))에서 "Connection Deactivate를 보낸다"고 했다. 그런데 이것은 별도의 메시지가 아니다.
 
-셧다운(5절)과 다른 TC로 옮기기([44장](/study/isobus/44-tc-multi-dl-functionality))에서 "Connection Deactivate를 보낸다"고 했다. 이 절은 그 메시지가 실제로 어떻게 생겼는지 본다.
-
-셧다운과 TC 옮기기에서 말하는 Connection Deactivate는 별도 메시지가 아니다. DDOP를 활성화할 때 쓰는 Object-pool Activate/Deactivate 명령의 Byte 2를 0으로 보낸 것이다. Byte 2가 `FF`면 activate, 0이면 deactivate이고, deactivate는 "클라이언트가 의도적으로 연결을 끊는다"는 뜻이다. Byte 2 = 0의 정의는 버전 4에서 들어왔다.
+DDOP를 활성화할 때 쓰는 Object-pool Activate/Deactivate 명령의 Byte 2를 0으로 보낸 것이다. Byte 2가 `FF`면 activate, 0이면 deactivate이고, deactivate는 "클라이언트가 의도적으로 연결을 끊는다"는 뜻이다. Byte 2 = 0의 정의는 버전 4에서 들어왔다.
 
 ```
 81 00 FF FF FF FF FF FF    Object-pool Deactivate (클라이언트 → TC)
@@ -566,10 +550,8 @@ TC/DL은 이 메시지의 element·DDI 필드를 무시한다. bit 1을 되돌�
 ```python
 PROCESS_DATA_PF = 0xCB
 
-
 def can_id(priority, da, sa):
     return (priority << 26) | (PROCESS_DATA_PF << 16) | (da << 8) | sa
-
 
 def tc_status(totals_active, saving=False, reading=False, busy_client=None, out_of_memory=False):
     busy = busy_client is not None
@@ -578,10 +560,8 @@ def tc_status(totals_active, saving=False, reading=False, busy_client=None, out_
     client_sa, b6_byte1 = busy_client if busy else (0x00, 0x00)
     return bytes([0xFE, 0xFF, 0xFF, 0xFF, status, client_sa, b6_byte1, 0xFF])
 
-
 def client_task(totals_active_echo):
     return bytes([0xFF, 0xFF, 0xFF, 0xFF]) + int(totals_active_echo).to_bytes(4, "little")
-
 
 CLIENT_SA, TC_SA = 0x80, 0xF7
 OBJECT_POOL_ACTIVATE_BYTE1 = 0x81

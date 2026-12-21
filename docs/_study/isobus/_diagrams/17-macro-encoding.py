@@ -29,7 +29,7 @@ def draw(d):
 
     # 행 2: 16비트 참조
     y2 = 28
-    row_label(y2, "16비트 참조\n(4바이트, v5 이상)")
+    row_label(y2, "16비트 참조\n(4바이트, 버전 5부터)")
     xs = [X0 + i * (BW + GAP) for i in range(4)]
     cell(xs[0], y2, BW, "FF", "확장 참조 표시", "gray")
     cell(xs[1], y2, BW, "2C", "Macro ID 하위", "brown")

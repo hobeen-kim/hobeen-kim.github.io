@@ -28,11 +28,11 @@ next: /study/isobus/47-tc-totals-logging-peer
 
 은행 창구의 서식을 떠올려 보자. 같은 크기의 용지라도 맨 위 칸에 "입금", "조회", "해지" 중 무엇을 표시했느냐에 따라 아래 칸을 읽는 법이 달라진다. 프로세스 데이터 메시지도 같다. 45장에서 본 것처럼 Byte 1 아래 4비트가 명령이고, 이 명령에 따라 나머지 바이트의 뜻이 달라진다. 이 장은 가장 자주 쓰는 명령 세 가지를 먼저 익히고, 16가지 명령 전체 지도, 명령에 대한 답장인 PDACK, 측정을 거는 명령(measurement)의 세부를 차례로 본다.
 
-이 장에서 TC(Task Controller)는 TC 서버를, 클라이언트는 TC에 연결해 일하는 작업기 쪽 ECU를 말한다.
+앞으로 TC(Task Controller)라고 하면 TC 서버를, 클라이언트라고 하면 TC에 연결해 일하는 작업기 쪽 ECU를 말한다.
 
 ## 1. 먼저 알아야 할 명령 세 가지
 
-명령 값은 16가지지만 실제 버스 로그의 대부분은 세 가지다. 이 절은 그 셋을 예시 프레임과 함께 먼저 본다. 나머지는 2절의 지도에서 필요할 때 찾으면 된다. 예시는 모두 45장의 살포기에서 섹션 3(Element 3)을 대상으로 한다.
+명령 값은 16가지지만 실제 버스 로그의 대부분은 세 가지다. 그 셋을 예시 프레임과 함께 먼저 보자. 나머지는 2절의 지도에서 필요할 때 찾으면 된다. 예시는 모두 45장의 살포기에서 섹션 3(Element 3)을 대상으로 한다.
 
 | 하고 싶은 일 | 명령 | 보내는 쪽 → 받는 쪽 | 예시 프레임 | 뜻 |
 |---|---|---|---|---|
@@ -54,29 +54,22 @@ TC가 목표값을 내릴 때도 3을 쓴다. 클라이언트는 받아들이면
 
 measurement 명령은 값을 나르지 않고 "언제 값을 보내라"를 설정한다. 4는 시간 간격(ms), 5는 거리 간격(mm), 6과 7은 임계값, 8은 변화량이다. 클라이언트는 수락하면 PDACK(오류 없음)와 함께 그 시점의 값을 한 번 보내고, 그 뒤로 조건이 될 때마다 Value command(3)로 값을 보낸다(7절).
 
-::: tip 정리
-- 2는 "알려 달라", 3은 "값은 이것이다(또는 이 값으로 맞춰라)", 4~8은 "이 조건마다 알려 달라"다.
-- 3으로 설정하면 성공은 조용하고 실패만 PDACK로 온다.
-:::
-
 ## 2. Command 니블 전체 지도: `0x0`부터 `0xF`까지
 
-이 절은 16가지 명령 값 전체를 한 표로 본다. 받은 메시지를 해석하는 프로그램(파서)은 이 니블부터 보고 나머지 바이트를 읽는 방법을 고른다.
+45장과 1절은 command 2, 3, 4~8, A, D만 다뤘다. 명령 값은 Byte 1의 하위 4비트(SPN 5199)에 적으므로 모두 16가지(0~15)이고, 값마다 나머지 바이트를 읽는 법이 다르다. 그래서 받은 메시지를 해석하는 프로그램(파서)은 이 니블부터 보고 갈라져야 한다. SPN(Suspect Parameter Number)은 메시지 안의 값 하나하나에 붙인 번호다([9장](/study/isobus/09-j1939-message)).
 
-45장과 1절은 command 2·3·4~8·A·D만 다뤘다. Byte 1 하위 4비트(SPN 5199, 0~15)는 16개 값을 가질 수 있고, 값마다 나머지 바이트를 읽는 법이 다르다. SPN(Suspect Parameter Number)은 메시지 안의 값 하나하나에 붙인 번호다([9장](/study/isobus/09-j1939-message)). 수신 측 파서는 이 니블부터 분기해야 한다.
-
-![명령 니블 16개 지도: 0x0과 0x1은 하위 명령형, 0x2~0x8과 0xA는 공통형, 0x9와 0xD는 전용형, 0xE와 0xF는 상태형, 0xB와 0xC는 예약이다. 처음 익힐 2, 3, 4~8은 굵은 테두리로 표시했다](/images/study-isobus/46-command-nibble-map-light.png)
-![명령 니블 16개 지도: 0x0과 0x1은 하위 명령형, 0x2~0x8과 0xA는 공통형, 0x9와 0xD는 전용형, 0xE와 0xF는 상태형, 0xB와 0xC는 예약이다. 처음 익힐 2, 3, 4~8은 굵은 테두리로 표시했다](/images/study-isobus/46-command-nibble-map-dark.png)
+![명령 니블 16개 지도: 0x0과 0x1은 하위 명령형, 0x2~0x8과 0xA는 공통형, 0x9와 0xD는 전용형, 0xE와 0xF는 상태형, 0xB와 0xC는 예약이다](/images/study-isobus/46-command-nibble-map-light.png)
+![명령 니블 16개 지도: 0x0과 0x1은 하위 명령형, 0x2~0x8과 0xA는 공통형, 0x9와 0xD는 전용형, 0xE와 0xF는 상태형, 0xB와 0xC는 예약이다](/images/study-isobus/46-command-nibble-map-dark.png)
 
 표 읽는 법은 다음과 같다.
 - "길이"는 메시지의 바이트 수다. 8을 넘으면 여러 프레임으로 나눠 보낸다([15장](/study/isobus/15-tp-bam-cmdt)의 TP).
 - "기본 우선순위"는 3절에서 보는 CAN 우선순위다.
 - "나머지 바이트"는 명령 니블을 뺀 나머지를 어떻게 읽는지다. "공통 배치"는 45장에서 조립한 Element 12비트 + DDI 16비트 + 값 32비트 배치다.
 - DL은 Data Logger(TC처럼 값을 기록하지만 제어는 하지 않는 장치, [44장](/study/isobus/44-tc-multi-dl-functionality)), CF는 Control Function(버스에서 주소 하나를 쓰는 제어 기능)이다.
-- (v4)는 ISO 11783-10(TC를 정하는 표준 문서) 버전 4에서 생긴 명령이라는 표시다.
+- (버전 4)는 ISO 11783-10(TC를 정하는 표준 문서) 버전 4에서 생긴 명령이라는 표시다.
 
 | Command | 이름 | 대표 흐름 | 길이 | 기본 우선순위 | 나머지 바이트 |
-|---|---|---|---|---|---|
+|---|---|---|---|---:|---|
 | `0x0` | Technical capabilities | TC ↔ 클라이언트 | 8 | 5 | 상위 니블 = 하위 명령(버전·기술 정보) |
 | `0x1` | Device descriptor | 클라이언트 ↔ TC/DL | 8 이상 | 5 | 상위 니블 = 하위 명령(DDOP 관리) |
 | `0x2` | Request value | TC → 클라이언트 | 8 | 5 | 공통 배치 |
@@ -86,8 +79,8 @@ measurement 명령은 값을 나르지 않고 "언제 값을 보내라"를 설�
 | `0x6` | Measurement: minimum threshold | TC/DL → 클라이언트 | 8 | 5 | 공통 배치, 값 = 하한 |
 | `0x7` | Measurement: maximum threshold | TC/DL → 클라이언트 | 8 | 5 | 공통 배치, 값 = 상한 |
 | `0x8` | Measurement: change threshold | TC/DL → 클라이언트 | 8 | 5 | 공통 배치, 값 = 변화량 |
-| `0x9` | Peer control assignment (v4) | TC → CF, 응답 CF → TC | 14 / 8 | 5 | 전용 배치(47장) |
-| `0xA` | Set Value and Acknowledge (v4) | TC → 클라이언트 | 8 | 3 | 공통 배치 |
+| `0x9` | Peer control assignment (버전 4) | TC → CF, 응답 CF → TC | 14 / 8 | 5 | 전용 배치(47장) |
+| `0xA` | Set Value and Acknowledge (버전 4) | TC → 클라이언트 | 8 | 3 | 공통 배치 |
 | `0xB`, `0xC` | 예약 | - | - | - | - |
 | `0xD` | PDACK | 양방향 | 8 | 4 | 전용 배치(5절) |
 | `0xE` | Task Controller Status | TC/DL → 전역 | 8 | 3 | 상태 배치(43장) |
@@ -100,28 +93,24 @@ measurement 명령은 값을 나르지 않고 "언제 값을 보내라"를 설�
 - <strong>하위 명령형(`0x0`·`0x1`)</strong>: Byte 1 상위 니블이 element number가 아니라 하위 명령이다. `0x0`의 Version 계열은 [43장 TC 연결 관리](/study/isobus/43-tc-connection)에서, `0x1`의 DDOP 관리 명령은 [50장 DDOP 전송과 설계 점검](/study/isobus/50-ddop-commands-design)에서 다룬다.
 - <strong>공통형(`0x2`~`0x8`, `0xA`)</strong>: 45장에서 조립한 Command 4비트 + Element 12비트 + DDI 16비트 + 값 32비트다.
 - <strong>전용형(`0x9`, `0xD`)</strong>: 앞 4바이트는 공통형과 같고, 5바이트째부터 뜻이 달라진다.
-- <strong>상태형(`0xE`, `0xF`)</strong>: element number와 DDI 자리를 not available(`FFF`, `FFFF`)로 채우고 Byte 5부터 상태 비트를 싣는다. not available은 "이 자리는 해당 없음"을 뜻하는 특수값으로, 모든 비트를 1로 채워 표시한다. 이 not available 표기는 버전 2에서 도입됐고, 받는 쪽은 이 필드를 무시해야 한다. 송신 주기와 연결 유지 규칙은 [43장 TC 연결 관리](/study/isobus/43-tc-connection)를 본다.
+- <strong>상태형(`0xE`, `0xF`)</strong>: element number와 DDI 자리를 not available(`FFF`, `FFFF`)로 채우고 Byte 5부터 상태 비트를 싣는다. not available은 "이 자리는 해당 없음"을 뜻하는 특수값으로, 모든 비트를 1로 채워 표시한다. 이 not available 표기는 버전 2에서 도입됐고, 받는 쪽은 이 필드를 무시해야 한다. 전송 주기와 연결 유지 규칙은 [43장 TC 연결 관리](/study/isobus/43-tc-connection)를 본다.
 
 <small>근거: ISO 11783-10 B.1.1, Table B.1, B.3~B.8</small>
 
 ## 3. 기본 우선순위와 CAN ID (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
-이 절은 같은 PGN인데도 명령에 따라 CAN ID가 달라지는 이유를 본다. CAN 로그를 필터로 거를 때 꼭 필요한 내용이다.
+같은 PGN인데도 명령에 따라 CAN ID가 달라진다. CAN 로그를 필터로 거를 때 꼭 알아야 하는 성질이다.
 
 ### 기본 우선순위는 버전 4에서 세 단계가 됐다
 
 Process Data 메시지의 PGN(Parameter Group Number, 메시지 종류 번호)은 51968(`0xCB00`), PDU format(PF, PGN 안에서 메시지 종류를 가르는 바이트)은 203이다. PF가 240보다 작은 PDU1 형식이라 PS 자리에 목적지 주소(DA, Destination Address)가 들어간다([9장](/study/isobus/09-j1939-message)). 데이터 길이는 가변이고 최소 8바이트다.
 
-기본 우선순위는 command마다 다르다. 3·A·E·F는 3, D는 4, 나머지(0·1·2·4~9)는 5다. 버전 3까지는 모두 3이었다. 표준은 이렇게 나눈 이유를 "ISO 11783-3의 우선순위 권고에 맞춰, 제어·연결 유지 메시지를 요청·확인 메시지보다 높게 두기 위해서"라고 밝힌다. ISO 11783-3은 데이터 링크 계층(CAN 프레임으로 메시지를 주고받는 규칙)을 정하는 표준 문서다. 우선순위는 숫자가 작을수록 높다. 값 설정(3·A)과 상태(E·F)가 가장 높고, 확인(D)이 그다음, 요청과 측정 설정이 가장 낮다.
+기본 우선순위는 command마다 다르다. 3·A·E·F는 3, D는 4, 나머지(0·1·2·4~9)는 5다. 버전 3까지는 모두 3이었다. 이렇게 나눈 것은 기계를 제어하고 연결을 유지하는 메시지가, 요청이나 확인 메시지보다 먼저 나가게 하기 위해서다. 우선순위는 숫자가 작을수록 높다. 값 설정(3·A)과 상태(E·F)가 가장 높고, 확인(D)이 그다음, 요청과 측정 설정이 가장 낮다.
 
 우선순위는 29비트 CAN ID의 맨 앞 3비트다. 그래서 PGN이 같아도 command에 따라 ID가 달라진다. TC의 SA(Source Address, 보낸 쪽 주소)를 `0xF7`(=247), 클라이언트 SA를 `0x80`(=128)으로 두면(예시 값) 다음과 같다.
 
 | 메시지 | 우선순위 | DA | SA | 29비트 CAN ID |
-|---|---|---|---|---|
+|---|---:|---|---|---|
 | TC → 클라이언트 Value command(3) | 3 | `0x80` | `0xF7` | `0x0CCB80F7` |
 | TC → 클라이언트 Request value(2) | 5 | `0x80` | `0xF7` | `0x14CB80F7` |
 | 클라이언트 → TC PDACK(D) | 4 | `0xF7` | `0x80` | `0x10CBF780` |
@@ -136,7 +125,7 @@ CAN 로그에서 Process Data를 CAN ID 하나(`0x0CCB80F7` 같은)로 거르면
 
 그 밖에 메시지 전체에 걸리는 규칙은 다음과 같다.
 
-- 전역 목적지(`0xFF`=255, 버스의 모든 장치)로도 보낼 수 있다. 다만 컨트롤러는 자기에게 주소 지정된 것으로 판단한 메시지만 처리한다.
+- 전역 목적지(`0xFF`=255, 버스의 모든 장치)로도 보낼 수 있다. 다만 컨트롤러는 자기에게 온 메시지만 처리하는 것이 좋다.
 - Process Data 메시지는 "Task totals active" 비트(태스크가 진행 중이라는 TC Status의 표시, 43장) 값과 무관하게 버스에 나타날 수 있고, TC·DL과 클라이언트 사이 통신 밖에서도 나타날 수 있다. 47장의 peer control에서 setpoint를 내는 쪽(source)이 받는 쪽(user)에게 직접 보내는 Value command가 그 예다.
 - 독점(proprietary, 제조사가 자체로 정한) DDI를 담아도 메시지 형식은 이 장에서 보는 형식을 그대로 따른다. DDI 범위는 [47장](/study/isobus/47-tc-totals-logging-peer)에서 본다.
 - 버전 4부터 TC 하나는 버스에서 CF 하나로 나타나야 하고, TC와의 통신은 Working Set Master만 한다. multi-member Working Set(여러 ECU가 모여 작업기 하나를 이루는 묶음, [26장](/study/isobus/26-isobus-network-mgmt))은 VT 연결용으로는 그대로 선언할 수 있지만, TC와는 Master만 말한다.
@@ -145,7 +134,7 @@ CAN 로그에서 Process Data를 CAN ID 하나(`0x0CCB80F7` 같은)로 거르면
 
 ## 4. Value command(3)와 Set Value and Acknowledge(`0xA`)
 
-이 절은 값을 설정하는 두 명령을 비교한다. 둘 다 같은 바이트 배치를 쓰지만, 성공했을 때 답이 오느냐가 다르다.
+값을 설정하는 명령은 둘이다. 둘 다 같은 바이트 배치를 쓰지만, 성공했을 때 답이 오느냐가 다르다.
 
 ### Value command(3)는 응답이면서 설정이다
 
@@ -180,20 +169,14 @@ A를 쓸 때 조심할 점은 세 가지다.
 
 <small>근거: ISO 11783-10 Table B.1, B.7, 6.6.2 f)·g), 6.8, 6.8.2, F.3.5.1, F.3.5.5</small>
 
-::: tip 정리
-- Command 니블이 메시지 구조를 정한다. `0x0`·`0x1`은 하위 명령형, `0x2`~`0x8`·`0xA`는 공통형, `0x9`·`0xD`는 전용형, `0xE`·`0xF`는 상태형이다.
-- 기본 우선순위는 버전 4부터 3(3·A·E·F), 4(D), 5(나머지)로 나뉜다.
-- Command 3은 응답과 설정을 겸한다. 설정의 성공 확인까지 필요하면 버전 4의 A를 쓴다.
-:::
-
 ## 5. PDACK: 명령에 대한 확인 응답
 
 명령을 보낸 쪽은 상대가 받아들였는지 알아야 다음 일을 할 수 있다. PDACK는 그 답장이다. 택배의 배송 완료 문자와 반송 안내를 합친 것과 비슷하다. 어느 택배(명령)에 대한 알림인지, 잘 받았는지, 못 받았다면 왜인지를 함께 적는다.
 
 PDACK(Process Data Acknowledge)는 클라이언트(Working Set Master)나 TC/DL이 명령 또는 process data를 수락·거부할 때 보내는 응답이다. 45장 4절에서는 오류 코드의 이름만 나열했다. 여기서는 바이트 단위로 연다.
 
-![PDACK 8바이트 배치: Byte 1 하위 니블 1101(D)과 element 하위 니블, Byte 2 element 상위 8비트, Byte 3~4 DDI, Byte 5 오류 코드 8비트, Byte 6 하위 니블의 응답 대상 command(v4), Byte 7~8 예약 FF](/images/study-isobus/19-pdack-layout-light.png)
-![PDACK 8바이트 배치: Byte 1 하위 니블 1101(D)과 element 하위 니블, Byte 2 element 상위 8비트, Byte 3~4 DDI, Byte 5 오류 코드 8비트, Byte 6 하위 니블의 응답 대상 command(v4), Byte 7~8 예약 FF](/images/study-isobus/19-pdack-layout-dark.png)
+![PDACK의 8바이트에 명령, element, DDI, 오류 코드, 응답할 명령이 놓인 배치](/images/study-isobus/19-pdack-layout-light.png)
+![PDACK의 8바이트에 명령, element, DDI, 오류 코드, 응답할 명령이 놓인 배치](/images/study-isobus/19-pdack-layout-dark.png)
 
 표 읽는 법: 바이트 번호는 1부터, 한 바이트의 비트는 가장 낮은 자리가 bit 1이다. "해당 없음일 때" 칸은 그 필드가 이번 응답과 관계없을 때 채우는 not available 값이다. 예약 자리는 표준이 나중을 위해 비워 둔 곳이라 모든 비트를 1로 채워 보낸다.
 
@@ -228,7 +211,7 @@ PDACK(Process Data Acknowledge)는 클라이언트(Working Set Master)나 TC/DL�
 |---|---|---|
 | 2 Request value | Value command(3)로 값 회신 | PDACK(오류 비트) |
 | 3 Value command | 회신 없음 | PDACK(오류 비트) |
-| 4~8 measurement | PDACK(오류 0) + 측정 시작 시점 값(v4) | PDACK(오류 비트) |
+| 4~8 measurement | PDACK(오류 0) + 측정 시작 시점 값(버전 4) | PDACK(오류 비트) |
 | 9 peer control assignment | 같은 메시지를 Ack 모드로 회신(47장) | PDACK(오류 비트) |
 | A Set Value and Acknowledge | PDACK(오류 0) | PDACK(오류 비트) |
 | 0, 1 하위 명령 | 각 하위 명령의 응답 메시지 | 응답 메시지의 오류 필드 |
@@ -241,11 +224,7 @@ Command 3으로 setpoint를 보내고 PDACK를 기다리는 TC 서버는 영원�
 
 ## 6. PDACK 오류 비트 읽기 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
-이 절은 Byte 5의 오류 비트 8개를 하나씩 보고, 실제 PDACK 세 개를 풀어 본다.
+Byte 5에는 오류 비트 8개가 들어 있다. 하나씩 본 뒤 실제 PDACK 세 개를 풀어 보자.
 
 ### 오류 비트 8개
 
@@ -260,7 +239,7 @@ Byte 5는 비트마다 거절 이유 하나가 배정된 비트 필드다. 받�
 | 5 | `0x10` | process data가 settable이 아님 | DPD properties의 settable 비트가 0 |
 | 6 | `0x20` | interval·threshold가 무효이거나 미지원 | 장비가 지원하지 않는 주기·간격, 범위 밖 임계값 |
 | 7 | `0x40` | 값이 DDI 정의에 맞지 않음(버전 4) | DDI 범위를 벗어난 값, 정의되지 않은 코드 |
-| 8 | `0x80` | 값이 이 장치의 운영 범위 밖(버전 4) | DDI 범위 안이지만 이 기계가 낼 수 없는 값 |
+| 8 | `0x80` | 값이 이 장치의 운용 범위 밖(버전 4) | DDI 범위 안이지만 이 기계가 낼 수 없는 값 |
 
 표의 DET(DeviceElement)는 DDOP의 Element 오브젝트, DPD(DeviceProcessData)는 "이 Element가 이 DDI를 다룬다"고 밝히는 오브젝트, DPT(DeviceProperty)는 바뀌지 않는 고정값을 밝히는 오브젝트다([48장](/study/isobus/48-ddop-basics)).
 
@@ -268,15 +247,15 @@ Byte 5는 비트마다 거절 이유 하나가 배정된 비트 필드다. 받�
 
 ### 디코딩 예
 
-| 수신 바이트 | element | DDI | 오류 | 응답 대상 | 해석 |
-|---|---|---|---|---|---|
-| `3D 00 02 00 10 FA FF FF` | 3 | 2 | bit 5 | A | Actual Volume Per Area에 값을 설정하려 했다. 읽기 전용이다 |
-| `BD 00 01 00 04 F3 FF FF` | 11 | 1 | bit 3 | 3 | 섹션(element 11)에 DDI 1이 없다. [49장의 7섹션 붐 예시](/study/isobus/49-ddop-bytes) 설계에서 섹션에 살포량을 명령한 경우다 |
-| `FD FF FF FF 01 FF FF FF` | 해당 없음 | 해당 없음 | bit 1 | `F` | 상대가 command 자체를 모른다. Byte 6이 `FF`라 버전 3 이하 장비일 가능성이 크다 |
+받은 PDACK을 풀어 보면 다음과 같다.
 
-둘째 줄을 풀면 이렇다. Byte 1 `BD`의 위 4비트 `B`(=11)와 Byte 2 `00`을 합쳐 element 11이다. Byte 5 `04`는 bit 3(마스크 `0x04`)이고, Byte 6 `F3`의 아래 4비트 3은 Value command에 대한 답이라는 뜻이다.
+- `3D 00 02 00 10 FA FF FF`: element 3, DDI 2, 오류 bit 5, 응답 대상 명령 A다. Actual Volume Per Area에 값을 설정하려 했는데, 읽기 전용이라 거절당했다.
+- `BD 00 01 00 04 F3 FF FF`: element 11, DDI 1, 오류 bit 3, 응답 대상 명령 3이다. 섹션(element 11)에 DDI 1이 없다. [49장의 7섹션 붐 예시](/study/isobus/49-ddop-bytes) 설계에서 섹션에 살포량을 명령하면 이렇게 된다.
+- `FD FF FF FF 01 FF FF FF`: element와 DDI는 해당 없음이고, 오류 bit 1, 응답 대상 자리는 `F`다. 상대가 command 자체를 모른다. Byte 6이 `FF`라 버전 3 이하의 장비일 가능성이 크다.
 
-아래 코드는 3절의 CAN ID 계산과 이 절의 PDACK 조립·해석을 함수로 옮기고 `assert`(값이 다르면 멈추는 검사)로 검산한다. 주석의 "20장 §6"은 이 블로그를 장 단위로 나누기 전의 번호이고, 지금의 49장 7섹션 붐 예시를 가리킨다.
+둘째 것을 바이트로 풀면 이렇다. Byte 1 `BD`의 위 4비트 `B`(=11)와 Byte 2 `00`을 합쳐 element 11이다. Byte 5 `04`는 bit 3(마스크 `0x04`)이고, Byte 6 `F3`의 아래 4비트 3은 Value command에 대한 답이라는 뜻이다.
+
+아래 코드는 3절의 CAN ID 계산과 이 절의 PDACK 조립·해석을 함수로 옮기고 `assert`(값이 다르면 멈추는 검사)로 검산한다.
 
 ::: details 파이썬으로 검산해 보기: CAN ID와 PDACK
 ```python
@@ -285,12 +264,10 @@ def can_id(priority, pgn, da, sa):
     assert pf < 240                      # PDU1: PS 자리가 목적지 주소
     return (priority << 26) | ((pgn & 0x30000) << 8) | (pf << 16) | (da << 8) | sa
 
-
 def build_frame(command, element, ddi, value):
     byte1 = ((element & 0xF) << 4) | (command & 0xF)
     return (bytes([byte1, element >> 4]) + ddi.to_bytes(2, "little")
             + value.to_bytes(4, "little", signed=True))
-
 
 def build_pdack(element, ddi, error_bits, acked_command):
     byte1 = ((element & 0xF) << 4) | 0xD
@@ -298,10 +275,8 @@ def build_pdack(element, ddi, error_bits, acked_command):
     return (bytes([byte1, element >> 4]) + ddi.to_bytes(2, "little")
             + bytes([error_bits, byte6, 0xFF, 0xFF]))
 
-
 ERRORS = ["명령 미지원", "잘못된 element", "element의 DDI 미지원", "trigger 미지원",
-          "settable 아님", "interval·threshold 무효", "DDI 정의 위반", "운영 범위 밖"]
-
+          "settable 아님", "interval·threshold 무효", "DDI 정의 위반", "운용 범위 밖"]
 
 def parse_pdack(frame):
     assert frame[0] & 0x0F == 0xD
@@ -309,7 +284,6 @@ def parse_pdack(frame):
     ddi = frame[2] | (frame[3] << 8)
     reasons = [ERRORS[b] for b in range(8) if frame[4] >> b & 1]
     return element, ddi, reasons or ["정상"], frame[5] & 0x0F
-
 
 # 기본 우선순위: 3(3·A·E·F), 4(D), 5(나머지). SA는 예시 값(TC 0xF7, 클라이언트 0x80)
 assert can_id(3, 0xCB00, da=0x80, sa=0xF7) == 0x0CCB80F7   # TC -> 클라이언트, Value command
@@ -326,7 +300,7 @@ assert ack.hex(" ").upper() == "3D 00 01 00 00 FA FF FF"
 nak = build_pdack(element=3, ddi=2, error_bits=1 << 4, acked_command=0xA)
 assert nak.hex(" ").upper() == "3D 00 02 00 10 FA FF FF"
 
-# 20장 §6 설계에서 섹션(element 11)에 DDI 1 Value command -> bit 3
+# 49장 설계에서 섹션(element 11)에 DDI 1 Value command -> bit 3
 nak2 = build_pdack(element=11, ddi=1, error_bits=1 << 2, acked_command=0x3)
 assert nak2.hex(" ").upper() == "BD 00 01 00 04 F3 FF FF"
 
@@ -347,13 +321,11 @@ print(parse_pdack(bytes.fromhex("FD FF FF FF 01 FF FF FF")))
 
 ## 7. Measurement 명령: 언제 값을 보낼지 정하기
 
-이 절은 measurement 명령 하나하나가 Value 자리에 무엇을 싣는지, 실제 프레임이 어떻게 생겼는지 본다.
-
-measurement 명령(4~8)은 값을 나르는 메시지가 아니라 "언제 값을 보내라"는 설정이다. Value 자리의 숫자가 트리거 파라미터다.
+measurement 명령(4~8)은 값을 나르는 메시지가 아니라 "언제 값을 보내라"는 설정이다. 그래서 Value 자리에는 측정값 대신 보내는 조건(트리거 파라미터)을 싣고, 그 숫자의 뜻은 명령마다 다르다.
 
 | Command | Value 자리의 뜻 | 단위 | 클라이언트가 값을 보내는 때 |
 |---|---|---|---|
-| 4 time interval | 송신 주기 | ms | 그 주기마다 |
+| 4 time interval | 전송 주기 | ms | 그 주기마다 |
 | 5 distance interval | 송신 거리 간격 | mm | 그 거리를 지날 때마다 |
 | 6 minimum threshold | 하한 임계값 | DDI 단위 | 값이 임계값보다 클 때 |
 | 7 maximum threshold | 상한 임계값 | DDI 단위 | 값이 임계값보다 작을 때 |
@@ -389,9 +361,9 @@ distance interval 10 m는 mm 단위로 10,000(`0x2710`)이라 `10 27 00 00`이 �
 
 ## 8. 트리거 여러 개 함께 걸기
 
-이 절은 같은 값에 measurement를 여러 개 걸었을 때 클라이언트가 언제 값을 보내는지 본다. "변하면 바로, 안 변해도 가끔은" 같은 조합이 실제로 가장 많이 쓰인다.
+같은 값에 measurement를 여러 개 걸 수도 있다. "변하면 바로, 안 변해도 가끔은" 같은 조합이 실제로 가장 많이 쓰인다.
 
-같은 DDI에 measurement를 여러 개 걸 수 있다. 조합의 의미는 태스크 파일의 기록 조건(DataLogTrigger)이 정한다. TC는 DataLogTrigger를 measurement 명령으로 바꿔 보내므로 이 규칙이 곧 명령 조합의 의미다.
+조합의 의미는 태스크 파일의 기록 조건(DataLogTrigger)이 정한다. TC는 DataLogTrigger를 measurement 명령으로 바꿔 보내므로 이 규칙이 곧 명령 조합의 의미다.
 
 - 시간 간격·거리 간격·on change는 어떤 조합이든 쓸 수 있다. 셋 중 먼저 일어난 사건이 송신을 일으키고, 그 순간 켜져 있는 트리거가 모두 다시 시작한다.
 - threshold limits는 위 조합에 "문"을 하나 더한다. 값이 임계 범위 안에 들어오면 기록이 시작되고, 범위 안에 있는 동안만 기록한다.
@@ -400,8 +372,8 @@ distance interval 10 m는 mm 단위로 10,000(`0x2710`)이라 `10 27 00 00`이 �
 
 예를 들어 시간 간격 5 s와 on change 10 L/ha를 함께 걸면, 값이 10 L/ha 이상 바뀔 때 즉시 한 번 보내고 5 s 타이머도 그 시점부터 다시 센다. 값이 거의 안 변하면 5 s마다 한 번씩만 나간다. 표준이 권하는 "on change를 주 트리거로, 긴 시간 간격을 대체 수단으로" 쓰는 조합이 이 형태다(5 s는 예시 값).
 
-![시간 간격 5 s와 on change 10 L/ha를 함께 건 경우의 송신 시점: 0 s에 측정 시작 값, 5 s에 시간 간격으로 보낸다. 8 s에 값이 200에서 212 L/ha로 12 바뀌어 on change로 바로 보내고 타이머가 다시 시작해 13 s에 보낸다. 16 s에 206 L/ha로 6만 바뀐 것은 보내지 않고 18 s에 시간 간격으로 보낸다](/images/study-isobus/46-trigger-combination-light.png)
-![시간 간격 5 s와 on change 10 L/ha를 함께 건 경우의 송신 시점: 0 s에 측정 시작 값, 5 s에 시간 간격으로 보낸다. 8 s에 값이 200에서 212 L/ha로 12 바뀌어 on change로 바로 보내고 타이머가 다시 시작해 13 s에 보낸다. 16 s에 206 L/ha로 6만 바뀐 것은 보내지 않고 18 s에 시간 간격으로 보낸다](/images/study-isobus/46-trigger-combination-dark.png)
+![시간 간격 5 s와 on change 10 L/ha를 함께 건 경우의 송신 시점](/images/study-isobus/46-trigger-combination-light.png)
+![시간 간격 5 s와 on change 10 L/ha를 함께 건 경우의 송신 시점](/images/study-isobus/46-trigger-combination-dark.png)
 
 그림을 시간 순서로 읽으면 다음과 같다(값과 시각은 설명용 예시다).
 
@@ -420,11 +392,7 @@ distance interval 10 m는 mm 단위로 10,000(`0x2710`)이라 `10 27 00 00`이 �
 
 ## 9. trigger 비트, 값의 범위, 멈추는 값 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
-이 절은 DDOP가 밝히는 트리거 지원 여부, 명령 값의 허용 범위, 걸어 둔 측정을 멈추는 값을 본다.
+measurement를 걸 때 확인할 것이 셋 있다. DDOP가 밝힌 트리거 지원 여부, 명령 값의 허용 범위, 그리고 걸어 둔 측정을 멈추는 값이다.
 
 ### DDOP trigger 비트와 명령의 대응
 
@@ -473,10 +441,8 @@ def build_frame(command, element, ddi, value):
     return (bytes([byte1, element >> 4]) + ddi.to_bytes(2, "little")
             + value.to_bytes(4, "little", signed=True))
 
-
 def lha_to_raw(lha):                  # DDI 1·2: 1 L/ha = 100 mm3/m2, 분해능 0.01
     return round(lha * 100 / 0.01)
-
 
 hexs = lambda f: f.hex(" ").upper()
 E, DDI = 3, 2                         # Section 3의 Actual Volume Per Area
@@ -531,18 +497,6 @@ assert logging_enabled(300, 250, 150) and not logging_enabled(200, 250, 150)
 실행하면 7절의 다섯 프레임과 멈추는 프레임 다섯 개가 출력되고, 모든 `assert`를 통과한다. 마지막 함수 `logging_enabled`는 8절의 "띠 안·띠 밖" 규칙을 그대로 옮긴 것이다.
 
 <small>근거: ISO 11783-10 A.4, D.17, D.23, Table B.1, F.3.4.1, 6.8.3.1 d)</small>
-
-::: details 원문을 가진 독자를 위한 메모
-- trigger 비트 대응은 DPD trigger 비트(D.23)와 DataLogTrigger의 DataLogMethod 비트(D.17)가 같은 값이고, D.17의 속성이 Table B.1의 명령 4~8 값과 맞물리는 데서 읽었다. F.3.4.1의 "Change Threshold 트리거 지원" 요구도 on change 비트로 읽었다.
-- 8절의 경계값 차이는 D.17(임계값을 기록 범위에 포함)과 Table B.1(command 6은 "greater than", 7은 "less than")의 표현 차이다.
-- 멈추는 값은 D.17에만 있고 Annex B의 명령 표에는 없다.
-:::
-
-::: tip 정리
-- measurement 명령의 Value는 트리거 파라미터다. 단위는 4가 ms, 5가 mm, 6~8이 DDI 단위다.
-- 시간·거리·on change는 먼저 일어난 쪽이 보내고 모두 다시 시작한다. threshold는 기록 구간을 정하는 문이다.
-- 멈추는 값은 4·5·8이 0, 6이 2³¹−1, 7이 −2³¹+1이다.
-:::
 
 ::: tip 핵심 정리
 - 명령 니블 하나가 메시지 종류와 나머지 바이트 읽는 법을 정한다. 가장 흔한 것은 2(값 요청), 3(값 전달·설정), 4~8(측정 설정)이다.

@@ -34,11 +34,11 @@ next: /study/isobus/50-ddop-commands-design
 
 [48장 4절](/study/isobus/48-ddop-basics)의 3섹션 예시는 살포량·섹션 ON/OFF만 다루는 최소 구성이었다. 실제 붐 살포기는 총계 보고(TC-BAS)·섹션 제어(TC-SC)·기하 정보(위치와 크기)까지 함께 갖춘다. TC-BAS와 TC-SC는 TC 기능성(TC가 제공하는 기능 묶음)의 이름이다. TC-BAS는 작업 총계를 기록하는 기본 기능이고, TC-SC는 섹션을 위치에 맞춰 자동으로 켜고 끄는 기능이다([41장](/study/isobus/41-tc-basics)).
 
-이 절은 12m 붐에 1,714mm 폭 섹션 7개를 단 살포기의 DDOP를 설계한다. 값은 [Part 10 부록](/study/isobus/appendix-iso-part10)과 [DDI 부록](/study/isobus/appendix-ddi)에서 확인한 것만 쓴다. Part 10은 ISO 11783-10, 곧 TC와 작업기의 데이터 교환을 정하는 표준 문서다.
+12m 붐에 1,714mm 폭 섹션 7개를 단 살포기의 DDOP를 설계해 보자. 값은 [Part 10 부록](/study/isobus/appendix-iso-part10)과 [DDI 부록](/study/isobus/appendix-ddi)에서 확인한 것만 쓴다. Part 10은 ISO 11783-10, 곧 TC와 작업기의 데이터 교환을 정하는 표준 문서다.
 
 ### DDOP 계층 구조
 
-Device 아래 루트 DET(Element 0) 하나를 두고, 루트 아래에 커넥터(트랙터 히치 연결점, type 6)·빈(약액 탱크, type 3)·붐(Function, type 2)을 형제로 둔다. 그리고 붐 아래에 섹션(type 4) 7개를 매단다. Section의 Element Number는 <strong>기계 좌→우 순으로 증가</strong>시키는 것이 권장 규칙이므로, 11~17을 왼쪽에서 오른쪽으로 배정한다.
+Device 아래 루트 DET(Element 0) 하나를 두고, 루트 아래에 커넥터(트랙터 히치 연결점, type 6)·빈(약액 탱크, type 3)·붐(Function, type 2)을 형제로 둔다. 그리고 붐 아래에 섹션(type 4) 7개를 매단다. 표준의 본보기는 탱크를 그것이 뿌리는 붐 아래에 두는데, 여기서는 요소가 이어지는 모양을 단순하게 보이려고 루트 바로 아래에 두었다. 실제 제품에서는 붐 아래에 두는 편이 좋다. Section의 Element Number는 <strong>기계 좌→우 순으로 증가</strong>시키는 것이 권장 규칙이므로, 11~17을 왼쪽에서 오른쪽으로 배정한다.
 
 아래 나무 그림은 들여쓰기가 계층이다. 각 줄은 오브젝트 종류와 type, Element Number, Object ID 순으로 적었다.
 
@@ -57,7 +57,7 @@ DVC Device                                        Object ID 0
       └─ DET type=4 section 7   Element 17        Object ID 12
 ```
 
-이 배치는 다음 규칙을 따른다. "Function이 붐인 경우 actual/setpoint 값·X·Y offset·maximum working width는 모두 그 Function 안에 두고, 루트는 actual work state 속성 외의 actual/setpoint 값을 가지면 안 된다." 그래서 살포량·섹션 상태 관련 DPD는 전부 붐(Element 3) 아래에 몰려 있고, 루트(Element 0)에는 총계만 남는다.
+이 배치는 표준의 규칙을 따른 것이다. Function이 붐이면 실제값과 목표값, 처방 제어 스위치(158), X와 Y 위치, 최대 작업 폭을 모두 그 Function에 두어야 한다. 루트에는 작업 상태(141) 말고는 실제값이나 목표값을 두면 안 된다. 그래서 살포량·섹션 상태 관련 DPD는 전부 붐(Element 3) 아래에 몰려 있고, 루트(Element 0)에는 총계만 남는다.
 
 ### 레벨별 DPD·DPT
 
@@ -66,17 +66,17 @@ DVC Device                                        Object ID 0
 <strong>Device 레벨(Element 0)</strong>: 총계만 붙는다. TC-BAS는 "TC 클라이언트는 총계의 부분집합만 제공해도 되지만 최소한 DDI 119(total time)는 제공해야 한다"고 요구하므로 DDI 119는 필수다.
 
 | Object ID | DDI | 이름 | 타입 | Properties | Trigger |
-|---|---|---|---|---|---|
+|---|---:|---|---|---|---|
 | 13 | 119 | Effective Total Time | DPD | settable | total, time interval |
 | 14 | 116 | Total Area | DPD | settable | total |
 | 15 | 117 | Total Distance | DPD | settable | total |
 
-task total DDI(태스크 동안의 누적값)는 "trigger method total + property settable"을 함께 세우는 것이 일반 규칙이다. TC가 태스크를 다시 시작할 때 이어서 셀 시작값을 지정할 수 있어야 하기 때문이다([47장](/study/isobus/47-tc-totals-logging-peer)). DDI 119에만 time interval 트리거가 추가로 요구된다.
+task total DDI(태스크 동안의 누적값)는 "trigger method total + property settable"을 함께 세우는 것이 일반 규칙이다. TC가 태스크를 다시 시작할 때 이어서 셀 시작값을 지정할 수 있어야 하기 때문이다([47장](/study/isobus/47-tc-totals-logging-peer)). 여기에 일정 시간마다 보고하는 time interval 트리거를 더하는 것이 권장되는데, 이 예제는 119에만 넣었다. 표준의 본보기는 116, 117, 119에 모두 넣는다.
 
 <strong>붐(Function) 레벨(Element 3)</strong>
 
 | Object ID | DDI | 이름 | 타입 | Properties | Trigger | 비고 |
-|---|---|---|---|---|---|---|
+|---|---:|---|---|---|---|---|
 | 16 | 1 | Setpoint Volume Per Area | DPD | settable | - | TC→작업기, 살포량 목표 |
 | 17 | 2 | Actual Volume Per Area | DPD | (읽기 전용) | on change | 작업기→TC, 실제 살포량 |
 | 18 | 141 | Actual Work State | DPD | (읽기 전용) | on change, time interval | 붐의 마스터 작업 스위치 |
@@ -90,7 +90,7 @@ Work State는 "지금 작업 중인가(켜짐·꺼짐)"를 나타내는 값이�
 <strong>섹션 레벨(대표: Section 1, Element 11)</strong>: DPD 없이 DPT만 붙는다.
 
 | Object ID | DDI | 이름 | 타입 | 값 |
-|---|---|---|---|---|
+|---|---:|---|---|---|
 | 23 | 70 | Maximum Working Width | DPT | 1,714mm |
 | 24 | 134 | Offset X | DPT | 0mm |
 | 25 | 135 | Offset Y | DPT | −5,142mm |
@@ -101,7 +101,7 @@ Section 2~7도 같은 4개 DPT 패턴이 반복된다(Object ID 27~50). DDI 70(1
 표시용 DVP는 48장 예제와 같은 패턴으로 2개면 충분하다. Object ID 51(Offset 0, Scale 0.0001, L/ha)을 DDI 1·2가 참조하고, Object ID 52(Offset 0, Scale 1, mm)를 DDI 70·134·135·136이 참조한다. 여기까지 합치면 다음과 같다.
 
 | 종류 | 개수 | 내역 |
-|---|---|---|
+|---|---:|---|
 | DVC | 1 | Object ID 0 |
 | DET | 11 | 루트 1 + 커넥터·빈·붐 3 + 섹션 7 |
 | DPD | 9 | 장치 3 + 붐 6 |
@@ -116,11 +116,11 @@ DDOP의 위치는 모두 DRP(Device Reference Point, 장치 기준점)에서 잰
 
 섹션이 홀수 개(7개)이므로 가운데 4번 섹션이 y=0에 오고, 나머지 6개가 좌우로 대칭 배치된다. 이 계산은 각 섹션의 가운데 위치를 Y 오프셋으로 둔 것이다.
 
-![위에서 내려다본 붐. 주행 방향은 위쪽이고, 붐은 폭 1,714 mm인 섹션 7개로 나뉜다. 가운데 Section 4가 y = 0이고 왼쪽 Section 1~3은 −5,142, −3,428, −1,714 mm, 오른쪽 Section 5~7은 1,714, 3,428, 5,142 mm다. 붐 전체 폭은 11,998 mm다](/images/study-isobus/49-section-y-offsets-light.png)
-![위에서 내려다본 붐. 주행 방향은 위쪽이고, 붐은 폭 1,714 mm인 섹션 7개로 나뉜다. 가운데 Section 4가 y = 0이고 왼쪽 Section 1~3은 −5,142, −3,428, −1,714 mm, 오른쪽 Section 5~7은 1,714, 3,428, 5,142 mm다. 붐 전체 폭은 11,998 mm다](/images/study-isobus/49-section-y-offsets-dark.png)
+![위에서 내려다본 붐을 섹션 7개로 나누고, 가운데를 0으로 둔 섹션마다의 좌우 위치](/images/study-isobus/49-section-y-offsets-light.png)
+![위에서 내려다본 붐을 섹션 7개로 나누고, 가운데를 0으로 둔 섹션마다의 좌우 위치](/images/study-isobus/49-section-y-offsets-dark.png)
 
 | 섹션 | Element | Object ID(DDI 135) | Y 오프셋 |
-|---|---|---|---|
+|---|---:|---:|---|
 | 1 | 11 | 25 | −5,142mm |
 | 2 | 12 | 29 | −3,428mm |
 | 3 | 13 | 33 | −1,714mm |
@@ -177,7 +177,7 @@ total width = 11998 mm
 - 섹션 폭(1,714mm)은 물리적으로 고정된 값이라 DPT로 담는다. TC가 바꿀 수도, 저절로 바뀔 수도 없는 상수다.
 - 살포량은 처방 맵·운전자 입력에 따라 태스크 중 계속 바뀌므로 DPD로 담아야 한다.
 - 이 구분을 반대로 하면 안 되는 이유가 DDI 67(Actual Working Width, 실제 작업 폭)에서 드러난다. 붐(Function) 레벨의 DDI 67은 "On 상태인 하위 섹션 폭의 합"으로 정의된다. 섹션 하나가 꺼지면 이 값 자체가 줄어든다는 뜻이다. 섹션의 물리적 폭을 이 값 하나로만 표현했다면 "섹션이 꺼져서 폭이 줄어든 것"과 "섹션 자체 폭이 바뀐 것"을 구분할 수 없다.
-- 그래서 이 설계는 <strong>섹션 개별 폭(고정, DPT 70)</strong>과 <strong>붐 레벨 Actual Working Width(가변, On 섹션의 합)</strong>를 별도 DDI로 분리해 둔다. 이번 DDOP에는 DDI 67 자체를 넣지 않았다. 넣었다면 반드시 붐 레벨의 DPD여야 하고, 섹션의 DPT가 되면 안 된다는 뜻이다.
+- 그래서 이 설계는 <strong>섹션 개별 폭(고정, DPT 70)</strong>과 <strong>붐 레벨 Actual Working Width(가변, On 섹션의 합)</strong>를 별도 DDI로 분리해 둔다. 이번 DDOP에는 DDI 67을 넣지 않았지만, 표준의 본보기처럼 섹션의 폭을 67로 알려도 된다. 다만 섹션에 둔 67은 섹션이 켜지고 꺼질 때 바뀌면 안 되는 고정된 폭이다.
 
 <strong>섹션별 개별 setpoint 대신 Condensed를 쓰는 이유.</strong>
 
@@ -195,7 +195,7 @@ total width = 11998 mm
 
 ## 2. 이 DDOP로 만들 수 있는 메시지
 
-이 절에서는 1절의 DDOP가 활성화된 뒤 TC가 보낼 수 있는 Process Data 메시지 두 개를 바이트로 만든다. DDOP에 무엇을 선언했는지가 어떤 메시지를 보낼 수 있는지를 정한다는 점을 확인한다.
+1절의 DDOP가 활성화된 뒤 TC가 보낼 수 있는 Process Data 메시지 두 개를 바이트로 만들어 보자. 무엇을 선언했는지가 어떤 메시지를 보낼 수 있는지를 정한다.
 
 이 DDOP는 붐(Element 3)에만 DDI 1을 정의하고 섹션(Element 11~17)에는 DDI 1을 두지 않는다. 즉 "섹션 1의 살포량만 따로 정한다"는 명령 자체가 이 설계에서 성립하지 않는다. `[DDI=1, Element=11]`로 명령을 보내면 작업기는 그 Element에 연결된 DPD가 없으므로 PDACK(command D, 명령을 처리하지 못했다는 응답)로 거부한다([46장](/study/isobus/46-tc-commands-pdack)). 붐 전체 살포량을 바꾸는 유일한 방법은 붐(Element 3)에 명령하는 것이다.
 
@@ -225,10 +225,10 @@ total width = 11998 mm
 
 <strong>메시지 2: 붐의 7섹션 ON/OFF 일괄 명령 (Element 3, DDI 290, Command 3)</strong>
 
-가장자리 두 섹션(1·7)은 끄고 가운데 다섯 섹션(2~6)은 켜는 상황을 예로 든다. DDI 290은 [섹션당 2비트(00=Off, 01=On)로 최대 16섹션까지 한 32비트 값에 담는다](/study/isobus/45-tc-process-data-basics). 이 예시는 두 가지를 가정한다.
+가장자리 두 섹션(1·7)은 끄고 가운데 다섯 섹션(2~6)은 켜는 상황을 예로 든다. DDI 290은 [섹션당 2비트(00=Off, 01=On)로 최대 16섹션까지 한 32비트 값에 담는다](/study/isobus/45-tc-process-data-basics). 자리와 코드는 온라인 사전이 정해 두었다.
 
-- 섹션 1이 LSB 쪽 2비트를 차지한다고 둔다. 이 대응 순서는 이 글이 확인한 자료에 적혀 있지 않아 이 예시의 가정이다.
-- 정의되지 않은 8~16번은 141(Actual Work State)에서 확인된 2비트 코드표(00=Off, 01=On, 10=오류, 11=미설치) 중 "미설치(11)"를 빌려 채운다. 290 자체의 코드값은 이 글이 확인한 자료에 따로 적혀 있지 않다.
+- 맨 왼쪽 섹션이 가장 낮은 2비트를 차지한다.
+- 코드는 `00`이 끄기, `01`이 켜기, `10`이 오류, `11`이 바꾸지 않음이다. 섹션이 없는 8~16번 자리는 `11`로 채운다.
 
 | Byte | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
@@ -243,7 +243,7 @@ Byte 1~2는 메시지 1과 같다. Byte 3~4는 DDI 290(=`0x0122`)을 리틀 엔�
 | Byte 7 | 12, 11, 10, 9 | 11 11 11 11 | `0xFF` |
 | Byte 8 | 16, 15, 14, 13 | 11 11 11 11 | `0xFF` |
 
-Byte 6을 예로 읽으면, 섹션 8은 미설치(11), 섹션 7은 Off(00), 섹션 6·5는 On(01)이다. 이어 붙인 `1100 0101`이 `0xC5`(=197)다.
+Byte 6을 예로 읽으면, 섹션 8은 바꾸지 않음(11), 섹션 7은 Off(00), 섹션 6·5는 On(01)이다. 이어 붙인 `1100 0101`이 `0xC5`(=197)다.
 
 ::: details 파이썬으로 검산해 보기
 `build_frame`은 Command, Element Number, DDI, 값을 받아 8바이트를 만든다. 메시지 2는 섹션마다 2비트 코드를 제자리로 밀어 32비트 값을 만든 뒤 넘긴다.
@@ -256,17 +256,16 @@ def build_frame(command, element, ddi, value):
     value_bytes = value.to_bytes(4, "little", signed=True)
     return bytes([byte1, byte2]) + ddi_bytes + value_bytes
 
-
 # 메시지 1: 붐(Element 3)에 DDI 1, 220 L/ha
 raw = int(220 * 100 / 0.01)
 frame1 = build_frame(command=3, element=3, ddi=1, value=raw)
 print(frame1.hex(' ').upper())   # 33 00 01 00 C0 91 21 00
 
-# 메시지 2: 붐(Element 3)에 DDI 290, 섹션 1·7 Off / 2~6 On / 8~16 미설치
+# 메시지 2: 붐(Element 3)에 DDI 290, 섹션 1·7 Off / 2~6 On / 8~16 바꾸지 않음
 states = {1: 0, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 0}
 value = 0
 for i in range(1, 17):
-    bits = states.get(i, 0b11)   # 정의 안 된 섹션(8~16)은 미설치
+    bits = states.get(i, 0b11)   # 없는 섹션(8~16)은 바꾸지 않음
     value |= bits << (2 * (i - 1))
 value_signed = value - 2**32 if value >= 2**31 else value
 
@@ -294,8 +293,8 @@ Table ID는 TC가 DDOP를 XML 파일로 저장할 때 쓰는 요소 이름과 �
 
 DVP의 Scale은 표준 표에 "Float 4바이트"라고만 적혀 있다. 이 글의 예제는 IEEE 754 단정밀도(컴퓨터가 소수를 4바이트로 저장하는 표준 형식)를 LSB부터 싣는 것으로 두었다. 표준에서 바이트 표현은 확인하지 못했다(확인 필요).
 
-![DDOP 오브젝트 레코드 5종의 필드 배치. 모두 Table ID 3바이트와 Object ID 2바이트로 시작한다. DVC는 designator·SW version·serial number 세 가변 문자열과 ClientNAME 8바이트, structure·localization label 7바이트씩, 버전 4 전용 extended structure label이 이어진다. DET·DPD·DPT·DVP는 길이 바이트 뒤에 UTF-8 문자열 하나를 품는다](/images/study-isobus/20-ddop-record-layouts-light.png)
-![DDOP 오브젝트 레코드 5종의 필드 배치. 모두 Table ID 3바이트와 Object ID 2바이트로 시작한다. DVC는 designator·SW version·serial number 세 가변 문자열과 ClientNAME 8바이트, structure·localization label 7바이트씩, 버전 4 전용 extended structure label이 이어진다. DET·DPD·DPT·DVP는 길이 바이트 뒤에 UTF-8 문자열 하나를 품는다](/images/study-isobus/20-ddop-record-layouts-dark.png)
+![DDOP 오브젝트 레코드 5종의 필드 배치](/images/study-isobus/20-ddop-record-layouts-light.png)
+![DDOP 오브젝트 레코드 5종의 필드 배치](/images/study-isobus/20-ddop-record-layouts-dark.png)
 
 그림 읽는 법: 한 줄이 레코드 하나이고, 칸 아래 숫자는 그 칸의 바이트 수다. N, M, O, P 칸은 바로 뒤 문자열이 몇 바이트인지 적는 1바이트 칸이다. 색은 칸의 성격(머리, 고정 길이, 길이·개수, 가변 문자열, 버전 4 전용)을 나타낸다.
 
@@ -305,7 +304,7 @@ DVP의 Scale은 표준 표에 "Float 4바이트"라고만 적혀 있다. 이 글
 
 ## 4. 다섯 레코드의 바이트 배치
 
-이 절에서는 다섯 레코드의 칸을 하나씩 본다. 문자열 칸 때문에 뒤 칸 위치가 밀리는 점을 눈여겨본다.
+다섯 레코드의 칸을 하나씩 보자. 문자열 칸 때문에 뒤 칸의 위치가 밀린다는 점을 눈여겨본다.
 
 ### DVC: 가변 길이 문자열이 셋
 
@@ -357,7 +356,7 @@ designator는 사람이 읽을 이름표다. 문자열 속성은 BOM 없는 UTF-
 UTF-8 한 글자는 최대 4바이트이므로 바이트 배열의 최대 길이는 XML 정의 글자 수의 4배다. 그래서 designator는 "최대 32자, 최대 128바이트"다. 128바이트 상한은 버전 4에서 32바이트에서 늘어난 것이다.
 
 | 문자열 | 글자 | UTF-8 바이트 | 버전 3 상한(32 B) | 버전 4 상한(128 B, 32자) |
-|---|---|---|---|---|
+|---|---:|---:|---|---|
 | `Section 1` | 9 | 9 | 통과 | 통과 |
 | `좌측 섹션` | 5 | 13 | 통과 | 통과 |
 | `좌측 붐 1번 섹션 노즐 그룹` | 16 | 36 | 초과 | 통과 |
@@ -368,7 +367,7 @@ UTF-8 한 글자는 최대 4바이트이므로 바이트 배열의 최대 길이
 
 ## 5. 라벨 세 가지: structure, localization, extended
 
-이 절에서는 DVC 레코드 끝부분의 라벨 칸 세 개를 본다. 라벨은 TC가 "이 DDOP를 이미 갖고 있나"를 판단할 때 쓰는 이름표다.
+DVC 레코드의 끝부분에는 라벨 칸이 세 개 있다. 라벨은 TC가 "이 DDOP를 이미 갖고 있나"를 판단할 때 쓰는 이름표다.
 
 ### Structure label
 
@@ -413,10 +412,6 @@ UTF-8 한 글자는 최대 4바이트이므로 바이트 배열의 최대 길이
 
 ## 6. 라벨 바이트 순서: XML과 CAN (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
 TC는 받은 DDOP를 XML(태그로 구조를 적는 텍스트 형식) 파일 세트로 바꿔 저장한다. 이때 라벨은 xs:hexBinary(바이트를 16진수 글자로 적는 형식) 값이 되는데, 라벨 배열의 바이트 1이 hexBinary의 최하위 바이트(맨 오른쪽)다. 그래서 XML 문자열과 버스의 바이트 순서가 뒤집힌다. 표준에 실린 예는 다음과 같다.
 
 | 라벨 | XML 속성 값 | CAN 버스 순서(바이트 1부터) |
@@ -437,7 +432,7 @@ XML에서는 extended label이 structure label 앞(상위 바이트 쪽)에 한 
 
 ## 7. DPD 속성값과 DVP 표시 공식
 
-이 절에서는 DPD 속성 바이트에 실제로 쓸 수 있는 값과, DVP가 원시값을 사람이 읽을 값으로 바꾸는 계산을 본다.
+DPD 속성 바이트에 쓸 수 있는 값은 정해져 있고, DVP는 원시값을 사람이 읽을 값으로 바꾸는 계산을 담는다.
 
 ### DPD properties는 0~5만 유효하다
 
@@ -459,7 +454,7 @@ XML에서는 extended label이 structure label 앞(상위 바이트 쪽)에 한 
 표시값 = (정수 값 + Offset) × Scale이고, 결과는 Number of decimals 자릿수로 반올림한다. Offset은 부호 있는 32비트, Scale은 0.000000001~100000000.0 범위의 float 4바이트, decimals는 0~7이다.
 
 | 예 | 정수 값 | Offset | Scale | decimals | 표시 |
-|---|---|---|---|---|---|
+|---|---:|---:|---|---:|---:|
 | DDI 1 → L/ha | 2,000,000 | 0 | 0.0001 | 2 | 200.00 L/ha |
 | DDI 119 → hr (47장 경운기 예) | 9,000 | 0 | 2.777778E-04 | 2 | 2.50 hr |
 | DDI 67 → m (47장 경운기 예) | 9,000 | 0 | 1.0E-03 | 1 | 9.0 m |
@@ -541,7 +536,7 @@ assert present(2_000_000, 0, 0.01, 2) == 20_000.0        # 0.01을 쓰면 100배
 
 ## 8. 48장 예제를 바이트열로 조립하기
 
-이 절에서는 [48장 4절](/study/isobus/48-ddop-basics)의 3섹션 살포기 풀에서 오브젝트 7개를 떼어 실제 바이트로 만든다. 1절에서 본 대로 섹션마다 붙인 DDI 289는 섹션 제어(TC-SC) 규칙 위반이라 이 축소판에서는 뺐다. 작업폭 DPT는 Maximum Working Width(DDI 70)로 두었다.
+[48장 4절](/study/isobus/48-ddop-basics)의 3섹션 살포기 풀에서 오브젝트 7개를 떼어 실제 바이트로 만들어 보자. 1절에서 본 대로 섹션마다 붙인 DDI 289는 섹션 제어(TC-SC) 규칙 위반이라 이 축소판에서는 뺐다. 작업폭 DPT는 Maximum Working Width(DDI 70)로 두었다.
 
 | Object | 내용 |
 |---|---|
@@ -572,6 +567,8 @@ DVP 16  44 56 50 10 00 00 00 00 00 17 B7 D1 38 00 04 4C 2F 68 61            19 B
 
 ### DVC 0 (58바이트)
 
+장치 자신을 나타내는 DVC의 바이트다.
+
 | 바이트 | 값 | 필드 |
 |---|---|---|
 | 1~3 | `44 56 43` | Table ID `DVC` |
@@ -593,6 +590,8 @@ DVC는 N=14, M=3, O=7이라 structure label이 Record byte 17+14+3+7 = 41~47, lo
 ClientNAME은 8바이트 수 `0xA00C8400073FFFC7`을 리틀 엔디언으로 실은 것이다. 맨 뒤 두 자리 `C7`이 먼저, 맨 앞 두 자리 `A0`이 마지막에 온다.
 
 ### DET 2 (22바이트)
+
+요소 하나를 나타내는 DET의 바이트다.
 
 | 바이트 | 값 | 필드 |
 |---|---|---|
@@ -622,12 +621,14 @@ DET 3을 필드로 나누면 다음과 같다. 48장 5절의 표가 폭까지만
 | 21~22 | `02 00` | 참조 2개 |
 | 23~26 | `07 00 08 00` | DPD 7, DPD 8 |
 
-![DET 3 레코드 26바이트를 한 칸씩 그린 그림. 바이트 1~3 44 45 54는 Table ID DET, 4~5 03 00은 Object ID 3, 6 04는 type section, 7 09는 designator 길이, 8~16은 Section 1 글자, 17~18 01 00은 element number 1, 19~20 02 00은 부모 Object ID 2, 21~22 02 00은 참조 개수 2, 23~26 07 00 08 00은 DPD 7과 DPD 8이다](/images/study-isobus/49-det3-bytes-light.png)
-![DET 3 레코드 26바이트를 한 칸씩 그린 그림. 바이트 1~3 44 45 54는 Table ID DET, 4~5 03 00은 Object ID 3, 6 04는 type section, 7 09는 designator 길이, 8~16은 Section 1 글자, 17~18 01 00은 element number 1, 19~20 02 00은 부모 Object ID 2, 21~22 02 00은 참조 개수 2, 23~26 07 00 08 00은 DPD 7과 DPD 8이다](/images/study-isobus/49-det3-bytes-dark.png)
+![DET 3 레코드 26바이트를 한 칸씩 그린 그림](/images/study-isobus/49-det3-bytes-light.png)
+![DET 3 레코드 26바이트를 한 칸씩 그린 그림](/images/study-isobus/49-det3-bytes-dark.png)
 
 designator `Section 1`이 9바이트라서 element number가 바이트 17에서 시작한다. Record byte 공식으로는 8+N = 8+9 = 17이다.
 
 ### DPT 6 (14바이트)
+
+바뀌지 않는 값을 담는 DPT의 바이트다.
 
 | 바이트 | 값 | 필드 |
 |---|---|---|
@@ -653,6 +654,8 @@ designator `Section 1`이 9바이트라서 element number가 바이트 17에서 
 | 11~12 | `10 00` | `10 00` | DVP Object ID 16(=`0x10`) |
 
 ### DVP 16 (19바이트)
+
+값을 화면에 어떻게 보여 줄지 적는 DVP의 바이트다.
 
 | 바이트 | 값 | 필드 |
 |---|---|---|
@@ -690,12 +693,10 @@ u8 = lambda v: bytes([v])
 u16 = lambda v: v.to_bytes(2, "little")
 i32 = lambda v: v.to_bytes(4, "little", signed=True)
 
-
 def text(s):
     raw = s.encode("utf-8")              # BOM 없는 UTF-8
     assert len(raw) <= 128 and len(s) <= 32
     return u8(len(raw)) + raw
-
 
 def dvc(designator, sw, name, serial, label, loc, ext=None):
     assert len(label) == 7 and 0xFF not in label
@@ -706,23 +707,18 @@ def dvc(designator, sw, name, serial, label, loc, ext=None):
         rec += u8(len(ext)) + ext
     return rec
 
-
 def det(oid, etype, designator, number, parent, refs):
     return (b"DET" + u16(oid) + u8(etype) + text(designator) + u16(number)
             + u16(parent) + u16(len(refs)) + b"".join(u16(r) for r in refs))
 
-
 def dpd(oid, ddi, props, triggers, designator="", dvp=0xFFFF):
     return b"DPD" + u16(oid) + u16(ddi) + u8(props) + u8(triggers) + text(designator) + u16(dvp)
-
 
 def dpt(oid, ddi, value, designator="", dvp=0xFFFF):
     return b"DPT" + u16(oid) + u16(ddi) + i32(value) + text(designator) + u16(dvp)
 
-
 def dvp(oid, offset, scale, decimals, unit):
     return b"DVP" + u16(oid) + i32(offset) + struct.pack("<f", scale) + u8(decimals) + text(unit)
-
 
 pool = [
     dvc("BoomSprayer-3S", "1.0", 0xA00C8400073FFFC7, "SN-0001",
@@ -746,7 +742,6 @@ request = bytes([0x41]) + size.to_bytes(4, "little") + b"\xFF" * 3
 transfer = bytes([0x61]) + b"".join(pool)
 print("pool", size, "B | request", request.hex(" ").upper())
 print("transfer", len(transfer), "B ->", "TP" if len(transfer) <= 1785 else "ETP")
-
 
 def parse(buf, v4=True):
     """레코드를 순서대로 읽는다. 문자열 길이 때문에 다음 필드 위치가 매번 달라진다."""
@@ -780,7 +775,6 @@ def parse(buf, v4=True):
             raise ValueError(f"unknown table id {tid!r} at {pos - 5}")
         out.append((tid, oid, obj))
     return out
-
 
 for tid, oid, obj in parse(transfer[1:]):
     print(tid, oid, obj)

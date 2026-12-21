@@ -1,4 +1,4 @@
-"""39장: v6 활성화 메시지에서 TAN이 실리는 바이트와 그 바이트의 하위 니블 (light/dark PNG)."""
+"""39장: 버전 6 활성화 메시지에서 TAN이 실리는 바이트와 그 바이트의 하위 니블 (light/dark PNG)."""
 from _common import diagram
 
 
@@ -17,8 +17,8 @@ def draw(d):
          "00·01\n03·04", 8, "F"),
         ("VT Change Numeric Value (05)", "05", 4, "F"),
         ("Pointing Event (02)", "02", 6, "Touch\nState"),
-        ("VT On User-Layout\nHide/Show (09)", "09", 8, "미정"),
-        ("VT Control Audio Signal\nTermination (0A)", "0A", 3, "미정"),
+        ("VT On User-Layout\nHide/Show (09)", "09", 8, "F"),
+        ("VT Control Audio Signal\nTermination (0A)", "0A", 3, "F"),
     ]
     ys = [43.5, 34.0, 26.0, 18.0, 10.0]
     for (label, code, tan_byte, low), y in zip(rows, ys):

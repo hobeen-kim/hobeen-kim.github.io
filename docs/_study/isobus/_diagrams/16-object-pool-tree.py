@@ -13,7 +13,7 @@ NODES = [
 
 SUBLABEL = {
     0: None,
-    1: "Active Data Mask",
+    1: "지금 보여 줄 화면",
     2: '"엔진 온도:" 레이블',
     3: "85 (°C)",
     4: "검정, 24×32px",
@@ -53,7 +53,9 @@ def draw(d):
         cx, cy = pos[i]
         x1, y1 = px + BW, py + BH / 2
         x2, y2 = cx, cy + BH / 2
-        d.arrow(x1, y1, x2, y2, color=P["dim"], lw=1.4, style="-|>")
+        holds = parent == 1  # Data Mask만 자식을 담고, 나머지는 속성으로 가리킨다
+        d.arrow(x1, y1, x2, y2, color=P["dim"] if holds else P["orange"], lw=1.4,
+                ls="-" if holds else "--", style="-|>")
 
 
 diagram("16-object-pool-tree", draw, w=14, h=6, xmax=90, ymax=38)

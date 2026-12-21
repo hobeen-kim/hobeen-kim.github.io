@@ -32,11 +32,11 @@ next: /study/isobus/24-hitch-pto-valve-control
 
 ## 1. ISO 11783-7: 트랙터와 작업기의 대화 규칙
 
-이 절은 Part 7이 무엇을 정하는 문서인지, 메시지가 어떤 묶음으로 나뉘는지 본다. 이어서 모든 메시지를 읽을 때 전제가 되는 "명령과 측정값"의 구분을 익힌다.
+Part 7은 무엇을 정하는 문서이고, 메시지는 어떤 묶음으로 나뉠까? 이어서 모든 메시지를 읽을 때 전제가 되는 "명령과 측정값"의 구분을 익힌다.
 
 [20장](/study/isobus/20-isobus-network-topology)의 메시지 흐름 설명은 정상 동작 단계를 "TECU가 속도·PTO·히치 정보를 주기적으로 보낸다"는 한 줄로 요약했다. 그 한 줄의 실체가 <strong>ISO 11783-7(Implement messages application layer)</strong>이다. 트랙터와 작업기 사이의 응용 메시지를 정하는 표준 문서이고, 이 장과 다음 두 장에서는 줄여서 Part 7이라고 부른다.
 
-[20장](/study/isobus/20-isobus-network-topology)과 [22장](/study/isobus/22-tractor-ecu)에서 본 TECU 클래스는 트랙터가 어떤 메시지 묶음을 제공해야 하는지 정한다. Part 7은 그 메시지 하나하나의 PGN(Parameter Group Number, 메시지 종류 번호), 송신 주기, 바이트·비트 배치, 값의 의미를 정한다. 여기서는 현행 3판(ISO 11783-7:2015)과 2018년 개정(ISO 11783-7:2015/Amd.1:2018, 이하 Amd1)을 기준으로 구현자가 지켜야 하는 규칙을 따라간다. 파라미터 정의 전체는 [Part 7 부록](/study/isobus/appendix-iso-part07)에 있다.
+[20장](/study/isobus/20-isobus-network-topology)과 [22장](/study/isobus/22-tractor-ecu)에서 본 TECU 클래스는 트랙터가 어떤 메시지 묶음을 제공해야 하는지 정한다. Part 7은 그 메시지 하나하나의 PGN(Parameter Group Number, 메시지 종류 번호), 전송 주기, 바이트·비트 배치, 값의 의미를 정한다. 여기서는 현행 3판(ISO 11783-7:2015)과 2018년 개정(ISO 11783-7:2015/Amd.1:2018, 이하 Amd1)을 기준으로 구현자가 지켜야 하는 규칙을 따라간다. 파라미터 정의 전체는 [Part 7 부록](/study/isobus/appendix-iso-part07)에 있다.
 
 Part 7은 본문이 몇 쪽뿐이고 실질 내용은 뒤쪽 부록에 있다. 한 부록은 파라미터 사전이다. 값 하나하나의 길이·분해능·오프셋·범위와 SPN(Suspect Parameter Number, 값 하나하나에 붙은 식별 번호)을 정한다. 다른 부록은 그 파라미터를 어떤 PGN의 몇 번째 바이트에 담는지 정한다. 나머지 두 부록은 참고 자료다. 문서 첫머리에는 이 파트의 메시지로 작업기를 자동 제어할 때 주의하라는 안전 경고가 있고, 안전 모드 동작은 ISO 11783-9(트랙터 ECU를 정하는 표준 문서)를 보라고 적혀 있다.
 
@@ -51,7 +51,7 @@ Part 7 메시지는 하는 일에 따라 일곱 묶음으로 나눌 수 있다. 
 | 히치·PTO | 히치·PTO 상태, Hitch and PTO commands | 상태는 트랙터, 명령은 작업기 | [24장](/study/isobus/24-hitch-pto-valve-control) |
 | 유압 밸브 | 보조 밸브, 범용 밸브 | 상태는 밸브 쪽, 명령은 작업기 | [24장](/study/isobus/24-hitch-pto-valve-control) |
 | 트랙터 제어 | 기능 확인, 가이던스, 속도 명령, 구동 전략 | 양방향 | [24장](/study/isobus/24-hitch-pto-valve-control) |
-| 시스템 설정 | Language command, 가변 반복 주기 | VT·TECU·TC, 메시지 사용자 | [25장](/study/isobus/25-settings-safety-messages) |
+| 시스템 설정 | Language command, 전송 주기 변경 요청 | VT·TECU·TC, 메시지 사용자 | [25장](/study/isobus/25-settings-safety-messages) |
 | 안전 | 작업기 작동 상태, 전체 작업기 정지, Heartbeat, 운전자 상태(Amd1) | TECU, 정지 스위치 CF, 모든 CF | [25장](/study/isobus/25-settings-safety-messages) |
 
 GNSS 수신기는 GPS 같은 위성 항법 신호로 위치를 구하는 장치다. VT(Virtual Terminal)는 운전석의 공용 화면이고, TC(Task Controller)는 작업 계획과 기록을 맡는 장치다.
@@ -93,8 +93,8 @@ Part 7은 값의 자리를 "Byte 8 bits 2,1"처럼 부른다. 바이트는 데�
 
 아래 그림은 5비트 값이 두 바이트에 걸친 예다. 값의 아래 세 자리(`101`)가 Byte 7의 bits 8~6에, 위 두 자리(`10`)가 Byte 8의 bits 2,1에 들어 있다. 두 조각을 높은 자리부터 이어 붙이면 `10101`, 즉 21이다.
 
-![바이트 안의 비트 번호(bit 8이 최상위, bit 1이 최하위)와, 5비트 값의 아래 세 비트가 Byte 7 bits 8~6에, 위 두 비트가 Byte 8 bits 2,1에 나뉘어 들어가는 모습](/images/study-isobus/23-p7-bit-numbering-light.png)
-![바이트 안의 비트 번호(bit 8이 최상위, bit 1이 최하위)와, 5비트 값의 아래 세 비트가 Byte 7 bits 8~6에, 위 두 비트가 Byte 8 bits 2,1에 나뉘어 들어가는 모습](/images/study-isobus/23-p7-bit-numbering-dark.png)
+![5비트 값 10101의 아래 세 비트가 Byte 7에, 위 두 비트가 Byte 8에 나뉘어 들어간 모습](/images/study-isobus/23-p7-bit-numbering-light.png)
+![5비트 값 10101의 아래 세 비트가 Byte 7에, 위 두 비트가 Byte 8에 나뉘어 들어간 모습](/images/study-isobus/23-p7-bit-numbering-dark.png)
 
 이 규칙 덕분에 8바이트 데이터 필드 전체를 하나의 64비트 리틀 엔디언 정수로 보면, 어떤 필드든 시프트(비트를 옆으로 미는 연산)와 마스크(필요한 비트만 남기는 연산) 한 번으로 꺼낼 수 있다. 아래 `get_bits`가 그 도우미이고, 이 장과 다음 장의 예제는 모두 이 함수를 쓴다.
 
@@ -104,7 +104,6 @@ def get_bits(data: bytes, byte_no: int, bit_no: int, length: int) -> int:
     word = int.from_bytes(data, "little")
     shift = (byte_no - 1) * 8 + (bit_no - 1)
     return (word >> shift) & ((1 << length) - 1)
-
 
 # Figure 1 a)처럼 5비트 값이 Byte 7 bits 8..6과 Byte 8 bits 2..1에 걸친 경우
 frame = bytes([0, 0, 0, 0, 0, 0, 0b101_00000, 0b000000_10])
@@ -129,8 +128,8 @@ assert get_bits(frame, 7, 6, 5) == 0b10101
 
 파라미터별 지시값은 파라미터 정의가 따로 뜻을 정해 쓰는 특수값이고, 예약 구역은 앞으로 쓰려고 비워 둔 자리다. 2바이트 값이라면 리틀 엔디언으로 묶은 수의 높은 자리 바이트, 즉 메시지에서는 뒤에 오는 바이트를 본다. 속도 `C4 09`는 최상위 바이트가 `09`라서 유효값이다. 속도 자리에 `FF FF`가 왔다면 "속도를 제공하지 않음"이고, `12 FE`가 왔다면 최상위 바이트가 `FE`라서 "속도 센서 오류"다.
 
-![1바이트 값 0~255를 유효값(0~250), 파라미터별 지시값(251), 예약(252~253), 오류(254), 사용 불가(255) 구역으로 나누고, 2바이트 값은 최상위 바이트로 같은 구역을 판정하는 모습](/images/study-isobus/23-p7-value-ranges-light.png)
-![1바이트 값 0~255를 유효값(0~250), 파라미터별 지시값(251), 예약(252~253), 오류(254), 사용 불가(255) 구역으로 나누고, 2바이트 값은 최상위 바이트로 같은 구역을 판정하는 모습](/images/study-isobus/23-p7-value-ranges-dark.png)
+![1바이트 값과 2바이트 값을 유효한 값, 지시값, 예약, 오류, 값 없음 구역으로 나눈 띠](/images/study-isobus/23-p7-value-ranges-light.png)
+![1바이트 값과 2바이트 값을 유효한 값, 지시값, 예약, 오류, 값 없음 구역으로 나눈 띠](/images/study-isobus/23-p7-value-ranges-dark.png)
 
 ASCII 문자 파라미터만 규칙이 다르다. 1~254가 유효 문자이고 0이 오류, 255가 사용 불가다.
 
@@ -144,7 +143,6 @@ def classify(raw: int, nbytes: int) -> str:
         return "valid"
     return {0xFB: "parameter-specific", 0xFC: "reserved", 0xFD: "reserved",
             0xFE: "error", 0xFF: "not available"}[top]
-
 
 assert classify(0xFA, 1) == "valid"              # 히치 위치 100 %
 assert classify(0xFAFF, 2) == "valid"            # 속도 64.255 m/s
@@ -201,7 +199,7 @@ Part 7에는 3비트 limit status, 6비트 exit/reason code처럼 더 긴 상태
 
 바퀴가 진흙에서 헛돌면 바퀴는 빨리 돌아도 트랙터는 덜 나아간다. 그래서 두 값의 차이는 주로 휠 슬립을 반영한다(추론).
 
-| 항목 | Ground-based | Wheel-based |
+| 바이트 | Ground-based | Wheel-based |
 |---|---|---|
 | Bytes 1,2 | 속도, 0.001 m/s/bit | 같음 |
 | Bytes 3~6 | 거리, 0.001 m/bit | 같음 |
@@ -225,8 +223,8 @@ Part 7에는 3비트 limit status, 6비트 exit/reason code처럼 더 긴 상태
 
 먼저 ID를 읽는다. 29비트 ID를 [9장](/study/isobus/09-j1939-message)의 방법으로 나누면 우선순위 3, PGN `0xFE48`(=65096), SA(Source Address, 보낸 쪽 주소) `0xF0`이다. PGN 65096이 Wheel-based speed and distance다. 이 메시지의 바이트 배치는 아래 그림과 같다.
 
-![Wheel-based speed and distance(PGN 65096) 바이트 배치: Byte 1~2 속도 0x09C4, Byte 3~6 거리 0x00BC614E, Byte 7 남은 전원 시간 FF, Byte 8의 2비트 필드 네 개](/images/study-isobus/13-p7-wheel-speed-layout-light.png)
-![Wheel-based speed and distance(PGN 65096) 바이트 배치: Byte 1~2 속도 0x09C4, Byte 3~6 거리 0x00BC614E, Byte 7 남은 전원 시간 FF, Byte 8의 2비트 필드 네 개](/images/study-isobus/13-p7-wheel-speed-layout-dark.png)
+![Wheel-based speed and distance(PGN 65096) 바이트 배치](/images/study-isobus/13-p7-wheel-speed-layout-light.png)
+![Wheel-based speed and distance(PGN 65096) 바이트 배치](/images/study-isobus/13-p7-wheel-speed-layout-dark.png)
 
 이제 필드마다 네 단계를 차례로 적용한다.
 
@@ -244,13 +242,13 @@ Part 7에는 3비트 limit status, 6비트 exit/reason code처럼 더 긴 상태
    - 상태 비트: Byte 8 = 0x15 = 00 01 01 01이다. 왼쪽부터 bits 8,7 / 6,5 / 4,3 / 2,1이다.
 
 | 비트 | 값 | 파라미터 | 뜻 |
-|---|---|---|---|
+|---|---:|---|---|
 | 8,7 | 00 | Operator direction reversed(운전석 반전) | 반전 아님 |
 | 6,5 | 01 | Start/Stop state(작업기 작동 스위치) | Start: 작업기 작동 허용 |
 | 4,3 | 01 | Key switch state(키 스위치) | Off가 아님(키 ON) |
 | 2,1 | 01 | Wheel-based machine direction(주행 방향) | Forward(전진) |
 
-정리하면 이 프레임은 "운전석 반전 아님, Start(작업기 작동 허용), 키 ON(not Off), 전진, 2.500 m/s, 누적 12 345.678 m, 남은 전원 시간은 제공 안 함"이다. 이 메시지의 필드는 오프셋이 모두 0이라 더할 값이 없다. 오프셋이 있는 예는 5절 Time/Date의 지역 시 오프셋에서 본다.
+이 프레임은 "운전석 반전 아님, Start(작업기 작동 허용), 키 ON(not Off), 전진, 2.500 m/s, 누적 12 345.678 m, 남은 전원 시간은 제공 안 함"이다. 이 메시지의 필드는 오프셋이 모두 0이라 더할 값이 없다. 오프셋이 있는 예는 5절 Time/Date의 지역 시 오프셋에서 본다.
 
 같은 계산을 코드로 옮기면 다음과 같다. `classify`로 무효값을 먼저 거르고, 유효할 때만 분해능을 곱한다.
 
@@ -268,18 +266,15 @@ def decode_wheel_speed(d: bytes) -> dict:
         "direction": get_bits(d, 8, 1, 2),
     }
 
-
 r = decode_wheel_speed(bytes.fromhex("C4094E61BC00FF15"))
 assert abs(r["speed_mps"] - 2.5) < 1e-9
 assert abs(r["distance_m"] - 12345.678) < 1e-6
 assert r["max_power_min"] == "not available"
 assert (r["operator_reversed"], r["start_stop"], r["key_switch"], r["direction"]) == (0, 1, 1, 1)
 
-
 def distance_delta_m(prev_raw: int, cur_raw: int) -> float:
     """거리 카운터는 0xFAFFFFFF 다음에 0으로 돌아간다(A.9). 구간 거리는 모듈로로 구한다."""
     return ((cur_raw - prev_raw) % (0xFAFFFFFF + 1)) * 0.001
-
 
 assert abs(distance_delta_m(0xFAFFFFF0, 0x00000010) - 0.032) < 1e-9
 ```
@@ -337,7 +332,6 @@ PGN 65254(`0xFEE6`)는 기본 우선순위 6이고 <strong>요청 시에만</str
 ```python
 import math
 
-
 def decode_time_date(d: bytes) -> dict:
     hour_raw, minute_raw = d[7], d[6]
     if hour_raw == 0xFA:
@@ -355,7 +349,6 @@ def decode_time_date(d: bytes) -> dict:
         "basis": basis,
         "offset_min": offset_min,
     }
-
 
 # 2026-10-30 14:25:30 UTC, 지역 오프셋 +09:00
 r = decode_time_date(bytes.fromhex("78190E0A78297D86"))
@@ -430,11 +423,7 @@ ISOBUS 스택의 TP·ETP(Extended TP, 더 긴 데이터를 위한 확장 TP) 재
 
 ## 8. 보내는 쪽이 지킬 값 규칙 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
-2절은 받는 쪽에서 무효값을 가려내는 법을 봤다. 이 절은 보내는 쪽이 언제 오류값을 넣고, 예약 비트를 무엇으로 채우고, 값을 얼마나 신선하게 보내야 하는지 정리한다.
+2절은 받는 쪽에서 무효값을 가려내는 법을 봤다. 보내는 쪽에도 규칙이 있다. 언제 오류값을 넣고, 예약 비트를 무엇으로 채우고, 값을 얼마나 신선하게 보내야 하는지가 정해져 있다.
 
 오류 지시값을 쓰는 규칙은 세 줄이다.
 
@@ -444,17 +433,13 @@ ISOBUS 스택의 TP·ETP(Extended TP, 더 긴 데이터를 위한 확장 TP) 재
 
 예약 비트는 향후 호환을 위해 원칙적으로 모두 1(Not Available)로 채운다. 예외는 기능 지원 여부를 1비트씩 나열하는 Part 7 고유의 메시지다. 이런 메시지는 예약 자리를 0("지원 안 함")으로 두는 것이 기본값일 수 있으므로 메시지 정의를 따로 확인해야 한다. 대표 예가 [24장](/study/isobus/24-hitch-pto-valve-control)에서 볼 Tractor facility response다.
 
-정의되지 않은 바이트는 나중에 새 파라미터로 바뀔 수 있다. 실제로 Amd1이 보조 밸브 추정 유량·명령, Language command, 범용 밸브 추정 유량, 가이던스 기계 상태 메시지의 예약 자리를 새 파라미터로 채웠다. 그러니 수신 측이 예약 바이트가 0xFF가 아니라는 이유로 프레임을 버리면, 신판 송신기와 붙였을 때 정상 메시지를 잃게 된다(추론).
+정의되지 않은 바이트는 나중에 새 파라미터로 바뀔 수 있다. 실제로 Amd1이 보조 밸브 추정 유량·명령, Language command, 범용 밸브의 추정 유량과 명령, 가이던스 기계 상태 메시지의 예약 자리를 새 파라미터로 채웠다. 그러니 수신 측이 예약 바이트가 0xFF가 아니라는 이유로 프레임을 버리면, 신판 송신기와 붙였을 때 정상 메시지를 잃게 된다(추론).
 
-신호의 물리적 취득부터 송신까지 걸리는 시간은 그 데이터 반복 주기의 2배를 넘지 않는 것이 권고된다. 100 ms 주기 메시지라면 실려 가는 값이 200 ms보다 오래되지 않아야 한다는 뜻이다. SIL(Software-in-the-Loop, 실제 장비 대신 소프트웨어 모델로 시험하는 방식) 환경에서 센서 값을 재생하는 에뮬레이터도 같은 지연 예산을 잡으면 된다.
+신호의 물리적 취득부터 송신까지 걸리는 시간은 그 데이터 전송 주기의 2배를 넘지 않는 것이 권고된다. 100 ms 주기 메시지라면 실려 가는 값이 200 ms보다 오래되지 않아야 한다는 뜻이다. SIL(Software-in-the-Loop, 실제 장비 대신 소프트웨어 모델로 시험하는 방식) 환경에서 센서 값을 재생하는 에뮬레이터도 같은 지연 예산을 잡으면 된다.
 
 <small>근거: ISO 11783-7:2015 3.2, 3.3.3, 3.3.4; ISO 11783-7:2015/Amd.1:2018</small>
 
 ## 9. 작업기 구성 오프셋과 기준점 (심화)
-
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 핵심 정리로 가도 된다.
-:::
 
 작업기가 위치에 맞춰 일하려면 GNSS 안테나가 트랙터의 어디에 있고, 작업기의 붐이 연결점에서 몇 m 떨어져 있는지 알아야 한다. Part 7은 이 문제를 한 문단으로만 다룬다. 트랙터·작업기의 연결 구성과 기준점 사이 오프셋은 항법 파라미터와 프로세스 데이터의 작업기 구성에 쓰이며, 자세한 것은 ISO 11783-10(TC와 작업 데이터 교환을 정하는 표준 문서)을 보라는 내용이다. Part 10은 기준점을 네 가지로 정의한다.
 
@@ -465,35 +450,14 @@ ISOBUS 스택의 TP·ETP(Extended TP, 더 긴 데이터를 위한 확장 TP) 재
 | NRP(NavigationReferencePoint) | 항법 장치(타입이 Navigation인 DeviceElement)의 위치 |
 | ERP(DeviceElementReferencePoint) | 장치 요소 하나(또는 묶음)의 중심. 예: 붐 중심 |
 
-![위에서 본 트랙터와 바퀴 달린 작업기: 트랙터 DRP는 뒤 차축 중심, NRP는 항법 안테나, CRP는 후방 히치 하부 링크 중심, 작업기 DRP는 앞 차축 중심, ERP는 붐 중심이고 x축은 주행 방향, y축은 오른쪽](/images/study-isobus/23-p7-reference-points-light.png)
-![위에서 본 트랙터와 바퀴 달린 작업기: 트랙터 DRP는 뒤 차축 중심, NRP는 항법 안테나, CRP는 후방 히치 하부 링크 중심, 작업기 DRP는 앞 차축 중심, ERP는 붐 중심이고 x축은 주행 방향, y축은 오른쪽](/images/study-isobus/23-p7-reference-points-dark.png)
+![위에서 본 트랙터와 바퀴 달린 작업기](/images/study-isobus/23-p7-reference-points-light.png)
+![위에서 본 트랙터와 바퀴 달린 작업기](/images/study-isobus/23-p7-reference-points-dark.png)
 
 좌표계는 오른손 좌표계로, x축은 정상 주행 방향, y축은 주행 방향 기준 오른쪽, z축은 지면을 향한 아래쪽이 양수다. 오프셋은 ISO 11783-11 데이터 사전의 DDI(Data Dictionary Identifier, 데이터 항목 번호)로 정의된 값을 DeviceProperty나 DeviceProcessData로 TC에 알린다. DeviceElement는 작업기 안의 부품 하나(붐, 구획 등)를 나타내는 항목이다. DeviceProperty에 담은 값은 장치 설명을 다시 올려야 바뀌고, DeviceProcessData로 알린 값은 TC와 연결된 중에도 바꿀 수 있다. 조향 차축처럼 기하가 바뀌는 장치는 새 DRP·CRP를 직접 계산해 동적 데이터로 보내야 한다.
 
 Part 7 쪽 규칙도 하나 있다. 항법 메시지가 보고하는 위치는 NRP 기준이다. GNSS 수신기만 있으면 NRP가 안테나 위치일 수 있고, roll·pitch(좌우·앞뒤 기울기) 보정을 했다면 그 아래 지면에 투영한 점일 수도 있다. DDOP(작업기가 자기 구성을 TC에 알리는 장치 설명 데이터)에 오프셋을 적는 방법은 [48장 DDOP 기초](/study/isobus/48-ddop-basics)와 [49장 DDOP 바이트 구성](/study/isobus/49-ddop-bytes)의 붐 살포기 예시에서 다룬다.
 
 <small>근거: ISO 11783-7:2015 3.4, A.18; ISO 11783-10:2015 8.7</small>
-
-::: details 원문을 가진 독자를 위한 메모
-- 원문 구성: Annex A(규범)는 파라미터마다 길이·분해능·오프셋·범위와 SPN을 정하고, Annex B(규범)는 그 파라미터를 담는 PGN과 바이트 배치를 정한다. Annex C와 D는 참고(informative)다.
-- 이 장의 표·그림과 원문 번호: 무효값 구역 표는 Part 7 Table 1, 2비트 상태값 표는 Table 2(measured)와 Table 3(command), 지역 시 오프셋 해석 표는 Table A.1, 바이트 경계 그림은 Figure 1 a), 기준점 정의는 Part 10 8.7과 Figure 13에 해당한다. 코드 주석의 "Table 1", "Figure 1 a)", "A.9"도 같은 대상이다.
-- 원문 Figure 1은 높은 번호 바이트를 왼쪽에 그리고 'Big Endian'이라는 라벨을 달았는데, 이것은 그림을 그린 방향이다. 비트를 채우는 규칙은 본문 그대로 하위 비트가 낮은 바이트로 가는 방식이다.
-- 8절의 "Amd1이 예약 자리를 채운 메시지"는 B.11·B.13·B.21·B.25.2·B.26.2다.
-- Request의 정의는 ISO 11783-3:2018 5.4.3, 'N'·'P' 클래스 표기는 ISO 11783-9:2012 4.4.2.5와 4.4.2.8이다.
-- 메시지와 원문 절 대조표:
-
-| 묶음 | 메시지(Annex B 절) | 주로 보내는 쪽 |
-|---|---|---|
-| 시간·위치 | Time/Date(B.1), 항법 위치(B.5) | TECU, GNSS 수신기 |
-| 속도·거리 | Ground-based·Wheel-based speed and distance(B.2·B.3), Machine selected speed(B.28.1) | TECU |
-| 히치·PTO | 상태(B.6~B.9), 명령(B.10) | 상태는 트랙터, 명령은 작업기 |
-| 유압 밸브 | 보조 밸브(B.11~B.17), 범용 밸브(B.25) | 상태는 밸브 쪽, 명령은 작업기 |
-| 트랙터 제어 | 기능 확인(B.24.3·B.24.4), 가이던스(B.26), 속도 명령(B.28.2), 구동 전략(B.31·B.32) | 양방향 |
-| 시스템 설정 | Language command(B.21), 가변 반복 주기(B.22) | VT·TECU·TC, 메시지 사용자 |
-| 안전 | 작업기 작동 상태(B.29), 전체 작업기 정지(B.30), Heartbeat(B.33), 운전자 상태(Amd1) | TECU, 정지 스위치 CF, 모든 CF |
-
-전원 유지는 B.4, 조명은 B.18~B.20, Working set 메시지는 B.23, 적합성 인증 메시지는 B.27이다.
-:::
 
 ::: tip 핵심 정리
 - Part 7은 트랙터와 작업기가 주고받는 메시지의 PGN, 주기, 바이트·비트 배치, 값의 뜻을 정한다.

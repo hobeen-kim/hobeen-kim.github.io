@@ -74,19 +74,19 @@ index  = row * E + col
 offset = index * (셀당 바이트)
 ```
 
-![2×2 격자에서 남서 모서리 원점(A, B)부터 셀 0·1(row 0)을 동쪽으로, 이어서 셀 2·3(row 1)을 읽는 순서와, 같은 처방을 type 1(셀당 1바이트 TZN 코드 01 02 03 04)과 type 2(셀당 int32 리틀 엔디언 16바이트)로 담은 바이트 배치](/images/study-isobus/22-grid-cell-order-light.png)
-![2×2 격자에서 남서 모서리 원점(A, B)부터 셀 0·1(row 0)을 동쪽으로, 이어서 셀 2·3(row 1)을 읽는 순서와, 같은 처방을 type 1(셀당 1바이트 TZN 코드 01 02 03 04)과 type 2(셀당 int32 리틀 엔디언 16바이트)로 담은 바이트 배치](/images/study-isobus/22-grid-cell-order-dark.png)
+![2 × 2 격자에서 남서쪽 모서리부터 동쪽으로, 다시 북쪽으로 셀을 읽는 순서와 두 저장 형식의 바이트](/images/study-isobus/22-grid-cell-order-light.png)
+![2 × 2 격자에서 남서쪽 모서리부터 동쪽으로, 다시 북쪽으로 셀을 읽는 순서와 두 저장 형식의 바이트](/images/study-isobus/22-grid-cell-order-dark.png)
 
 왼쪽 그림은 이 실습의 2×2 격자다. 주황색 화살표가 파일 안의 셀 순서(셀 0 → 1 → 2 → 3)다. 오른쪽은 같은 처방을 type 1과 type 2 파일로 담은 바이트다. 위치 하나로 값을 찾는 과정을 단계별로 따라가면 아래와 같다.
 
-![GPS 위치 37.5015, 127.0005에서 원점을 빼고 셀 크기로 나눠 내림해 row 1, col 0을 얻고, 셀 번호 2와 type 2 바이트 위치 8을 거쳐 바이트 10 27 00 00을 10000으로 읽어 100 kg/ha를 얻는 여섯 단계](/images/study-isobus/57-gps-to-cell-lookup-light.png)
-![GPS 위치 37.5015, 127.0005에서 원점을 빼고 셀 크기로 나눠 내림해 row 1, col 0을 얻고, 셀 번호 2와 type 2 바이트 위치 8을 거쳐 바이트 10 27 00 00을 10000으로 읽어 100 kg/ha를 얻는 여섯 단계](/images/study-isobus/57-gps-to-cell-lookup-dark.png)
+![GPS 위치에서 격자의 행과 열을 구하고, 셀 번호로 처방값 100 kg/ha를 찾아내는 계산 순서](/images/study-isobus/57-gps-to-cell-lookup-light.png)
+![GPS 위치에서 격자의 행과 열을 구하고, 셀 번호로 처방값 100 kg/ha를 찾아내는 계산 순서](/images/study-isobus/57-gps-to-cell-lookup-dark.png)
 
 ### 1.2 type 1과 type 2
 
 grid 파일은 두 종류다. type 1은 칸마다 "몇 번 구역인지"만 적고, type 2는 칸마다 값 자체를 적는다.
 
-| 항목 | type 1 | type 2 |
+| 견줄 점 | type 1 | type 2 |
 |---|---|---|
 | GRD `I` / `J` | 1 / 없음 | 2 / 템플릿 TZN 코드 |
 | 셀 값 | 그 셀이 속한 TZN 코드 1개(unsigned 8-bit) | 템플릿 TZN의 PDV마다 값 1개(signed 32-bit) |
@@ -146,26 +146,21 @@ RATES_KG_HA = [
     [100, 180],  # row 1: 37.501 .. 37.502
 ]
 
-
 def kg_ha_to_ddi6(kg_ha):
     # DDI 6 Setpoint Mass Per Area Application Rate [mg/m2]: 150 kg/ha = 15000 (D.41 example 1)
     return round(kg_ha * 100)
-
 
 def cells_in_file_order(grid_2d):
     """Row 0 first, columns west to east inside each row (6.8.1.1)."""
     return [value for row in grid_2d for value in row]
 
-
 def build_type1(zone_codes):
     """Grid type 1: one unsigned 8-bit TreatmentZoneCode per cell."""
     return bytes(zone_codes)
 
-
 def build_type2(records):
     """Grid type 2: per cell, one signed 32-bit value per template PDV, little endian."""
     return b"".join(struct.pack("<%di" % len(rec), *rec) for rec in records)
-
 
 def cell_index(grd, lat, lon):
     col = math.floor((lon - grd["B"]) / grd["D"])
@@ -174,12 +169,10 @@ def cell_index(grd, lat, lon):
         return row * grd["E"] + col
     return None
 
-
 def read_type1(blob, grd, lat, lon):
     assert len(blob) == grd["E"] * grd["F"], "file length != E*F"
     idx = cell_index(grd, lat, lon)
     return None if idx is None else blob[idx]
-
 
 def read_type2(blob, grd, n_pdv, lat, lon):
     rec_size = 4 * n_pdv
@@ -188,7 +181,6 @@ def read_type2(blob, grd, n_pdv, lat, lon):
     if idx is None:
         return None
     return struct.unpack_from("<%di" % n_pdv, blob, idx * rec_size)
-
 
 if __name__ == "__main__":
     # Type 1: zone codes 1..4 -> TZN 1=150, 2=200, 3=100, 4=180 kg/ha
@@ -258,15 +250,9 @@ all assertions passed
 ::: warning grid 구현 함정
 - <strong>`E`·`F`는 개수다.</strong> 이름은 GridMaximumColumn·Row지만 표준의 설명은 "동·북 방향 셀 개수"다. 최대 인덱스로 읽으면 한 줄씩 어긋난다.
 - <strong>`A`·`B`는 셀 중심이 아니라 격자 모서리다.</strong> 셀 (row, col)의 중심은 (A + (row + 0.5) × C, B + (col + 0.5) × D)다.
-- <strong>grid에는 XML 헤더 파일이 없다.</strong> TimeLog(2절)와 달리 grid는 바이너리 파일 하나와 `TASKDATA.XML` 안의 GRD 요소로 정의한다. 표준 문서 안에 이와 다르게 읽히는 문장이 있어 아래 메모에 적어 두었다. 이 글은 GRD 요소 정의와 grid 바이너리 예제를 따랐다.
+- <strong>grid에는 XML 헤더 파일이 없다.</strong> TimeLog(2절)와 달리 grid는 바이너리 파일 하나와 `TASKDATA.XML` 안의 GRD 요소로 정의한다. 표준 문서 안에는 이와 다르게 읽히는 문장도 있지만, 이 글은 GRD 요소 정의와 grid 바이너리 예제를 따랐다.
 - <strong>확장자 대소문자</strong>: 파일 이름은 모두 대문자로 쓰는 것이 규칙이지만, 표준 문서 안에도 접미사를 `.bin`·`.xml`처럼 소문자로 적은 곳이 있다. 쓸 때는 대문자로 쓰고, 읽을 때는 대소문자를 가리지 않고 찾는 편이 안전하다(추론).
 - <strong>경계 위의 점</strong>을 어느 셀에 넣을지는 표준 문서에서 찾지 못했다. 위 코드는 floor로 남·서 경계를 그 셀에 넣는다. 경계 근처에서는 부동소수 오차로 이웃 셀로 넘어갈 수 있으니, `xs:decimal`인 `A`·`B`는 문자열을 `Decimal`로 파싱하면 오차를 줄일 수 있다(추론). 예를 들어 네 칸이 만나는 점 (37.501, 127.001)은 정확히 계산하면 row 1, col 1(셀 3, 180 kg/ha)이다. 그런데 float로 계산하면 37.501 − 37.500이 0.000999…로 조금 작게 나와 row 0, col 1(셀 1, 200 kg/ha)이 된다. 55장 시뮬레이터는 목록에서 먼저 나온 칸을 고르므로 같은 점에 150을 돌려준다.
-:::
-
-::: details 원문을 가진 독자를 위한 메모
-- 셀 순서 규칙과 그림은 ISO 11783-10:2015 6.8.1.1과 Figure 4, grid 파일 정의는 8.6.2와 D.27에 있다. type 2 세 PDV 예제는 8.6.2 예2다.
-- 6.8.1.1은 grid 파일 정의마다 바이너리와 XML 헤더 두 파일이 생긴다고 적지만, 8.6.2와 D.27은 grid당 바이너리 파일 하나와 GRD 요소로 정의한다. XML 헤더 두 파일 구조는 TLG의 것이다.
-- 8.5는 파일 이름을 모두 대문자로 쓰라고 하지만, 6.8.1.1은 접미사를 `.bin`·`.xml`로 적고 그림도 `GRD00001.bin`처럼 소문자를 쓴다.
 :::
 
 <small>근거: ISO 11783-10 6.8.1.1, 8.5, 8.6.2, D.27, D.50, F.2.2; ISO 11783-6 C.2</small>
@@ -311,20 +297,24 @@ TimeLog는 두 파일로 이루어진다. XML 헤더가 "레코드에 무엇을 
 
 ### 2.2 필드별 바이트 배치와 단위
 
-위 헤더가 만드는 레코드다. 오프셋은 레코드 시작에서 몇 번째 바이트인지(0부터)를 뜻한다. N/A는 값을 모를 때 넣는 특수값이다. 값을 모를 때 0을 넣으면 "0도"나 "자정"과 구별할 수 없으므로, 모든 비트를 1로 채운 값(`FF…`)을 "값 없음" 표시로 쓴다.
+위 헤더가 만드는 레코드다. 오프셋은 레코드 시작에서 몇 번째 바이트인지(0부터)를 뜻한다. 값을 모를 때 0을 넣으면 "0도"나 "자정"과 구별할 수 없으므로, 모든 비트를 1로 채운 값(`FF…`)을 "값 없음" 표시로 쓴다.
 
-| 오프셋 | 필드 | XML | 타입 | 단위·인코딩 | N/A |
-|---|---|---|---|---|---|
-| 0 | TimeStart 시각 | TIM `A` | u32 | 로컬 시간 자정 이후 ms | FFFFFFFF₁₆ |
-| 4 | TimeStart 날짜 | TIM `A` | u16 | 로컬 1980-01-01 이후 일수 | FFFF₁₆ |
-| 6 | PositionNorth | PTN `A` | i32 | 10⁻⁷도, WGS-84 | FFFFFFFF₁₆ |
-| 10 | PositionEast | PTN `B` | i32 | 10⁻⁷도, WGS-84 | FFFFFFFF₁₆ |
-| 14 | PositionStatus | PTN `D` | u8 | 0 no fix, 1 GNSS, 2 DGNSS, 3 Precise GNSS, 4 RTK fixed, 5 RTK float, 6 DR, 7 수동 입력, 8 시뮬레이트, 9~13 예약, 14 오류, 15 값 없음 | FF₁₆ |
-| 15 | GpsUtcTime | PTN `H` | u32 | UTC 자정 이후 ms | FFFFFFFF₁₆ |
-| 19 | GpsUtcDate | PTN `I` | u16 | UTC 1980-01-01 이후 일수 | FFFF₁₆ |
-| 21 | #DLV | 없음 | u8 | 뒤따르는 (DLVn, 값) 쌍의 수 | 없음 |
-| 22 | DLVn | 없음 | u8 | 헤더 DLV 순번(0부터) | 없음 |
-| 23 | ProcessDataValue | DLV `B` | i32 | DDI 정의대로 | 없음 |
+| 오프셋 | 필드 | XML | 타입 | 단위·인코딩 |
+|---:|---|---|---|---|
+| 0 | TimeStart 시각 | TIM `A` | u32 | 로컬 자정부터 센 ms |
+| 4 | TimeStart 날짜 | TIM `A` | u16 | 로컬 1980-01-01부터 센 일수 |
+| 6 | PositionNorth | PTN `A` | i32 | 10⁻⁷도, WGS-84 |
+| 10 | PositionEast | PTN `B` | i32 | 10⁻⁷도, WGS-84 |
+| 14 | PositionStatus | PTN `D` | u8 | 아래 목록 |
+| 15 | GpsUtcTime | PTN `H` | u32 | UTC 자정부터 센 ms |
+| 19 | GpsUtcDate | PTN `I` | u16 | UTC 1980-01-01부터 센 일수 |
+| 21 | #DLV | 없음 | u8 | 뒤따르는 (DLVn, 값) 쌍의 수 |
+| 22 | DLVn | 없음 | u8 | 헤더 DLV 순번(0부터) |
+| 23 | ProcessDataValue | DLV `B` | i32 | DDI 정의대로 |
+
+"값 없음"을 쓰는 것은 오프셋 0~19에서 시작하는 필드뿐이다. #DLV, DLVn, ProcessDataValue에는 그런 값이 없다.
+
+PositionStatus의 값은 0 no fix, 1 GNSS, 2 DGNSS, 3 Precise GNSS, 4 RTK fixed, 5 RTK float, 6 DR, 7 수동 입력, 8 시뮬레이트, 14 오류, 15 값 없음이다. 9~13은 예약이고, 이 필드의 "값 없음" 표시는 `FF`다.
 
 고정부는 22바이트이고 DLV 하나마다 5바이트가 붙는다. 헤더에서 PTN `C`를 비우면 East 뒤에 i32 PositionUp(mm)이, `E`·`F`·`G`를 비우면 Status 뒤에 u16 PDOP, u16 HDOP(둘 다 0.1 단위), u8 위성 수가 끼어든다.
 
@@ -337,7 +327,7 @@ TimeLog는 두 파일로 이루어진다. XML 헤더가 "레코드에 무엇을 
 | 3 | PositionNorth | PTN `A` | i32 | 10⁻⁷도 | FFFFFFFF₁₆ |
 | 4 | PositionEast | PTN `B` | i32 | 10⁻⁷도 | FFFFFFFF₁₆ |
 | 5 | PositionUp | PTN `C` | i32 | WGS-84 타원체 기준 mm | FFFFFFFF₁₆ |
-| 6 | PositionStatus | PTN `D` | u8 | 위 표의 상태 코드 | FF₁₆ |
+| 6 | PositionStatus | PTN `D` | u8 | 2.2절의 상태 코드 | FF₁₆ |
 | 7 | PDOP | PTN `E` | u16 | 0.1 단위 | FFFF₁₆ |
 | 8 | HDOP | PTN `F` | u16 | 0.1 단위 | FFFF₁₆ |
 | 9 | NumberOfSatellites | PTN `G` | u8 | 사용한 위성 수 | FF₁₆ |
@@ -347,14 +337,14 @@ TimeLog는 두 파일로 이루어진다. XML 헤더가 "레코드에 무엇을 
 | 13 | DLVn | 없음 | u8 | 헤더 DLV 순번(0부터) | 없음 |
 | 14 | ProcessDataValue | DLV `B` | i32 | DDI 정의대로 | 없음 |
 
-![TLG00001.XML 헤더의 TIM·PTN·DLV 빈 속성이 TLG00001.BIN 레코드 0의 32바이트로 펼쳐지는 모습. 오프셋 0의 TimeStart부터 21의 #DLV까지 고정부 22바이트와 22~31의 DLVn·PDV 두 쌍](/images/study-isobus/22-timelog-record-light.png)
-![TLG00001.XML 헤더의 TIM·PTN·DLV 빈 속성이 TLG00001.BIN 레코드 0의 32바이트로 펼쳐지는 모습. 오프셋 0의 TimeStart부터 21의 #DLV까지 고정부 22바이트와 22~31의 DLVn·PDV 두 쌍](/images/study-isobus/22-timelog-record-dark.png)
+![TLG00001.XML 헤더의 TIM·PTN·DLV 빈 속성이 TLG00001.BIN 레코드 0의 32바이트로 펼쳐지는 모습](/images/study-isobus/22-timelog-record-light.png)
+![TLG00001.XML 헤더의 TIM·PTN·DLV 빈 속성이 TLG00001.BIN 레코드 0의 32바이트로 펼쳐지는 모습](/images/study-isobus/22-timelog-record-dark.png)
 
 그림의 위쪽이 헤더, 아래쪽이 2.4절에서 만들 레코드 0의 실제 바이트다. 같은 색끼리 짝이다. 헤더의 빈 속성 하나가 바이트 몇 개로 펼쳐지는지 보면 된다.
 
 - <strong>바이트 순서</strong>: TimeLog 규정에는 바이트 순서를 정한 문장이 없다. 같은 바이너리 파일 규정 안에서 grid는 int32에 ISO 11783-6의 규칙을 적용하라고 하고, ISO 11783-6(VT를 정하는 표준 문서)은 1바이트보다 큰 값을 리틀 엔디언으로 보낸다. 그래서 이 실습은 TLG도 리틀 엔디언으로 쓰고 읽는다(추론).
 - <strong>위치 분해능</strong>: 10⁻⁷도는 위도 방향으로 약 11.1 mm다. 경도 ±180°도 ±1,800,000,000이라 int32(최대 2,147,483,647) 안에 들어간다.
-- <strong>시간대</strong>: v4가 XML 시각에 시간대를 붙일 수 있게 했어도 바이너리의 TimeStart는 계속 로컬 시간이다. v4 이전에는 TLG에 UTC와 로컬 시간이 함께 기록된 경우에만 둘의 차로 시간대를 계산할 수 있었다. 이 헤더가 GpsUtcTime·Date를 함께 비워 둔 이유다.
+- <strong>시간대</strong>: 버전 4가 XML 시각에 시간대를 붙일 수 있게 했어도 바이너리의 TimeStart는 계속 로컬 시간이다. 버전 4 이전에는 TLG에 UTC와 로컬 시간이 함께 기록된 경우에만 둘의 차로 시간대를 계산할 수 있었다. 이 헤더가 GpsUtcTime·Date를 함께 비워 둔 이유다.
 
 ### 2.3 Python으로 레코드 만들고 디코딩하기
 
@@ -395,7 +385,6 @@ TABLE3 = [
 ]
 EPOCH = dt.date(1980, 1, 1)
 
-
 def parse_header(xml_text):
     """Return (fixed-part struct format, field names, DLV definitions in header order)."""
     tim = ET.fromstring(xml_text)
@@ -411,14 +400,12 @@ def parse_header(xml_text):
         assert ddi and det, "DDI and DeviceElementIdRef must be fixed values"
     return fmt + "B", names + ["n_dlv"], dlvs
 
-
 def encode_record(fmt, names, values, dlv_items):
     fixed = [values[n] for n in names[:-1]] + [len(dlv_items)]
     out = struct.pack(fmt, *fixed)
     for n, v in dlv_items:
         out += struct.pack("<Bi", n, v)
     return out
-
 
 def decode(blob, fmt, names, dlvs):
     size, off, records = struct.calcsize(fmt), 0, []
@@ -433,7 +420,6 @@ def decode(blob, fmt, names, dlvs):
         records.append(rec)
     return records
 
-
 def as_fields(local, utc, lat, lon, status):
     ms = lambda t: ((t.hour * 60 + t.minute) * 60 + t.second) * 1000 + t.microsecond // 1000
     return {
@@ -441,7 +427,6 @@ def as_fields(local, utc, lat, lon, status):
         "north": round(lat * 1e7), "east": round(lon * 1e7), "status": status,
         "utc_ms": ms(utc), "utc_date": (utc.date() - EPOCH).days,
     }
-
 
 if __name__ == "__main__":
     fmt, names, dlvs = parse_header(TLG_HEADER)
@@ -534,20 +519,11 @@ all assertions passed
 - <strong>DLV가 없는 헤더</strong>: 헤더에 DLV가 하나도 없을 때 #DLV 바이트를 쓰는지는 표준에서 확인하지 못했다. 필드 순서표는 #DLV를 조건 없이 목록에 둔다.
 :::
 
-::: details 원문을 가진 독자를 위한 메모
-- 2.2절의 필드 순서표는 ISO 11783-10:2015 8.6.3의 Table 3이다. TLG 요소와 파일 이름 규칙은 D.49, 시간대 계산 규칙은 D.48에 있다.
-- 바이트 순서 추론의 근거는 8.6.2(grid int32에 ISO 11783-6 규칙 적용)와 ISO 11783-6 C.2(리틀 엔디언)다.
-:::
-
 <small>근거: ISO 11783-10 8.6.2, 8.6.3, D.48, D.49; ISO 11783-6 C.2</small>
 
 ## 3. Point 데이터 바이너리 파일 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
-필지 경계 같은 PNT 요소들을 XML 대신 바이너리로 보낼 수 있다(v4). 목적은 정밀도다. 바이너리에서 North·East는 64비트 정수이고 단위가 10⁻¹⁶도다. 헤더 방식은 TLG와 같아서, PNT 요소에서 빈 속성이 바이너리 필드가 되고 값이 있는 속성은 모든 레코드의 고정값이 된다. 바이너리 안의 필드 순서는 아래 표와 같다.
+필지 경계 같은 PNT 요소들을 XML 대신 바이너리로 보낼 수 있다(버전 4). 목적은 정밀도다. 바이너리에서 North·East는 64비트 정수이고 단위가 10⁻¹⁶도다. 헤더 방식은 TLG와 같아서, PNT 요소에서 빈 속성이 바이너리 필드가 되고 값이 있는 속성은 모든 레코드의 고정값이 된다. 바이너리 안의 필드 순서는 아래 표와 같다.
 
 | 순서 | 필드 | XML | 타입 | 단위 | N/A |
 |---|---|---|---|---|---|
@@ -575,25 +551,17 @@ all assertions passed
 
 결과는 이렇게 확인한다. 앞 8바이트 `00 A0 EC 16 3E 49 34 05`를 거꾸로 읽으면 0x0534493E16ECA000 = 375005200000000000, 곧 37.50052 × 10¹⁶이다. 다음 8바이트가 경도 1270009300000000000이고, 마지막 4바이트 `32 00 00 00`이 고도 50 mm다. 합쳐서 20바이트다.
 
-::: details 원문을 가진 독자를 위한 메모
-- Point 바이너리의 필드 순서표는 ISO 11783-10:2015 8.6.4의 Table 4, 예제 헤더는 D.38 예2다.
-:::
-
 <small>근거: ISO 11783-10 8.6.4, D.38</small>
 
 ## 4. 사전 정의 첨부 파일 LINKLIST.XML (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 핵심 정리로 가도 된다.
-:::
-
-파일 세트의 ID(`TSK1`, `PFD-3` …)는 그 파일 세트 안에서만 유일하다. 다음에 주고받는 파일 세트에서는 같은 필지가 다른 ID를 받을 수 있다. FMIS 데이터베이스의 키나 UUID(전 세계에서 겹치지 않게 만든 128비트 식별자)와 오래 묶어 두려면 따로 매핑이 필요하다. v4는 이를 위해 사전 정의 첨부 파일 `LINKLIST.XML`을 두었다.
+파일 세트의 ID(`TSK1`, `PFD-3` …)는 그 파일 세트 안에서만 유일하다. 다음에 주고받는 파일 세트에서는 같은 필지가 다른 ID를 받을 수 있다. FMIS 데이터베이스의 키나 UUID(전 세계에서 겹치지 않게 만든 128비트 식별자)와 오래 묶어 두려면 따로 매핑이 필요하다. 버전 4는 이를 위해 사전 정의 첨부 파일 `LINKLIST.XML`을 두었다.
 
 - TASKDATA.XML에 AFE(AttachedFile, 첨부 파일)로 첨부를 알린다. AFE `A`는 대문자 8.3 파일 이름(이름 8자 + 확장자 3자), `B`는 보존 여부(1 = TC가 보존할 필요 없음, 2 = 보존했다가 FMIS로 반송), `C`는 제조사 GS1 GLN(국제 표준 사업자 식별 번호)이고 ISO 사전 정의 첨부면 비운다. `D`는 파일 유형으로 1~127이 ISO 사전 정의, 128~254가 제조사 정의이며 1이 LINKLIST다.
 - LINKLIST.XML은 TASKDATA.XML 하나당 최대 1개이고 이름은 대문자 `LINKLIST.XML`로 고정이다. 루트는 `ISO11783LinkList`(VersionMajor 4 이상, ManagementSoftware 이름·버전과 DataTransferOrigin 필수)다.
 - 루트 아래 LGP(LinkGroup)가 키 유형 하나의 링크를 묶고, 그 안의 LNK가 `A` 객체 ID와 `B` 키 값(최대 255자)을 잇는다.
 - LGP `B` 유형은 1 UUID, 2 제조사 고유 키(GLN 필수), 3 고유하게 해석되는 URI(LGP `D` 네임스페이스 + LNK `B`), 4 정보성 URI다. 4는 홈페이지 같은 휘발성 링크용이라 식별·매핑에 쓰면 안 된다.
-- UUID는 ISO/IEC 9834-8(RFC 4122 호환)의 버전 4(랜덤)로 만든다. MICS에서 새로 만든 요소의 UUID는 GLN이 빈 type 1 그룹에 넣고, GLN이 빈 그룹들 안에서는 요소 하나에 Link가 최대 1개다.
+- UUID는 ISO/IEC 9834-8(RFC 4122 호환)의 버전 4(랜덤)로 만든다. MICS에서 새로 만든 요소의 UUID는 GLN이 빈 type 1 그룹에 넣고, GLN이 빈 type 1 그룹들 안에서는 요소 하나에 Link가 최대 1개다.
 
 TASKDATA.XML에 넣는 첨부 알림이다. LINKLIST.XML을 ISO 사전 정의 유형 1로 첨부하고, TC가 보존했다가 돌려주도록(`B="2"`) 했다.
 

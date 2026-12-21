@@ -31,9 +31,7 @@ next: /study/isobus/21-niu-network-layer
 
 ## 1. 네트워크 토폴로지: 버스 두 개
 
-이 절은 ISOBUS 네트워크 전체의 배치(토폴로지)를 본다. 결론부터 말하면 버스가 두 개이고, 그 사이를 TECU가 지킨다.
-
-ISOBUS 네트워크는 물리적으로 두 개의 네트워크 세그먼트로 구성된다. 세그먼트는 양 끝을 종단 회로로 맺은 버스 한 토막이다.
+ISOBUS 네트워크는 버스 두 개로 이뤄지고, 그 사이를 TECU가 지킨다. 표준은 이런 버스 하나를 세그먼트라고 부른다. 양 끝을 종단 회로로 맺은 버스 한 토막이라는 뜻이다.
 
 - <strong>트랙터 버스</strong>(tractor network): 엔진, 변속기, 브레이크, 히치 컨트롤러 등 트랙터 구동계·섀시 ECU들이 연결되는 버스. 트랙터 제조사가 관리하며 내부 규격(J1939 등)을 쓸 수도 있다.
 - <strong>작업기 버스</strong>(implement network): VT, TC, 작업기 ECU 등 작업기 관련 CF들이 연결되는 버스. 트랙터 위와 작업기 위에 걸쳐 존재하며 ISO 11783을 반드시 준수해야 한다.
@@ -42,8 +40,8 @@ ISOBUS 네트워크는 물리적으로 두 개의 네트워크 세그먼트로 �
 
 두 버스는 <strong>TECU(Tractor ECU)</strong>가 연결한다. TECU는 두 세그먼트 사이의 게이트웨이 역할을 하는 특수 NIU(Network Interconnection Unit, 버스와 버스를 잇는 장치)다. VT와 TC는 물리적으로 트랙터 캐빈에 장착되지만 <strong>버스 소속은 작업기 버스</strong>이며, 외부 작업기는 <strong>IBBC(Implement Bus Breakaway Connector)</strong>를 통해 작업기 버스에 이어진다.
 
-![ISOBUS 네트워크 토폴로지: 트랙터 안에서 엔진·변속기·히치 ECU가 트랙터 버스에 붙고, 트랙터 버스와 작업기 버스(250 kbit/s CAN) 사이를 게이트웨이 NIU인 TECU가 잇는다. 운전석의 VT와 TC는 작업기 버스에 붙고, 작업기 버스는 IBBC 9핀 커넥터를 지나 작업기로 이어져 Working Set Master와 Working Set Member 1·2가 붙는다](/images/study-isobus/20-two-bus-topology-light.png)
-![ISOBUS 네트워크 토폴로지: 트랙터 안에서 엔진·변속기·히치 ECU가 트랙터 버스에 붙고, 트랙터 버스와 작업기 버스(250 kbit/s CAN) 사이를 게이트웨이 NIU인 TECU가 잇는다. 운전석의 VT와 TC는 작업기 버스에 붙고, 작업기 버스는 IBBC 9핀 커넥터를 지나 작업기로 이어져 Working Set Master와 Working Set Member 1·2가 붙는다](/images/study-isobus/20-two-bus-topology-dark.png)
+![ISOBUS 네트워크 토폴로지](/images/study-isobus/20-two-bus-topology-light.png)
+![ISOBUS 네트워크 토폴로지](/images/study-isobus/20-two-bus-topology-dark.png)
 
 그림을 위에서 아래로 읽는다.
 
@@ -64,7 +62,7 @@ ISO 11783-4(네트워크 계층을 정하는 문서)는 세그먼트를 연결�
 
 ## 2. IBBC 커넥터와 TBC 종단
 
-이 절은 작업기를 트랙터에 꽂는 커넥터와, 버스 끝을 마무리하는 회로를 본다. 둘 다 약자가 비슷해 헷갈리기 쉽지만, 하나는 플러그이고 하나는 회로다.
+작업기를 트랙터에 꽂는 커넥터와 버스 끝을 마무리하는 회로는 약자가 비슷해 헷갈리기 쉽다. 하나는 플러그이고 하나는 회로다.
 
 <strong>IBBC(Implement Bus Breakaway Connector)</strong>는 트랙터와 작업기의 작업기 버스를 물리적으로 연결하는 9핀 커넥터이다. ISO 11783-2(물리 계층을 정하는 문서)에 정의되어 있으며, 작업기가 분리(breakaway)되어도 트랙터 측 버스가 안전하게 유지되도록 설계된다. 브레이크어웨이는 당기면 빠지도록 만든 연결이라는 뜻이다. [3장](/study/isobus/03-can-physical)에서 본 진단용 9핀 커넥터와는 다른 커넥터다. Part 1도 작업기 연결용 커넥터와 진단 커넥터를 따로 구분한다.
 
@@ -84,8 +82,8 @@ IBBC의 9개 신호는 세 그룹으로 나뉜다. CAN 그룹은 데이터, 전�
 
 액추에이터는 전기 신호를 받아 실제로 움직이는 부품(밸브, 모터)이고, 접지(GND)는 전류가 돌아오는 기준선이다. 핀 번호와 커넥터 모양은 Part 2가 정하는데, 이 스터디의 근거 자료에 Part 2가 없어 싣지 않는다.
 
-![IBBC 9핀이 나르는 세 묶음: CAN_H와 CAN_L은 작업기 버스 데이터를 양방향으로 잇고, PWR·GND는 액추에이터 전원(12 V에서 최소 50 A), ECU_PWR·ECU_GND는 작업기 ECU·센서 전원(12 V에서 최소 15 A)을 트랙터에서 작업기로 보내며, TBC_PWR·TBC_RTN·TBC_DIS는 종단 바이어스 회로용 선이다. 두 전원의 분배는 TECU가 제어한다](/images/study-isobus/20-ibbc-signal-groups-light.png)
-![IBBC 9핀이 나르는 세 묶음: CAN_H와 CAN_L은 작업기 버스 데이터를 양방향으로 잇고, PWR·GND는 액추에이터 전원(12 V에서 최소 50 A), ECU_PWR·ECU_GND는 작업기 ECU·센서 전원(12 V에서 최소 15 A)을 트랙터에서 작업기로 보내며, TBC_PWR·TBC_RTN·TBC_DIS는 종단 바이어스 회로용 선이다. 두 전원의 분배는 TECU가 제어한다](/images/study-isobus/20-ibbc-signal-groups-dark.png)
+![IBBC 9핀이 나르는 세 묶음](/images/study-isobus/20-ibbc-signal-groups-light.png)
+![IBBC 9핀이 나르는 세 묶음](/images/study-isobus/20-ibbc-signal-groups-dark.png)
 
 ### 전원 공급 구조
 
@@ -102,16 +100,18 @@ IBBC의 9개 신호는 세 그룹으로 나뉜다. CAN 그룹은 데이터, 전�
 
 ## 3. ISOBUS 위의 ECU들
 
-이 절은 ISOBUS 네트워크 위에서 일하는 주요 ECU를 본다. ISOBUS 네트워크 위에는 역할별로 명확히 구분된 ECU들이 존재한다.
+ISOBUS 네트워크 위에는 역할이 뚜렷하게 나뉜 ECU들이 있다.
 
 운전자 자리에서 보면 쉽다. 운전자는 VT 화면으로 작업기를 보고 조작한다. TC는 작업 계획대로 작업기에 지시하고 기록을 남긴다. TECU는 트랙터의 속도와 상태를 알려 준다. 작업기 쪽에서는 Working Set Master(줄여서 WSM)가 대표로 이들과 대화하고, 작업기 안의 다른 ECU(Working Set Member)를 지휘한다.
 
-![ISOBUS 위 ECU들의 역할과 관계: AUX 입력 장치가 VT로 조작 신호를, GPS 수신기가 TC로 위치 정보를 보내고, VT는 UI 요청과 응답을, TC는 작업 명령을, TECU는 속도·PTO 정보를 Working Set Master에 주며, Working Set Master는 Working Set Member를 내부 제어한다](/images/study-isobus/20-ecu-roles-light.png)
-![ISOBUS 위 ECU들의 역할과 관계: AUX 입력 장치가 VT로 조작 신호를, GPS 수신기가 TC로 위치 정보를 보내고, VT는 UI 요청과 응답을, TC는 작업 명령을, TECU는 속도·PTO 정보를 Working Set Master에 주며, Working Set Master는 Working Set Member를 내부 제어한다](/images/study-isobus/20-ecu-roles-dark.png)
+![ISOBUS 위 ECU들의 역할과 관계](/images/study-isobus/20-ecu-roles-light.png)
+![ISOBUS 위 ECU들의 역할과 관계](/images/study-isobus/20-ecu-roles-dark.png)
 
 그림의 화살표는 주로 오가는 정보다. 정보가 WSM으로 모인다는 점을 보면 된다. VT, TC, TECU는 각자 작업기의 대표인 WSM과 대화하고, WSM이 작업기 안의 Member들에게 일을 나눠 준다.
 
 ### 각 ECU의 핵심 역할 요약
+
+앞에서 본 ECU들이 어느 버스에 있고 무슨 일을 하는지 한자리에 모으면 다음과 같다.
 
 | ECU | 버스 소속 | 핵심 역할 |
 |-----|------|-----------|
@@ -135,7 +135,7 @@ ISO 11783-9(TECU를 정하는 문서)는 TECU가 작업기 버스에 제공해�
 | Class 2 | 측정 기능 전체 제공 (Class 1 + 주행 거리·방향, 견인력, 조명, 밸브 유량) |
 | Class 3 | 작업기 버스로부터의 제어 명령 수용 (히치·PTO·보조 밸브 명령) |
 
-여기에 기능별 addendum(덧붙이는 문자)이 붙는다: <strong>N</strong>(항법/GPS), <strong>F</strong>(전방 히치·PTO), <strong>G</strong>(조향 제어), <strong>P</strong>(속도·주행 전략 명령), <strong>M</strong>(발진 명령). 발진 명령은 트랙터를 앞이나 뒤로 움직이기 시작하게 하는 명령이다. 예를 들어 class 3GP는 조향과 속도 제어를 모두 수용하는 트랙터다.
+여기에 기능별 addendum(덧붙이는 문자)이 붙는다: <strong>N</strong>(항법/GPS), <strong>F</strong>(전방 히치·PTO), <strong>G</strong>(조향 제어), <strong>P</strong>(속도·구동 전략 명령), <strong>M</strong>(발진 명령). 발진 명령은 트랙터를 앞이나 뒤로 움직이기 시작하게 하는 명령이다. 예를 들어 class 3GP는 조향과 속도 제어를 모두 수용하는 트랙터다.
 
 작업기가 트랙터의 히치·PTO·보조 밸브를 명령하려면 Class 3이 필요하지만, 자동 조향(G)과 속도 제어(P)는 기본 클래스와 무관하게 붙는 addendum이다(예: class 2G, class 2P). 클래스를 알리는 메시지와 각 명령의 바이트는 [22장](/study/isobus/22-tractor-ecu)과 [24장](/study/isobus/24-hitch-pto-valve-control)에서 본다.
 
@@ -143,16 +143,16 @@ ISO 11783-9(TECU를 정하는 문서)는 TECU가 작업기 버스에 제공해�
 
 ## 4. 시동부터 정상 동작까지: 메시지 흐름
 
-이 절은 시동을 건 뒤 통신이 자리 잡는 순서를 본다. 트랙터에 작업기를 연결하고 시동을 켠 후, ISOBUS 통신이 확립되기까지 일련의 단계가 순서대로 진행된다.
+트랙터에 작업기를 연결하고 시동을 켠 후, ISOBUS 통신이 확립되기까지 일련의 단계가 순서대로 진행된다.
 
 회의에 들어가는 순서와 비슷하다. 명찰을 달고(주소 클레임), 사회자가 자리에 있는지 확인하고(VT Status), 우리 팀이 누구누구인지 알리고(Working Set), 출석을 이어서 확인받으며(Working Set Maintenance), 발표 자료를 넘긴다(오브젝트 풀). 다만 회의와 달리 주소 클레임은 모든 ECU가 거의 동시에 한다.
 
-![시동 뒤 메시지 흐름: 전원 ON 뒤 TECU, WSM, VT, TC가 각자 주소 클레임을 하고 약 250 ms 안에 주소가 확정된다. VT가 1초 주기로 VT Status를 브로드캐스트하고, WSM이 이를 확인한 뒤 Working Set Master(PGN 65037)와 Working Set Member(PGN 65036, 멤버 수-1개)를 브로드캐스트해 약 1 s 안에 Working Set 구성을 마친다. 이어서 WSM이 Working Set Maintenance를 1초 주기로 보내기 시작하고, 오브젝트 풀을 VT에 보낸 뒤 End of Object Pool과 그 응답을 주고받는다. TC에는 Device Descriptor를 보낸다. 정상 동작에서는 TECU가 속도·PTO·히치 정보를, TC가 섹션 제어 명령을 WSM에 보내고, WSM이 VT 화면을 업데이트한다](/images/study-isobus/20-startup-sequence-light.png)
-![시동 뒤 메시지 흐름: 전원 ON 뒤 TECU, WSM, VT, TC가 각자 주소 클레임을 하고 약 250 ms 안에 주소가 확정된다. VT가 1초 주기로 VT Status를 브로드캐스트하고, WSM이 이를 확인한 뒤 Working Set Master(PGN 65037)와 Working Set Member(PGN 65036, 멤버 수-1개)를 브로드캐스트해 약 1 s 안에 Working Set 구성을 마친다. 이어서 WSM이 Working Set Maintenance를 1초 주기로 보내기 시작하고, 오브젝트 풀을 VT에 보낸 뒤 End of Object Pool과 그 응답을 주고받는다. TC에는 Device Descriptor를 보낸다. 정상 동작에서는 TECU가 속도·PTO·히치 정보를, TC가 섹션 제어 명령을 WSM에 보내고, WSM이 VT 화면을 업데이트한다](/images/study-isobus/20-startup-sequence-dark.png)
+![전원을 켠 뒤 주소 클레임, Working Set 구성, 오브젝트 풀 전송을 거쳐 정상 동작에 이르는 메시지 흐름](/images/study-isobus/20-startup-sequence-light.png)
+![전원을 켠 뒤 주소 클레임, Working Set 구성, 오브젝트 풀 전송을 거쳐 정상 동작에 이르는 메시지 흐름](/images/study-isobus/20-startup-sequence-dark.png)
 
 그림의 세로선 넷은 각 ECU이고, 위에서 아래로 시간이 흐른다. 가로 화살표가 메시지다. 띠로 표시한 칸은 그 시점에 끝나는 단계다. 각 단계의 의미는 다음과 같다.
 
-1. <strong>주소 클레임</strong>: 모든 ECU가 네트워크에서 고유한 주소를 확보한다 (J1939 방식과 동일, [13장](/study/isobus/13-j1939-address-claim)). 그림의 약 250 ms는 주소를 클레임한 CF가 250 ms가 지나야 다른 메시지를 보낼 수 있다는 규칙에서 온 어림값이다.
+1. <strong>주소 클레임</strong>: 모든 ECU가 네트워크에서 고유한 주소를 확보한다 (J1939 방식과 동일, [13장](/study/isobus/13-j1939-address-claim)). 먼저 어느 주소가 쓰이는지 묻고 250 ms 넘게 기다린 뒤 클레임하며, 다시 250 ms가 지나야 다른 메시지를 보낼 수 있다. 그래서 전원을 켠 뒤 적어도 500 ms가 걸린다.
 2. <strong>Working Set 구성</strong>: WSM은 먼저 VT Status가 나타날 때까지 기다린다. VT Status는 VT가 1초 주기로 브로드캐스트하는 메시지다. 브로드캐스트는 받는 쪽을 정하지 않고 버스 전체에 보내는 것이다. 그래서 VT Status는 WSM의 요청에 대한 응답이 아니다. 그다음 작업기를 대표하는 WSM이 Working Set Master 메시지(PGN 65037)로 멤버 수를, Working Set Member 메시지(PGN 65036)로 각 멤버의 NAME을 브로드캐스트한다. 멤버 수에는 WSM 자신이 들어가므로 Member 메시지는 멤버 수보다 하나 적게 나간다. VT·TC 같은 서비스 제공자가 이를 수신해 Working Set을 인식한다([26장](/study/isobus/26-isobus-network-mgmt)).
 3. <strong>VT 연결</strong>: Working Set Master·Member 메시지로 자신을 알린 뒤, WSM은 Working Set Maintenance를 1초 주기로 보내기 시작한다. 첫 메시지에만 initiating(새로 시작한다는 표시)을 단다. VT는 이 주기 메시지로 작업기가 아직 연결되어 있는지 확인한다([31장](/study/isobus/31-vt-connection)).
 4. <strong>오브젝트 풀 전송</strong>: 작업기 UI 화면 데이터를 VT에 업로드한다. 풀은 크기에 따라 TP나 ETP로 나눠 보내며, 전송 세션이 끝나면 VT가 다 받았음을 확인해 준다. 이어서 WSM이 End of Object Pool 메시지를 보내면, VT는 풀을 해석한 뒤 End of Object Pool 응답을 돌려준다([32장](/study/isobus/32-vt-object-pool-basics)).

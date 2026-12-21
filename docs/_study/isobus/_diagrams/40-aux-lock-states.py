@@ -1,4 +1,4 @@
-"""40장: v6 AUX 입력 잠금의 네 단계와 Status Byte 8의 Bit 2(잠김)·Bit 3(잠긴 중 조작 감지) (light/dark PNG)."""
+"""40장: 버전 6 AUX 입력 잠금의 네 단계와 Status Byte 8의 Bit 2(잠김)·Bit 3(잠긴 중 조작 감지) (light/dark PNG)."""
 from _common import diagram
 
 

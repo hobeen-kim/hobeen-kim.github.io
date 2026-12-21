@@ -21,11 +21,11 @@ def draw(d):
     d.box(bx(8), y, cw, h, P["gray"])
     d.text(bx(8) + cw / 2, y + h / 2, "예약", size=8.6)
 
-    # Byte 4 비트 확대: bit 8~6 예약, bit 5~3 확장 ID 종류, bit 2~1 Transfer 사용
+    # Byte 4 비트 확대: bit 8~6 예약, bit 5~3 확장 식별자 종류, bit 2~1 Transfer 사용
     bits_y, bh, bw, bstart = 24, 4.8, 6.6, 26
     for k in range(8):
         d.text(bstart + k * bw + bw / 2, bits_y + bh + 1.5, f"bit {8 - k}", size=8, color=P["dim"])
-    groups = [(0, 3, "예약", "gray"), (3, 3, "확장 ID 종류\n000~011, 111", "green"),
+    groups = [(0, 3, "예약", "gray"), (3, 3, "확장 식별자 종류\n000~011, 111", "green"),
               (6, 2, "Transfer 사용\n00 No / 01 Yes", "blue")]
     for start, n, label, c in groups:
         d.box(bstart + start * bw, bits_y, n * bw - 0.4, bh, P[c])

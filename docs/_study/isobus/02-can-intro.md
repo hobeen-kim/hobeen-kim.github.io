@@ -31,7 +31,7 @@ next: /study/isobus/03-can-physical
 
 ## 1. CAN이란
 
-이 절에서는 CAN이 어떤 문제를 풀려고 만들어졌는지, 그리고 어떤 표준 문서로 정리돼 있는지 본다.
+CAN은 자동차에 전자 장치가 늘어 전선을 감당하기 어려워지던 때에 나왔다.
 
 <strong>CAN(Controller Area Network)</strong>은 1986년 <strong>Bosch(보쉬)</strong>가 개발한 직렬 통신 프로토콜이다. 이름 그대로 차 안의 제어 장치(Controller)들을 잇는 좁은 범위(Area)의 통신망(Network)이다. 원래 자동차 내부의 여러 ECU를 적은 배선으로 연결하기 위해 설계되었다.
 
@@ -39,8 +39,8 @@ next: /study/isobus/03-can-physical
 
 1991년 Mercedes-Benz S-Class에 처음 양산 적용되었고, 이후 <strong>ISO 11898</strong>로 국제 표준화되었다. ISO(국제표준화기구)가 펴낸 11898번 표준이라는 뜻이다.
 
-![1986년 Bosch의 CAN 프로토콜 발표, 1991년 Mercedes-Benz S-Class 최초 양산 적용, 1993년 ISO 11898 국제 표준화, 2003년 J1939 기반 ISOBUS(ISO 11783) 완성, 2012년 Bosch의 CAN FD 규격 발표를 실제 연도 간격대로 놓은 연표](/images/study-isobus/02-can-timeline-light.png)
-![1986년 Bosch의 CAN 프로토콜 발표, 1991년 Mercedes-Benz S-Class 최초 양산 적용, 1993년 ISO 11898 국제 표준화, 2003년 J1939 기반 ISOBUS(ISO 11783) 완성, 2012년 Bosch의 CAN FD 규격 발표를 실제 연도 간격대로 놓은 연표](/images/study-isobus/02-can-timeline-dark.png)
+![1986년 CAN 발표부터 2012년 CAN FD 규격 발표까지의 연표](/images/study-isobus/02-can-timeline-light.png)
+![1986년 CAN 발표부터 2012년 CAN FD 규격 발표까지의 연표](/images/study-isobus/02-can-timeline-dark.png)
 
 연표의 J1939는 트럭·버스 같은 상용차에서 CAN 위에 얹어 쓰는 통신 규칙이고([8장](/study/isobus/08-j1939-intro)), ISOBUS는 J1939를 바탕으로 농기계용으로 만든 표준이다. CAN FD는 CAN을 더 빠르고 더 많이 보낼 수 있게 확장한 방식이다([7장](/study/isobus/07-can-fd)).
 
@@ -68,8 +68,8 @@ ISOBUS가 쓰는 것은 고속 물리 계층(ISO 11898-2)이다.
 
 CAN은 자동차에서 시작했지만, 지금은 훨씬 넓은 분야에서 사용된다. 값싸고 튼튼하며 제때 동작해야 하는 제어 장치라면 어디든 쓰인다.
 
-![CAN 적용 분야: 자동차(엔진 제어, ABS 브레이크, 에어백 시스템, 계기판, 전동 파워스티어링), 농기계(트랙터 ECU, ISOBUS 작업기, GPS 자동조향, 수확량 모니터), 산업기계(PLC 제어, 로봇 관절 제어, 컨베이어 시스템), 의료장비(수술 로봇, 영상 진단 장비), 선박(엔진 모니터링, 항법 장비), 엘리베이터(층별 제어기, 도어 제어)](/images/study-isobus/02-can-applications-light.png)
-![CAN 적용 분야: 자동차(엔진 제어, ABS 브레이크, 에어백 시스템, 계기판, 전동 파워스티어링), 농기계(트랙터 ECU, ISOBUS 작업기, GPS 자동조향, 수확량 모니터), 산업기계(PLC 제어, 로봇 관절 제어, 컨베이어 시스템), 의료장비(수술 로봇, 영상 진단 장비), 선박(엔진 모니터링, 항법 장비), 엘리베이터(층별 제어기, 도어 제어)](/images/study-isobus/02-can-applications-dark.png)
+![CAN을 쓰는 여섯 분야인 자동차, 농기계, 산업기계, 의료장비, 선박, 엘리베이터와 분야별 쓰임](/images/study-isobus/02-can-applications-light.png)
+![CAN을 쓰는 여섯 분야인 자동차, 농기계, 산업기계, 의료장비, 선박, 엘리베이터와 분야별 쓰임](/images/study-isobus/02-can-applications-dark.png)
 
 그림의 낯선 말 몇 개를 풀면 다음과 같다. ABS(Anti-lock Braking System)는 급제동 때 바퀴가 잠기지 않게 하는 브레이크 장치다. PLC(Programmable Logic Controller)는 공장 설비를 제어하는 산업용 컴퓨터다. GPS 자동조향은 위성 위치를 받아 트랙터가 정해진 줄을 따라 스스로 핸들을 돌리게 하는 장치다.
 
@@ -93,8 +93,8 @@ CAN에서는 "누구에게 보낸다"는 수신자 주소가 없다. 대신 <str
 
 아래 그림은 엔진 ECU가 ID `0x100`(=256)에 회전수 2000 RPM(1분에 2000바퀴)을 실어 보내는 장면이다.
 
-![엔진 ECU가 ID=0x100, 데이터=RPM:2000 메시지를 CAN 버스에 올리면 계기판·변속기·ABS ECU가 모두 받는다. 계기판은 0x100이 필요해 RPM을 표시하고, 변속기는 기어 결정에 쓰며, ABS는 필요 없어 무시한다](/images/study-isobus/02-broadcast-filter-light.png)
-![엔진 ECU가 ID=0x100, 데이터=RPM:2000 메시지를 CAN 버스에 올리면 계기판·변속기·ABS ECU가 모두 받는다. 계기판은 0x100이 필요해 RPM을 표시하고, 변속기는 기어 결정에 쓰며, ABS는 필요 없어 무시한다](/images/study-isobus/02-broadcast-filter-dark.png)
+![엔진 ECU가 ID=0x100, 데이터=RPM:2000 메시지를 CAN 버스에 올리면 계기판·변속기·ABS ECU가 모두 받는다](/images/study-isobus/02-broadcast-filter-light.png)
+![엔진 ECU가 ID=0x100, 데이터=RPM:2000 메시지를 CAN 버스에 올리면 계기판·변속기·ABS ECU가 모두 받는다](/images/study-isobus/02-broadcast-filter-dark.png)
 
 계기판 ECU와 변속기 ECU는 0x100이 필요한 메시지라 받아서 쓴다. ABS ECU는 필요 없는 메시지라 무시한다. 보내는 쪽은 누가 받을지 신경 쓰지 않는다. 그래서 받는 장치를 새로 붙여도 보내는 쪽을 고칠 필요가 없다.
 
@@ -146,9 +146,9 @@ CAN은 받은 데이터가 깨졌는지 스스로 확인하는 5가지 에러 �
 
 ## 4. CAN과 다른 통신 방식 비교
 
-자동차와 농기계에는 목적에 따라 여러 통신 방식이 함께 쓰인다. 이 절에서는 농기계와 자동차 분야에서 자주 언급되는 통신 방식들과 CAN을 비교해 CAN이 어떤 자리에 있는지 본다.
+자동차와 농기계에는 목적에 따라 여러 통신 방식이 함께 쓰인다. CAN이 그 가운데 어떤 자리에 있는지 보려면, 함께 쓰이는 방식들과 나란히 놓아 보면 된다.
 
-| 항목 | CAN | RS-485 | LIN | FlexRay | Automotive Ethernet |
+| 특성 | CAN | RS-485 | LIN | FlexRay | Automotive Ethernet |
 |------|-----|--------|-----|---------|-------------------|
 | 표준 | ISO 11898 | EIA-485 | ISO 17987 | ISO 17458 | IEEE 802.3 |
 | 최대 속도 | 1 Mbps | 10 Mbps | 20 kbps | 10 Mbps | 100 Mbps ~ 1 Gbps |

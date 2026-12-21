@@ -32,8 +32,6 @@ next: /study/isobus/19-isobus-part1-requirements
 
 ## 1. 한 농가의 이야기: 꽂으면 동작해야 한다
 
-이 절은 ISOBUS가 풀려는 문제를 농민의 눈으로 본다. 기술 용어 없이 이야기로 시작한다.
-
 김 씨는 A사 트랙터로 농사를 짓는다. 올봄 파종기를 바꾸려고 보니 B사 파종기가 값도 성능도 마음에 들었다. ISOBUS가 없던 시절이라면 이 선택에는 대가가 따랐다.
 
 1. 트랙터와 파종기가 서로의 말을 알아듣지 못한다. 커넥터 모양이 맞아도 데이터를 주고받는 규칙(프로토콜)이 회사마다 달랐기 때문이다.
@@ -42,8 +40,8 @@ next: /study/isobus/19-isobus-part1-requirements
 
 ISOBUS가 있으면 이야기가 달라진다. 트랙터와 파종기가 둘 다 ISOBUS를 지키면, 김 씨는 파종기 케이블을 트랙터 뒤 커넥터에 꽂기만 하면 된다. 트랙터 운전석 화면에 B사 파종기의 조작 화면이 뜨고, 파종기는 트랙터가 알려 주는 주행 속도를 읽어 작업에 쓴다.
 
-![ISOBUS 이전과 이후: 이전에는 같은 자체 프로토콜을 쓰는 트랙터와 작업기(Proto-A끼리, Proto-B끼리)만 연결되고, 이후에는 ISOBUS를 지키는 트랙터 A·B와 작업기 B·C가 서로 모두 연결된다](/images/study-isobus/18-isobus-before-after-light.png)
-![ISOBUS 이전과 이후: 이전에는 같은 자체 프로토콜을 쓰는 트랙터와 작업기(Proto-A끼리, Proto-B끼리)만 연결되고, 이후에는 ISOBUS를 지키는 트랙터 A·B와 작업기 B·C가 서로 모두 연결된다](/images/study-isobus/18-isobus-before-after-dark.png)
+![전에는 같은 자체 프로토콜끼리만 연결되고, ISOBUS를 지키면 서로 다른 회사 제품도 모두 연결되는 비교](/images/study-isobus/18-isobus-before-after-light.png)
+![전에는 같은 자체 프로토콜끼리만 연결되고, ISOBUS를 지키면 서로 다른 회사 제품도 모두 연결되는 비교](/images/study-isobus/18-isobus-before-after-dark.png)
 
 그림 왼쪽이 ISOBUS 이전이다. 그 시절에는 제조사마다 독자적인 통신 프로토콜을 사용했다. 트랙터 A는 Proto-A, 작업기 B는 Proto-B를 쓰므로, 커넥터가 물리적으로 맞더라도 프로토콜이 달라서 데이터를 교환할 수 없었다. 같은 프로토콜을 쓰는 조합(A끼리, B끼리)만 동작했다. 결과적으로 농민은 같은 제조사의 트랙터와 작업기만 조합할 수 있었고, 장비 구매 선택지가 크게 제한되었다.
 
@@ -52,8 +50,6 @@ ISOBUS가 있으면 이야기가 달라진다. 트랙터와 파종기가 둘 다
 앞의 USB 비유는 "꽂으면 동작한다"는 점에서만 맞다. USB는 컴퓨터 한 대가 연결된 장치를 모두 관리하지만, ISOBUS에는 그런 주인이 없다. 장치 여러 대가 버스(여러 장치가 함께 매달려 쓰는 통신선, [2장](/study/isobus/02-can-intro)) 하나를 함께 쓰고, 각자 자기 주소를 정하고([13장](/study/isobus/13-j1939-address-claim)), 필요한 데이터를 직접 주고받는다.
 
 ## 2. ISOBUS란
-
-이 절은 ISOBUS의 정식 이름과 목표를 정리한다.
 
 <strong>ISOBUS</strong>는 농업·임업 기계를 위한 직렬 통신 표준이다. 직렬은 데이터를 전선 위로 한 비트씩 차례로 보내는 방식이다([1장](/study/isobus/01-communication-basics)). 공식 명칭은 다음과 같다.
 
@@ -69,18 +65,16 @@ ISOBUS와 ISO 11783은 같은 표준을 부르는 두 이름이다. 흔히 표�
 
 ## 3. "ISOBUS를 지킨다"는 것: 세 가지 사례
 
-이 절은 "표준을 지킨다"는 말이 실제로 무엇을 맞춘다는 뜻인지 사례 세 개로 본다. 결론부터 말하면 메시지의 모양(어느 바이트에 무엇을 어떤 단위로 담는지), 주고받는 순서, 전기 규격까지 모두 같아야 한다.
-
-"ISOBUS를 준수한다"는 것은 ISO 11783에 정의된 메시지 형식, 절차, 전기 규격을 그대로 따른다는 뜻이다.
+"표준을 지킨다"는 말은 실제로 무엇을 맞춘다는 뜻일까? 메시지의 모양(어느 바이트에 무엇을 어떤 단위로 담는지), 주고받는 순서, 전기 규격까지 모두 같아야 한다. 사례 세 개로 보자.
 
 ### 사례 1: 트랙터 속도 브로드캐스트
 
 TECU(Tractor ECU, 트랙터의 상태를 작업기 쪽에 알려 주는 트랙터 쪽 ECU)는 PGN 65097(Ground-Based Speed and Distance, 지면 기준 속도와 거리)을 100ms마다 브로드캐스트해야 한다. PGN은 메시지의 종류를 가리키는 번호이고([9장](/study/isobus/09-j1939-message)), 브로드캐스트는 받는 이를 정하지 않고 버스 전체에 흘려보내는 방식이다. 데이터 형식도 정해져 있다.
 
-아래 그림은 이 메시지 한 프레임이다. 윗줄은 29비트 CAN ID를 우선순위(Priority), PGN, 보낸 이의 주소(SA)로 나눈 것이다. ID `0x0CFE490E`는 우선순위 3, PGN 65097(`0xFE49`), SA `0x0E`(=14)로 풀린다. 아랫줄은 8바이트 데이터이고, 바이트 번호는 1부터 센다.
+아래 그림은 이 메시지 한 프레임이다. 윗줄은 29비트 CAN ID를 우선순위(Priority), PGN, 보낸 이의 주소(SA)로 나눈 것이다. ID `0x0CFE49F0`은 우선순위 3, PGN 65097(`0xFE49`), SA `0xF0`(=240)으로 풀린다. 240은 TECU에 배정된 주소다. 아랫줄은 8바이트 데이터이고, 바이트 번호는 1부터 센다.
 
-![CAN ID 0x0CFE490E를 우선순위 3, PGN 65097(0xFE49), SA 0x0E로 나눈 칸과 8바이트 데이터: Byte 1~2의 A0 0F가 속도 값 0x0FA0이다](/images/study-isobus/12-speed-message-light.png)
-![CAN ID 0x0CFE490E를 우선순위 3, PGN 65097(0xFE49), SA 0x0E로 나눈 칸과 8바이트 데이터: Byte 1~2의 A0 0F가 속도 값 0x0FA0이다](/images/study-isobus/12-speed-message-dark.png)
+![CAN ID 0x0CFE49F0을 우선순위 3, PGN 65097, 보낸 주소 0xF0으로 나눈 칸과 8바이트 데이터](/images/study-isobus/12-speed-message-light.png)
+![CAN ID 0x0CFE49F0을 우선순위 3, PGN 65097, 보낸 주소 0xF0으로 나눈 칸과 8바이트 데이터](/images/study-isobus/12-speed-message-dark.png)
 
 속도는 Byte 1~2 두 바이트에 담긴다. 그림의 값을 차례로 읽어 보자.
 
@@ -97,8 +91,8 @@ John Deere 트랙터든 Fendt 트랙터든 같은 PGN, 같은 바이트 위치, 
 
 ISOBUS 작업기는 자기 화면 대신 트랙터 운전석의 VT(Virtual Terminal, 여러 작업기가 함께 쓰는 화면 단말)를 빌려 쓴다. 작업기 ECU가 트랙터 디스플레이에 UI(사용자가 보고 조작하는 화면)를 표시하려면 오브젝트 풀(Object Pool)을 VT로 전송해야 한다. 오브젝트 풀은 버튼, 숫자 칸, 그림 같은 화면 부품과 그 배치를 적은 데이터 묶음이다. 웹 브라우저가 서버에서 받은 HTML로 화면을 그리듯, VT는 받은 오브젝트 풀로 화면을 그린다. 이 절차도 표준으로 정해져 있다.
 
-![작업기 ECU와 VT 사이의 화면 연결 순서: 작업기 ECU의 주소 클레임(PGN 60928), VT의 VT Status 브로드캐스트, Get Memory 요청과 응답(VT 버전, 메모리 여유), 오브젝트 풀 전송(TP·ETP), End of Object Pool과 그 응답, VT의 화면 표시](/images/study-isobus/18-vt-pool-handshake-light.png)
-![작업기 ECU와 VT 사이의 화면 연결 순서: 작업기 ECU의 주소 클레임(PGN 60928), VT의 VT Status 브로드캐스트, Get Memory 요청과 응답(VT 버전, 메모리 여유), 오브젝트 풀 전송(TP·ETP), End of Object Pool과 그 응답, VT의 화면 표시](/images/study-isobus/18-vt-pool-handshake-dark.png)
+![작업기 ECU와 VT 사이의 화면 연결 순서](/images/study-isobus/18-vt-pool-handshake-light.png)
+![작업기 ECU와 VT 사이의 화면 연결 순서](/images/study-isobus/18-vt-pool-handshake-dark.png)
 
 그림을 위에서부터 읽으면 다음과 같다.
 
@@ -111,7 +105,7 @@ ISOBUS 작업기는 자기 화면 대신 트랙터 운전석의 VT(Virtual Termi
 
 어떤 제조사 조합이든 이 절차를 따르면 화면이 표시된다. Kverneland 파종기를 John Deere 트랙터에 꽂아도, Fendt 트랙터에 꽂아도 같은 절차로 화면이 표시된다. 반면 자체 프로토콜을 사용하면 같은 제조사 디스플레이에서만 동작한다.
 
-실제 연결에는 작업기가 자기 구성원을 알리는 메시지와 1초마다 보내는 유지 메시지가 더 끼어든다. 전체 순서는 [20장](/study/isobus/20-isobus-network-topology)에서, 세부 규칙은 [31장](/study/isobus/31-vt-connection)에서 본다. 웹 비유와 다른 점도 있다. 작업기는 풀을 한 번 보낸 뒤에는 화면 전체를 다시 보내지 않고, 명령을 보내 필요한 값만 바꾼다([32장](/study/isobus/32-vt-object-pool-basics)).
+실제 연결에는 작업기가 자기 멤버를 알리는 메시지와 1초마다 보내는 유지 메시지가 더 끼어든다. 전체 순서는 [20장](/study/isobus/20-isobus-network-topology)에서, 세부 규칙은 [31장](/study/isobus/31-vt-connection)에서 본다. 웹 비유와 다른 점도 있다. 작업기는 풀을 한 번 보낸 뒤에는 화면 전체를 다시 보내지 않고, 명령을 보내 필요한 값만 바꾼다([32장](/study/isobus/32-vt-object-pool-basics)).
 
 ### 사례 3: TC 가변 살포 제어
 
@@ -143,9 +137,7 @@ TC가 처방 맵 기반으로 구획별 살포량을 조절할 때도, DDOP와 P
 
 ## 4. ISO 11783은 14개 파트로 이뤄진다
 
-이 절은 ISO 11783이라는 표준이 어떤 문서들로 나뉘는지 본다. 앞으로 "Part 6", "ISO 11783-10" 같은 말이 계속 나오는데, 이 표가 그 지도다.
-
-ISO 11783은 14개의 파트(Part)로 구성된 표준이다. 파트는 따로 발행되는 문서 한 권이다. "ISO 11783-6"과 "Part 6"은 같은 문서(여섯 번째 파트)를 가리킨다.
+ISO 11783은 문서 하나가 아니라 파트(Part) 14개로 나뉜 표준이다. 파트는 따로 발행되는 문서 한 권이고, "ISO 11783-6"과 "Part 6"은 같은 문서(여섯 번째 파트)를 가리킨다. 앞으로 이런 말이 계속 나오는데, 아래 표가 그 지도다.
 
 | 파트 | 제목 | 주요 내용 |
 |------|------|-----------|
@@ -156,7 +148,7 @@ ISO 11783은 14개의 파트(Part)로 구성된 표준이다. 파트는 따로 �
 | Part 5 | Network Management | 주소 클레임, CF(Control Function) 관리 |
 | Part 6 | Virtual Terminal | 작업기 UI를 트랙터 화면에 표시 |
 | Part 7 | Implement Messages | 작업기 기능 관련 PGN 정의 |
-| Part 8 | Power Train Messages | 엔진·변속기 관련 PGN 정의 |
+| Part 8 | Power Train Messages | 엔진·변속기 관련 PGN 정의(2026년 8월에 폐지됨) |
 | Part 9 | Tractor ECU | 트랙터 정보(속도, PTO, 히치) 제공 ECU |
 | Part 10 | Task Controller | 작업 계획·기록, 정밀 농업 |
 | Part 11 | Mobile Data Element Dictionary | 데이터 사전(DDE/DDI 정의) |
@@ -175,12 +167,12 @@ ISO 11783은 14개의 파트(Part)로 구성된 표준이다. 파트는 따로 �
 
 ## 5. J1939과 ISOBUS의 관계
 
-이 절은 앞 장까지 배운 J1939이 ISOBUS 안에서 어디에 쓰이는지 본다. 결론부터 말하면 아래 세 계층(물리, 데이터 링크, 네트워크)은 J1939과 맞춰 두었고, 맨 위 응용 계층에 ISOBUS만의 기능이 올라간다.
+앞 장까지 배운 J1939은 ISOBUS 안에서 어디에 쓰일까? 아래 세 계층(물리, 데이터 링크, 네트워크)은 J1939과 맞춰 두었고, 맨 위 응용 계층에 ISOBUS만의 기능이 올라간다.
 
 ISOBUS는 SAE J1939을 기반으로 농업 기계에 맞게 <strong>확장</strong>한 표준이다. SAE J1939은 트럭, 대형 버스 같은 상용차를 위해 만든 CAN 기반 통신 표준이다([8장](/study/isobus/08-j1939-intro)). 계층은 통신이 하는 일을 층으로 나눠, 아래층이 위층을 받쳐 주게 만든 구조다. 프로토콜 계층 관점에서 살펴보면 다음과 같다.
 
-![ISOBUS 계층 구조: 아래에서부터 물리 계층(ISO 11783-2, J1939-11, CAN 250 kbit/s, 능동 종단 TBC), 데이터 링크 계층(ISO 11783-3, J1939-21, 29비트 CAN ID와 PGN 체계, TP·ETP), 네트워크 계층(ISO 11783-4, J1939-31, NIU), 응용 계층(VT ISO 11783-6, TC ISO 11783-10, TECU ISO 11783-9, 진단 ISO 11783-12)이고, 아래 세 계층이 J1939과 맞춘 공통 기반, 응용 계층이 ISOBUS 고유 기능이다](/images/study-isobus/18-isobus-layer-stack-light.png)
-![ISOBUS 계층 구조: 아래에서부터 물리 계층(ISO 11783-2, J1939-11, CAN 250 kbit/s, 능동 종단 TBC), 데이터 링크 계층(ISO 11783-3, J1939-21, 29비트 CAN ID와 PGN 체계, TP·ETP), 네트워크 계층(ISO 11783-4, J1939-31, NIU), 응용 계층(VT ISO 11783-6, TC ISO 11783-10, TECU ISO 11783-9, 진단 ISO 11783-12)이고, 아래 세 계층이 J1939과 맞춘 공통 기반, 응용 계층이 ISOBUS 고유 기능이다](/images/study-isobus/18-isobus-layer-stack-dark.png)
+![물리 계층부터 응용 계층까지 ISOBUS의 층마다 맡은 표준과 하는 일](/images/study-isobus/18-isobus-layer-stack-light.png)
+![물리 계층부터 응용 계층까지 ISOBUS의 층마다 맡은 표준과 하는 일](/images/study-isobus/18-isobus-layer-stack-dark.png)
 
 그림은 아래에서 위로 읽는다.
 
@@ -205,7 +197,7 @@ J1939을 이해했다면 ISOBUS의 하위 계층은 이미 알고 있는 것과 
 
 ## 6. ISOBUS 생태계: AEF와 인증
 
-이 절은 표준 문서 밖에서 상호운용성을 실제로 확인해 주는 단체와 인증 제도를 본다.
+표준 문서를 지켰다고 해서 장비가 실제로 맞물린다는 보장은 없다. 그것을 확인해 주는 단체와 인증 제도가 따로 있다.
 
 ### AEF (Agricultural Industry Electronics Foundation)
 
@@ -215,7 +207,7 @@ AEF는 ISOBUS의 실질적 표준화를 이끄는 국제 단체이다. ISO 표�
 - <strong>ISOBUS 인증 마크</strong>: 테스트를 통과한 장비에 부여. 인증 마크가 있으면 상호운용성 보장
 - <strong>AEF Database</strong>: 인증된 제품 목록 공개, 농민이 조합 가능한 장비 확인 가능
 
-AEF는 인증을 장비 전체가 아니라 <strong>기능 단위</strong>로 부여한다. UT, AUX-N, TC-BAS/TC-GEO/TC-SC, TIM, ISB 같은 약어가 그 단위이며, 각 기능이 무엇이고 서로 어떤 관계인지는 [AEF 기능 카테고리](/study/isobus/appendix-aef-functionalities)에 정리했다. 대표적인 것만 풀면 다음과 같다.
+AEF는 인증을 장비 전체가 아니라 <strong>기능 단위</strong>로 부여한다. UT, AUX-N, TC-BAS/TC-GEO/TC-SC, TIM, ISB 같은 약어가 그 단위이며, 각 기능이 무엇이고 서로 어떤 관계인지는 [AEF 기능 단위](/study/isobus/appendix-aef-functionalities)에 정리했다. 대표적인 것만 풀면 다음과 같다.
 
 | 약어 | 뜻 |
 |---|---|
@@ -231,9 +223,9 @@ John Deere, AGCO, CNH Industrial(케이스·뉴홀랜드), CLAAS, Fendt, Kvernel
 
 ## 7. 꼭 구분할 용어: ECU, CF, node, Working Set
 
-이 절은 ISO 11783 전체가 함께 쓰는 낱말 가운데 가장 자주 헷갈리는 묶음을 정리한다. 같은 말을 사람마다 다르게 쓰면 대화가 어긋나듯, 표준도 "ECU", "CF" 같은 말의 뜻을 먼저 못 박아 둔다. 그 일을 하는 문서가 ISO 11783-1이다.
+같은 말을 사람마다 다르게 쓰면 대화가 어긋난다. 그래서 표준은 "ECU", "CF" 같은 말의 뜻을 먼저 못 박아 둔다. 그 일을 하는 문서가 ISO 11783-1이다.
 
-ISO 11783-1:2017(이하 Part 1)은 시리즈 전체의 총론이다. 시리즈가 함께 쓰는 용어 71개를 정의하고, OSI 대응, 네트워크 구조, 전자 데이터베이스를 다룬다. 뒤의 셋은 [19장](/study/isobus/19-isobus-part1-requirements)에서 본다. 용어 전체 표는 [Part 1 부록](/study/isobus/appendix-iso-part01)에, 이 스터디 전체의 용어는 [용어 사전](/study/isobus/appendix-glossary)에 있다. 여기서는 구현하다 헷갈리기 쉬운 묶음만 짚는다.
+ISO 11783-1:2017(이하 Part 1)은 시리즈 전체의 총론이다. 시리즈가 함께 쓰는 용어 71개를 정의하고, OSI 대응, 네트워크 구조, 전자 데이터베이스를 다룬다. 뒤의 셋은 [19장](/study/isobus/19-isobus-part1-requirements)에서 본다. 용어 전체는 [Part 1 부록](/study/isobus/appendix-iso-part01)에, 이 스터디 전체의 용어는 [용어 사전](/study/isobus/appendix-glossary)에 있다. 여기서는 구현하다 헷갈리기 쉬운 묶음만 짚는다.
 
 ### ECU와 CF는 다른 단위다
 
@@ -241,45 +233,39 @@ ISO 11783-1:2017(이하 Part 1)은 시리즈 전체의 총론이다. 시리즈�
 
 건물과 입주 회사에 비유할 수 있다. ECU는 건물, CF는 그 건물에 입주한 회사다. 우편물이 건물이 아니라 회사 앞으로 오듯, 네트워크 주소도 CF마다 하나씩 붙는다. node는 건물이 도로(버스)에 닿는 출입구다. 다만 우편 주소와 달리 CF의 주소는 전원을 켤 때마다 주소 클레임으로 다시 정해질 수 있다([13장](/study/isobus/13-j1939-address-claim)).
 
-![ECU, CF, node의 관계: ECU 6 하나에 VT(주소 38, NAME 1)와 관리 게이트웨이(주소 37, NAME 2) 두 CF가 들어 있고, 작업기 컨트롤러 ECU에는 CF가 하나 있으며, 두 ECU는 각각 node 하나로 버스에 닿는다](/images/study-isobus/18-ecu-cf-node-light.png)
-![ECU, CF, node의 관계: ECU 6 하나에 VT(주소 38, NAME 1)와 관리 게이트웨이(주소 37, NAME 2) 두 CF가 들어 있고, 작업기 컨트롤러 ECU에는 CF가 하나 있으며, 두 ECU는 각각 node 하나로 버스에 닿는다](/images/study-isobus/18-ecu-cf-node-dark.png)
+![ECU 한 대 안에 CF가 여럿 있고 버스에는 노드 하나로 붙는 관계](/images/study-isobus/18-ecu-cf-node-light.png)
+![ECU 한 대 안에 CF가 여럿 있고 버스에는 노드 하나로 붙는 관계](/images/study-isobus/18-ecu-cf-node-dark.png)
 
 그림 왼쪽은 Part 1이 직접 드는 예다. VT와 관리 게이트웨이(농장 사무실 컴퓨터로 데이터를 넘기는 장치)를 한 ECU에 담으면, 그 ECU 안에 NAME과 주소가 둘씩 공존한다. [19장](/study/isobus/19-isobus-part1-requirements)의 토폴로지 그림에서 다시 본다.
 
 ### 장치와 기능의 단위
 
-Part 1의 정의를 표로 모으면 다음과 같다. 마지막 열은 구현할 때 이 정의가 어디에 걸리는지다.
+Part 1의 정의를 모으면 다음과 같다.
 
-| 용어 | Part 1의 정의 요지 | 구현자가 볼 점 |
-|---|---|---|
-| ECU | 물리적으로 독립된 전자 장치. CF를 하나 이상 담는다. 예: 작업기 컨트롤러, NIU, 운전자 단말 | 하드웨어 단위 |
-| CF | 장치 안에서 특정 기능을 수행하는 단위. 네트워크에서 <strong>유일한 주소 하나</strong>를 가진다 | 주소·NAME의 단위. ECU 하나에 CF가 여럿이면 주소도 NAME도 여럿 |
-| node | ECU가 네트워크에 물리적으로 접속하는 지점 | 세그먼트당 노드 수 제한([19장](/study/isobus/19-isobus-part1-requirements))의 셈 단위 |
-| device | 트랙터·트레일러·작업기 같은 기계 시스템, 또는 독립 센서 시스템 | |
-| machine | 기계 동력을 쓰거나 가하며, 정해진 기능으로 특정한 일을 하는 device | |
-| tractor | 연결된 시스템의 1차 동력원인 machine. 자주식 장비는 동력원을 내장한 것으로 본다 | |
-| implement | 특정 작업을 하며 보통 트랙터에 붙는 device 또는 machine | |
-| equipment | 특정 포장 작업을 하는 device 또는 machine. 트랙터일 수도, 트랙터에 붙은 작업기일 수도 있다 | |
-| MICS | ISO 11783 네트워크로 묶여 그 네트워크를 쓰는 device들 | "ISOBUS 시스템 전체"를 가리키는 공식 용어 |
-| working set / working-set master | 하나의 애플리케이션을 분산 처리하는 CF들과 그 통신 조정자. master의 SA가 working set을 식별하고, 다른 CF는 그 SA로 working set과 통신한다 | VT·TC는 master의 SA로 working set을 상대한다([26장](/study/isobus/26-isobus-network-mgmt)) |
+- ECU: 물리적으로 독립된 전자 장치로, CF를 하나 이상 담는다. 작업기 컨트롤러, NIU, 운전자 단말이 그 예다. 하드웨어를 세는 단위다.
+- CF: 장치 안에서 특정 기능을 수행하는 단위다. 네트워크에서 <strong>유일한 주소 하나</strong>를 가진다. ECU 하나에 CF가 여럿이면 주소도 NAME도 여럿이다.
+- node: ECU가 네트워크에 물리적으로 접속하는 지점이다. 세그먼트에 붙일 수 있는 노드 수([19장](/study/isobus/19-isobus-part1-requirements))를 셀 때 쓴다.
+- device: 트랙터, 트레일러, 작업기 같은 기계 시스템이나 독립 센서 시스템이다.
+- machine: 기계 동력을 쓰거나 가하며, 정해진 기능으로 특정한 일을 하는 device다.
+- tractor: 연결된 시스템의 1차 동력원인 machine이다. 자주식 장비는 동력원을 안에 갖춘 것으로 본다.
+- implement: 특정한 작업을 하며 보통 트랙터에 붙는 device나 machine이다.
+- equipment: 포장에서 특정한 작업을 하는 device나 machine이다. 트랙터일 수도 있고 트랙터에 붙은 작업기일 수도 있다.
+- MICS: ISO 11783 네트워크로 묶여 그 네트워크를 쓰는 device들이다. "ISOBUS 시스템 전체"를 가리키는 공식 용어라고 보면 된다.
+- working set과 working-set 마스터: 하나의 애플리케이션을 나눠 처리하는 CF들과, 그 통신을 조정하는 CF다. 마스터의 SA가 working set을 식별하므로, VT와 TC는 그 SA로 working set 전체와 통신한다([26장](/study/isobus/26-isobus-network-mgmt)).
 
-표의 낱말 몇 개를 풀어 둔다.
+여기 나온 낱말 몇 개를 풀어 둔다.
 
 - 자주식 장비: 콤바인처럼 스스로 움직이는 농기계다.
 - 포장(圃場): 농작물을 기르는 밭이나 논이다.
 - MICS: Mobile Implement Control System의 약자다.
 - SA(Source Address): CF가 쓰는 1바이트 주소다.
-- working set: 작업기 하나의 일을 나눠 맡는 CF 묶음이고, 그 대표가 working-set master다. 예를 들어 파종기 한 대가 대표 CF 하나와 파종 줄마다 하나씩인 CF로 이뤄지면, 이 CF들이 하나의 working set이다.
+- working set: 작업기 하나의 일을 나눠 맡는 CF 묶음이고, 그 대표가 working-set 마스터다. 예를 들어 파종기 한 대가 대표 CF 하나와 파종 줄마다 하나씩인 CF로 이뤄지면, 이 CF들이 하나의 working set이다.
 
 <small>근거: ISO 11783-1 Clause 3, 6.5, ISO 11783-7 B.23.1</small>
 
 ## 8. Part 1 용어 더 보기 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
-이 절은 뒤의 장에서 하나씩 다시 나오는 Part 1 용어를 미리 모아 둔다. 표는 사전처럼 필요할 때 찾아보면 된다.
+뒤의 장에서 하나씩 다시 나올 용어를 미리 모아 두었다. 사전처럼 필요할 때 찾아보면 된다.
 
 ### 기능성(functionality) 3단 구분
 
@@ -320,28 +306,22 @@ ETP 행의 두 상한은 7바이트 차이가 난다. Part 1의 117440512는 2²
 
 ### 그 밖에 자주 나오는 용어
 
-뒤의 장에서 계속 나오는 용어를 모았다. 표의 바이어스는 전압을 정해진 값 쪽으로 잡아 주는 것이고, 텔레메트리는 기계의 데이터를 원격으로 모아 보내는 시스템이며, GIS는 지도 정보 시스템이다.
+뒤의 장에서 계속 나오는 용어를 모았다. 바이어스는 전압을 정해진 값 쪽으로 잡아 주는 것이고, 텔레메트리는 기계의 데이터를 원격으로 모아 보내는 시스템이며, GIS는 지도 정보 시스템이다.
 
-| 용어 | 뜻 | 자세히 |
-|---|---|---|
-| TBC | 세그먼트 양 끝마다 필요한 회로. CAN_H·CAN_L에 바이어스 전압과 공통 모드 임피던스 종단을 준다 | [3장](/study/isobus/03-can-physical), [20장](/study/isobus/20-isobus-network-topology) |
-| safe state | 제어 시스템이 전부 또는 일부 고장 나도 운전자·주변인의 위험이 허용 수준인 운전 모드 | [19장](/study/isobus/19-isobus-part1-requirements)의 safe mode와 이어진다 |
-| data mask · alarm mask · soft key mask | VT 화면을 이루는 오브젝트. data mask는 VT의 예약 영역에 표시·조작 오브젝트를 담는 최상위 UI 오브젝트다 | [32장](/study/isobus/32-vt-object-pool-basics) |
-| TC 계열 | TC는 MICS에서 process data를 보내고 받고 기록하는 CF다. TC-BAS는 지리 참조가 필요 없는 능력, TC-GEO는 지리 참조가 필요한 능력, TC-SC는 구간 제어(section control) 사양이다 | [41장](/study/isobus/41-tc-basics) |
-| DL | TC의 process data 프로토콜로 데이터 로깅을 하는 CF. 텔레메트리 시스템의 일부일 수도 있고, device description·process data에 더해 브로드캐스트되거나 요청할 수 있는 다른 PG까지 모으는 별도 CF일 수도 있다(Part 10에 정의) | [44장](/study/isobus/44-tc-multi-dl-functionality) |
-| DD · DDE · DDI | DDI는 DDE를 유일하게 식별하는 16비트 번호이고, process data 메시지에서 값이나 명령의 대상 DDE를 지정한다. 목록은 isobus.net에 있다 | [45장](/study/isobus/45-tc-process-data-basics), [DDI 부록](/study/isobus/appendix-ddi) |
-| client · FS | client는 서버나 master의 서비스를 쓰는 CF다. FS는 파일 저장소와 파일 취급·접근 명령 집합을 제공하는 CF다 | [51장](/study/isobus/51-file-server-basics) |
-| FMIS | 농민이나 작업 대행업자가 쓰는 농장 사무용 컴퓨터 시스템. 장부·급여, 기계·자재·인력 관리, 필지 관리, GIS, 의사결정 지원, 작업 관리 소프트웨어를 포함한다 | [19장](/study/isobus/19-isobus-part1-requirements) |
+- TBC: 세그먼트 양 끝마다 필요한 회로다. CAN_H와 CAN_L에 바이어스 전압과 공통 모드 임피던스 종단을 준다([3장](/study/isobus/03-can-physical), [20장](/study/isobus/20-isobus-network-topology)).
+- safe state: 제어 시스템이 전부 또는 일부 고장 나도 운전자와 주변 사람의 위험이 허용할 수 있는 수준인 운전 모드다. [19장](/study/isobus/19-isobus-part1-requirements)의 safe mode와 이어진다.
+- data mask, alarm mask, soft key mask: VT 화면을 이루는 오브젝트다. data mask는 VT가 마련해 둔 영역에 표시와 조작 오브젝트를 담는 맨 위의 UI 오브젝트다([32장](/study/isobus/32-vt-object-pool-basics)).
+- TC, TC-BAS, TC-GEO, TC-SC: TC는 MICS에서 process data를 보내고 받고 기록하는 CF다. TC-BAS는 지리 참조가 필요 없는 능력, TC-GEO는 지리 참조가 필요한 능력, TC-SC는 구간 제어(section control) 사양이다([41장](/study/isobus/41-tc-basics)).
+- DL: TC의 process data 프로토콜로 데이터를 기록하는 CF다. 텔레메트리 시스템의 일부일 수도 있고, device description과 process data에 더해 방송되거나 요청할 수 있는 다른 PG까지 모으는 별도 CF일 수도 있다. Part 10이 정의한다([44장](/study/isobus/44-tc-multi-dl-functionality)).
+- DD, DDE, DDI: DD는 데이터 사전, DDE는 사전의 항목 하나, DDI는 그 항목을 유일하게 식별하는 16비트 번호다. process data 메시지는 DDI로 어떤 값인지를 가리킨다. 목록은 isobus.net에 있다([45장](/study/isobus/45-tc-process-data-basics), [DDI 목록](/study/isobus/appendix-ddi)).
+- client, FS: client는 서버나 마스터의 서비스를 쓰는 CF다. FS는 파일 저장소와, 파일을 다루는 명령 집합을 제공하는 CF다([51장](/study/isobus/51-file-server-basics)).
+- FMIS: 농민이나 작업 대행업자가 쓰는 농장 사무용 컴퓨터 시스템이다. 장부와 급여, 기계와 자재와 인력 관리, 필지 관리, GIS, 의사결정 지원, 작업 관리 소프트웨어를 포함한다([19장](/study/isobus/19-isobus-part1-requirements)).
 
 <small>근거: ISO 11783-1 Clause 3, ISO 11783-3 5.11.3</small>
 
 ## 9. 문자열 인코딩: WideChar와 WideString (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
-이 절은 VT 화면에 글자를 띄우거나 파일 서버에 파일 이름을 보낼 때 문자열을 바이트로 바꾸는 규칙을 본다. VT·FS 등이 문자열을 주고받을 때 쓰는 원시 타입이 WideChar와 WideString이다.
+VT 화면에 글자를 띄우려면 문자열을 바이트로 바꿔 보내야 한다. 한글처럼 1바이트로 적을 수 없는 글자를 보낼 때 쓰는 타입이 WideChar와 WideString이다.
 
 먼저 바탕이 되는 생각부터 짚는다. 컴퓨터는 글자를 번호로 저장한다. "A"는 65(`0x41`), "가"는 44032(`0xAC00`)처럼 세계의 글자마다 번호를 붙인 표가 Unicode다. U+AC00은 그 번호를 16진수로 적은 표기다. 이 번호를 바이트열로 적는 방법을 인코딩이라고 한다.
 
@@ -365,7 +345,7 @@ Part 1은 "ABC"를 예로 든다. 바이트열은 `FF FE 41 00 42 00 43 00`이�
 BOM `FEFF`가 리틀 엔디언이라 `FF FE`로 나가고, <strong>길이에는 BOM 2바이트가 들어가지만 문자 수에는 들어가지 않는다</strong>는 점이 구현 함정이다. 길이 필드를 "문자 수 × 2"로 계산하면 2바이트가 모자란다.
 
 | 문자열 | WideString 바이트 | 바이트 수 | 표시 문자 수 |
-|---|---|---|---|
+|---|---|---:|---|
 | "ABC" | `FF FE 41 00 42 00 43 00` | 8 | 3 |
 | "가" (U+AC00, code plane 0) | `FF FE 00 AC` | 4 | 1 |
 | U+1F69C (code plane 1) | `FF FE 3D D8 9C DE` | 6 | 1 (WideChar 2개 = surrogate pair) |
@@ -379,10 +359,8 @@ BOM `FEFF`가 리틀 엔디언이라 `FF FE`로 나가고, <strong>길이에는 
 def widestring(text):
     return b"\xff\xfe" + text.encode("utf-16-le")   # BOM FEFF를 리틀 엔디언으로
 
-
 def hx(bs):
     return " ".join(f"{b:02X}" for b in bs)
-
 
 abc = widestring("ABC")
 assert hx(abc) == "FF FE 41 00 42 00 43 00" and len(abc) == 8   # Part 1 3.69의 예

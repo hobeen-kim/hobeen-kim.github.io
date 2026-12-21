@@ -42,7 +42,7 @@ def draw(d):
 
     # 진입(리셋)
     d.arrow(19, 9.5, 19, 22, color=P["dim"], lw=1.6)
-    d.text(19, 7.6, "새 active Data Mask 선택", size=8.8, color=P["dim"])
+    d.text(19, 7.6, "새 활성 Data Mask 선택", size=8.8, color=P["dim"])
     d.text(19, 5.6, "-> Navigating으로 리셋", size=8.8, color=P["dim"])
 
 

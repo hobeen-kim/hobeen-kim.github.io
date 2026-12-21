@@ -9,11 +9,11 @@ ROWS = [
     (47.5, FS, C, "Properties Response (버전, 최대 동시 열기 파일 수, 다중 볼륨 지원 여부)", True),
     (38.5, C, FS, "Client Connection Maintenance", False),
     (31.0, C, FS, "Open File Request (TAN, Flags, 경로)", False),
-    (25.5, FS, C, "Open File Response (TAN, 에러 코드, Handle, 속성)", True),
+    (25.5, FS, C, "Open File Response (TAN, 오류 코드, Handle, 속성)", True),
     (17.0, C, FS, "Read/Write File Request (TAN, Handle, 바이트 수)", False),
-    (11.5, FS, C, "Read/Write File Response (TAN, 에러 코드, 데이터 또는 실제 처리 수)", True),
+    (11.5, FS, C, "Read/Write File Response (TAN, 오류 코드, 데이터 또는 실제 처리 수)", True),
     (5.5, C, FS, "Close File Request (TAN, Handle)", False),
-    (1.0, FS, C, "Close File Response (TAN, 에러 코드)", True),
+    (1.0, FS, C, "Close File Response (TAN, 오류 코드)", True),
 ]
 
 LOOPS = [

@@ -30,11 +30,13 @@ next: /study/isobus/28-diagnostics-dm-fmi
 
 ## 1. 진단 메시지 한눈에 보기
 
-이 절은 ISOBUS 진단이 무엇을 주고받는지 큰 그림을 잡는다.
+ISOBUS에서 장치들은 고장을 어떻게 알리고, 누가 그것을 읽을까?
 
 ISOBUS는 ISO 11783-12(진단 서비스를 정하는 표준 문서, 이하 Part 12)를 통해 표준화된 진단 메시지를 정의한다. SAE J1939-73(J1939의 진단 규격)의 DM 메시지 체계를 가져와 농기계 환경에 맞게 요구사항을 좁힌 구조다.
 
 ### 계기판 경고등으로 이해하기
+
+진단 메시지를 자동차 계기판에 빗대면 이렇다.
 
 | 자동차 | ISOBUS | 메시지 |
 |---|---|---|
@@ -57,11 +59,11 @@ SPN과 FMI에 고장 발생 횟수(OC, Occurrence Count)를 더해 4바이트로
 
 ### 주요 진단 메시지
 
-| 메시지 | PGN | 이름 | 설명 |
-|--------|-----|------|------|
-| DM1 | 65226 | Active Diagnostic Trouble Codes | 현재 발생 중인 활성 고장 코드 목록. 상태 변화 시 즉시 + 활성 고장이 있는 동안 <strong>1초에 1회(1 Hz)</strong> 주기 전송 |
-| DM2 | 65227 | Previously Active Diagnostic Trouble Codes | 이전에 발생했다가 해소된 고장 코드. <strong>요청(request) 시에만</strong> 전송하며 주기 전송은 없다 |
-| DM3 | 65228 | Diagnostic Data Clear | 저장된 이전 고장 코드(DM2) 초기화 요청. 활성 고장(DM1) 데이터에는 영향 없음 |
+진단에서 자주 쓰는 메시지는 다음과 같다.
+
+- DM1(PGN 65226, Active Diagnostic Trouble Codes): 지금 켜져 있는 고장 코드의 목록이다. 상태가 바뀌면 곧바로 보내고, 고장이 있는 동안 <strong>1초에 한 번(1 Hz)</strong> 되풀이한다.
+- DM2(PGN 65227, Previously Active Diagnostic Trouble Codes): 예전에 생겼다가 해소된 고장 코드다. <strong>요청을 받았을 때만</strong> 보내고, 주기적으로 보내지는 않는다.
+- DM3(PGN 65228, Diagnostic Data Clear): 저장된 이전 고장 코드(DM2)를 지우라는 요청이다. 지금 켜져 있는 고장(DM1)의 데이터에는 영향이 없다.
 
 ![고장 발생 시 DM1 전송과 VT 화면 경고, 고장 해소 시 DM2로 이동, 정비사 요청 시 DM3 전송과 DM2 기록 삭제로 이어지는 세 갈래 흐름](/images/study-isobus/27-dm-flow-light.png)
 ![고장 발생 시 DM1 전송과 VT 화면 경고, 고장 해소 시 DM2로 이동, 정비사 요청 시 DM3 전송과 DM2 기록 삭제로 이어지는 세 갈래 흐름](/images/study-isobus/27-dm-flow-dark.png)
@@ -96,19 +98,17 @@ most severe는 "가장 심한 수준"이라는 뜻이다. 현장에서 자주 �
 - FMI 12: ECU 안의 고장이다. 더 작은 부품 단위로 고칠 수 없어 ECU를 바꿔야 한다.
 - FMI 19: 네트워크로 받은 값이 처음부터 오류 표시로 와 있다. 고장 위치는 받은 쪽이 아니라 그 값을 보낸 쪽이다.
 
-정리하면, ISOBUS 진단은 "어디가(SPN) 어떻게(FMI)"를 숫자로 알리는 체계이고, DM1·DM2·DM3가 각각 지금 고장, 지난 고장, 기록 지우기를 맡는다.
-
 ## 2. 진단 요구사항: CF가 꼭 지원해야 할 것
 
-이 절은 구현자 관점의 두 질문에 답한다. CF는 무엇을 반드시 지원해야 하나? 요청이 오면 무엇을 어떤 방식으로 돌려줘야 하나?
+구현하는 사람에게는 두 가지 물음이 남는다. CF는 무엇을 반드시 지원해야 하나? 요청이 오면 무엇을 어떤 방식으로 돌려줘야 하나?
 
 Part 12(2019년 3판)는 본문이 짧고 규정 대부분이 부속서에 있다. 절별 요약은 [Part 12 정리 부록](/study/isobus/appendix-iso-part12)에 있다.
 
 ### 필수 메시지
 
-- 1판에 있던 진단 level 0·level 1 구분은 폐기됐다. 옛 판은 진단 기능을 두 단계로 나눠 고르게 했지만 지금은 그런 선택이 없다.
+- 1판에 있던 진단 level 0·level 1이라는 구분은 폐기됐다.
 - 모든 CF는 Part 12가 정한 진단 정보 메시지(아래 표의 열 가지) 전부와, 거기서 파생되는 요구사항을 지원해야 한다(shall). DM1·DM2·DM3는 고를 수 있는 선택지가 아니라 셋 다 필수다. Part 12에 나오는 DM은 이 셋뿐이고, DM11·DM22 같은 다른 DM 번호(SAE J1939-73에 있는 번호)는 나오지 않는다.
-- 운전자나 정비사가 문제를 진단할 <strong>진단 사용자 인터페이스</strong>(diagnostic user interface, 이하 진단 UI)가 있어야 한다. VT가 맡아도 되고 다른 UI 장치여도 된다. 아래 "진단 UI가 모으는 정보" 표의 정보는 이 UI를 거쳐 사람에게 보여야 한다(shall).
+- 운전자나 정비사가 문제를 진단할 <strong>진단 사용자 인터페이스</strong>(diagnostic user interface, 이하 진단 UI)가 있어야 한다. VT가 맡아도 되고 다른 UI 장치여도 된다. 이 UI는 CF의 고장 정보뿐 아니라 네트워크 상태도 보여 주어야 한다. 아래 "진단 UI가 모으는 정보" 표의 정보는 이 UI를 거쳐 사람에게 보여야 한다(shall).
 
 shall은 표준 문장에서 "반드시 해야 한다", should는 "권고", may는 "해도 된다"는 뜻이다.
 
@@ -139,7 +139,7 @@ CF가 받을 수 있는 Request와 응답 방식을 한 표로 모으면 다음�
 
 ### 진단 UI가 모으는 정보
 
-Part 12는 진단 UI가 보여 줄 정보를 두 묶음으로 정한다. 네트워크에 누가 있는지(네트워크 정보)와 각 CF의 고장 상태(CF 정보)다. active DTC는 지금 활성인 고장 코드, previously active DTC는 예전에 활성이었던 고장 코드다.
+Part 12는 진단 UI가 보여 줄 정보를 두 묶음으로 정한다. 네트워크에 누가 있는지(네트워크 정보)와 각 CF의 고장 상태(CF 정보)다. active DTC는 지금 켜져 있는 고장 코드, previously active DTC는 예전에 켜졌다가 지금은 꺼진 고장 코드다.
 
 | 묶음 | 내용 | 얻는 방법 |
 |---|---|---|
@@ -153,7 +153,7 @@ Part 12는 진단 UI가 보여 줄 정보를 두 묶음으로 정한다. 네트�
 | CF 정보 | 고장 발생 횟수 (있으면) | DTC의 OC 필드 |
 | CF 정보 | previously active DTC 클리어 (요구되는 경우) | DM3 |
 
-진단 UI는 주소 클레임 과정을 지켜보며 NAME과 SA를 얻고, 나머지는 CF에 요청해 얻는다. 같은 ECU 안의 CF는 모두 같은 ECU identification을 보내야 하므로, 진단 UI는 이 문자열이 같은 CF끼리 묶어 "ECU 한 대에 CF 몇 개"를 그릴 수 있다. Part 12에 실린 예시 화면(네트워크 정보 화면)이 그렇게 생겼다. 제조사·part number·serial number가 같은 VT·TECU(트랙터 ECU)·두 번째 VT CF 셋이 트랙터 ECU 하나에, Rate Control(살포량 제어) CF 셋이 작업기 ECU 하나에 들어 있다. Product identification도 제품 안에서 같아야 하므로 그 위에 "제품" 단위 묶음을 하나 더 만들 수 있다. 중복 주소 클레임이나 중복 NAME 같은 주소 오류는 진단 툴이 Request for Address Claimed로 찾아낼 수 있다.
+진단 UI는 주소 클레임 과정을 지켜보며 NAME과 SA를 얻고, 나머지는 CF에 요청해 얻는다. 같은 ECU 안의 CF는 모두 같은 ECU identification을 보내야 하므로, 진단 UI는 이 문자열이 같은 CF끼리 묶어 "ECU 한 대에 CF 몇 개"를 그릴 수 있다. Part 12에 실린 예시 화면(네트워크 정보 화면)이 그렇게 생겼다. 제조사·part number·serial number가 같은 VT·TECU(트랙터 ECU)·두 번째 VT CF 셋이 트랙터 ECU 하나에 들어 있는 식이다. Product identification도 제품 안에서 같아야 하므로 그 위에 "제품" 단위 묶음을 하나 더 만들 수 있다. 중복 주소 클레임이나 중복 NAME 같은 주소 오류는 진단 툴이 Request for Address Claimed로 찾아낼 수 있다.
 
 ### 네트워크 통계
 
@@ -166,23 +166,21 @@ Part 12는 진단 UI가 보여 줄 정보를 두 묶음으로 정한다. 네트�
 
 진단 화면에서 문제가 특정 ECU의 특정 CF로 좁혀지면, 그 CF가 Diagnostic protocol 메시지로 알린 프로토콜을 쓰는 서비스 툴을 ISO 11783-2(물리 계층을 정하는 표준 문서)의 진단 커넥터에 연결해 표시된 DTC를 바탕으로 문제를 푼다. Part 12의 진단 메시지가 맡는 일은 어느 유닛이 고장 났는지 좁히는 데까지다.
 
-Part 12는 진단 체계가 지원해야 하는 네트워크 구성 예를 그림으로 싣고 있다. 아래는 그 구성 요소와 연결 관계를 옮긴 것이다. 상자의 크기와 자리에는 뜻이 없다.
+Part 12는 진단 체계가 지원해야 하는 네트워크 구성 예를 그림으로 싣고 있다. 아래는 그 구성 요소와 연결 관계를 옮긴 것이다.
 
-![제품 1(트랙터 또는 자주식 작업기) 안에 tractor bus와 ISO 11783 bus가 있고, tractor ECU CF와 진단 커넥터가 두 버스에 모두 연결된다. tractor bus에는 ECU 1~n이, ISO 11783 bus에는 CF1·CF2를 가진 OEM 설치 ECU, 제품 2인 애프터마켓 ECU, 작업기 연결 커넥터 너머의 작업기 CF가 붙고, 진단 툴은 툴 인터페이스를 거쳐 진단 커넥터에 연결되는 구성](/images/study-isobus/27-diagnostic-network-light.png)
-![제품 1(트랙터 또는 자주식 작업기) 안에 tractor bus와 ISO 11783 bus가 있고, tractor ECU CF와 진단 커넥터가 두 버스에 모두 연결된다. tractor bus에는 ECU 1~n이, ISO 11783 bus에는 CF1·CF2를 가진 OEM 설치 ECU, 제품 2인 애프터마켓 ECU, 작업기 연결 커넥터 너머의 작업기 CF가 붙고, 진단 툴은 툴 인터페이스를 거쳐 진단 커넥터에 연결되는 구성](/images/study-isobus/27-diagnostic-network-dark.png)
+![제품 1(트랙터 또는 자주식 작업기) 안에 tractor bus와 ISO 11783 bus가 있고, tractor ECU CF와 진단 커넥터가 두 버스에 모두 연결된다](/images/study-isobus/27-diagnostic-network-light.png)
+![제품 1(트랙터 또는 자주식 작업기) 안에 tractor bus와 ISO 11783 bus가 있고, tractor ECU CF와 진단 커넥터가 두 버스에 모두 연결된다](/images/study-isobus/27-diagnostic-network-dark.png)
 
 - 제품: 한 제조사가 만든 장치 단위다. 트랙터에 달려 나온 ECU는 트랙터라는 제품의 일부이고, 따로 사서 단 애프터마켓 ECU는 그 자체가 제품이다.
-- tractor bus는 트랙터 안의 장치끼리 쓰는 버스이고, ISO 11783 bus는 작업기까지 이어지는 ISOBUS다.
-- 트랙터(제품 1) 안에 tractor bus와 ISO 11783 bus가 있고, tractor ECU가 두 버스에 함께 연결돼 있다. ISO 11783 bus에는 CF 두 개를 가진 OEM ECU, 별개 제품인 애프터마켓 ECU(제품 2), 커넥터 너머의 작업기 CF가 붙는다.
+- 트랙터 버스는 트랙터 안의 장치끼리 쓰는 버스이고, ISO 11783 버스는 작업기까지 이어지는 ISOBUS다.
+- 트랙터 안에 트랙터 버스와 ISO 11783 버스가 있고, 트랙터 ECU가 두 버스에 함께 연결돼 있다. ISO 11783 버스에는 CF 두 개를 가진 OEM ECU, 별개 제품인 애프터마켓 ECU(제품 2), 커넥터 너머의 작업기 CF가 붙는다.
 - 진단 커넥터는 두 버스에 모두 닿는 자리에 있다. 커넥터와 그 설치는 ISO 11783-2를 따른다.
-
-정리하면, 모든 CF는 진단 요청 열 가지에 답해야 하고, 진단 UI는 그 답과 주소 클레임을 모아 "누가 있고, 무엇이 고장 났는지"를 보여 준다. 구체적인 수리는 진단 커넥터에 꽂는 서비스 툴의 몫이다.
 
 <small>근거: ISO 11783-12 6.1~6.6, Annex B, Annex C, Annex D; ISO 11783-3 5.4.3, 5.13.3; ISO 11783-5 4.4.4.1, 4.5.3</small>
 
 ## 3. CF 정보 메시지를 바이트로 읽기
 
-진단 UI가 모으는 정보 가운데 ECU identification, Software identification, Product identification은 사람이 읽는 문자열이다. 이 절은 그 문자열이 바이트로 어떻게 실리는지 본다. 칸마다 끝에 `*`를 찍어 이어 붙인 한 줄 메모라고 생각하면 된다. 예를 들어 `이름*주소*전화*`처럼 쓴다.
+진단 UI가 모으는 정보 가운데 ECU identification, Software identification, Product identification은 사람이 읽는 문자열이다. 이런 문자열은 바이트로 어떻게 실릴까? 칸마다 끝에 `*`를 찍어 이어 붙인 한 줄 메모라고 생각하면 된다. 예를 들어 `이름*주소*전화*`처럼 쓴다.
 
 ECU identification, Software identification, Product identification은 가변 길이 문자열을 `*`로 끊어 싣는다. 형식은 단순하지만 구분자 규칙 하나만 놓쳐도 필드가 한 칸씩 밀린다.
 
@@ -255,29 +253,24 @@ KWP 2000과 UDS는 자동차 정비에서 널리 쓰는 진단 프로토콜이�
 GRAPHIC = set(range(32, 127)) | set(range(160, 256))      # 6.7: Latin 1 그래픽 문자
 assert len(GRAPHIC) == 191 and 256 - len(GRAPHIC) == 65
 
-
 def field(text, forbidden="*", limit=200):
     raw = text.encode("latin-1")
     assert len(raw) <= limit and set(raw) <= GRAPHIC
     assert not any(ch in text for ch in forbidden)
     return raw
 
-
 def star_join(fields, limit=200):
     return b"".join(field(f, "*", limit) + b"*" for f in fields)
-
 
 def star_split(payload):
     parts = payload.decode("latin-1").split("*")
     assert parts[-1] == ""                    # 마지막 필드 뒤에도 '*'가 있어야 한다
     return parts[:-1]
 
-
 def software_identification(fields):
     body = b"".join(b"#".join(field(m, "*#") for m in modules) + b"*" for modules in fields)
     assert len(body) <= 200
     return bytes([len(fields)]) + body
-
 
 ecu_id = star_join(["HC-2210-04", "250930117", "Right boom", "Section I/O",
                     "Example Agri", "HW 3.1"])
@@ -312,8 +305,6 @@ assert "Güllefass".encode("latin-1") == b"G\xfcllefass"     # 올바른 1 byte 
 출력의 "TP 패킷"은 데이터가 8 byte를 넘을 때 7 byte씩 나눈 개수다. Diagnostic protocol은 8 byte라 TP 없이 단일 프레임으로 나간다. 마지막 네 줄은 `ü`를 UTF-8로 보내면 범위 검사를 통과하면서도 화면이 깨지고, Latin 1로 보내야 1 byte(`0xFC`)가 된다는 것을 보여 준다.
 :::
 
-정리하면, 식별 메시지는 Latin 1 문자열을 `*`로 끊어 싣는 단순한 형식이다. 마지막 칸 뒤의 `*`, 필드 안에 쓸 수 없는 문자(`*`, `#`), UTF-8 실수 세 가지만 조심하면 된다.
-
 <small>근거: ISO 11783-12 B.1, B.2, B.5, B.10, Annex A, 6.5, 6.7</small>
 
 ## 4. ISOBUS 인증 정보 메시지
@@ -322,7 +313,7 @@ ISOBUS 장치는 적합성 시험(표준을 제대로 따르는지 확인하는 
 
 2절 표에서 진단 UI가 모으는 "적합성 시험 데이터"는 Part 12가 아니라 ISO 11783-7(트랙터와 작업기가 주고받는 메시지를 정하는 표준 문서)에 정의된 메시지로 나간다. 특정 ECU의 적합성 인증 상태를 알리는 메시지다.
 
-| 항목 | 값 |
+| 속성 | 값 |
 |---|---|
 | PGN | 64834 (0xFD42) |
 | DP / PF / PS | 0 / 253 / 66 |
@@ -332,20 +323,33 @@ ISOBUS 장치는 적합성 시험(표준을 제대로 따르는지 확인하는 
 
 그림은 8바이트의 비트 배치다. 칸 위의 8~1은 바이트 안의 비트 번호다. 칸 안의 글자는 그 비트가 속한 필드(Y 연도, R 개정 번호, T 시험소 종류, L 시험소 ID, V 메시지 개정)이고, 글자 뒤 숫자는 그 필드 안에서 몇 번째 비트인지(1이 가장 낮은 자리)를 뜻한다.
 
-![ISOBUS compliance certification 메시지의 3판 비트 배치: Byte 1에 개정 번호 하위 2비트와 시험 연도 6비트, Byte 2에 시험소 ID 하위 3비트·개정 번호 비트 5~4·시험소 종류 2비트·개정 번호 비트 3, Byte 3에 시험소 ID 상위 8비트, Byte 4~5 예약, Byte 6 bit 8 메시지 개정, Byte 7~8 참조 번호](/images/study-isobus/14-cert-layout-light.png)
-![ISOBUS compliance certification 메시지의 3판 비트 배치: Byte 1에 개정 번호 하위 2비트와 시험 연도 6비트, Byte 2에 시험소 ID 하위 3비트·개정 번호 비트 5~4·시험소 종류 2비트·개정 번호 비트 3, Byte 3에 시험소 ID 상위 8비트, Byte 4~5 예약, Byte 6 bit 8 메시지 개정, Byte 7~8 참조 번호](/images/study-isobus/14-cert-layout-dark.png)
+![ISOBUS compliance certification 메시지의 3판 비트 배치](/images/study-isobus/14-cert-layout-light.png)
+![ISOBUS compliance certification 메시지의 3판 비트 배치](/images/study-isobus/14-cert-layout-dark.png)
 
 ### 필드 (3판 이후 형식)
 
-| 필드 | 비트 수 | 위치 | 정의 |
-|---|---|---|---|
-| 시험 프로토콜 발행 연도 (SPN 4313) | 6 | Byte 1 bit 6~1 | 1년/bit, 오프셋 2000 → 2000~2061 |
-| 시험 프로토콜 개정 (SPN 4314) | 5 | 비트 2~1은 Byte 1 bit 8~7, 비트 3은 Byte 2 bit 1, 비트 5~4는 Byte 2 bit 5~4 | 같은 해에 시험 프로토콜 개정이 여럿이면 연도에 붙는 번호. 0~30 |
-| 시험소 종류 (SPN 4315) | 2 | Byte 2 bit 3~2 | `00` 비인증 시험소·자가 인증, `01` AEF 인증 시험소, `10` 예약, `11` 미가용(인증 안 됨) |
-| 시험소 ID (SPN 4316) | 11 | 하위 3비트는 Byte 2 bit 8~6, 상위 8비트는 Byte 3 | 시험을 수행한 시험소의 manufacturer code. 자가 인증이면 그 CF의 주소 클레임 메시지(NAME)에 든 manufacturer code와 같다 |
-| 예약 | 23 | Byte 4~5, Byte 6 bit 7~1 | 0으로 보낸다 |
-| 메시지 개정 (SPN 7446) | 1 | Byte 6 bit 8 | `0` 2판 형식, `1` 3판 이후 형식 |
-| 인증 참조 번호 (SPN 4330) | 16 | Byte 7~8, LSB 먼저 | 시험소가 부여한 번호, 0~64 255. 시험소 ID·CF 제조사 ID와 함께 시험소의 시험 파일을 유일하게 가린다 |
+인증 정보는 한 바이트를 비트 단위로 잘라 여러 값을 담는다. 3판 이후의 배치는 다음과 같다.
+
+| 필드 | 비트 수 | 위치 |
+|---|---:|---|
+| 시험 프로토콜 발행 연도(SPN 4313) | 6 | Byte 1 bit 6~1 |
+| 시험 프로토콜 개정(SPN 4314) | 5 | Byte 1 bit 8~7, Byte 2 bit 1과 bit 5~4 |
+| 시험소 종류(SPN 4315) | 2 | Byte 2 bit 3~2 |
+| 시험소 ID(SPN 4316) | 11 | Byte 2 bit 8~6, Byte 3 |
+| 예약 | 23 | Byte 4~5, Byte 6 bit 7~1 |
+| 메시지 개정(SPN 7446) | 1 | Byte 6 bit 8 |
+| 인증 참조 번호(SPN 4330) | 16 | Byte 7~8 |
+
+두 바이트에 걸친 필드는 조각이 어디에 놓이는지 알아야 읽을 수 있다. 시험 프로토콜 개정은 비트 2~1이 Byte 1의 bit 8~7에, 비트 3이 Byte 2의 bit 1에, 비트 5~4가 Byte 2의 bit 5~4에 있다. 시험소 ID는 하위 3비트가 Byte 2의 bit 8~6이고 상위 8비트가 Byte 3이다. 필드마다 뜻은 다음과 같다.
+
+- 발행 연도: 1년/bit, 오프셋 2000이라 2000~2061년을 나타낸다.
+- 개정: 같은 해에 시험 프로토콜이 여러 번 개정되면 연도에 붙는 번호다(0~30).
+- 시험소 종류: `00`은 비인증 시험소나 자가 인증, `01`은 AEF 인증 시험소, `10`은 예약, `11`은 값 없음(인증 안 됨)이다.
+- 시험소 ID: 시험을 수행한 시험소의 manufacturer code다. 자가 인증이면 그 CF의 주소 클레임 메시지(NAME)에 든 manufacturer code와 같다.
+- 메시지 개정: `0`은 2판 형식, `1`은 3판 이후의 형식이다.
+- 인증 참조 번호: 시험소가 붙인 번호로 0~64 255이고, LSB를 먼저 싣는다. 시험소 ID, CF의 제조사 ID와 함께 시험소의 시험 파일을 하나로 가린다.
+
+예약 자리는 0으로 보낸다.
 
 "1년/bit, 오프셋 2000"은 값이 1 늘 때마다 1년씩 늘고 값 0이 2000년이라는 뜻이다. 값 17이면 2017년이다. AEF(Agricultural Industry Electronics Foundation)는 ISOBUS 적합성 시험을 운영하는 농기계 업계 단체다.
 
@@ -357,23 +361,19 @@ ISOBUS 장치는 적합성 시험(표준을 제대로 따르는지 확인하는 
 
 아래 코드가 만드는 예시 메시지 `91 62 24 00 00 80 D2 04`(가상의 값)를 손으로 풀어 보자.
 
-| Byte | 값 | 2진수 | 읽은 결과 |
-|---|---|---|---|
-| 1 | `91` | `10 010001` | bit 8~7 = `10`: 개정 번호 비트 2~1. bit 6~1 = `010001` = 17: 연도 2000 + 17 = 2017 |
-| 2 | `62` | `011 00 01 0` | bit 8~6 = `011`: 시험소 ID 하위 3비트(3). bit 5~4 = `00`: 개정 번호 비트 5~4. bit 3~2 = `01`: AEF 인증 시험소. bit 1 = `0`: 개정 번호 비트 3 |
-| 3 | `24` | `0010 0100` | 시험소 ID 상위 8비트 = 36 |
-| 4~5 | `00 00` | | 예약(0) |
-| 6 | `80` | `1 0000000` | bit 8 = `1`: 3판 이후 형식. 나머지는 예약(0) |
-| 7~8 | `D2 04` | | LSB 먼저이므로 `0x04D2` = 1234: 인증 참조 번호 |
+- Byte 1 `91`(`10 010001`): bit 6~1이 `010001` = 17이니 연도는 2000 + 17 = 2017이다. bit 8~7의 `10`은 개정 번호의 비트 2~1이다.
+- Byte 2 `62`(`011 00 01 0`): bit 3~2가 `01`이라 AEF 인증 시험소다. bit 8~6의 `011`은 시험소 ID의 하위 3비트(3), bit 5~4의 `00`은 개정 번호의 비트 5~4, bit 1의 `0`은 개정 번호의 비트 3이다.
+- Byte 3 `24`(`0010 0100`): 시험소 ID의 상위 8비트 = 36이다.
+- Byte 4~5 `00 00`: 예약(0)이다.
+- Byte 6 `80`(`1 0000000`): bit 8이 1이라 3판 이후의 형식이다. 나머지는 예약(0)이다.
+- Byte 7~8 `D2 04`: LSB가 먼저이므로 `0x04D2` = 1234, 인증 참조 번호다.
+
+두 바이트에 나뉘어 있던 조각을 이어 붙이면 다음과 같다.
 
 - 개정 번호: 비트 5~4(`00`), 비트 3(`0`), 비트 2~1(`10`)을 이어 붙이면 `00010` = 2다.
 - 시험소 ID: `(0x24 << 3) | (0x62 >> 5)` = 36 × 8 + 3 = 291 = `0x123`이다.
 
 ### 2판 형식과의 차이 (심화)
-
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 장 끝의 핵심 정리로 가도 된다.
-:::
 
 옛 장치(2판 형식)가 보낸 메시지까지 읽으려면 차이를 알아야 한다.
 
@@ -393,14 +393,12 @@ LEGACY_BITS = {                       # 2판 형식 Byte 4~5 (3판에서 depreca
     (5, 4): "GPS receiver",
 }
 
-
 def encode_cert(year, revision, lab_type, lab_id, reference):
     assert 2000 <= year <= 2061 and 0 <= revision <= 30
     assert 0 <= lab_type <= 3 and 0 <= lab_id < 2 ** 11 and 0 <= reference <= 64255
     b1 = (revision & 0b11) << 6 | (year - 2000)
     b2 = (lab_id & 0b111) << 5 | (revision >> 3) << 3 | lab_type << 1 | (revision >> 2) & 1
     return bytes([b1, b2, lab_id >> 3, 0x00, 0x00, 0x80, reference & 0xFF, reference >> 8])
-
 
 def decode_cert(d):
     third = d[5] >> 7                                   # A.29.19 메시지 개정 비트
@@ -418,10 +416,8 @@ def decode_cert(d):
             [name for (byte, bit), name in LEGACY_BITS.items() if d[byte - 1] >> (bit - 1) & 1],
     }
 
-
 def hx(b):
     return " ".join(f"{x:02X}" for x in b)
-
 
 msg = encode_cert(year=2017, revision=2, lab_type=0b01, lab_id=0x123, reference=1234)  # 가상의 값
 print(hx(msg), decode_cert(msg))
@@ -438,21 +434,10 @@ assert decode_cert(legacy)["revision"] == 1                       # 001 = 접미
 assert decode_cert(legacy)["legacy_types"] == ["Minimum CF", "VT WS master", "TC WS master"]
 ```
 
-첫 출력 줄이 위에서 손으로 풀어 본 `91 62 24 00 00 80 D2 04`다. 두 번째 출력은 2판 형식 예(`legacy`)를 디코딩한 것이다. Byte 6이 `0x00`이라 2판으로 읽고, 연도 2012(`0x4C`의 bit 6~1), 개정 1(접미사 A), Byte 4~5 비트에서 Minimum CF·VT WS master·TC WS master 인증을 읽어 낸다.
+첫 출력 줄이 위에서 손으로 풀어 본 `91 62 24 00 00 80 D2 04`다. 두 번째 출력은 2판 형식 예(`legacy`)를 디코딩한 것이다. Byte 6이 `0x00`이라 2판으로 읽고, 연도 2012(`0x4C`의 bit 6~1), 개정 1(접미사 A), Byte 4~5 비트에서 Minimum CF·VT WS 마스터·TC WS 마스터 인증을 읽어 낸다.
 :::
-
-정리하면, 인증 정보 메시지는 연도·개정·시험소·참조 번호를 8바이트에 비트 단위로 싣고, Byte 6 bit 8 하나로 2판과 3판 형식을 가른다.
 
 <small>근거: ISO 11783-7 B.27, A.29, 3.3, 3.3.1; ISO 11783-12 B.3</small>
-
-::: details 원문을 가진 독자를 위한 메모
-- 2절 "필수 메시지"는 Part 12 6.1, 진단 UI 정보 표는 6.2 a)~e)(네트워크 정보)와 6.4 a)~d)(CF 정보, 마지막 줄의 클리어는 6.4 끝 문장), 네트워크 통계는 6.3, 서비스 툴은 6.6과 5절, 네트워크 구성 그림은 Annex C의 Figure C.1(커넥터는 C.2), 예시 화면은 Annex D.1(네트워크 정보)과 D.2(네트워크 통계)다.
-- 요청·응답 표의 메시지는 Part 12 Annex B 순서다. ECU identification B.1, Software identification B.2, ISOBUS certification B.3(실제 정의는 Part 7 B.27), NAME B.4(Part 5), Diagnostic protocol B.5, DM1 B.6, DM2 B.7, DM3 B.8, Functionalities B.9, Product identification B.10. Request 형식은 Part 3 5.4.3, PDU2 응답과 TP 방식은 Part 3 Table 5, NAME 요청에 전역으로 답하는 예외는 Part 3 5.4.3과 Part 5 4.5.3, Tr·T3는 Part 3 5.13.3, 주소 오류 검출은 Part 5 4.4.4.1이다.
-- 3절의 문자 범위는 A.1 등과 6.7, Software identification의 `#` 금지는 A.4, ECU hardware ID의 `#` 예약은 A.13이다. ECU identification 필드는 A.1(part number), A.2(serial number), A.7(location), A.8(type), A.5(manufacturer name), A.13(hardware ID), Software identification 필드 수는 A.3, Product identification은 A.14(code)와 A.16(model), Diagnostic protocol 값은 A.6이다. "진단 전용, 런타임 구성에 쓰지 말 것" 문장은 6.5(Functionalities 절)의 마지막 문장이다. 문장은 Functionalities 절 끝에 놓여 있지만 문언이 지목하는 대상은 diagnostic protocol 메시지다.
-- 원문 예시 2의 `LG-LK123–20050421`에 찍힌 대시는 원문 텍스트에서 en dash(U+2013)다. Latin 1에 없는 문자라 그대로는 인코딩되지 않으니, 테스트 벡터로 옮길 때는 하이픈(`0x2D`)으로 읽는다(원문 의도에 대한 추론). 원문 예시 1은 [부록](/study/isobus/appendix-iso-part12)에 옮겨 두었다.
-- Product identification 원문 예시는 설명에 model 1926i라고 적고 바이트열에는 `1962i`를 썼다. 둘 중 하나는 원문 오기다.
-- 4절은 ISO 11783-7:2015 B.27이다(Part 12 B.3이 이 메시지를 가리킨다). 필드는 A.29.1(연도), A.29.2(개정), A.29.3(시험소 종류), A.29.4(시험소 ID), A.29.18(참조 번호), A.29.19(메시지 개정), 2판 인증 종류 비트는 A.29.5~A.29.17(3판에서 deprecated)이다. 2판 시험소 종류의 3비트 정의는 A.29.3의 Note에 있다. 2018년 Amendment 1은 B.27과 A.29를 고치지 않았다. 바이트 경계 규칙은 Part 7 3.3.1, 예약 비트 기본값 설명은 Part 7 3.3이다.
-:::
 
 ::: tip 핵심 정리
 - 고장 코드는 SPN(어디가)과 FMI(어떻게)의 조합이다. 여기에 발생 횟수(OC)를 더해 4바이트 DTC로 묶는다.

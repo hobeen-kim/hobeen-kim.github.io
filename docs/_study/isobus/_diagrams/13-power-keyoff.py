@@ -63,7 +63,7 @@ def draw(d):
     d.text(XC + 2.5, 26.5, "PWR 작업 끝", size=8.5, color=P["dim"], ha="left")
 
     event(d, 22, "PWR Off")
-    bracket(d, XT - 9.5, 34.5, 22, ">= 2 s", side="left")
+    bracket(d, XT - 9.5, 26.5, 22, ">= 2 s", side="left")
 
     msg(d, XC, XT, 18, "마지막 Maintain power 4F", color=P["violet"])
 

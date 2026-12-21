@@ -1,4 +1,4 @@
-"""CH12 §8 전형적 ISO 11783 토폴로지와 CF 주소: Part 1 Figure 3 재구성 (light/dark PNG)."""
+"""CH12 §8 전형적 ISO 11783 토폴로지와 CF 주소 (light/dark PNG)."""
 from _common import diagram
 
 
@@ -55,25 +55,25 @@ def draw(d):
     link(d, ibus, 76, 31.5)
     node(d, ibus, 31.5)
 
-    # 작업기 1: ECU 3개
-    d.box(76, 39, 50, 15, P["gray"], ec=P["edge"])
-    d.text(101, 51, "작업기 1", size=9, weight="bold")
-    for i, a in enumerate(["a2", "a3", "a4"]):
-        x = 79 + i * 15.5
-        d.box(x, 41.5, 13, 6, P["green"])
-        d.text(x + 6.5, 44.5, a, size=9)
-    link(d, ibus, 76, 46.5)
-    node(d, ibus, 46.5)
+    # 작업기 1: ECU 3대가 저마다 버스에 붙는다
+    d.box(76, 38, 50, 17.5, P["gray"], ec=P["edge"])
+    d.text(113, 46.7, "작업기 1", size=9, weight="bold")
+    for i, (ecu, a) in enumerate([("ECU 4", "a4"), ("ECU 3", "a3"), ("ECU 2", "a2")]):
+        y = 39.3 + i * 5.4
+        d.box(79, y, 24, 4.4, P["green"])
+        d.text(91, y + 2.2, f"{ecu} / 주소 {a}", size=8.4)
+        link(d, ibus, 79, y + 2.2)
+        node(d, ibus, y + 2.2)
 
     # 작업기 2: ECU 1개
     d.box(76, 58, 50, 15, P["gray"], ec=P["edge"])
     d.text(101, 70, "작업기 2", size=9, weight="bold")
-    d.box(79, 60.5, 13, 6, P["green"])
-    d.text(85.5, 63.5, "a1", size=9)
-    link(d, ibus, 76, 65.5)
-    node(d, ibus, 65.5)
+    d.box(79, 61, 24, 4.4, P["green"])
+    d.text(91, 63.2, "ECU 1 / 주소 a1", size=8.4)
+    link(d, ibus, 79, 63.2)
+    node(d, ibus, 63.2)
 
-    d.text(110, 63.5, "a1~a4: self-configurable\n(128~237)", size=8, color=P["dim"])
+    d.text(114, 63.2, "a1~a4는 128~235\n에서 스스로 고름", size=8, color=P["dim"])
 
 
 diagram("12-network-topology", draw, w=13, h=8.2, xmax=130, ymax=82)

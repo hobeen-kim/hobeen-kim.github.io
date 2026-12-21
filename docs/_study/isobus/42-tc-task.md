@@ -22,7 +22,7 @@ next: /study/isobus/43-tc-connection
 - 이 장에서 처음 나오는 말
   - 태스크(task): 한 밭에서 하는 작업 하나를 계획하고 기록하는 단위
   - MICS(Mobile Implement Control System): 트랙터와 작업기 쪽 시스템 전체. TC가 그 안에 있다
-  - partfield: 작물 하나만 기르는 땅 구획. 태스크가 붙는 가장 작은 단위
+  - 필지(partfield): 작물 하나만 기르는 땅 구획. 태스크가 붙는 가장 작은 단위
   - coding data: 기계·작업자·약제 목록처럼 자주 바뀌지 않는 기준 데이터
   - Time 요소: 태스크 파일에 시간 구간 하나를 적는 XML 요소
   - TimeLog: 값을 시간 순서대로 많이 기록하는 파일
@@ -32,17 +32,19 @@ next: /study/isobus/43-tc-connection
 
 ## 1. 태스크: TC가 다루는 작업 단위
 
-앞 장까지는 TC가 작업기를 어떻게 제어하고 연결을 유지하는지 봤다. 이 절은 TC가 실제로 관리하는 단위인 <strong>태스크(task)</strong>를 본다. Part 10(ISO 11783-10, TC를 정하는 표준 문서)은 태스크를 "한 고객(customer)의 한 partfield에서 농민이나 계약자가 계획했거나, 실행 중이거나, 이미 끝낸 작업"을 서로 구분하는 단위로 쓴다. FMIS 쪽에서 보면 태스크는 작업을 <strong>무엇을, 어디서, 어떻게, 누가, 언제</strong> 할지 정한 계획서다.
+앞 장까지는 TC가 작업기를 어떻게 제어하고 연결을 유지하는지 봤다. 이번에는 TC가 실제로 관리하는 단위인 <strong>태스크(task)</strong>를 본다. Part 10(ISO 11783-10, TC를 정하는 표준 문서)은 태스크를 고객 한 사람의 필지(partfield) 하나에서 하는 일을 다른 일과 가르는 단위로 쓴다. 계획만 해 둔 일도, 지금 하고 있는 일도, 끝낸 일도 태스크다. 일하는 사람은 농민일 수도 있고, 계약을 맺고 대신 일하는 작업자일 수도 있다. FMIS 쪽에서 보면 태스크는 작업을 <strong>무엇을, 어디서, 어떻게, 누가, 언제</strong> 할지 정한 계획서다.
 
-예를 들어 "김 농장(고객)의 북쪽 밀밭(partfield)에 6월 3일 질소 비료를 처방 맵대로 뿌린다"가 태스크 하나다. 같은 밭이라도 비료 살포와 수확은 서로 다른 태스크다.
+예를 들어 "김 농장(고객)의 북쪽 밀밭(필지)에 6월 3일 질소 비료를 처방 맵대로 뿌린다"가 태스크 하나다. 같은 밭이라도 비료 살포와 수확은 서로 다른 태스크다.
 
 처음 나오는 용어 세 가지를 먼저 정리한다.
 
-- partfield: 작물 하나만 재배하는 땅 구획이다. 태스크가 할당되는 가장 작은 XML 요소이기도 하다.
+- 필지(partfield): 작물 하나만 재배하는 땅 구획이다. 태스크가 할당되는 가장 작은 XML 요소이기도 하다.
 - MICS(mobile implement control system): 트랙터·작업기 쪽 시스템 전체다. TC는 MICS 안에 있다.
 - coding data: 기계·약제 데이터처럼 자주 바뀌지 않거나, 태스크를 행정적으로 할당하려고 참조하는 데이터다.
 
 ### 태스크 관리의 두 목적
+
+TC가 관리하는 것은 농장의 자원과 활동, 두 가지다.
 
 | 목적 | 관리 대상 | 주로 오가는 데이터 |
 |---|---|---|
@@ -71,8 +73,8 @@ FMIS가 무엇을 내려보내는지는 농장의 관리 방식이 정한다.
 
 태스크가 FMIS에서 작업기까지 갔다가 돌아오는 길에는 여러 단계가 있다. 그중 표준이 정한 곳과 제품마다 달라도 되는 곳을 가려 두면, 장비를 고르거나 만들 때 무엇을 꼭 맞춰야 하는지 알 수 있다.
 
-![태스크가 오가는 길: FMIS, XML 파일 세트, 드라이버·전달 수단(USB 메모리, 무선 등), TC, 작업기 ECU가 차례로 이어진다. 표준이 정한 곳은 XML 파일 세트의 형식과 TC와 작업기 사이의 버스 통신 두 곳이고, FMIS 내부와 드라이버는 표준 밖이다. 계획 태스크는 FMIS에서 작업기 쪽으로, 작업 결과는 반대로 흐른다](/images/study-isobus/42-task-flow-boundary-light.png)
-![태스크가 오가는 길: FMIS, XML 파일 세트, 드라이버·전달 수단(USB 메모리, 무선 등), TC, 작업기 ECU가 차례로 이어진다. 표준이 정한 곳은 XML 파일 세트의 형식과 TC와 작업기 사이의 버스 통신 두 곳이고, FMIS 내부와 드라이버는 표준 밖이다. 계획 태스크는 FMIS에서 작업기 쪽으로, 작업 결과는 반대로 흐른다](/images/study-isobus/42-task-flow-boundary-dark.png)
+![태스크가 오가는 길: FMIS, XML 파일 세트, 드라이버·전달 수단(USB 메모리, 무선 등), TC, 작업기 ECU가 차례로 이어진다](/images/study-isobus/42-task-flow-boundary-light.png)
+![태스크가 오가는 길: FMIS, XML 파일 세트, 드라이버·전달 수단(USB 메모리, 무선 등), TC, 작업기 ECU가 차례로 이어진다](/images/study-isobus/42-task-flow-boundary-dark.png)
 
 [41장 2절](/study/isobus/41-tc-basics)의 흐름을 ISO 11783-10은 여덟 단계(a~h)로 나눠 설명한다. 표의 "표준 범위" 열이 그 단계를 표준이 정하는지 보여 준다.
 
@@ -104,13 +106,13 @@ TC 서버를 에뮬레이션해 클라이언트를 검증할 때도 맞춰야 �
 
 ## 3. 장치 미리 고르기: NAME과 마스크
 
-계획 단계에서 "이 태스크는 어떤 장치로 할지"를 정해 두면 현장에서 고를 일이 줄어든다. 이 절은 FMIS가 장치를 어떻게 가리키는지 본다.
+계획 단계에서 "이 태스크는 어떤 장치로 할지"를 정해 두면 현장에서 고를 일이 줄어든다. 그러려면 FMIS가 장치를 가리킬 방법이 있어야 한다.
 
 FMIS는 계획 단계에서 "어떤 장치로 일할지"를 정할 수 있어야 한다. 그런데 이동 시스템의 클라이언트 장치를 유일하게 가리키는 수단은 <strong>CF NAME</strong>(Part 5의 8바이트 이름)뿐이다. Part 5는 주소 클레임과 NAME을 정하는 표준 문서(ISO 11783-5)다. 그래서 FMIS 관점에서 NAME은 전 세계에서 유일해야 하고, Identity Number와 NAME의 나머지 필드 조합이 유일하도록 보장할 책임은 장치 제조사에 있다. NAME 필드 구성은 [12장 주소와 NAME](/study/isobus/12-j1939-address-name)에서 다룬다.
 
 주소(SA)는 전원을 켤 때마다 바뀔 수 있어서 장치를 가리키는 데 쓸 수 없다. 반면 NAME은 제조사 코드, 기능, 일련번호(Identity Number) 등을 묶은 고정된 이름이라 주민등록번호처럼 장치를 하나로 가리킨다.
 
-- DeviceAllocation 요소가 계획된 장치 할당을 담는다. 지정 수준은 특정 장치 하나부터 "이런 종류의 장치"처럼 느슨한 것까지 고를 수 있다.
+- DeviceAllocation 요소가 계획된 장치 할당을 담는다. 실제로 쓴 장치는 이 요소를 고쳐 적지 않고, 새 DeviceAllocation을 더해 거기에 적는다. 지정 수준은 특정 장치 하나부터 "이런 종류의 장치"처럼 느슨한 것까지 고를 수 있다.
 - ClientNAMEValue는 8바이트 NAME이고, ClientNAMEMask는 그중 장치 선택에 쓸 비트를 고르는 마스크다. 마스크 비트 1은 "이 비트가 유효", 0은 "무시"다. 즉 후보 NAME과 ClientNAMEValue를 각각 마스크와 AND해 결과가 같으면 후보가 조건을 만족한다.
 - 실제로 쓴 장치는 DeviceIdRef 속성에 기록한다. FMIS가 넣은 사전 선택 정보는 MICS가 덮어쓰지 않는다.
 
@@ -143,19 +145,19 @@ TC가 태스크를 시작하고 멈추고 끝낼 때마다 태스크의 상태�
 
 태스크 상태는 ISO 11783-10이 6가지로 정의하고, 파일에서는 Task 요소의 TaskStatus 속성 값(1~6)으로 기록한다.
 
-![태스크 상태 전이: Planned(1)를 시작하면 Running(2)이 되고, Running과 Paused(3)는 일시정지·재개로 오가며, 둘 다 오퍼레이터만 Completed(4)로 보낼 수 있다. Template(5)은 시작하면 복사본이 새 태스크로 실행되고, Canceled(6)는 FMIS와 MICS 사이의 철회 신호다](/images/study-isobus/18-task-state-machine-light.png)
-![태스크 상태 전이: Planned(1)를 시작하면 Running(2)이 되고, Running과 Paused(3)는 일시정지·재개로 오가며, 둘 다 오퍼레이터만 Completed(4)로 보낼 수 있다. Template(5)은 시작하면 복사본이 새 태스크로 실행되고, Canceled(6)는 FMIS와 MICS 사이의 철회 신호다](/images/study-isobus/18-task-state-machine-dark.png)
+![태스크가 계획, 실행, 일시정지, 완료 사이를 옮겨 다니고 템플릿은 복사본으로 시작하는 상태도](/images/study-isobus/18-task-state-machine-light.png)
+![태스크가 계획, 실행, 일시정지, 완료 사이를 옮겨 다니고 템플릿은 복사본으로 시작하는 상태도](/images/study-isobus/18-task-state-machine-dark.png)
 
-그림은 가운데 줄부터 읽는다. Planned(1)를 시작하면 Running(2)이 되고, Running과 Paused(3)는 일시정지와 재개로 오간다. 일을 끝내면 Completed(4)로 간다. 위쪽 Template(5)과 아래쪽 Canceled(6)는 버전 4에서 생긴 특별한 상태다. 표의 "도입" 열에 v4라고 적힌 것이 버전 4에서 새로 생겼다는 뜻이다.
+그림은 가운데 줄부터 읽는다. Planned(1)를 시작하면 Running(2)이 되고, Running과 Paused(3)는 일시정지와 재개로 오간다. 일을 끝내면 Completed(4)로 간다. 위쪽 Template(5)과 아래쪽 Canceled(6)는 버전 4에서 생긴 특별한 상태다. 상태마다 뜻과 규칙은 다음과 같다.
 
-| 상태 | 값 | 의미와 규칙 | 도입 |
-|---|---|---|---|
-| Planned | 1 | FMIS나 MICS에서 준비했지만 MICS에서 아직 처리하지 않은 태스크 | |
-| Running | 2 | MICS에서 처리 중. <strong>TC 하나에 동시에 하나만</strong> active일 수 있다 | |
-| Paused | 3 | 실행됐다가 멈췄고 아직 완료되지 않았다. TC 입장에서는 이것이 최종 상태일 수 있다. MICS에서 만든 파일 세트에 이 상태로 실린 태스크는 FMIS가 처리해야 한다 | |
-| Completed | 4 | 끝난 태스크. <strong>오퍼레이터만</strong> 설정할 수 있고 MICS가 자동으로 설정하지 못한다. 지원은 선택이라 이 상태가 없는 TC도 있다. MICS에서 온 이 상태의 태스크도 FMIS가 처리해야 한다 | |
-| Template | 5 | 시작하면 복사본을 만들어 그 복사본을 새 태스크로 시작한다. FMIS가 정의한 템플릿은 MICS가 고칠 수 없다. MICS가 만든 템플릿은 파일 세트에 새 태스크로 표시하고, 한 번 일반 태스크로 실체화된 뒤에는 고칠 수 없다 | v4 |
-| Canceled | 6 | 태스크를 거둬들이기 위한 상태. FMIS나 MICS가 상대에게 "이 태스크를 철회하라"고 알릴 때 쓴다 | v4 |
+- Planned(1): FMIS나 MICS에서 준비했지만 MICS가 아직 처리하지 않은 태스크다.
+- Running(2): MICS가 처리하고 있다. <strong>TC 하나에 동시에 하나만</strong> 있을 수 있다.
+- Paused(3): 실행하다가 멈췄고 아직 완료되지 않았다. TC 쪽에서는 이것이 최종 상태일 수 있다. MICS가 만든 파일 세트에 이 상태로 실린 태스크는 FMIS가 처리해야 한다.
+- Completed(4): 끝난 태스크다. <strong>운전자만</strong> 설정할 수 있고 MICS가 자동으로 설정하지 못한다. 지원은 선택이라 이 상태가 없는 TC도 있다. MICS에서 온 이 상태의 태스크도 FMIS가 처리해야 한다.
+- Template(5, 버전 4부터): 시작하면 복사본을 만들고 그 복사본을 새 태스크로 시작한다. FMIS가 정의한 템플릿은 MICS가 고칠 수 없다. MICS가 만든 템플릿은 파일 세트에 새 태스크로 표시하고, 한 번 일반 태스크로 만들어진 뒤에는 고칠 수 없다.
+- Canceled(6, 버전 4부터): 태스크를 거둬들이는 상태다. FMIS나 MICS가 상대에게 "이 태스크를 철회하라"고 알릴 때 쓴다.
+
+두 상태에는 덧붙일 말이 있다.
 
 - Paused가 "최종 상태일 수 있다"는 말은, 예를 들어 Completed를 지원하지 않는 TC에서는 일을 다 끝낸 태스크도 Paused로 남는다는 뜻으로 읽힌다(추론).
 - Template은 같은 작업을 자주 되풀이하는 농장에 쓸모가 있다. 견본을 시작할 때마다 새 태스크가 하나씩 생긴다.
@@ -169,11 +171,11 @@ TC가 태스크를 시작하고 멈추고 끝낼 때마다 태스크의 상태�
 - 버스: TC Status 메시지 Byte 5 bit 1(Task totals active)은 "태스크가 시작되거나 재개돼 total이 누적될 수 있다"는 뜻이다. 이 비트가 0 → 1이 되면 클라이언트는 내부 task total을 0으로 리셋하고 세기 시작하며, 1 → 0이 되면 세기를 멈춘다. 멈춘 값은 TC가 Request Value로 읽어 갈 수 있다. 수거·복원 규칙은 [47장 Totals, 로깅, Peer Control](/study/isobus/47-tc-totals-logging-peer)에서 다룬다.
 - 파일: Time 요소는 <strong>태스크 상태가 바뀔 때, 자원 할당이 바뀔 때, TC가 기동·종료할 때만</strong> Task에 추가하고, 이미 기록한 Time은 고치지 않는다. MICS가 태스크를 시작했고 네트워크에 시간 정보가 있으면 Time 요소가 적어도 하나는 있어야 한다.
 
-첫 항목의 "Byte 5 bit 1"은 TC Status 메시지 8바이트 중 다섯 번째 바이트의 가장 낮은 비트를 말한다. 이 비트는 태스크가 돌고 있는지(Running)를 작업기에 알리는 스위치와 같다. 작업기는 이 스위치가 켜지는 순간 "이번 작업" 합계를 0부터 다시 세고, 꺼지면 세기를 멈춘다. 메시지 전체 구성은 [43장](/study/isobus/43-tc-connection)에서 본다. Request Value는 TC가 작업기에 "이 값을 알려 달라"고 묻는 명령이다.
+첫 항목의 "Byte 5 bit 1"은 TC Status 메시지 8바이트 중 다섯 번째 바이트의 가장 낮은 비트를 말한다. 이 비트는 태스크가 돌고 있는지(Running)를 작업기에 알리는 스위치와 같다. 작업기는 이 스위치가 켜지는 순간 "이번 작업"의 총계를 0부터 다시 세고, 꺼지면 세기를 멈춘다. 메시지 전체 구성은 [43장](/study/isobus/43-tc-connection)에서 본다. Request Value는 TC가 작업기에 "이 값을 알려 달라"고 묻는 명령이다.
 
 ::: warning 상태 머신 구현 함정
 - Completed를 "작업기 섹션이 모두 꺼졌다" 같은 조건으로 자동 설정하면 안 된다. 오퍼레이터만 설정할 수 있는 상태다.
-- 새 태스크를 Running으로 올리기 전에 기존 Running 태스크를 내려야 한다. TC 하나에 active 태스크는 하나뿐이다.
+- 새 태스크를 Running으로 올리기 전에 기존 Running 태스크를 내려야 한다. TC 하나가 동시에 실행하는 태스크는 하나뿐이다.
 - Template 태스크 자체를 Running으로 바꾸면 안 된다. 복사본을 만들어 그 복사본을 시작한다.
 - FMIS는 MICS에서 온 Paused 태스크도 처리해야 한다. FMIS 쪽 구현이 Completed만 집계하면 Paused로 끝난 작업 기록이 빠진다(추론).
 :::
@@ -186,33 +188,28 @@ TC가 태스크를 시작하고 멈추고 끝낼 때마다 태스크의 상태�
 
 태스크를 실행하는 동안 일어난 일에는 날짜·시간·GPS 위치를 붙일 수 있다. 위치가 있는 코멘트를 붙이거나 작업자를 교대하는 것처럼 XML 요소끼리 연결되는 이벤트도 있고, 클라이언트에서 받은 process data 값을 로깅하는 이벤트도 있다. 후자에는 날짜·시간·위치를 반드시 붙여야 한다.
 
-| 규칙 | 내용 |
-|---|---|
-| 시간을 담는 요소 | AllocationStamp와 Time. 계획(planned)인지 실제(effective)인지 구분한다. 준비·비유효·수리·정리 같은 세부 시간 유형은 Task 수준의 Time에만 있다(아래 9절) |
-| 시간대 | 버전 3까지는 현지 날짜·시각만 썼다. 버전 4부터 시간대 정보를 붙이거나 UTC("Z")로 기록할 수 있다 |
-| 위치 | AllocationStamp·Time에 GNSS 위치(Position) 요소를 최대 2개 넣는다. 첫 번째는 요소를 만들 때, 두 번째는 끝낼 때다. 하나만 있으면 시작 위치다. 연속 코멘트의 중간 위치는 TimeLog 바이너리 파일에 남긴다 |
-| Task 안의 값 | Time 안에 DataLogValue를 여러 개 넣을 수 있지만 total이나 단일 인스턴스 값으로 제한한다. 값이 많으면 TimeLog를 쓴다 |
-| TimeLog 파일 | TimeLog 하나가 파일 2개를 만든다. 바이너리 데이터(.bin)와 그 구조를 정의하는 XML 헤더(.xml)다. 파일명 프리픽스의 유일성은 TC가 보장한다 |
-| 자원 할당 | WorkerAllocation, DeviceAllocation, ProductAllocation, CommentAllocation, GuidanceAllocation, ControlAssignment가 같은 할당 패턴을 쓴다. 한 태스크에 같은 자원의 할당이 여러 번 나올 수 있다(계획 할당이 시작과 함께 실제가 될 때, 실행 중 자원을 뗐다 다시 붙일 때). 이미 기록한 할당은 고치지 않고 새 할당을 추가한다 |
+시각은 AllocationStamp와 Time에 적는다. 계획한 시각(planned)인지 실제 시각(effective)인지를 구분하고, 준비나 수리, 정리 같은 세부 유형은 Task의 Time에만 있다(아래 9절). 버전 3까지는 현지 날짜와 시각만 썼다. 버전 4부터는 시간대를 붙이거나 UTC("Z")로 적으며, 시간대를 아는 시스템은 반드시 적어야 한다.
 
-표에 나온 요소 이름을 풀면 다음과 같다.
+위치는 AllocationStamp나 Time에 GNSS 위치(Position) 요소를 최대 2개 넣어 적는다. 첫째는 요소를 만들 때, 둘째는 끝낼 때의 위치이고, 하나만 있으면 시작 위치다. 이어지는 코멘트의 중간 위치는 TimeLog 바이너리 파일에 남긴다.
+
+값은 Time 안에 DataLogValue를 여러 개 넣어 적을 수 있지만, total이나 한 번만 재는 값으로 제한한다. 값이 많으면 TimeLog를 쓴다. TimeLog 하나는 파일 두 개를 만든다. 바이너리 데이터(.bin)와 그 구조를 적은 XML 헤더(.xml)이고, 파일 이름의 앞부분이 겹치지 않게 하는 것은 TC의 몫이다.
+
+자원을 할당하는 방법은 모두 같다. WorkerAllocation, DeviceAllocation, ProductAllocation, CommentAllocation, GuidanceAllocation, ControlAssignment가 같은 틀을 쓴다. 한 태스크에 같은 자원의 할당이 여러 번 나올 수도 있다. 계획한 할당이 시작과 함께 실제가 될 때나, 실행하다가 자원을 뗐다 다시 붙일 때가 그렇다. 이미 기록한 할당은 고치지 않고 새 할당을 더한다. 이어지는 코멘트만 예외여서, 끝날 때 같은 CommentAllocation에 끝난 시각을 더한다.
+
+여기 나온 요소 이름을 풀면 다음과 같다.
 
 - AllocationStamp: 할당(누가, 무엇을 붙였나)에 찍는 시간·위치 도장이다.
 - UTC("Z"): 세계 표준시다. 시각 끝에 Z를 붙여 표시한다. 시간대가 다른 곳의 기록을 합칠 때 헷갈리지 않는다.
 - DataLogValue: 기록한 값 하나다. 여기서 "단일 인스턴스 값"은 한 번만 기록하는 값을 말한다.
 - WorkerAllocation, DeviceAllocation, ProductAllocation: 각각 작업자, 장치, 자재(비료·약제 등)를 태스크에 붙인 기록이다. CommentAllocation은 코멘트, GuidanceAllocation은 자동 조향 경로, ControlAssignment는 제어 대상 연결을 붙인 기록이다.
 
-"기록은 덧붙이기만 한다"가 이 규칙들을 관통하는 원칙이다. 태스크 파일은 실행 이력을 쌓는 로그처럼 다뤄야 하고, Time이나 할당을 고쳐 쓰는 구현은 FMIS가 받는 이력을 실제 실행과 어긋나게 만든다(추론). 회계 장부가 틀린 줄을 지우지 않고 정정하는 줄을 새로 적는 것과 같은 이치다. XML 요소 자체의 속성은 [56장 ISOXML 태스크 파일](/study/isobus/56-practice-isoxml)과 [Part 10 부록](/study/isobus/appendix-iso-part10)에 있고, TimeLog 바이너리는 [57장](/study/isobus/57-practice-binary-files)에서 직접 만들어 본다.
+"기록은 덧붙이기만 한다"가 이 규칙들을 관통하는 원칙이다. 태스크 파일은 실행 이력을 쌓는 로그처럼 다뤄야 하고, Time이나 할당을 고쳐 쓰는 구현은 FMIS가 받는 이력을 실제 실행과 어긋나게 만든다(추론). 회계 장부가 틀린 줄을 지우지 않고 정정하는 줄을 새로 적는 것과 같은 이치다. XML 요소 자체의 속성은 [56장 ISOXML 태스크 파일](/study/isobus/56-practice-isoxml)과 [Part 10 부록](/study/isobus/appendix-iso-part10-xml)에 있고, TimeLog 바이너리는 [57장](/study/isobus/57-practice-binary-files)에서 직접 만들어 본다.
 
 <small>근거: ISO 11783-10 6.2, 6.4, D.48</small>
 
 ## 7. 다른 메시지 값 로깅 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
-TC는 작업기가 보고하는 값만 기록하지 않는다. 트랙터 속도나 키 상태처럼 버스에 원래 흐르는 메시지의 값도 기록해 두면 나중에 작업 상황을 더 잘 알 수 있다. 이 절은 그런 값을 메시지에서 어떻게 꺼내 기록하는지 본다.
+TC는 작업기가 보고하는 값만 기록하지 않는다. 트랙터 속도나 키 상태처럼 버스에 원래 흐르는 메시지의 값도 기록해 두면 나중에 작업 상황을 더 잘 알 수 있다.
 
 TC는 process data뿐 아니라 버스에 흐르는 다른 PG의 값도 로깅할 수 있다. PG(Parameter Group)는 메시지 하나에 담긴 값 묶음이고, PGN은 그 묶음의 번호다([9장](/study/isobus/09-j1939-message)). 로깅 대상은 DataLogTrigger·DataLogValue의 선택 속성으로 지정한다.
 
@@ -242,7 +239,7 @@ PG에서 꺼낸 값도 어느 DeviceElement의 값인지 참조가 필요하다.
 그래서 변환이 필요하다. Byte 8 bit 3은 (8 - 1) × 8 + (3 - 1) = 58이다. 앞의 7바이트(56비트)를 건너뛰고, 그 바이트 안에서 두 칸을 더 간 자리라는 뜻이다.
 
 | 로깅할 값 | DataLogPGN | StartBit | StopBit |
-|---|---|---|---|
+|---|---:|---:|---:|
 | 차속(Byte 1~2) | 65096 | 0 | 15 |
 | Maximum time of tractor power(Byte 7) | 65096 | 48 | 55 |
 | Key switch state(Byte 8 bits 4~3) | 65096 | 58 | 59 |
@@ -260,10 +257,8 @@ def pg_value(data, start_bit, stop_bit):
     assert 1 <= width <= 32
     return (int.from_bytes(data, "little") >> start_bit) & ((1 << width) - 1)
 
-
 def zero_based_bit(byte_no, bit_no):
     return (byte_no - 1) * 8 + (bit_no - 1)
-
 
 frame = bytes.fromhex("E8 03 00 00 00 00 05 F7")
 
@@ -301,13 +296,9 @@ speed 1.0 m/s
 
 ## 8. 언어·형식·단위 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
 한 트랙터 안에서도 화면마다 언어와 단위 설정이 다를 수 있다. 작업기가 TC 화면에 이름과 값을 보여 줄 때 어느 설정을 따라야 하는지가 이 절의 주제다.
 
-VT가 쓰는 언어·형식·단위와 TC/DL의 로캘 설정은 다를 수 있다. 클라이언트는 TC/DL에 standard setup을 물어 device descriptor의 텍스트와 DeviceValuePresentation(DVP)을 TC/DL 화면에 맞게 바꿔야 한다. standard setup은 Part 7이 정의한 언어·형식·단위 메시지 묶음이고, 그중 Language command가 PGN 65039(`0xFE0F`)다. 메시지 바이트는 [25장](/study/isobus/25-settings-safety-messages)에서 본다.
+VT가 쓰는 언어·형식·단위와 TC/DL의 로캘 설정은 다를 수 있다. 클라이언트는 device descriptor의 텍스트와 DeviceValuePresentation(DVP)이 TC/DL 화면에 맞게 보이도록 해야 한다. TC/DL이 어떤 설정을 쓰는지는 standard setup을 물어 알 수 있다. standard setup은 Part 7이 정의한 언어·형식·단위 메시지 묶음이고, 그중 Language command가 PGN 65039(`0xFE0F`)다. 메시지 바이트는 [25장](/study/isobus/25-settings-safety-messages)에서 본다.
 
 - 로캘(locale)은 언어, 날짜·숫자 형식, 단위계(미터법, 야드파운드법)를 묶은 지역 설정이다.
 - DVP(DeviceValuePresentation)는 값을 화면에 어떻게 보여 줄지(배율, 소수 자리, 단위 이름)를 정한 DDOP 오브젝트다. 같은 살포량이라도 미터법이면 L/ha, 야드파운드법이면 gal/ac로 보이게 하는 데 쓴다.
@@ -317,10 +308,10 @@ VT가 쓰는 언어·형식·단위와 TC/DL의 로캘 설정은 다를 수 있�
 | TC(VT가 있는 네트워크) | standard setup을 송신하고, 주 연결 VT(클라이언트 값을 표시할 VT)의 설정을 따른다. VT와 연결된 적 없는 공장 출하 상태면 제조사 기본값을 쓴다 | |
 | TC | 클라이언트 초기화 때와 설정이 바뀔 때마다 standard setup을 보고한다. 오퍼레이터가 VT 설정을 바꾸거나 TC가 다른 VT에 붙은 경우가 해당한다 | |
 | TC | standard setup을 비휘발성 메모리에 저장했다가 VT 연결 전 초기화 때 복원한다. VT와 연결되면 그 VT를 따른다 | |
-| TC | 전역 주소로 온 Language Command 요청에 응답한다 | v4 |
-| TC | TC에 직접 온 Language Command 요청에 응답한다 | v4 |
+| TC | 전역 주소로 온 Language Command 요청에 응답한다 | 버전 4 |
+| TC | TC에 직접 온 Language Command 요청에 응답한다 | 버전 4 |
 | TC(VT를 안 쓰는) | 언어·단위를 설정하는 proprietary 수단을 제공한다 | |
-| 클라이언트 | device descriptor를 게시하는 <strong>그 TC</strong>의 setup을 따른다. 버전 3까지는 VT나 TECU 설정을 따랐다 | v4 |
+| 클라이언트 | device descriptor를 게시하는 <strong>그 TC</strong>의 setup을 따른다. 버전 3까지는 VT나 TECU 설정을 따랐다 | 버전 4 |
 | 클라이언트 | 선택된 언어를 지원하지 않으면 자기 기본 언어를 쓴다 | |
 
 - 비휘발성 메모리는 전원을 꺼도 내용이 남는 저장 공간이다.
@@ -331,15 +322,9 @@ VT가 쓰는 언어·형식·단위와 TC/DL의 로캘 설정은 다를 수 있�
 
 <small>근거: ISO 11783-10 6.5. ISO 11783-7 B.21</small>
 
-::: tip 정리
-- 태스크는 FMIS와 MICS 사이를 오가는 작업 단위다. 표준이 정한 경계는 XML 파일 세트와 버스 메시지 두 곳뿐이다.
-- 상태 값은 1~6이다. Running은 TC당 하나, Completed는 오퍼레이터만 설정하고, Template·Canceled는 버전 4에서 생겼다.
-- 태스크 기록은 덧붙이기만 한다. Time과 할당은 상태·자원이 바뀔 때만 추가하고 고치지 않는다.
-:::
-
 ## 9. 태스크 시간 기록: 두 수준
 
-작업 시간은 인건비와 기계 사용료를 계산하고 작업 효율을 따지는 기본 자료다. 그런데 "작업 시간"이라고 해도 밭까지 이동한 시간, 실제로 뿌린 시간, 고장 수리한 시간은 성격이 다르다. 이 절은 시간을 어떤 단위로 나눠 기록하는지 본다.
+작업 시간은 인건비와 기계 사용료를 계산하고 작업 효율을 따지는 기본 자료다. 그런데 "작업 시간"이라고 해도 밭까지 이동한 시간, 실제로 뿌린 시간, 고장 수리한 시간은 성격이 다르다.
 
 Part 10은 시간 기록을 두 수준으로 나눈다.
 
@@ -367,19 +352,18 @@ Time 요소의 Type 속성 값이다. 마지막 열은 그 유형을 따로 기�
 
 비료 살포 하루로 바꿔 보면 이렇다. 창고에서 비료를 싣고 밭으로 가는 시간이 Preliminary(2), 실제로 뿌리는 시간이 Effective(4), 비료를 다시 채우려고 멈춘 시간이 Ineffective(5), 노즐이 막혀 고친 시간이 Repair(6), 마지막으로 뿌린 뒤 정리하는 시간이 Clearing(7)이다. 점심시간에 시동을 껐다면 그 시간은 Powered Down(8)이다.
 
-표준은 규칙 두 가지를 더 정한다. FMIS가 주는 Time은 모두 Planned여야 한다. MICS가 Type 2~8을 써서 세부 구분을 하지 않는다면 MICS가 주는 Time은 모두 Effective(4)여야 하며, 이때 Effective 합계가 총 작업 시간이고 더 쪼갤 수 없다.
+표준은 규칙 두 가지를 더 정한다. FMIS가 주는 Time은 모두 Planned여야 한다. MICS가 Type 2~8을 써서 세부 구분을 하지 않는다면 MICS가 주는 Time은 모두 Effective(4)여야 하며, 이때 Effective 합계가 총 작업 시간이고 더 쪼갤 수 없다. 일부 유형을 기록하지 못하면 Ineffective로 넣으라는 위 표의 규칙과는 어긋나 보인다. 유형을 아예 나누지 않는 시스템과 일부만 나누는 시스템의 이야기로 갈라 읽으면 된다(추론).
 
 ### Minimal과 Intermediate
 
 같은 태스크를 얼마나 잘게 나눠 기록하는지에 따라 두 수준이 있다.
 
-![태스크 시간 기록 수준 비교: Minimal은 태스크 시작부터 정지까지를 Effective(4) 하나로 기록하고, Intermediate는 같은 구간을 Preliminary(2), Effective(4), Ineffective(5), Effective(4), Ineffective(5), Effective(4), Clearing(7)로 나눠 기록한다](/images/study-isobus/18-time-registration-levels-light.png)
-![태스크 시간 기록 수준 비교: Minimal은 태스크 시작부터 정지까지를 Effective(4) 하나로 기록하고, Intermediate는 같은 구간을 Preliminary(2), Effective(4), Ineffective(5), Effective(4), Ineffective(5), Effective(4), Clearing(7)로 나눠 기록한다](/images/study-isobus/18-time-registration-levels-dark.png)
+![태스크 시간 기록 수준 비교](/images/study-isobus/18-time-registration-levels-light.png)
+![태스크 시간 기록 수준 비교](/images/study-isobus/18-time-registration-levels-dark.png)
 
-| 수준 | MICS가 쓰는 Type | 설명 |
-|---|---|---|
-| 1. Minimal | 4 | 태스크의 시간을 Effective 하나로만 남긴다. 태스크 안 모든 Effective Time의 합이 그 태스크의 총 작업 시간이다 |
-| 2. Intermediate | 2, 4, 5, 6, 7, 8 | 주 작업을 감지하면 2·4·5·7을 자동으로 기록할 수 있다. 감지에는 태스크에 할당된 장치들의 작업 상태(work status) 정보를 쓸 수 있다. 6(Repair)은 오퍼레이터 입력이 필요할 수 있고, 8(Powered Down)은 implement bus에 방송되는 정보로 자동 기록할 수 있다 |
+<strong>1수준 Minimal</strong>은 태스크의 시간을 Effective(Type 4) 하나로만 남긴다. 태스크 안의 모든 Effective Time을 더한 것이 그 태스크의 총 작업 시간이다.
+
+<strong>2수준 Intermediate</strong>는 Type 2, 4, 5, 6, 7, 8을 쓴다. 주 작업을 하고 있는지 알아낼 수 있으면 2, 4, 5, 7을 자동으로 기록할 수 있고, 알아내는 데는 태스크에 할당된 장치들의 작업 상태(work status)를 쓸 수 있다. 6(Repair)은 운전자가 입력해야 할 수도 있고, 8(Powered Down)은 implement bus에 방송되는 정보로 자동으로 기록할 수 있다.
 
 implement bus는 트랙터와 작업기를 잇는 ISOBUS 버스를 말한다. 키 상태처럼 버스에 방송되는 정보를 보면 전원이 꺼진 때를 사람이 입력하지 않아도 알 수 있다.
 
@@ -395,10 +379,8 @@ intermediate = [(2, 600), (4, 3600), (5, 300), (4, 2400), (5, 900), (4, 1800), (
 task_span_s = sum(duration for _, duration in intermediate)
 minimal = [(4, task_span_s)]
 
-
 def effective_total(times):
     return sum(duration for time_type, duration in times if time_type == 4)
-
 
 assert task_span_s == 9900
 assert effective_total(minimal) == 9900
@@ -419,10 +401,10 @@ print(effective_total(minimal) / 3600, effective_total(intermediate) / 3600)
 
 장치 수준에서는 장치가 스스로 "일한 시간"과 "일하지 않은 시간"의 합계를 센다.
 
-| DDI | 이름 | 정의 | 단위 |
-|---|---|---|---|
-| 119 | Effective Total Time | 작업 위치에 있고 (거의 모든 필드 작업에서) 전진 속도가 있는 누적 시간. 관개 펌프를 돌리는 트랙터는 전진 없이 effective인 예다 | s |
-| 120 | Ineffective Total Time | 작업 위치 밖이거나 정지 상태인 누적 시간 | s |
+- DDI 119(Effective Total Time): 작업 위치에 있고, 거의 모든 필드 작업에서는 앞으로 나아가기까지 하는 동안 쌓인 시간이다. 관개 펌프를 돌리는 트랙터는 나아가지 않아도 effective인 예다.
+- DDI 120(Ineffective Total Time): 작업 위치를 벗어났거나 멈춰 있는 동안 쌓인 시간이다.
+
+둘 다 단위는 초(s)다.
 
 쟁기가 작업 위치에 있어도 트랙터가 서 있으면 그 시간은 Effective가 아니라 Ineffective다. 이 두 정의로 장치(또는 장치의 일부)가 Effective·Ineffective 상태였던 총 시간을 로깅할 수 있다. Part 7과 SAE J1939의 Wheel-based speed and distance, Implement operating state command 같은 PG도 시간 기록에 쓸 수 있다.
 
@@ -433,7 +415,7 @@ DDI 119는 TC-BAS 클라이언트가 조건 없이 제공해야 하는 최소 DD
 <small>근거: ISO 11783-10 Annex G(G.1~G.3), D.48, F.2.1</small>
 
 ::: tip 핵심 정리
-- 태스크는 한 고객의 한 partfield에서 하는 작업 하나다. FMIS와 MICS 어느 쪽에서도 만들 수 있고, 표준은 XML 파일 세트와 버스 통신 두 경계만 정한다.
+- 태스크는 한 고객의 한 필지에서 하는 작업 하나다. FMIS와 MICS 어느 쪽에서도 만들 수 있고, 표준은 XML 파일 세트와 버스 통신 두 경계만 정한다.
 - FMIS는 NAME과 마스크로 장치를 미리 고를 수 있고, 실제로 쓴 장치는 따로 기록한다.
 - 태스크 상태는 Planned(1)·Running(2)·Paused(3)·Completed(4)·Template(5)·Canceled(6)다. Running은 TC당 하나, Completed는 오퍼레이터만 정한다.
 - 기록은 덧붙이기만 한다. 상태나 자원이 바뀔 때 Time과 할당을 새로 추가하고, 지난 기록은 고치지 않는다.

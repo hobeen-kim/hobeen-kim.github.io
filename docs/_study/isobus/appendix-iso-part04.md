@@ -1,6 +1,6 @@
 ---
 title: "표준 정리: Part 4(Network layer)"
-description: "ISO 11783-4(Network layer)에서 NIU 유형, 메시지 포워딩·필터링, 네트워크 상호연결을 정리한 표준 요약이다."
+description: "버스와 버스를 잇는 장치(NIU)가 메시지를 넘기고 거르는 규칙, network message와 connection의 바이트 배치, NIU의 유형을 ISO 11783-4의 절 순서로 정리한다."
 date: 2026-08-21
 tags: [ISOBUS, ISO11783, 표준정리]
 prev: /study/isobus/appendix-iso-part03
@@ -10,612 +10,791 @@ next: /study/isobus/appendix-iso-part05
 # ISO 11783-4: Network layer 정리
 
 ::: info 이 문서에 대해
-ISO 11783-4 표준 원문을 학습 목적으로 재구성한 <strong>비공식 요약·해설</strong>이다. 규범적 판단이 필요할 때는 반드시 원문 표준을 확인해야 한다.
+ISO 11783-4:2011(2판)을 학습 목적으로 다시 정리한 비공식 요약이다. 규범으로 판단해야 할 때는 표준 문서를 확인한다.
 :::
 
-::: tip 처음 읽는다면
-이 페이지는 네트워크 계층(Part 4: 여러 버스를 잇는 장치인 NIU의 규칙)을 원문의 절 구조대로 요약한 참고 자료다. NIU가 메시지를 넘기거나 거르는 규칙, network message의 바이트를 원문 순서로 확인할 때 펼쳐 본다. 처음이라면 [21장 네트워크 계층과 NIU: 버스와 버스를 잇는 장치](/study/isobus/21-niu-network-layer)를 먼저 읽는다.
+트랙터와 작업기에는 전자 제어 장치(ECU)가 여럿 들어 있지만, 모두가 버스라고 부르는 통신선 하나를 함께 쓰지는 않는다. 엔진과 변속기가 쓰는 버스가 따로 있고 작업기들이 함께 쓰는 버스가 따로 있으며, 작업기 안에 작은 버스가 하나 더 있기도 하다. 이렇게 나뉜 버스 한 토막을 세그먼트라고 한다. 버스가 나뉘어 있으면 한쪽의 메시지가 다른 쪽에 저절로 닿지 않는다. 그 사이를 이어 주는 장치가 NIU(Network Interconnection Unit)다. ISO 11783-4는 NIU가 메시지를 어떻게 넘기고 거르는지, 다른 장치가 NIU를 어떻게 설정하고 상태를 읽는지를 정한다.
+
+이 페이지는 그 규칙과 값을 찾아보는 자료라서 표준의 절 순서를 그대로 따르고, 제목의 괄호 안에 절 번호를 적었다. 네트워크 계층을 처음 배운다면 [21장](/study/isobus/21-niu-network-layer)을 먼저 읽는다.
+
+표준은 반드시 지킬 것과 권하는 것을 엄격히 가른다. 이 페이지에서도 문장 끝을 보면 어느 쪽인지 알 수 있다.
+
+- "해야 한다", "안 된다": 표준의 요구(shall)
+- "좋다", "권장된다": 권고(should)
+- "해도 된다": 허용(may)
+
+바이트와 비트를 가리킬 때는 둘 다 1부터 센다. 데이터의 첫 바이트가 Byte 1이고, 바이트에서 가장 높은 자리가 Bit 8이다.
+
+::: details 이 페이지의 차례
+[[toc]]
 :::
 
-## 개요
+## 적용 범위와 인용 규격 (1, 2절)
 
-ISO 11783-4:2011(2판)은 농업·임업용 트랙터와 작업기(implement)를 연결하는 ISO 11783 직렬 데이터 네트워크에서 <strong>네트워크 계층</strong>을 규정한다. 서로 다른 네트워크 세그먼트에 있는 CF(Control Function)끼리 통신할 수 있게 하는 요구사항과 서비스, 그리고 세그먼트를 연결하는 장치인 <strong>NIU(Network Interconnection Unit)</strong>의 종류를 정의한다. SAE J1939/31과 조화(harmonized)되어 있으며, 1판(2001)을 기술적으로 개정해 대체한 문서다.
+ISO 11783은 트랙터와 작업기에 달린 장치들이 같은 방법과 형식으로 데이터를 주고받게 하는 표준이다. 센서와 액추에이터, 제어 장치, 저장 장치, 화면이 모두 여기에 든다. 작업기도 트랙터에 얹는 것, 반쯤 얹는 것, 끄는 것부터 스스로 달리는 자주식까지 가리지 않는다.
 
-문서 구조는 다음과 같다.
+이 표준은 여러 파트로 나뉘어 있고, Part 4가 맡은 것은 서로 다른 세그먼트에 있는 CF끼리 통신하는 일이다. CF(Control Function)는 네트워크에서 주소 하나로 메시지를 주고받는 기능 단위이고, ECU 한 대에 여럿 들어 있을 수 있다. Part 4는 이 통신에 필요한 요구사항과 서비스, 그리고 통신을 이어 주는 NIU의 유형을 정한다.
 
-| 절 | 내용 |
-| --- | --- |
-| 1~3 | 적용 범위, 인용 규격, 용어 정의 |
-| 4 | NIU와 네트워크 계층의 역할 개요 |
-| 5 | 요구사항 (NIU 일반 요구, 토폴로지, 주소) |
-| 6 | NIU 기능 상세 (forwarding, filtering, address translation, repackaging, network message, DB 관리, 토폴로지 정보, parametrics, connection) |
-| 7 | NIU 유형 (repeater, bridge, router, gateway, tractor ECU) |
+이 정리는 2001년의 1판을 기술적으로 개정해 대체한 2판(2011년 12월)을 따른다. 2판의 내용은 트럭과 버스용 표준 SAE J1939의 네트워크 계층 문서인 SAE J1939-31과 맞춰져 있다.
 
-인용 규격은 ISO 11783의 Part 1(일반), 2(물리 계층), 3(데이터 링크 계층), 5(네트워크 관리), 7(implement 메시지), 9(Tractor ECU)이다. 서문·저작권 고지 등 상용구는 생략한다.
+Part 4만으로 NIU를 만들 수는 없다. 다음 내용은 다른 여섯 파트에 맡겨 두었고, 연도를 붙이지 않고 인용하므로 각 파트의 최신판이 기준이 된다.
+
+- [Part 1](/study/isobus/appendix-iso-part01): 공통 용어, NIU가 맡을 수 있는 그 밖의 기능
+- Part 2: 버스에 붙는 장치(노드)의 수와 전기 부하의 한계
+- [Part 3](/study/isobus/appendix-iso-part03): 주소의 수, 무응답 타임아웃, 긴 데이터를 나눠 보내는 TP, 확인 응답
+- [Part 5](/study/isobus/appendix-iso-part05): CF가 주소를 얻는 절차(주소 클레임)
+- [Part 7](/study/isobus/appendix-iso-part07): 여러 바이트로 된 값의 순서와 유효한 범위
+- [Part 9](/study/isobus/appendix-iso-part09): 트랙터 ECU의 요구
+
+참고 문헌에는 앞에서 말한 SAE J1939와 SAE J1939-31이 있고, CAN 규격 두 가지가 더 실려 있다. 데이터 링크 계층을 정한 ISO 11898-1과 고속 물리 계층을 정한 ISO 11898-2다.
 
 ## 용어 정의 (3절)
 
-| 용어 | 의미 |
-| --- | --- |
-| address space | 특정 서브네트워크에서 허용되는 주소 범위. NIU가 세그먼트를 분리하면 NIU 양쪽에서 같은 주소를 서로 다른 CF가 쓸 수 있다 |
-| connection | 주소 공간이 다른 세그먼트의 CF끼리 메시지를 주고받기 위해 NIU 안에 동적 가상 주소를 만드는 것 |
-| network interconnection unit (NIU) | 네트워크 또는 네트워크 세그먼트를 상호 연결하는 데 쓰이는 ECU |
-| port | NIU에 붙는 네트워크 세그먼트 인터페이스. NIU는 서로 다른 세그먼트에 연결된 포트를 2개 이상 가진다 |
-| port pair | 한 세그먼트에서 다른 세그먼트로의 데이터 흐름 방향을 나타내는 NIU의 포트 2개 조합 |
-| transparent | 서비스를 제공받는 CF가 그 서비스의 출처를 인식하지 못하는 상태. CF는 중간에 NIU가 있다는 사실을 몰라도 된다 |
-| virtual CF | 다른 세그먼트에 있는 실제 CF와 같은 NAME을 사용해 NIU가 한 세그먼트에 세워 주는 겉보기 CF |
-| actual CF | ECU가 해당 세그먼트에 직접 세운 CF |
+### NIU와 포트 (3.3~3.5)
 
-## NIU와 네트워크 계층의 역할 (4절)
+**NIU**는 네트워크나 네트워크 세그먼트를 서로 잇는 데 쓰는 ECU다. NIU는 이을 세그먼트마다 붙는 자리를 하나씩 두는데, 이 자리를 **포트**(port)라고 한다. 둘을 이으려면 자리도 둘은 있어야 하므로, NIU에는 서로 다른 세그먼트에 붙은 포트가 두 개 이상 있다.
 
-### 메시지 전달
+포트가 여럿이면 메시지가 어느 포트로 들어와 어느 포트로 나가는지도 적을 방법이 필요하다. 포트 두 개로 이 방향을 나타낸 것이 **port pair**다. 방향까지 담는 말이라서, 같은 두 포트라도 방향이 반대면 다른 port pair다.
 
-네트워크에 세그먼트가 여러 개 존재할 때, NIU는 한 세그먼트에서 다른 세그먼트로 메시지를 옮기는 수단이다. 세그먼트마다 하나씩 있는 포트 사이에서 개별 메시지 프레임을 전달한다. NIU 유형에 따라 다음 작업 중 하나 이상을 수행한다.
+### 주소 공간과 CF (3.1, 3.2, 3.6~3.8)
 
-- forwarding (6.1)
-- filtering (6.2)
-- address translation (6.3)
-- repackaging (6.4)
+전체 네트워크를 이루는 작은 네트워크 하나를 서브네트워크라고 한다. 한 서브네트워크에서 쓸 수 있는 주소의 범위가 **주소 공간**(address space)이다. NIU가 주소 공간까지 나누면 양쪽이 주소를 따로 쓰게 되어, 서로 다른 CF가 같은 주소를 써도 부딪히지 않는다. 모든 NIU가 그런 것은 아니다. 브리지라는 유형은 세그먼트만 나누고 주소 공간은 하나로 둔다(4.1.2).
 
-### NIU 성능 판단 기준 3가지
+주소 공간이 나뉘어 있으면 건너편의 CF를 직접 부를 수 없다. 그래서 NIU가 그 CF의 대역을 이쪽 세그먼트에 세워 주는 방법이 있다. 원래 CF의 64비트 이름(NAME, [12장](/study/isobus/12-j1939-address-name))을 그대로 쓰는 이 겉보기 CF를 **virtual CF**라고 한다. 이와 견주어, ECU가 자기 세그먼트에 직접 세운 보통의 CF를 **actual CF**라고 한다.
 
-| 기준 | 의미 |
-| --- | --- |
-| 초당 forwarding 보장 최대 메시지 수 | 평균·피크 버스 부하로 이 수치를 넘으면 메시지가 유실될 수 있다 |
-| 초당 filtering 보장 최대 메시지 수 | 데이터베이스 엔트리 수 때문에 이 수치를 넘으면 메시지가 과도하게 지연될 수 있다 |
-| 최대 transit delay | 한 CF가 보낸 메시지가 다른 버스 세그먼트의 CF에 도달하기까지 최악의 지연을 판단하는 데 쓴다 |
+virtual CF가 쓸 주소는 미리 정해 두지 않고 필요할 때 만든다. 주소 공간이 다른 세그먼트의 CF끼리 메시지를 주고받을 수 있도록 NIU 안에 이런 가상 주소를 그때그때 마련하는 것이 **connection**이다.
 
-### 네트워크 계층이 제공하는 서비스
+이렇게 NIU가 사이에 끼어 있어도 CF는 그 사실을 몰라도 된다. 서비스를 받는 CF가 그 서비스가 어디에서 오는지 알지 못하는 이 상태를 **transparent**라고 한다.
 
-네트워크 계층의 핵심 역할은 세그먼트 간 메시지 전달 관리다. 필요한 기능에 따라 여러 유형의 NIU가 서비스를 제공한다.
+## 네트워크 계층과 NIU의 역할 (4절)
 
-- <strong>repeater</strong>: 메시지를 그대로 forwarding (7.1)
-- <strong>bridge</strong>: 메시지를 filtering하고 message-filter database를 관리 (7.2)
-- <strong>router</strong>: address translation으로 한 네트워크 세그먼트가 다른 부분에서 하나의 CF처럼 보이게 함 (7.3)
-- <strong>gateway</strong>: 파라미터를 다른 메시지로 repackaging해 CF가 전송·수신·해석하기 쉽게 함 (7.4)
-- <strong>tractor ECU</strong>: 트랙터 버스와 implement 버스를 연결하는 특수 NIU (5.1.3, ISO 11783-9)
+### 메시지 전달 (4.1.1)
 
-이와 함께 네트워크 계층은 NIU 내부 데이터베이스에 대한 접근·설정 수단을 제공한다.
+한 세그먼트에 흐르는 메시지는 다른 세그먼트에서 보이지 않는다. 그래서 NIU가 세그먼트마다 포트를 하나씩 붙이고, 한 포트에서 받은 프레임을 다른 포트로 하나씩 옮긴다. 옮길 때 하는 일은 네 가지로 나뉘고, NIU는 유형에 따라 그중 하나 이상을 한다.
 
-:::info NIU와 address claim
-NIU는 서브네트워크의 CF를 대신해 address-claim 절차(ISO 11783-5)에 참여할 수도 있다. 다만 독점(proprietary) 서브네트워크와의 인터페이스용 router·gateway는 응용 의존적이라 ISO 11783에서 정의하지 않으며, 부품 제조사·서브시스템 공급자·OEM이 구현을 정한다.
-:::
+- forwarding: 받은 프레임을 다른 세그먼트로 넘긴다(6.1).
+- filtering: 넘길 메시지와 막을 메시지를 가른다(6.2).
+- 주소 변환: 보낸 쪽이나 받는 쪽 주소를 바꾼다(6.3).
+- 재포장: 메시지에 담긴 값(파라미터)을 꺼내 다른 메시지로 다시 묶는다(6.4).
 
-전형적인 네트워크 토폴로지(표준의 Figure 1)는 다음과 같은 구성이다. 트랙터 내부에는 engine, transmission, brakes, hitch controller가 붙은 <strong>tractor network</strong>가 있고, tractor ECU가 P2(트랙터 쪽)·P1(implement 쪽) 포트로 이를 <strong>implement network</strong>와 연결한다. implement bus에는 virtual terminal, task controller, management computer gateway 등이 붙고, breakaway connector를 거쳐 후방·전방 작업기로 이어진다. 각 작업기 내부에는 자체 ECU들이 있고, 일부는 NIU를 통해 ISO 11783 또는 타 규격 네트워크(예: 조명 컨트롤러가 붙은 서브버스)를 다시 연결한다. 작업기당 최대 노드 수는 ISO 11783-2, 세그먼트당 겉보기 CF 수 제한은 ISO 11783-5의 주소 규정을 따른다.
+이 일을 얼마나 빨리 해내는지가 NIU를 고르는 기준이 되며, 따져 볼 성능은 세 가지다. 첫째는 1초에 몇 개까지 넘긴다고 보장하는가다. 버스 부하의 평균이나 순간 최대치가 이 수를 넘으면 메시지를 잃을 수 있다.
+
+둘째는 1초에 몇 개까지 거른다고 보장하는가다. NIU는 거르는 규칙을 filter database라는 표에 적어 두고 메시지를 여기에 대조한다. 그래서 표에 적힌 항목(엔트리)이 많아 이 수를 넘기면 메시지가 지나치게 늦어질 수 있다.
+
+셋째는 최대 transit delay, 곧 메시지가 NIU를 지나는 데 걸리는 가장 긴 시간이다. 한 세그먼트의 CF가 보낸 메시지가 다른 세그먼트의 CF에 닿기까지 최악의 경우 얼마나 걸리는지를 이 값으로 구한다. 세 값은 NIU에 물어 읽을 수도 있는데, 6.8.1 표의 5, 6, 7번이 그것이다.
+
+### 데이터베이스 관리와 그 밖의 기능 (4.1.2, 4.1.3)
+
+filter database처럼 NIU의 동작을 정하는 표는 NIU 안에 들어 있다. NIU는 다른 장치가 이 표를 읽고 고칠 수 있게 해 주는 기능도 가질 수 있다(6.6).
+
+이런 표로 메시지를 거르는 대표적인 NIU가 브리지다. 브리지로 세그먼트를 나눈다고 네트워크까지 둘이 되는 것은 아니다. 나뉘는 것은 전선과 그 위의 트래픽뿐이고, 양쪽의 통신은 브리지가 이어 준다. 그래서 주소 공간과 메시지 식별자로 보면 두 세그먼트는 여전히 네트워크 하나이며, 한쪽에서 쓰는 주소를 다른 쪽에서 또 쓸 수 없다.
+
+NIU가 하는 일이 여기서 끝나지는 않는다. 공급자가 따로 넣었거나 네트워크 구성 때문에 필요해서, 이 표준에 없는 기능을 더 할 수도 있다. 예를 들어 ISO 11783-1은 구조가 다른 두 네트워크를 이을 때 NIU로 서로 격리하라고 정한다. 노드 30개라는 전기적 한계를 넘는 시스템을 나누는 일도 NIU에 맡긴다.
+
+### 네트워크 계층이 제공하는 서비스 (4.2)
+
+네트워크 계층의 주된 일은 세그먼트 사이의 메시지 전달을 관리하는 것이다. 전달하면서 메시지에 어디까지 손대야 하는지는 네트워크마다 달라서, 맡는 일에 따라 NIU의 유형이 다섯 가지로 나뉜다.
+
+| NIU 유형 | 맡는 일 | 자세히 |
+|---|---|---|
+| 리피터(repeater) | 메시지를 그대로 전달 | 7.1 |
+| 브리지(bridge) | 메시지 거르기, filter database 관리 | 7.2 |
+| 라우터(router) | 주소를 바꿔 세그먼트를 CF 하나로 대표 | 7.3 |
+| 게이트웨이(gateway) | 파라미터를 다른 메시지로 재포장 | 7.4 |
+| 트랙터 ECU(TECU) | 트랙터 버스와 작업기 버스 연결 | 5.1.3, 7.5 |
+
+앞의 네 유형은 아래로 갈수록 할 수 있는 일이 늘어나고, TECU만은 놓이는 자리로 정한 특수한 유형이다. 메시지를 전달하는 일과 함께, NIU 안의 데이터베이스를 읽고 설정하는 수단을 제공하는 것도 네트워크 계층의 몫이다(6.6).
+
+NIU는 뒤에 있는 서브네트워크의 CF를 대신해 주소 클레임에 참여할 수도 있다. 주소 클레임은 CF가 쓸 주소를 정해 네트워크에 알리는 절차다([13장](/study/isobus/13-j1939-address-claim)). 다만 제조사 고유(proprietary) 서브네트워크에 붙이는 라우터와 게이트웨이는 응용마다 달라서 ISO 11783이 정의하지 않는다. 그 구현은 부품 제조사나 서브시스템 공급자, 완성 장비 제조사(OEM)가 정한다.
+
+### 전형적인 네트워크 구성 (4.2)
+
+실제 장비에서 NIU가 놓이는 자리는 크게 두 곳이다. 하나는 트랙터 버스와 작업기 버스 사이이고, 다른 하나는 작업기 안에 있는 서브네트워크의 앞이다. 아래 그림은 두 버스를 트랙터 네트워크와 작업기 네트워크라고 적었고, P1, P2, P3는 NIU의 포트 번호를 뜻한다.
+
+![TECU와 작업기 NIU가 P1로 작업기 네트워크에, P2와 P3로 다른 네트워크에 붙은 전형적인 구성](/images/study-isobus/21-niu-ports-light.png)
+![TECU와 작업기 NIU가 P1로 작업기 네트워크에, P2와 P3로 다른 네트워크에 붙은 전형적인 구성](/images/study-isobus/21-niu-ports-dark.png)
+
+왼쪽의 트랙터 버스에는 엔진, 변속기, 브레이크, 히치 제어기가 붙는다. TECU는 P2로 이 버스에, P1로 작업기 버스에 붙어 둘을 잇는다. 작업기 버스에는 작업기 조작 화면인 VT, 작업을 기록하고 제어하는 TC, 관리 컴퓨터 게이트웨이가 붙는다. 이 버스는 분리 커넥터(breakaway connector)를 지나 작업기까지 이어져서, 앞이나 옆에 단 작업기도 뒤에 달거나 끄는 작업기도 함께 쓴다.
+
+작업기의 ECU는 작업기 버스에 바로 붙기도 하고, 조명 제어기처럼 NIU 뒤의 다른 네트워크에 붙기도 한다. NIU 뒤의 네트워크는 ISO 11783을 따를 수도, 다른 규격을 따를 수도 있다. 그림의 작업기 NIU는 포트가 셋이라, P1로 작업기 버스에 붙고 P2와 P3로 이런 네트워크 두 개를 함께 잇는다.
+
+이렇게 이어 붙이는 데도 한계가 있다. 작업기 하나에 붙일 수 있는 노드의 최대 수는 ISO 11783-2가 정한다. 한 세그먼트에 있는 것으로 보이는 CF의 수는 주소의 개수를 넘을 수 없으며, 주소의 규칙은 ISO 11783-5에 있다. virtual CF도 주소를 하나씩 쓰므로 이 수에 든다.
 
 ## 요구사항 (5절)
 
-### NIU 일반 요구사항 (5.1.1)
+### NIU가 지켜야 할 것 (5.1.1)
 
-- filtering·forwarding 보장 속도를 제공해야 한다(shall).
-- 최대 transit-delay 값을 초과하면 안 된다.
-- 과도한 지연을 피하기 위해, 한 포트에서 받은 프레임을 다른 포트로 내보내는 순서는 프레임의 우선순위를 따라야 한다.
-- 우선순위가 높은 메시지를 낮은 메시지보다 먼저 forwarding해야 한다.
-- 같은 우선순위 안에서는 수신 순서대로 forwarding해야 한다.
-- <strong>단순 FIFO 큐는 사용 금지다.</strong> 우선순위를 무시한 채 순서대로만 내보내면 특정 포트로 가는 메시지 전체가 과도하게 지연될 수 있기 때문이다.
+세그먼트 사이에 NIU가 끼면 메시지는 그만큼 늦게 도착한다. 그래서 표준은 얼마나 늦어지는지 미리 알 수 있고 급한 메시지가 먼저 지나가도록 여섯 가지를 요구한다.
 
-### NIU 일반 권고사항 (5.1.2)
+- filtering과 forwarding의 속도를 보장해야 한다.
+- 최대 transit delay를 넘으면 안 된다. 표준이 권장하는 값은 7.1과 7.2에 있다.
+- 지나친 지연을 피하기 위해, 한 포트에서 받은 프레임을 다른 포트로 내보내는 순서는 프레임의 우선순위를 따라야 한다.
+- 우선순위가 높은 메시지를 낮은 메시지보다 먼저 넘겨야 한다.
+- 우선순위가 같은 메시지는 받은 순서대로 넘겨야 한다.
+- 단순 FIFO 큐를 쓰면 안 된다.
 
-- filter database를 읽고 수정하는 기능을 제공하는 것이 좋다(should).
-- bridge·router·gateway 관리에 해당하는 forwarding·filtering·address translation·repackaging 설정을 위한 표준 접근, 즉 database management를 지원하는 것이 좋다.
-- 동작 중에는 네트워크의 어떤 CF에 대해서도 transparent해야 한다.
+우선순위는 CAN ID 맨 앞의 3비트 값이며 0이 가장 높다. 그런데 FIFO(First In First Out) 큐는 이 값을 보지 않고 들어온 순서대로만 내보낸다. 덜 급한 메시지가 먼저 쌓여 있으면 급한 메시지도 그 뒤에서 기다리게 되므로, 마지막 항목처럼 쓰지 못하게 한다.
 
-### Tractor ECU (5.1.3)
+### NIU에 권하는 것 (5.1.2)
 
-트랙터의 tractor network와 implement 세그먼트 사이에는 특수한 NIU인 <strong>tractor ECU</strong>가 있어야 하며, tractor network 세그먼트를 격리·보호해야 한다. gateway와 유사하게, tractor ECU는 implement 네트워크의 다른 CF에게 트랙터를 대표한다.
+여기에 더해, 다른 장치가 NIU를 설정하기 쉽고 평소에는 NIU가 있는 줄 모르고 지낼 수 있도록 세 가지를 권한다.
+
+- filter database를 읽고 고치는 기능을 제공하는 것이 좋다.
+- 데이터베이스 관리(database management)를 지원하는 것이 좋다. forwarding, filtering, 주소 변환, 재포장 가운데 자기 유형이 하는 일을 표준 방법으로 설정하게 해 주는 기능이다.
+- 동작하는 동안 네트워크의 모든 CF에 transparent한 것이 좋다.
+
+### 트랙터 ECU (5.1.3)
+
+트랙터 버스와 작업기 쪽 세그먼트 사이에는 특수한 NIU인 TECU가 있어야 하며, TECU는 트랙터 버스를 격리하고 보호해야 한다. 이렇게 격리되어 있으니 작업기에서는 트랙터 안의 ECU가 하나하나 보이지 않는다. 대신 TECU가 게이트웨이처럼 작업기 버스의 다른 CF에게 트랙터를 대표한다. TECU가 구체적으로 무엇을 해야 하는지는 [22장](/study/isobus/22-tractor-ecu)과 [Part 9 정리](/study/isobus/appendix-iso-part09)에서 다룬다.
 
 ### 네트워크 토폴로지 (5.2)
 
-시스템 네트워크 토폴로지는 <strong>CF 사이에 경로가 단 하나만 존재하도록</strong> 구성해야 한다.
+토폴로지는 장치와 세그먼트가 이어진 모양을 말한다. 두 CF 사이에 경로가 둘이면 같은 메시지가 두 번 도착하거나, 고리를 돌며 끝없이 복제될 수 있다. 그래서 네트워크는 두 CF 사이의 경로가 하나뿐이도록 구성해야 한다.
 
-:::warning 루프 책임은 OEM에
-이 표준은 네트워크 루프 감지나 무한 복제 메시지 방지를 요구하지 않는다. 루프가 없도록 보장하는 것은 OEM 책임이다. 내결함성을 위한 중복(redundant) 버스 세그먼트를 쓸 수는 있지만, 라우팅 경로를 감지·선택·자동 재구성하는 메커니즘은 NIU 공급자 책임이다.
+::: warning 루프를 막는 책임은 OEM에 있다
+표준은 NIU가 루프를 찾아내거나 메시지의 중복과 무한 복제를 막도록 요구하지 않는다. 루프가 없게 만드는 것은 OEM의 책임이다. 고장에 대비해 예비 세그먼트를 둘 수는 있다. 다만 메시지가 갈 경로를 감지하고 고르고 자동으로 다시 구성하는 방법은 NIU 공급자가 책임지고 마련한다.
 :::
 
 ### 네트워크 주소 (5.3)
 
-데이터 링크 계층(ISO 11783-3)은 256개의 source address를 제공한다. null 주소와 global 주소를 빼면 네트워크에서 이론상 허용되는 CF 주소는 <strong>254개</strong>다. 실제로는 각 ECU가 버스에 주는 전기 부하 때문에 연결 가능한 노드 수가 제한된다(ISO 11783-2).
+주소는 8비트라서 256가지가 나온다. 그 가운데 254는 아직 주소가 없다는 뜻의 NULL 주소이고, 255는 모두를 뜻하는 Global 주소다. 이 둘을 빼면 CF가 쓸 수 있는 주소는 이론상 254개다. 실제로는 주소가 남아 있어도 노드를 더 붙이지 못할 수 있다. ECU를 붙일 때마다 버스에 전기 부하가 걸리기 때문이며, 그 한계는 ISO 11783-2가 정한다.
 
-같은 문서의 6.9.4 3)은 "세그먼트당 총 253개 CF 주소"라고 적어 이 절의 254개와 수치가 다르다. 원문은 차이를 설명하지 않는다.
+같은 수를 connection 규칙(6.9.4)은 253개로 적었다. 이 차이는 맨 끝의 "표준 안에서 엇갈리는 곳"에 정리했다.
 
-## NIU 기능 (6절)
+## NIU의 기능 (6절)
 
 ### Forwarding (6.1)
 
-NIU는 2개 이상의 포트(세그먼트당 1개) 사이에서 개별 메시지 프레임을 전달한다. 규칙은 다음과 같다.
+forwarding은 한 포트에서 받은 프레임을 다른 포트로 넘기는, NIU의 가장 기본적인 일이다. 넘기는 순서와, 넘길 때 쓰는 주소에 규칙이 있다.
 
-- 같은 우선순위 레벨에서는 수신 순서를 보존해야 한다.
-- 큐에 있는 높은 우선순위 메시지를 낮은 우선순위보다 먼저 모두 forwarding해야 한다. 단순 FIFO 큐로는 이 요구를 만족할 수 없다.
-- repeater·bridge처럼 같은 주소 공간으로 forwarding할 때는 <strong>원 발신자와 동일한 주소</strong>를 사용한다. NIU는 메시지가 들어온 세그먼트로 재전송하지 않고, 주소는 해당 ISO 11783 네트워크 안에서 유일하므로 보통 arbitration 문제가 생기지 않는다.
-- 유일한 예외는 address-claim 메시지를 forwarding한 세그먼트에서 다른 CF가 동시에 같은 주소를 claim하는 경우다. 이 낮은 확률의 상황에서 NIU는 CAN 프로토콜 칩의 자동 재전송을 중단시키는 것이 좋다. 그러지 않으면 다중 충돌로 NIU가 "bus off" 상태에 빠져, 복구할 때까지 다른 메시지 forwarding이 전부 막힌다.
-- 단순 repeater나 bridge로 동작하는 NIU(address translation을 하지 않는 경우)는 자신이 주소를 claim하기 전에도 세그먼트 간 forwarding을 시작할 수 있다.
+순서는 5.1.1의 요구 그대로다. 큐에 쌓인 메시지 가운데 우선순위가 높은 것을 모두 넘긴 뒤에 낮은 것을 넘겨야 하고, 우선순위가 같으면 받은 순서를 지켜야 한다. 그러지 않으면 그 포트로 나가는 메시지 전체가 지나치게 늦어질 수 있다. 우선순위를 가리지 못하는 단순 FIFO 큐로는 이 요구를 채울 수 없다.
 
-:::tip 전원 인가 직후
-NIU가 power-up 시퀀스를 마치고 네트워크에 연결되기 전까지는, 그 뒤에 있는 서브네트워크와 CF들은 다른 메시지를 받을 수 없다.
-:::
+넘길 때 쓰는 주소는 NIU 양쪽의 주소 공간이 같은지에 달렸다. 리피터와 브리지처럼 같은 주소 공간으로 넘길 때는 원래 보낸 CF의 주소를 그대로 쓴다.
+
+NIU가 남의 주소로 보내는 셈이라 중재가 꼬일 것 같지만 보통은 그렇지 않다. 중재는 여러 장치가 동시에 보내려 할 때 CAN ID를 비교해 하나만 남기는 절차다([5장](/study/isobus/05-can-arbitration)). 한 ISO 11783 네트워크 안에서 같은 주소를 쓰는 CF는 하나뿐이고, NIU도 메시지가 들어온 세그먼트로는 되돌려 보내지 않는다. 그러니 같은 주소를 단 프레임끼리 맞붙을 일이 없다.
+
+예외가 하나 있다. NIU가 주소 클레임을 넘기는 바로 그 순간에, 건너편의 다른 CF도 같은 주소를 쓰겠다고 주소 클레임을 보내는 경우다. 두 프레임은 CAN ID가 같아 중재로 갈리지 않고, 뒤에 실린 NAME이 달라 충돌한다. CAN 칩은 충돌할 때마다 자동으로 다시 보내므로 충돌이 되풀이되고, 오류가 쌓인 NIU는 버스에서 빠지는 Bus Off 상태가 된다([6장](/study/isobus/06-can-error)). 그러면 복구할 때까지 다른 메시지도 넘기지 못한다. 드문 일이지만, 이럴 때 NIU는 CAN 칩의 자동 재전송을 멈추는 것이 좋다.
+
+원래 CF의 주소를 그대로 쓰는 동안에는 NIU 자신의 주소가 필요 없다. 그래서 주소 변환을 하지 않고 단순히 리피터나 브리지로 동작하는 NIU는 자기 주소를 클레임하기 전에 forwarding을 시작해도 된다. 다만 NIU가 전원을 켜고 준비를 마쳐 서브네트워크를 이어 줄 때까지, 그 서브네트워크의 CF는 다른 메시지를 받지 못한다.
 
 ### Filtering (6.2)
 
-Transport Protocol, Extended Transport Protocol, Fast Packet 등 패킷화 메커니즘으로 보낸 메시지는 <strong>내부에 담긴 메시지의 PGN</strong>을 기준으로 필터링한다. 담긴 PGN이 필터에 정의돼 있으면 프로토콜 처리 메시지 자체도 그 필터에 따라 처리한다.
+모든 메시지를 그대로 넘기면 세그먼트를 나눠도 트래픽은 줄지 않는다. 그래서 건너갈 메시지를 PGN(메시지 종류 번호)으로 가르는데, 이 일이 filtering이다. 어떤 PGN을 막거나 통과시킬지는 NIU 안의 filter database에 엔트리로 적어 둔다.
 
-| 모드 | 값 | 기본 동작 | 특징 |
-| --- | --- | --- | --- |
-| Block mode | 0 | 모든 메시지를 forwarding | filter database에 등록된 PGN만 차단(block). 세그먼트별 버스 트래픽을 줄이는 용도로, ISO 11783 bridge의 <strong>권장 동작 모드</strong>다. 엔트리는 보통 조립·초기 설정 때 만들어 비휘발성 메모리에 유지한다 |
-| Pass mode | 1 | 모든 메시지를 차단 | forwarding하려면 해당 PGN 엔트리가 존재해야 한다. 특정 기능을 수행하는 서브네트워크를 잇는 포트에 적합하다. 전체 네트워크의 CF·기능을 미리 알아야 하거나 CF가 직접 엔트리를 추가할 수 있어야 하고, 큰 filter database를 감당할 메모리·처리 능력이 필요할 수 있다. network management, diagnostics, global request 같은 메시지는 항상 forwarding되도록 일부 엔트리를 영구(permanent) 설정할 필요가 있다 |
+#### 여러 프레임에 나눠 보내는 메시지 (6.2.1)
 
-### Address translation (6.3)
+8바이트보다 긴 데이터는 TP, ETP, fast packet 같은 방식으로 여러 프레임에 나눠 보낸다. TP나 ETP의 프레임에는 나눠 보내는 방식의 PGN이 붙어 있어, 겉만 보아서는 무슨 메시지인지 알 수 없다. 그래서 나눠 보내는 메시지는 안에 담긴 메시지의 PGN으로 걸러야 한다. 담긴 PGN이 필터에 정의되어 있으면 전송을 열고 조절하고 닫는 프로토콜 메시지도 그 필터대로 처리해야 한다.
 
-NIU는 특정 메시지에 대해 address translation을 제공할 수 있다(router, 7.3). 세그먼트(작업기) 안의 특정 기능 주소(예: 조명)를 몰라도 하나의 주소로 그 세그먼트를 참조할 수 있게 한다. 이를 위해 look-up table로 대응되는 source/destination address를 식별하는 <strong>address translation database</strong>가 있어야 하며, NIU는 이 서비스를 제공하기 전에 유효한 claimed address를 가져야 한다.
+#### block mode와 pass mode (6.2.2, 6.2.3)
 
-### Message repackaging (6.4)
+엔트리에 적힌 PGN을 막느냐 통과시키느냐에 따라 filter mode가 둘로 나뉜다.
 
-NIU는 세그먼트 간 전달 시 메시지를 repackaging할 수 있다(gateway, 7.4). 메시지당 유효 파라미터 양을 늘려 버스 트래픽을 줄이고, 특정 CF가 수신하는 메시지 종류 수도 줄인다. 어떻게 repackaging할지 결정하는 데이터베이스나 처리 루틴이 있어야 한다.
+| 기준 | block mode (0) | pass mode (1) |
+|---|---|---|
+| 기본 동작 | 모두 통과 | 모두 차단 |
+| 엔트리의 뜻 | 막을 PGN | 통과시킬 PGN |
+| 알맞은 곳 | ISO 11783 브리지 | 특정 기능의 서브네트워크를 잇는 포트 |
+
+block mode에서는 엔트리에 없는 메시지가 모두 지나가므로 세그먼트마다 트래픽이 더 많을 수 있다. 그래도 버스 부하가 받아들일 만한 수준이면 엔트리를 두지 않아도 되고, 그때는 거르는 알고리즘 자체가 필요 없다. 트래픽을 줄여야 할 때만 막을 PGN을 엔트리로 넣으면 된다. ISO 11783을 따르는 브리지에 권장되는 것도 이 모드다. 엔트리는 보통 장비를 조립하거나 처음 설정할 때 넣어 비휘발성 메모리에 보관한다.
+
+pass mode에서는 거꾸로 엔트리에 있는 메시지만 지나간다. 넘길 메시지를 빠뜨리지 않으려면 네트워크 전체의 CF와 기능을 미리 알고 엔트리를 넣거나, CF가 스스로 엔트리를 더할 수 있게 해야 한다. 뒤의 방법을 쓰면 filter database가 커질 수 있어, NIU에 메모리와 처리 능력이 더 필요할 수 있다.
+
+네트워크 관리, 진단, 모두에게 보내는 요청(global request)처럼 언제나 네트워크 전체에 닿아야 하는 메시지도 있다. pass mode라면 이런 메시지의 엔트리는 늘 들어 있도록 영구로 설정할 필요가 있다.
+
+### 주소 변환 (6.3)
+
+작업기의 조명을 켜려는 CF가 그 작업기 안에서 조명을 맡은 기능의 주소까지 알아야 한다면 번거롭다. 주소 변환이 있으면 세그먼트 하나, 이를테면 작업기 한 대를 주소 하나로 가리킬 수 있다. 작업기를 대표하는 주소로 보낸 메시지를 NIU가 알맞은 주소로 바꿔 넘겨 주기 때문이다. NIU는 모든 메시지가 아니라 정해 둔 메시지에만 이 서비스를 할 수도 있다.
+
+이 서비스를 하려면 두 가지가 있어야 한다. 하나는 보낸 쪽 주소나 받는 쪽 주소를 무엇으로 바꿀지 찾아보는 표(look-up table)로, address translation database라고 한다. 다른 하나는 NIU 자신의 주소다. NIU는 주소를 클레임해 유효한 주소를 얻은 뒤에야 주소 변환을 할 수 있다. 이 일을 하는 NIU 유형이 라우터다(7.3).
+
+### 메시지 재포장 (6.4)
+
+메시지 하나에 쓸모 있는 파라미터를 더 많이 담으면 버스 트래픽이 줄고, 받는 CF가 다뤄야 할 메시지의 종류도 줄어든다. 그래서 NIU가 메시지를 다른 세그먼트로 넘기면서 파라미터를 꺼내 다른 메시지로 다시 묶기도 하는데, 이것이 재포장이다. 무엇을 어떻게 묶을지 정해 둔 데이터베이스나 처리 루틴이 있는 것이 좋다. 재포장을 하는 NIU 유형을 게이트웨이라고 한다(7.4).
 
 ### Network message (6.5)
 
-NIU parametrics와 데이터베이스 접근에 쓰는 network message의 PGN 정의는 다음과 같다(Table 1).
+지금까지 본 기능을 설정하고, NIU의 상태를 묻고, connection을 여닫는 일은 모두 메시지 한 종류로 한다. 이 메시지가 network message다.
 
-| 항목 | 값 |
-| --- | --- |
-| 정의 | NIU parametrics·database 접근용 |
-| 반복 전송 속도 | 사용자 요구에 따름, 초당 5회 초과 금지 |
-| 데이터 길이 | 가변 |
-| Extended data page / Data page | 0 / 0 |
-| PDU format | 237 |
-| PDU-specific field | Destination address |
+#### PGN과 응답 규칙 (6.5.1)
+
+NIU의 상태와 통계 값(parametric)이나 데이터베이스에 접근할 때 쓰는 이 메시지의 PGN은 다음과 같이 정의되어 있다.
+
+| 속성 | 값 |
+|---|---|
+| PGN | 60672(`0xED00`) |
+| EDP, DP | 0, 0 |
+| PF | 237(`0xED`) |
+| PS | 받는 쪽 주소(DA) |
 | 기본 우선순위 | 6 |
-| PGN | 60672 (00ED00₁₆) |
+| 데이터 길이 | 가변 |
+| 반복 전송 | 필요에 따라, 1초에 5번까지 |
 
-network message가 제공하는 기능은 네 가지다.
+PF가 240보다 작으므로 PS에 받는 쪽 주소를 적어 보내는 메시지다. 기본 우선순위로 보낸 프레임의 CAN ID는 `18ED`로 시작하고, 그 뒤로 받는 쪽 주소와 보낸 쪽 주소가 두 자리씩 온다.
 
-- database 접근·설정
-- 포트 주소 접근
-- NIU 내부 상태(status)·통계(statistics) 접근
-- 네트워크 세그먼트 간 connection 열기·닫기
+이 메시지로 할 수 있는 일은 네 가지다.
 
-동작 규칙:
+- 데이터베이스를 읽고 설정한다(6.6).
+- 포트에 연결된 주소를 읽는다(6.7).
+- NIU의 상태와 통계를 읽는다(6.8).
+- 세그먼트 사이의 connection을 열고 닫는다(6.9).
 
-- 특정 목적지(global이 아닌)로 request나 command를 보내면 응답이 반드시 있어야 한다. 해당 function code를 지원하지 않거나 수행할 수 없다는 acknowledgement라도 보내야 한다.
-- CF는 request/command를 보낸 뒤 응답 또는 "no response" 타임아웃(ISO 11783-3)까지 기다린 후에 다음 request/command를 보내야 한다.
-- 멀티패킷 PGN의 경우 한 번의 request로 여러 CAN 데이터 프레임이 발생할 수 있다.
-- 8바이트 미만의 가변 길이 메시지는 남는 바이트를 FF₁₆으로 채운다. 8바이트를 넘으면 transport protocol을 쓴다(ISO 11783-3).
+어느 일이든, 모두에게 보낸 것이 아니라 목적지를 정해 보낸 요청과 명령에는 응답이 있어야 한다. 그 기능을 지원하지 않거나 수행하지 못하더라도, 그렇다고 알리는 확인 응답(Acknowledgement)은 보내야 한다. 보낸 CF도 응답이 오거나 무응답 타임아웃이 지날 때까지는 다음 요청이나 명령을 보내면 안 된다. 이 타임아웃은 ISO 11783-3의 규칙에 따라 적어도 1.25 s다([11장](/study/isobus/11-j1939-request2-timing)).
 
-#### Message function (6.5.2)
+데이터 길이는 기능마다 달라서, 8바이트보다 짧으면 남는 바이트를 `FF`로 채우고 8바이트를 넘으면 TP로 나눠 보내야 한다([15장](/study/isobus/15-tp-bam-cmdt)). 요청 하나에 CAN 프레임 여러 개가 응답으로 올 수 있는 것도 이 때문이다.
 
-network message 데이터 필드의 <strong>1번째 바이트</strong>가 수신자가 수행할 기능을 식별한다(Table 2).
+#### function code (6.5.2)
 
-| Function code | 정의 | 방향 |
-| --- | --- | --- |
-| 0 | filter database 사본 요청 | CF → NIU |
-| 1 | filter database 사본 요청에 대한 응답 | NIU → CF |
-| 2 | filter database 엔트리 추가 | CF → NIU |
-| 3 | filter database 엔트리 삭제 | CF → NIU |
-| 4 | filter database 엔트리 clear | CF → NIU |
-| 5 | 폐기(obsolete), 사용 금지 | N/A |
-| 6 | filter database 엔트리 생성 | CF → NIU |
-| 7 | NAME 조건부 filter database 엔트리 추가 요청 | CF → NIU |
-| 8–63 | 예약 | N/A |
-| 64 | source address 목록 요청 | CF → NIU |
-| 65 | source address 목록 응답 | NIU → CF |
-| 66 | source address + NAME 목록 요청 | CF → NIU |
-| 67 | source address + NAME 목록 응답 | NIU → CF |
-| 68–127 | 예약 | N/A |
-| 128 | NIU general parametrics 요청 | CF → NIU |
-| 129 | NIU general parametrics 응답 | NIU → CF |
-| 130 | general 통계 파라미터 리셋 명령 | CF → NIU |
-| 131 | NIU-specific parametrics 요청 | CF → NIU |
-| 132 | NIU-specific parametrics 응답 | NIU → CF |
-| 133 | specific 통계 파라미터 리셋 명령 | CF → NIU |
-| 134–191 | 예약 | N/A |
-| 192 | connection open 요청 | CF → NIU |
-| 193 | connection open 요청 응답 | NIU → CF |
-| 194 | connection close 요청 | CF → NIU |
-| 195 | connection close 요청 응답 | NIU → CF |
-| 196–255 | 예약 | - |
+PGN 하나로 여러 일을 하므로, 무슨 일을 하라는 메시지인지는 데이터의 Byte 1로 가른다. 이 번호를 function code라고 하며, 다루는 대상에 따라 64개씩 네 묶음으로 나뉜다. 아래 표에서 요청과 명령은 CF가 NIU에 보내는 것이고, 응답은 NIU가 CF에 보내는 것이다.
 
-#### Port number (6.5.3)
+첫 묶음인 0~63은 filter database를 다룬다. 5는 폐기된 번호라 쓰면 안 되고, 8~63은 예약이다. 바이트 배치는 6.6.2.3에 있다.
 
-포트 번호는 니블(nibble) 하나로 표현한다(Table 3).
+| code | 메시지 | 종류 | 하는 일 |
+|---:|---|---|---|
+| 0 | N.MFDB_Request | 요청 | 사본 요청 |
+| 1 | N.MFDB_Response | 응답 | 사본 전달 |
+| 2 | N.MFDB_Add | 명령 | 엔트리 추가 |
+| 3 | N.MFDB_Delete | 명령 | 엔트리 삭제 |
+| 4 | N.MFDB_Clear | 명령 | port pair의 표 비우기 |
+| 6 | N.MFDB_Create_Entry | 명령 | mode를 담아 엔트리 생성 |
+| 7 | N.MFDBNQ_Add | 명령 | NAME 조건 엔트리 추가 |
 
-| Port number | 정의 |
-| --- | --- |
-| 0 | Local (메시지를 수신한 그 포트) |
-| 1~14 | 할당 가능 |
-| 15 | Global (모든 포트) |
+64~127은 네트워크 토폴로지를 묻는 묶음으로, 68~127은 예약이다. 바이트 배치는 6.7.2에 있다.
 
-- <strong>0 (local)</strong>: 연결 포트 번호를 모를 때 CF가 NIU와 메시지를 주고받기 위해 사용한다. 메시지를 수신한 "local" 포트로 향한다.
-- <strong>15 (global)</strong>: CF가 NIU의 포트 수를 몰라도 메시지를 보낼 수 있게 한다.
+| code | 메시지 | 종류 | 하는 일 |
+|---:|---|---|---|
+| 64 | N.NT_Request | 요청 | 주소 목록 요청 |
+| 65 | N.NT_Response | 응답 | 주소 목록 전달 |
+| 66 | N.NTX_Request | 요청 | 주소와 NAME 목록 요청 |
+| 67 | N.NTX_Response | 응답 | 주소와 NAME 목록 전달 |
 
-<strong>Port pair (from/to)</strong>: message function이 요구하는 경우, 2번째 바이트가 포트 간 메시지 방향을 나타낸다. 하위 니블(bits 3–0)이 "To" 포트, 상위 니블(bits 7–4)이 "From" 포트다. 둘 중 하나라도 global이면 NIU는 port pair별로 여러 개의 응답을 보낼 수 있다.
+128~191은 parametric을 읽고 통계를 지우는 묶음이고, 134~191은 예약이다. 바이트 배치는 6.8.3과 6.8.4에 있다.
 
-### Database management (6.6)
+| code | 메시지 | 종류 | 하는 일 |
+|---:|---|---|---|
+| 128 | N.GP_Request | 요청 | NIU 전체의 값 요청 |
+| 129 | N.GP_Response | 응답 | NIU 전체의 값 전달 |
+| 130 | N.GP_Reset_Statistics | 명령 | NIU 전체의 통계 리셋 |
+| 131 | N.SP_Request | 요청 | port pair의 값 요청 |
+| 132 | N.SP_Response | 응답 | port pair의 값 전달 |
+| 133 | N.SP_Reset_Statistics | 명령 | port pair의 통계 리셋 |
 
-NIU 내부의 여러 데이터베이스(parametrics, 네트워크 토폴로지 포함)에 접근·설정하는 표준 방법을 제공하는 것이 좋다. 관련 기능은 전원 상실에도 값이 유지되도록 <strong>비휘발성 메모리</strong>를 쓰는 것이 좋으며, 정적 filter database를 유지할 때 특히 중요하다.
+마지막 묶음인 192~255는 connection을 여닫는 데 쓰고, 196~255는 예약이다. 그런데 이 묶음은 표준 안에서 번호가 엇갈린다. 번호를 모아 둔 목록(6.5.2)과 메시지를 하나씩 정의한 절(6.9.5)이 193과 194의 뜻을 서로 바꿔 적었다.
 
-:::info 동적 filter database
-CF가 추가·제거될 때 쉽게 재구성할 수 있도록 전원 상실 시 지워지는 별도의 동적 filter database를 둘 수도 있으나, 이 표준은 그 방식을 정의하지 않는다.
-:::
+| code | 6.5.2의 목록 | 6.9.5의 정의 |
+|---:|---|---|
+| 192 | 열기 요청 | 열기 요청(N.OC_Request) |
+| 193 | 열기 응답 | 닫기 요청(N.CC_Request) |
+| 194 | 닫기 요청 | 열기 응답(N.OC_Response) |
+| 195 | 닫기 응답 | 닫기 응답(N.CC_Response) |
 
-#### Filter database 설정 방법 (6.6.2.1)
+이 페이지는 바이트 배치까지 정한 6.9.5의 번호를 따른다. 받는 쪽에서 둘을 가리는 방법은 "표준 안에서 엇갈리는 곳"에 있다.
 
-message filter database는 다음 세 방법으로 설정할 수 있다.
+#### 포트 번호와 port pair (6.5.3)
 
-| 방법 | 설명 | 한계 |
-| --- | --- | --- |
-| 공급자 고정 DB | 제조 시점에 OEM이 사전 설정 | CF·메시지 전체를 미리 알아야 하고, 이후 네트워크 변경은 서비스 중 재설정 없이 반영 불가 |
-| 진단 도구 설정 | 서비스 절차의 일부로 네트워크를 통해 bridge를 설정 | - |
-| 임의 CF가 상시 설정 | 네트워크의 어떤 CF든 아무 때나 설정 | 별도 보안 절차가 필요할 수 있고, 재설정 접근 제한은 응용에 따라 다름 |
+메시지가 NIU의 어느 포트에 대한 것인지는 4비트(니블) 번호로 적는다.
 
-N.MFDB_Create_Entry로 만든 엔트리에는 생성한 CF의 <strong>NAME이 부착</strong>되며, 같은 NAME만 그 엔트리를 제거할 수 있다. 이는 요청 충돌 자체를 막지는 않지만 엔트리의 예기치 않은 삭제를 방지한다. 단, 진단 도구 사용 시 이 제약을 무시(override)할 수 있는 수단은 마련해야 한다.
+| 포트 번호 | 뜻 |
+|---:|---|
+| 0 | local, 이 메시지를 받은 포트 |
+| 1~14 | 포트마다 배정하는 번호 |
+| 15 | global, 모든 포트 |
 
-각 filter database 엔트리는 필터링할 PGN 하나와 pass/block 여부, 그리고 port pair(방향)를 식별한다. 방향 지정은 특정 서브네트워크로의 트래픽을 제한하면서도 그 서브네트워크발 특정 메시지는 forwarding하도록 하는 데 필요하다. port pair의 한쪽이 15(global)이면 NIU 포트 번호를 몰라도 메시지를 보낼 수 있고, NIU는 모든 port pair에 대해 다중 응답을 낸다. NIU는 local(0)·global(15) 포트 식별 방식 둘 다로 filter database를 설정할 수 있는 것이 좋다.
+0과 15는 포트를 잘 모르는 CF를 위한 값이다. 자기와 연결된 포트의 번호를 모를 때 0을 쓰면, 메시지를 받은 바로 그 포트를 가리키게 된다. NIU에 포트가 몇 개 있는지 모를 때는 15를 써서 모든 포트를 가리킨다.
 
-예: tractor ECU는 엔진 데이터가 implement 세그먼트로 나가지 않게 필터링하면서, implement 세그먼트에서 오는 request는 트랙터로 forwarding하도록 설정한다.
+방향까지 필요한 기능에서는 Byte 2에 포트 번호 두 개, 곧 port pair를 적는다. 상위 니블(Bit 8~5)이 메시지가 들어오는 From 포트이고, 하위 니블(Bit 4~1)이 메시지가 나가는 To 포트다. 니블 하나가 16진수 한 자리이므로 `0x21`은 포트 2에서 포트 1로 가는 방향으로 읽는다. From과 To 가운데 하나라도 15면 NIU가 port pair마다 따로 응답해, 응답이 여러 개 올 수 있다.
 
-#### Filter mode (6.6.2.2)
+포트에 몇 번을 배정할지는 NIU마다 다를 수 있다. TECU만은 ISO 11783-9가 포트 1을 작업기 버스, 포트 2를 트랙터 버스로 정해 두었으므로, `0x21`은 언제나 트랙터에서 작업기로 가는 방향이다.
 
-filter database에 등록된 PGN의 필터 모드는 filter mode byte로 식별한다(Table 4).
+### 데이터베이스 관리 (6.6)
 
-| 값 | 정의 |
-| --- | --- |
-| 0 | 지정 PGN을 block (기본 = 전부 pass) |
-| 1 | 지정 PGN을 pass (기본 = 전부 block) |
-| 2–255 | 예약 |
+#### 접근 방법과 저장 위치 (6.6.1)
 
-#### Filter database 설정 메시지 (6.6.2.3)
+NIU 안에는 filter database와 parametric, 네트워크 토폴로지 정보가 들어 있다. NIU는 다른 장치가 이것들을 읽고 설정할 수 있는 표준 방법을 제공하는 것이 좋다.
 
-모든 메시지는 PGN 60672(00ED00₁₆), destination-specific으로 보낸다. 명령에 대한 확인 응답은 Acknowledgment Message(PGN 59392)로 제공된다.
+값은 전원이 꺼져도 남도록 비휘발성 메모리에 두는 것이 좋다. 한번 넣고 계속 쓰는 정적 filter database라면 특히 그렇다. 거꾸로 전원이 꺼지면 지워지는 동적 filter database를 따로 둘 수도 있다. CF가 붙고 떨어질 때마다 쉽게 다시 구성하기 위해서인데, 표준은 이 방법을 정해 두지 않았다.
 
-<strong>N.MFDB_Request (function 0)</strong>: CF가 NIU에 filter database 사본을 요청.
+#### filter database를 설정하는 방법 (6.6.2.1)
+
+filter database를 설정하는 방법은 누가 언제 하느냐에 따라 세 가지다.
+
+- NIU 공급자가 고정된 표를 넣어 내놓는다. 브리지라면 OEM이 장비를 만들 때 미리 설정할 수도 있다. 네트워크에 들어갈 CF와 메시지를 모두 미리 알 때 쓸 수 있는 방법이다. 나중에 네트워크가 바뀌면 정비할 때 NIU를 다시 설정하지 않고는 따라갈 수 없다.
+- 정비 절차의 하나로, 진단 도구가 네트워크를 거쳐 브리지를 설정한다.
+- 네트워크의 어떤 CF든 아무 때나 NIU를 설정한다. 그만큼 고칠 자격을 가리는 보안 절차가 따로 필요할 수 있고, 권한을 어디까지 줄지는 응용에 따라 다르다.
+
+어느 방법을 쓰든 엔트리 하나에는 거를 PGN과 port pair, 그리고 통과시킬지 막을지가 정해진다. port pair가 방향을 가리키므로 방향마다 다른 규칙을 걸 수 있다. TECU가 엔진 데이터는 작업기 쪽으로 나가지 못하게 막으면서, 작업기 쪽에서 오는 요청은 트랙터로 넘기는 것이 그런 예다. 통과와 차단은 엔트리마다 따로 고르지 못하고, 같은 port pair의 엔트리는 모두 같은 filter mode를 쓴다(6.6.2.3).
+
+여러 CF가 같은 표를 고치다 보면 남이 넣은 엔트리를 지워 버릴 수 있다. 이를 막으려고, N.MFDB_Create_Entry로 만든 엔트리에는 만든 CF의 NAME을 붙이고 같은 NAME만 그 엔트리를 지울 수 있게 해야 한다. 그렇다고 CF들이 서로 어긋나는 요청을 보내는 것까지 막아 주지는 않는다. 진단 도구로 고칠 때는 이 제한이 걸림돌이 되므로, 무시할 수 있는 수단도 마련해 두어야 한다.
+
+설정하려는 CF가 NIU의 포트 번호를 모를 수도 있다. 그럴 때 port pair의 한쪽을 15(global)로 적으면 NIU가 모든 port pair에 대해 응답을 여러 개 보내 준다. NIU는 포트를 local(0)로 가리키든 global(15)로 가리키든 filter database를 설정할 수 있는 것이 좋다.
+
+#### filter mode 값 (6.6.2.2)
+
+filter mode는 1바이트 값으로 적는다.
+
+| 값 | filter mode |
+|---:|---|
+| 0 | block, 적힌 PGN만 막고 나머지는 통과 |
+| 1 | pass, 적힌 PGN만 통과하고 나머지는 차단 |
+| 2~255 | 예약 |
+
+이 값은 N.MFDB_Response, N.MFDB_Create_Entry, N.MFDBNQ_Add의 Byte 3에 들어간다.
+
+#### 메시지의 공통 배치 (6.6.2.3)
+
+filter database를 다루는 메시지는 모두 필요할 때 목적지를 정해 보낸다. 어느 메시지든 Byte 1에는 function code, Byte 2에는 port pair가 들어가고, Byte 3부터 서로 달라진다.
+
+| 메시지(function) | Byte 3부터 | 길이 |
+|---|---|---|
+| N.MFDB_Request (0) | 예약, 모두 `FF` | 8바이트 |
+| N.MFDB_Response (1) | Byte 3 filter mode, Byte 4~n PGN | 가변 |
+| N.MFDB_Add (2) | Byte 3~n PGN | 가변 |
+| N.MFDB_Delete (3) | Byte 3~n PGN | 가변 |
+| N.MFDB_Clear (4) | 예약, 모두 `FF` | 8바이트 |
+| N.MFDB_Create_Entry (6) | Byte 3 filter mode, Byte 4~n PGN | 가변 |
+| N.MFDBNQ_Add (7) | Byte 3 filter mode, 나머지는 아래 | 가변 |
+
+PGN은 하나에 3바이트씩, ISO 11783의 공통 규칙대로 낮은 자리 바이트부터 적고 여러 개면 이어 붙인다. 그래서 8바이트에 담기는 PGN은 mode 칸이 없는 Add와 Delete가 2개, mode 칸이 있는 Response와 Create_Entry가 1개까지다. 그보다 많으면 TP로 보낸다.
+
+명령을 처리한 결과는 확인 응답(PGN 59392)으로 돌아온다([10장](/study/isobus/10-j1939-request-ack)). Add, Delete, Clear, Create_Entry에는 이 규칙이 하나하나 정해져 있다. N.MFDBNQ_Add에는 따로 정해진 것이 없지만, 목적지를 정한 명령에는 응답이 있어야 하므로(6.5.1) 이것만 다르게 볼 까닭은 없다(추론).
+
+#### N.MFDB_Request와 N.MFDB_Response (6.6.2.3.1, 6.6.2.3.2)
+
+NIU가 지금 무엇을 거르고 있는지 알고 싶은 CF는 filter database의 사본을 요청한다. NIU는 물어본 port pair의 filter mode와 엔트리에 적힌 PGN을 담아 답한다.
+
+아래는 기계 밖에서 꽂은 진단 도구(SA 249, `0xF9`)가 TECU(SA 240, `0xF0`)에 사본을 요청하고 받은 예다. `#` 앞이 CAN ID, 뒤가 데이터다.
+
+```text
+18EDF0F9#0012FFFFFFFFFFFF   요청: function 0, port pair 0x12
+18EDF9F0#011200E3FE00FFFF   응답: function 1, port pair 0x12, mode 0, PGN 0x00FEE3
+```
+
+두 프레임은 우선순위 6(2진수 110), EDP 0, DP 0, PF 237이 같고, 묻고 답하는 사이라서 DA와 SA만 서로 바뀌어 있다. 요청에는 더 담을 것이 없어 Byte 3~8이 모두 `FF`다. 응답은 Byte 3에 filter mode 0(block), Byte 4~6에 PGN을 담고, 남는 두 바이트를 `FF`로 채웠다. 엔트리가 엔진 구성(engine configuration, PGN 65251) 하나이므로, 이 방향에서 막는 메시지는 그것뿐이라는 뜻이다. CAN ID부터 한 칸씩 읽는 과정은 [21장](/study/isobus/21-niu-network-layer)에 있다.
+
+표준은 이 예의 `0x12`를 작업기로 가는 방향이라고 설명하는데, 6.5.3에서 본 TECU의 포트 번호와 맞지 않는다. 자세한 것은 "표준 안에서 엇갈리는 곳"에 적었다.
+
+#### N.MFDB_Add (6.6.2.3.3)
+
+이미 있는 표에 엔트리를 하나 이상 더한다. 같은 PGN이라도 block mode의 표에 넣으면 막히고 pass mode의 표에 넣으면 통과하는데, 이 명령에는 filter mode를 적는 칸이 없다. 그래서 보내는 CF가 그 표의 mode를 미리 알고 있어야 한다. mode를 바꾸려면 그 port pair의 표를 비우고 처음부터 다시 만드는 수밖에 없다.
+
+To 포트를 15(global)로 적으면, NIU는 port pair마다 원하는 동작이 이루어지도록 필요한 엔트리를 모두 넣어야 한다.
+
+#### N.MFDB_Delete (6.6.2.3.4)
+
+엔트리를 하나 이상 골라 지운다. 바이트 배치는 N.MFDB_Add와 같고 function code만 3으로 다르다.
+
+#### N.MFDB_Clear (6.6.2.3.5)
+
+엔트리를 골라 지우는 N.MFDB_Delete와 달리, 지정한 port pair와 방향의 filter database를 통째로 비운다. 명령 하나로 표를 여러 개 비울 수도 있다.
+
+#### N.MFDB_Create_Entry (6.6.2.3.6)
+
+비어 있는 표를 처음 채울 때 쓰는 명령이다. 빈 표에는 정해진 mode가 없으므로, 막을지 통과시킬지를 나타내는 filter mode까지 담아 엔트리를 하나 이상 만든다. To 포트를 15(global)로 적으면 From 포트가 들어간 port pair마다 하나씩, 엔트리를 여러 개 만들어도 된다.
+
+이미 정해진 filter mode는 이 명령으로 바뀌지 않는다. 그래서 비우지 않은 표에 이 명령이 오면 NIU가 요청한 쪽에 오류를 돌려주는 것이 권장된다. 엔트리가 있는 표에는 mode 칸이 없는 N.MFDB_Add로 더하면 충분하다. mode를 따로 정하던 Set_Mode 명령도 폐기되었으므로, 한 표 안에 mode가 다른 엔트리를 섞어 달라고 요청할 길은 없다.
+
+이 명령으로 만든 엔트리에는 만든 CF의 NAME이 붙어야 하지만(6.6.2.1), 메시지에는 NAME을 적는 칸이 없다. 그러니 NIU가 보낸 쪽 주소로 NAME을 찾아 붙여야 한다(추론).
+
+#### N.MFDBNQ_Add (6.6.2.3.7)
+
+같은 PGN을 보내는 CF가 여럿인데 그 가운데 특정 CF의 메시지만 넘기고 싶을 때가 있다. 그럴 때 PGN에 더해 보낸 CF의 NAME까지 조건으로 거는 엔트리를 만든다. 브리지를 지나는 메시지 가운데 받는 쪽을 정하지 않는 PDU2 메시지와, 모두에게 보낸 PDU1 메시지를 이렇게 거를 수 있다.
+
+NAME 전체가 똑같은 CF만 골라야 하는 것은 아니다. 요청하는 CF나 서비스 툴은 찾는 NAME 64비트와 함께, 그 가운데 어느 비트를 견줄지 고르는 마스크 64비트를 준다. 마스크의 비트가 1이면 NAME의 같은 자리 비트가 일치해야 하고, 0이면 무엇이든 상관없다. NIU는 자기가 가진 주소와 NAME의 대응표에서 이 조건에 맞는 CF를 찾아 그 주소를 필터에 연결한다.
+
+이 엔트리는 주소 공간이 같은 세그먼트 사이에도, 다른 세그먼트 사이에도 쓸 수 있다. 다만 주소 공간이 다르면 원래 주소로 넘길 수 없으므로, 보낸 쪽 주소(SA)에 무엇을 넣을지가 정해져 있다. 보낸 CF와 맺은 connection(6.9)이 열려 있으면 그 CF를 대신하는 virtual CF의 주소를, 없으면 NIU 자신의 주소를 써야 한다.
+
+원래 네트워크에서 자주 갱신되는 메시지를 그대로 넘기면 건너편 버스의 트래픽까지 늘어난다. 그래서 원래의 갱신 속도와 상관없이 넘길 때의 최대 속도를 따로 정하는 기능(data rate reduction)을 골라 쓸 수 있다. 속도를 줄이더라도 넘기는 메시지에는 가장 최근 데이터를 담아야 한다.
+
+이 조건과 속도는 다음과 같이 배치한다.
 
 | 바이트 | 내용 |
-| --- | --- |
-| 1 | Message function = 0 |
-| 2 | Port pair (bits 3–0 "To", bits 7–4 "From") |
-| 3–8 | 예약, FF₁₆ 전송 |
-
-데이터 길이 8바이트.
-
-<strong>N.MFDB_Response (function 1)</strong>: 필터링되는 PGN 엔트리와 filter mode를 담은 NIU의 응답. 데이터 길이 가변.
-
-| 바이트 | 내용 |
-| --- | --- |
-| 1 | Message function = 1 |
-| 2 | Port pair |
-| 3 | Filter mode |
-| 4–n | PGN 엔트리들 |
-
-<strong>N.MFDB_Add (function 2)</strong>: filter database에 엔트리 1개 이상 추가. "To" 포트를 global로 하면 해당 "From" 포트를 포함하는 모든 port pair에 엔트리가 만들어진다. 이 명령에는 filter mode가 포함되지 않으므로, 사용하는 CF는 해당 port pair의 filter mode를 사전에 알고 있어야 한다. filter mode는 그 port pair의 database를 clear 후 재구축하지 않는 한 바꿀 수 없다.
-
-| 바이트 | 내용 |
-| --- | --- |
-| 1 | Message function = 2 |
-| 2 | Port pair |
-| 3–n | PGN 엔트리들 |
-
-<strong>N.MFDB_Delete (function 3)</strong>: 엔트리 1개 이상 삭제. 구조는 N.MFDB_Add와 같고 function code만 3이다.
-
-<strong>N.MFDB_Clear (function 4)</strong>: 지정한 port pair·방향의 filter database를 통째로 clear. 데이터 길이 8바이트, 바이트 3–8은 FF₁₆.
-
-<strong>N.MFDB_Create_Entry (function 6)</strong>: filter mode를 포함해 엔트리를 생성. "To" 포트가 global이면 해당 "From" 포트를 포함한 port pair마다 엔트리가 만들어질 수 있다. 포함된 filter mode는 기존 port pair의 filter mode를 바꾸지 못한다. clear되지 않은 database에 시도하면 요청자에게 오류를 반환하는 것이 권장된다. 하나의 database 레코드에 서로 다른 모드의 엔트리가 섞이는 것을 막기 위해, (Set_Mode 명령 폐기와 함께) N.MFDB_Add 사용으로 충분하도록 설계됐다.
-
-| 바이트 | 내용 |
-| --- | --- |
-| 1 | Message function = 6 |
-| 2 | Port pair |
-| 3 | Filter mode |
-| 4–n | PGN 엔트리들 |
-
-<strong>N.MFDBNQ_Add (function 7)</strong>: PGN과 <strong>발신자 NAME</strong>을 함께 조건으로 하는 filter database 엔트리 추가. 공통 주소 공간·분리 주소 공간 모두에 적용할 수 있다.
-
-- 주소 공간이 다른 세그먼트에서 메시지를 forwarding할 때, open connection(6.9)이 없으면 NIU는 <strong>자기 자신의 주소</strong>를 source address로 사용한다. 발신 CF와 open connection이 맺어져 있으면 virtual CF의 SA를 사용한다.
-- PDU2 메시지와 global 주소로 보내진 PDU1 메시지를 bridge 너머로 필터링할 수 있다. 요청자가 64-bit NAME과 64-bit qualification mask를 지정하면, NIU가 자신의 source address/NAME 테이블에서 그 정체성에 해당하는 source address를 연결한다.
-- 선택적으로 <strong>data rate reduction</strong>을 적용할 수 있다. 원 네트워크에서의 갱신 주기와 무관하게 forwarding 최대 갱신 주기를 지정하는 기능으로, forwarding 시에는 가장 최신 데이터를 사용해야 한다.
-
-| 바이트 | 내용 |
-| --- | --- |
-| 1 | Message function = 7 |
-| 2 | Port pair |
-| 3 | Filter mode |
+|---|---|
+| 1 | function = 7 |
+| 2 | port pair |
+| 3 | filter mode |
 | 4 | 예약 |
-| (t) 5 | 최대 전송 속도: 0 = 예약, 1–250 = 해당 PGN의 초당 메시지 수, 251–254 = ISO 용도, 255 = 속도 제한 없음 |
-| (p) 6–8 | PGN 엔트리 |
-| (d) 9–16 | Desired source NAME (이 PGN을 수용할 CF의 NAME) |
-| (n) 17–24 | NAME qualifier (64-bit 마스크. 비트 1 = 그 비트가 desired NAME과 일치해야 함, 비트 0 = don't care) |
+| 5 (t) | Maximum transfer rate, 최대 전송 속도 |
+| 6~8 (p) | PGN |
+| 9~16 (d) | Desired source NAME, 받아들일 CF의 NAME |
+| 17~24 (n) | NAME qualifier, NAME을 견줄 64비트 마스크 |
 
-바이트 t, p, d, n 묶음은 엔트리 수만큼 반복된다.
+Byte 5부터 24까지의 20바이트, 곧 t, p, d, n을 묶은 것이 엔트리 하나다. 엔트리가 여러 개면 이 묶음을 되풀이하므로, k개일 때 길이는 4 + 20k바이트가 된다. 하나만 넣어도 24바이트라서 이 명령은 언제나 TP로 간다.
 
-:::details filter database 접근 예 (Table 5)
-오프보드 진단 도구(SA = 249)가 tractor ECU(SA = 240)의 filter database에서, implement로 가는 방향(port 1 → port 2)에서 필터링 중인 PGN 목록을 요청하는 시나리오다.
+최대 전송 속도(Byte 5)의 값은 다음과 같다.
 
-| 구분 | PRI | EDP | DP | PF | DA | SA | Control code | Port pair | Filter mode | PGN | 예약 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| N.MFDB_Request | 110 | 0 | 0 | 237 | 240 | 249 | 0 | 12₁₆ | FF₁₆ | FFFFFF₁₆ | FFFF₁₆ |
-| N.MFDB_Response | 110 | 0 | 0 | 237 | 249 | 240 | 1 | 12₁₆ | 00₁₆ | 00FEE3₁₆ | FFFF₁₆ |
+| 값 | 최대 전송 속도 |
+|---:|---|
+| 0 | 예약 |
+| 1~250 | 이 PGN을 1초에 보낼 메시지 수 |
+| 251~254 | ISO용 |
+| 255 | 속도를 줄이지 않음 |
 
-응답을 해석하면: filter mode 0(block)이고 차단 중인 유일한 메시지는 engine configuration(00FEE3₁₆)이다.
+예를 들어 1초에 10번 오는 메시지를 2번만 넘기려면 2를 적는다.
 
-<strong>포트 방향 주의</strong>: ISO 11783-9:2012 4.1.2는 TECU의 port 1을 implement 버스, port 2를 tractor 버스로 정하고, 이 문서의 Figure 1도 TECU의 P1을 implement 쪽, P2를 tractor 쪽에 둔다. 그 규칙대로라면 port pair 12₁₆(From 1 → To 2)은 implement → tractor 방향이고, tractor 데이터를 implement 쪽으로 막는 필터는 21₁₆이다. 원문 예시의 "implement로 가는 방향(port 1 → port 2)"은 이 포트 번호 규칙과 어긋난다.
+### 네트워크 토폴로지 정보 (6.7)
+
+#### 포트별 주소 목록을 만드는 방법 (6.7.1)
+
+이 표준을 따르는 NIU는 다른 CF에 transparent해야 하므로, CF는 건너편에 무엇이 있는지 모르는 채로 통신한다. 그런데 데이터베이스를 제대로 설정하려면 네트워크가 어떻게 이어져 있는지 알아야 할 때가 있다. 6.7.2의 메시지는 그 빠진 정보를 NIU에서 얻는 수단이다.
+
+NIU도 누가 어디에 있는지 모르면 답할 수 없다. 그래서 NIU는 먼저 지금 어떤 주소를 누가 쓰는지 묻는 Request for Address Claimed를 보낸 다음, 포트마다 연결된 주소의 목록을 만들어야 한다. 이 요청의 타임아웃은 NIU 하나를 지나는 지연에 CF가 응답하는 시간을 더한 300 ms다.
+
+이렇게 만든 목록의 포트 번호는 그 주소가 NIU의 어느 포트 쪽에 있는지만 알려 준다. NIU가 여러 대면 그 주소가 바로 옆 세그먼트가 아니라 다른 NIU를 지난 먼 세그먼트에 있을 수도 있다. 그래서 어느 세그먼트에 있는지 가리려면 NIU마다 응답을 받아 견주어야 한다.
+
+예를 들어 세그먼트 1, 2, 3이 있고 브리지 X가 1과 2를, 브리지 Y가 2와 3을 잇는다고 하자. X가 주소 144를 세그먼트 2 쪽 포트에서 보았다고 답해도, 그 CF는 2에 있을 수도 3에 있을 수도 있다. Y가 같은 주소를 세그먼트 3 쪽 포트에서 보았다고 답하면 3에 있는 것이다.
+
+#### N.NT_Request와 N.NT_Response (6.7.2.1, 6.7.2.2)
+
+::: warning 새 설계에는 권장하지 않는다
+새로 만들 때는 이 두 메시지 대신, NAME까지 함께 알려 주는 N.NTX_Request와 N.NTX_Response(6.7.2.3, 6.7.2.4)를 쓴다.
 :::
 
-### Network topology information (6.7)
+브리지는 주소 클레임을 양쪽에 모두 넘기므로, 클레임만 보아서는 CF가 어느 세그먼트에 있는지 알 수 없다. 이 두 메시지로 NIU 포트에 연결된 주소의 목록을 묻고 답하면, 어느 포트가 어느 세그먼트에 붙어 있는지 알아낼 수 있다. 이처럼 port pair의 양쪽이 같은 주소 공간일 때, NIU를 기준으로 포트가 놓인 모양을 알아내는 데 쓴다.
 
-이 표준을 따르는 모든 NIU는 다른 CF에게 transparent해야 한다. 그런데 database를 제대로 설정하려면 네트워크 토폴로지 지식이 필요할 수 있으므로, 그 빠진 정보를 얻기 위한 메시지가 정의돼 있다.
+| 메시지(function) | Byte 3부터 | 길이 |
+|---|---|---|
+| N.NT_Request (64) | 예약, 모두 `FF` | 8바이트 |
+| N.NT_Response (65) | Byte 3~n 주소, 하나에 1바이트 | 가변 |
 
-데이터 바이트의 하위 니블에 담기는 포트 번호로 NIU 포트에 연결된 주소를 식별한다. 네트워크에 NIU가 여러 개면 하나의 응답만으로는 source address가 어느 포트에 있는지 확정할 수 없다. 특정 source address는 원격 버스 세그먼트에 있을 수 있으므로, 각 NIU의 응답을 비교해 어느 local 버스 세그먼트에 해당 주소가 있는지 판별해야 한다. NIU는 먼저 request-for-address-claim을 수행한 뒤 포트별 source address 목록을 구축해야 한다.
+Byte 2에는 방향이 아니라 포트 하나만 적으면 된다. 그래서 하위 니블(Bit 4~1)에 포트 번호를 넣고 상위 니블(Bit 8~5)은 `F`로 채운다.
 
-:::tip 주소 요청 타임아웃
-address request의 타임아웃은 <strong>300 ms</strong>를 쓴다. NIU 1단 지연 + CF 응답 시간을 합한 값이다.
-:::
+#### N.NTX_Request (6.7.2.3)
 
-#### N.NT_Request / N.NT_Response (6.7.2.1, 6.7.2.2): 구형, 신규 설계 비권장
+라우터는 주소 클레임을 넘기지 않으므로, CF는 라우터 너머에 누가 있는지 본 적이 없다. N.NTX_Request는 이처럼 물어볼 세그먼트의 주소 공간이 요청하는 CF와 다를 때, NIU 포트에 연결된 주소와 NAME을 함께 묻는 메시지다. connection을 맺을 상대도 이렇게 받은 목록에서 찾는다(6.9.2).
 
-N.NT_Request(function 64)는 NIU 포트의 source address 목록을 요청한다. port pair가 <strong>같은 주소 공간</strong>을 공유할 때, NIU 기준 포트들의 물리적 배치·토폴로지를 파악하려는 용도다. bridge의 경우 address claim이 NIU 양쪽에 다 나타나므로, 어느 포트가 어느 세그먼트에 속하는지 이 메시지로 알아낼 수 있다.
+function code는 66이고 길이는 8바이트다. Byte 2는 N.NT_Request와 같은 모양이지만, 하위 니블에 적는 포트 번호는 0~14만 되고 15(global)로는 요청할 수 없다. 나머지 Byte 3~8은 예약이라 `FF`로 채운다. 예를 들어 포트 2의 목록을 요청하는 데이터는 `42 F2 FF FF FF FF FF FF`다.
 
-| 메시지 | 구조 |
-| --- | --- |
-| N.NT_Request (function 64, CF→NIU, 8바이트) | Byte 1 = 64, Byte 2: bits 3–0 = 포트 번호·bits 7–4 = F₁₆, Byte 3–8 = FF₁₆ |
-| N.NT_Response (function 65, NIU→CF, 가변) | Byte 1 = 65, Byte 2: bits 3–0 = 포트 번호·bits 7–4 = F₁₆, Byte 3–n = source address 엔트리들 |
+#### N.NTX_Response (6.7.2.4)
 
-:::warning 신규 설계에는 사용하지 말 것
-두 메시지 모두 신규 설계에는 권장되지 않는다. NAME까지 함께 주는 N.NTX(6.7.2.3/6.7.2.4)를 사용한다.
-:::
-
-#### N.NTX_Request (6.7.2.3, function 66)
-
-NIU 포트의 source address와 그에 연결된 NAME 목록을 요청한다. 조회 대상 세그먼트가 요청자와 <strong>다른 주소 공간</strong>일 때(즉 NIU가 그 port pair에 대해 router로 동작할 때) 사용한다. 이 경우 요청자는 대상 세그먼트의 address claim을 직접 본 적이 없기 때문이다. global 포트 번호로는 요청할 수 없다.
+NIU는 그 포트에 붙은 세그먼트의 주소와 NAME을 모두 담아 답하며, 자기가 그 세그먼트에서 클레임한 주소와 NAME도 빼지 않는다.
 
 | 바이트 | 내용 |
-| --- | --- |
-| 1 | Message function = 66 |
-| 2 | bits 3–0 = 요청 포트 번호(0–14), bits 7–4 = F₁₆ |
-| 3–8 | 예약, FF₁₆ |
+|---|---|
+| 1 | function = 67 |
+| 2 | 하위 니블 포트 번호(0~14), 상위 니블 `F` |
+| 3 | 담은 쌍의 개수(Port_Num) |
+| 4 | 첫 번째 주소 |
+| 5~12 | 첫 번째 주소의 NAME |
+| 13 | 두 번째 주소 |
+| 14~21 | 두 번째 주소의 NAME |
 
-8바이트, CF → NIU, destination-specific.
+주소 1바이트와 NAME 8바이트를 묶은 9바이트가 쌍 하나이고, Byte 3에 적은 개수만큼 되풀이된다. Byte 3의 이름이 Port_Num이라 포트 번호로 읽기 쉽지만 쌍의 개수다. 쌍이 k개면 길이가 3 + 9k바이트이므로, CF가 하나만 있어도 12바이트가 되어 TP로 간다.
 
-#### N.NTX_Response (6.7.2.4, function 67)
+### NIU parametric (6.8)
 
-지정 포트에 연결된 네트워크 세그먼트의 source address와 NAME 전체 엔트리를 반환한다. <strong>그 세그먼트에서 NIU 자신이 claim한 주소와 NAME도 포함</strong>한다.
+#### 두 종류의 parametric과 번호 (6.8.1)
 
-| 바이트 | 내용 |
-| --- | --- |
-| 1 | Message function = 67 |
-| 2 | bits 3–0 = 요청 포트 번호(0–14), bits 7–4 = F₁₆ |
-| 3 | 현재 포트에서 보고하는 source address/NAME 쌍 개수(Port_Num) |
-| 4 | 첫 번째 source address |
-| 5–12 | 첫 번째 source address의 NAME |
-| 13, 14–21, … | 두 번째 이후 쌍. 9바이트(SA 1 + NAME 8) 단위로 Port_Num개 반복 |
+NIU가 얼마나 바쁜지, 메시지를 잃고 있지는 않은지는 NIU에 물어 알 수 있다. 이때 NIU가 알려 주는 상태와 통계 값이 parametric이다. NIU 전체의 값은 general parametric 메시지(128~130)로, port pair 하나의 값은 specific parametric 메시지(131~133)로 묻는다. 값에 따라 어느 한쪽에만 적용되기도 하고 양쪽에 다 적용되기도 한다.
 
-가변 길이, NIU → CF, destination-specific.
+값마다 1바이트 번호(parametric identifier)가 붙어 있어서, 요청에는 알고 싶은 번호를 나열하고 응답에는 그 순서대로 값만 담는다. 번호와 값의 길이가 모두 정해져 있으므로 사이에 구분자를 둘 필요가 없다. 응답을 받기 전에는 같은 주소에 다음 요청을 보낼 수 없지만, 요청 하나로 여러 값을 한꺼번에 물을 수 있다.
 
-### NIU parametrics (6.8)
+번호를 고르는 대신 0을 적으면 전체 목록이 번호 순서대로 온다. 언제나 이렇게 요청하는 것이 권장된다. 0은 요청에만 쓰는 번호라 응답에는 나오지 않고, 17~255는 ISO가 나중에 배정하려고 예약해 두었다.
 
-NIU의 상태(status)·통계(statistics)에 접근하는 message function은 두 세트다. NIU 전체에 적용되는 항목은 <strong>general parametric</strong> 메시지로, 특정 port pair에 적용되는 항목은 <strong>specific parametric</strong> 메시지로 접근한다. 유효 값 범위는 ISO 11783-7 규약을 따르며, 모든 비트가 1이면 "not available"이다. parametric identifier는 각 1바이트다.
+그 사이의 1~16은 리셋할 수 있는지에 따라 둘로 나뉜다. 리셋할 수 없는 값은 열 가지로, 1~7은 NIU의 크기와 성능이고 14~16은 가동 시간과 구성이다.
 
-- 응답 목록의 parametric 순서는 요청 목록의 identifier 순서와 같다. 모든 parametric과 identifier가 고정 길이라 구분자가 필요 없다.
-- 한 주소에 대해 응답을 받은 후에야 다음 요청을 보낼 수 있지만, 요청 하나로 여러 parametric을 물을 수 있다.
-- <strong>항상 Parameter 0으로 요청하는 것이 권장</strong>된다. 전체 목록이 번호 순으로 반환된다.
+| 번호 | 값 | 단위 | 길이(바이트) |
+|---:|---|---|---:|
+| 1 | 버퍼 크기 | 바이트 | 2 |
+| 2 | filter database 최대 크기 | 바이트 | 2 |
+| 3 | filter database 엔트리 수 | 개 | 2 |
+| 4 | 최대 수신 메시지 수 | 초당 개수 | 2 |
+| 5 | 최대 forwarding 메시지 수 | 초당 개수 | 2 |
+| 6 | 최대 filtering 메시지 수 | 초당 개수 | 2 |
+| 7 | 최대 transit delay | ms | 2 |
+| 14 | 전원 리셋 뒤 가동 시간 | s | 4 |
+| 15 | 포트 수 | 개 | 1 |
+| 16 | NIU Type | 유형 번호 | 1 |
 
-#### NIU parametrics 목록 (Table 6)
+4~7은 NIU가 해낼 수 있는 한계를 알리는 값이며, 그 가운데 5, 6, 7이 4.1.1에서 본 성능 기준 셋과 짝을 이룬다.
 
-| Parametric ID | 바이트 수 | 리셋 가능 | 정의 |
-| --- | --- | --- | --- |
-| 0 | N/A | - | 전체 파라미터를 번호 순으로 요청 (응답에는 쓰이지 않음) |
-| 1 | 2 | - | Buffer size (bytes) |
-| 2 | 2 | - | Maximum filter database size (bytes) |
-| 3 | 2 | - | Number of filter database entries |
-| 4 | 2 | - | 초당 최대 수신 메시지 수 |
-| 5 | 2 | - | 초당 최대 forwarding 메시지 수 |
-| 6 | 2 | - | 초당 최대 filtering 메시지 수 |
-| 7 | 2 | - | Maximum transit delay time (ms) |
-| 8 | 2 | Yes | Average transit delay time (ms) |
-| 9 | 2 | Yes | 버퍼 오버플로로 유실된 메시지 수 |
-| 10 | 2 | Yes | transit delay 초과 메시지 수 |
-| 11 | 2 | Yes | 초당 평균 수신 메시지 수 |
-| 12 | 2 | Yes | 초당 평균 forwarding 메시지 수 |
-| 13 | 2 | Yes | 초당 평균 filtering 메시지 수 |
-| 14 | 4 | - | 마지막 power-on reset 이후 uptime (s) |
-| 15 | 1 | - | 포트 수 |
-| 16 | 1 | - | NIU Type |
-| 17–255 | N/A | - | ISO 향후 할당 예약 |
+리셋할 수 있는 통계는 여섯 가지이고, 모두 마지막으로 리셋한 뒤부터 실제로 재거나 센 값이다.
 
-파라미터 정의 공통 사항: 1바이트 초과 데이터는 ISO 11783-7의 바이트 순서 규약을 따르고, 값 범위 규약도 ISO 11783-7을 따른다(별도 명시가 없는 한). 2바이트 파라미터의 데이터 범위는 0~64 255, 분해능은 1 단위/bit·offset 0이다(예: transit delay는 1 ms/bit). 파라미터에 따라 NIU 전체용, 특정 port pair용, 또는 둘 다일 수 있다.
+| 번호 | 값 | 단위 | 길이(바이트) |
+|---:|---|---|---:|
+| 8 | 평균 transit delay | ms | 2 |
+| 9 | 버퍼가 넘쳐 잃은 메시지 수 | 개 | 2 |
+| 10 | transit delay 초과 메시지 수 | 개 | 2 |
+| 11 | 평균 수신 메시지 수 | 초당 개수 | 2 |
+| 12 | 평균 forwarding 메시지 수 | 초당 개수 | 2 |
+| 13 | 평균 filtering 메시지 수 | 초당 개수 | 2 |
 
-주요 파라미터 보충:
+9와 10이 늘고 있다면 NIU가 버스 부하를 감당하지 못한다는 신호로 볼 수 있다(추론).
 
-- <strong>Parametric 14 (uptime)</strong>: 4바이트, 1 s/bit, 범위 0~4 211 081 215초. 이전 판(2001)에서 정의가 바뀌어 SAE J1939-31과 조화된 항목이다.
-- <strong>Parametric 15 (포트 수)</strong>: 1바이트, 범위 2~14. 이 파라미터는 F₁₆(Not Available) 외의 모든 값 상태를 유효 데이터로 쓴다.
-- <strong>Parametric 16 (NIU Type)</strong>: port pair마다 다른 타입을 신고할 수 있다. 값 배정은 다음과 같다(Table 7).
+#### 값의 범위와 정의 (6.8.2)
 
-| 값 | 정의 |
-| --- | --- |
-| 0 | None (해당 port pair에 상호작용 없음) |
-| 1 | Repeater |
-| 2 | Bridge |
-| 3 | Router |
-| 4 | Gateway |
-| 5 | Tractor ECU |
-| 6–249 | 예약 |
-| 250 | Multiple (타입이 다른 port pair가 여럿일 때 general parametric에서 사용) |
-| 251–255 | 예약 |
+응답에 담기는 값은 모두 측정값(Measured), 곧 NIU가 지금 상태를 재거나 세어 알리는 값이다. NIU Type을 빼면 분해능이 1이고 오프셋이 0이라서, 읽은 숫자가 그대로 위 표의 단위로 된 값이 된다. 2바이트 이상인 값은 ISO 11783-7의 바이트 순서대로 낮은 자리 바이트부터 온다.
 
-:::info Repeater/Bridge 값의 전제
-Repeater·Bridge 값은 repeater가 네트워크 통신용 주소를 claim한 경우에만 쓸 수 있다. 이 타입들은 transparent할 수 있어서 다른 CF가 그 존재 자체를 모를 수 있다.
-:::
+유효한 범위도 따로 적은 것이 없으면 ISO 11783-7의 규약을 따른다. 그래서 2바이트 값은 0~64,255, 4바이트 값은 0~4,211,081,215까지만 쓴다. 비트가 모두 1인 값은 줄 수 있는 값이 없다는 뜻(not available)이다. 그 사이의 값이 무엇을 뜻하는지는 [23장](/study/isobus/23-implement-messages-basics)에 있다.
+
+14, 15, 16번은 따로 알아 둘 것이 있다. 14번은 NIU가 마지막으로 전원 리셋(power on reset)된 뒤 동작한 총시간인데, 1판과 정의가 달라져 지금은 SAE J1939-31과 같다.
+
+15번은 포트 수다. NIU에는 포트가 둘 이상 있고 배정할 수 있는 포트 번호는 1~14이므로 범위도 2~14다. 이 값에서는 `F`(15)만 값이 없다는 표시로 남겨 두고, 나머지는 모두 유효한 값으로 쓴다.
+
+16번 NIU Type은 NIU가 스스로 밝히는 자기 유형이며, port pair마다 다른 유형을 알릴 수도 있다. 1바이트로 나타낼 수 있는 256가지 상태 가운데 0~250을 쓴다.
+
+| 값 | NIU Type |
+|---:|---|
+| 0 | 없음, 그 port pair 사이에 오가는 것이 없음 |
+| 1 | 리피터 |
+| 2 | 브리지 |
+| 3 | 라우터 |
+| 4 | 게이트웨이 |
+| 5 | 트랙터 ECU |
+| 6~249 | 예약 |
+| 250 | 여러 유형(Multiple) |
+| 251~255 | 예약 |
+
+port pair마다 유형이 다른 NIU는 general parametric으로 물었을 때 유형 하나로 답할 수 없으므로 250으로 답한다. 리피터와 브리지는 transparent할 수 있어서, 다른 CF가 네트워크에 그런 장치가 있는 줄 모를 수도 있다. 그래서 1과 2는 그 장치가 네트워크에서 통신하려고 주소를 클레임했을 때만 쓸 수 있다.
 
 #### General parametric 메시지 (6.8.3)
 
-<strong>N.GP_Request (function 128, CF→NIU)</strong>: parametric 1개 이상 요청. parametric 0을 요청하면 전체 목록이 반환된다. 8바이트 초과면 transport protocol 사용, 7개 미만 요청 시 남는 바이트는 FF₁₆. identifier는 오름차순으로 나열해야 한다.
+NIU 전체의 값을 묻는 메시지, 답하는 메시지, 통계를 지우는 메시지가 하나씩 있다. Byte 1에는 모두 function code가 들어간다.
 
-| 바이트 | 내용 |
-| --- | --- |
-| 1 | Message function = 128 |
-| 2–n | Parametric identifier, 바이트당 1개 |
+| 메시지(function) | Byte 2부터 | 길이 |
+|---|---|---|
+| N.GP_Request (128) | Byte 2~n 번호, 하나에 1바이트 | 가변 |
+| N.GP_Response (129) | Byte 2~n 값, 요청한 순서 | 가변 |
+| N.GP_Reset_Statistics (130) | Byte 2~8 예약, 모두 `FF` | 8바이트 |
 
-<strong>N.GP_Response (function 129, NIU→CF)</strong>: 요청받은 parametric들을 반환. parametric 0 요청에 대한 응답은 전체 parametric을 번호 순으로 담는다. 반환 목록이 기대보다 짧으면, NIU가 목록의 추가 항목을 알지 못해 마지막으로 아는 파라미터에서 멈췄다는 뜻이다.
+요청에는 번호를 작은 것부터 차례로 적어야 하고, 번호가 7개보다 적으면 남는 바이트를 `FF`로 채운다. 응답도 8바이트보다 짧으면 `FF`로 채운다. 요청이든 응답이든 8바이트를 넘으면 TP로 보낸다.
 
-| 바이트 | 내용 |
-| --- | --- |
-| 1 | Message function = 129 |
-| 2, 3 | 첫 번째 요청 parametric |
-| 4–n | 나머지 요청 parametric들 |
+응답에서는 첫 번째 값이 Byte 2와 3에, 나머지 값이 Byte 4부터 온다. 다만 이것은 첫 번째 값이 2바이트일 때의 자리다. 14, 15, 16번은 길이가 다르므로, 값마다 정해진 길이만큼 잘라 가며 읽어야 자리가 어긋나지 않는다(추론).
 
-<strong>N.GP_Reset_Statistics (function 130, CF→NIU, 8바이트)</strong>: Table 6에서 리셋 가능("Yes")으로 표시된 통계 파라미터 전부를 clear하는 명령. 바이트 2–8은 FF₁₆. Acknowledgment Message(PGN 59392)로 확인 응답한다.
+번호 0으로 요청하면 모든 값이 번호 순서대로 와서 길이가 33바이트(1 + 13×2 + 4 + 1 + 1)가 된다. 목록이 그보다 짧다면, 그 NIU가 나중에 추가된 번호를 몰라 마지막으로 아는 값에서 멈춘 것이다.
+
+N.GP_Reset_Statistics는 리셋할 수 있는 통계(8~13)를 모두 지우는 명령이고, 결과는 확인 응답(PGN 59392)으로 돌아온다.
 
 #### Specific parametric 메시지 (6.8.4)
 
-port pair 단위 parametric용이며 구조는 general과 같되 <strong>2번째 바이트에 port pair</strong>(bits 3–0 "To", bits 7–4 "From")가 들어간다.
+port pair 하나의 값을 묻고, 답하고, 통계를 지우는 메시지다. 어느 port pair의 값인지를 Byte 2에 적으므로, 번호나 값은 general보다 한 칸 밀려 Byte 3부터 온다.
 
-| 메시지 | function | 방향 | 구조 |
-| --- | --- | --- | --- |
-| N.SP_Request | 131 | CF → NIU | Byte 1 = 131, Byte 2 = port pair, Byte 3–n = parametric identifier(오름차순, 6개 미만이면 FF₁₆ 패딩) |
-| N.SP_Response | 132 | NIU → CF | Byte 1 = 132, Byte 2 = port pair, Byte 3,4 = 첫 parametric, Byte 5–n = 나머지 |
-| N.SP_Reset_Statistics | 133 | CF → NIU | Byte 1 = 133, Byte 2 = port pair, Byte 3–8 = FF₁₆. PGN 59392로 확인 응답 |
+| 메시지(function) | Byte 3부터 | 길이 |
+|---|---|---|
+| N.SP_Request (131) | Byte 3~n 번호, 하나에 1바이트 | 8바이트 |
+| N.SP_Response (132) | Byte 3~n 값, 요청한 순서 | 가변 |
+| N.SP_Reset_Statistics (133) | Byte 3~8 예약, 모두 `FF` | 8바이트 |
 
-### Connection을 통한 destination-specific 메시지 forwarding (6.9)
+한 칸 밀린 만큼 8바이트에 들어가는 번호는 6개로 줄고, 6개보다 적으면 남는 바이트를 `FF`로 채운다. 표준은 N.SP_Request의 길이를 8바이트로 적으면서도, 8바이트를 넘으면 TP를 쓰라고 설명한다. 이 차이는 "표준 안에서 엇갈리는 곳"에 정리했다.
 
-#### 배경 (6.9.1)
+나머지 규칙은 general과 같다. 번호는 작은 것부터 적어야 하고, 번호 0으로 요청하면 모든 값이 번호 순서대로 온다. 이때 길이는 port pair 1바이트가 더해져 34바이트다. 응답의 첫 번째 값은 Byte 3과 4에, 나머지는 Byte 5부터 온다. 목록이 짧을 때의 뜻과 TP를 쓰는 조건, `FF`로 채우는 규칙도 다르지 않다.
 
-gateway나 router가 implement 서브네트워크를 ISO 11783 implement network에 연결하는 토폴로지에서, 각 서브네트워크 세그먼트는 implement network와 <strong>분리된 자체 주소 공간</strong>을 가진다. 이런 세그먼트에는 센서·액추에이터·저성능 컨트롤러처럼 메인 세그먼트와의 통신량이 적은 CF들이 놓인다.
+N.SP_Reset_Statistics는 그 port pair의 통계 가운데 리셋할 수 있는 것을 모두 지운다. 결과는 여기서도 확인 응답(PGN 59392)으로 돌아온다.
 
-전형적인 router(7.3)는 address translation database를 이용해 주소 공간이 다른 세그먼트 간에 메시지를 라우팅한다. 이 능력 덕분에 서비스 도구가 <strong>한 연결점에서 여러 네트워크 세그먼트를 진단</strong>할 수 있고, 소프트웨어·캘리브레이션 다운로드도 쉬워진다. 여러 세그먼트를 가진 작업기의 CF가 메인 implement network의 VT(virtual terminal)와 통신해야 하는 경우도 예다.
+### Connection으로 목적지 지정 메시지 넘기기 (6.9)
 
-address translation 대신, <strong>CF가 동적으로 설정하는 router</strong>도 있다. 네트워크의 "발견된(discover)" 토폴로지와 NAME이 나타내는 CF 기능을 근거로 connection을 만든다. connection이 맺어진 뒤에는 NIU가 메시지 전달을 알아서 처리하므로, 참여 CF들은 초기 토폴로지 발견·connection 열기 절차 외에는 <strong>기존 소프트웨어 구현을 바꿀 필요 없이</strong> 단일·멀티패킷 destination-specific 메시지를 그대로 쓸 수 있다.
+#### connection이 필요한 까닭 (6.9.1)
 
-#### Connection 수립 절차 (6.9.2)
+작업기 안의 서브네트워크를 게이트웨이나 라우터로 작업기 버스에 이으면, 그 세그먼트는 자기만의 주소 공간을 갖는다. 센서, 액추에이터, 성능이 낮은 제어기처럼 작업기 버스와 주고받을 것이 적은 CF가 이런 세그먼트에 놓인다.
 
-network segment 1의 CF A가 segment 2의 CF C와 통신해야 하는 상황(표준의 Figure 2)의 흐름은 다음과 같다.
+그래도 세그먼트를 넘어 대화해야 할 때가 있다. 서비스 툴을 한 곳에 꽂고 여러 세그먼트를 진단하거나, 소프트웨어나 보정값(calibration)을 내려받을 때가 그렇다. 작업기 안쪽의 CF가 작업기 버스의 VT와 통신해야 할 때도 있다.
 
-| 단계 | 동작 |
-| --- | --- |
-| 1 | CF A가 NIU B에 N.NTX_Request를 보내 network 2에 연결된 CF들의 NAME 목록을 얻는다 |
-| 2 | 목록에서 대상 CF C가 network 2에 있음을 확인하면, NIU B에 connection open을 요청한다 |
-| 3 | NIU B는 forwarding용 connection 정보를 기록하고, network 1에 CF C의 NAME으로 주소를 claim해 <strong>virtual CF C^</strong>를 만든다. 이 주소는 CF C가 network 2에서 claim한 주소와 같을 필요가 없고, network 1에서 사용 가능한 self-configurable 주소 범위에서 고른다 |
-| 4 | NIU는 network 2에도 CF A의 NAME과 가용 주소로 <strong>virtual CF A^</strong>를 claim한다 |
-| 5 | C^의 address claim이 성공하면, CF A는 자기 세그먼트의 여느 주소처럼 C^로 destination-specific 메시지를 보내기 시작한다 |
-| 6 | NIU B는 목적지가 C^인 메시지를 받으면 forwarding 정보를 참조해, source address = A^, destination = CF C로 바꿔 network 2에 재전송한다 |
-| 7 | CF C는 A^에게서 온 메시지로 받아들여 보안 접근 권한 평가, 하드웨어 동작, 필요한 응답·acknowledgement·NACK 송신 등 통상적인 처리를 한다 |
+보통의 라우터는 address translation database에서 넘길 주소를 찾아 이 일을 한다(7.3). 이와 달리 CF가 그때그때 설정하는 라우터도 있다. CF는 네트워크가 어떻게 이어져 있는지 알아낸 다음, NAME에 나타난 상대의 기능을 보고 필요한 connection을 연다. connection이 열리면 메시지를 넘기는 일은 NIU가 맡는다.
 
-connection을 연 CF는, 다른 CF가 그 connection을 붙들고 있지 않는 한 닫을 수도 있다. 같은 CF가 같은 connection을 여러 번 열었어도 <strong>하나의 connection</strong>으로 간주되어 close 명령 한 번으로 닫힌다.
+이 방식을 쓰면 CF의 소프트웨어를 거의 고치지 않아도 된다. 처음에 토폴로지를 알아내고 connection을 여는 절차만 더하면 된다. 그 뒤로는 목적지를 정해 보내는 메시지를, 한 프레임짜리든 여러 프레임짜리든 쓰던 대로 주고받는다.
 
-#### 다중 connection (6.9.3)
+#### connection을 여는 순서 (6.9.2)
 
-- CF A가 CF C에 이어 network 2의 CF D에도 연결하는 경우(Figure 3): A^가 이미 network 2에 존재하므로 재사용하고, D^의 주소만 network 1에 추가로 claim한다. 첫 connection이 닫히지 않았으므로 A^는 C^·D^ 양쪽으로 메시지를 forwarding한다.
-- network 1의 다른 CF F가 같은 CF C에 연결하는 경우(Figure 4): F가 C^로 메시지를 보내면 등록된 open connection이 없으므로 ISO 11783-3에 정의된 <strong>Access Denied</strong> control byte로 acknowledge된다. F는 CF C와의 connection open을 요청해야 하며, 그 결과 network 2에 F^가 세워지고 network 1의 C^는 재사용된다. 이후 F가 C^로 보낸 메시지는 CF C로 forwarding된다.
-- 한 네트워크 세그먼트에서 이미 claim된 주소는 추가 connection을 열 때 다시 claim할 필요가 없다.
-- 이 절차를 반복하면 network 2에 있는 또 다른 NIU의 포트 너머 CF들도 알아낼 수 있고, 그렇게 <strong>네트워크 전체의 최말단 세그먼트까지</strong> 탐색할 수 있다(Figure 5의 멀티 세그먼트 예: A가 NIU E 너머 network 3의 G까지 G^^로 연결).
+주소 공간이 서로 다른 두 세그먼트를 네트워크 1과 네트워크 2라고 하고, 그 사이를 NIU B가 잇는다고 하자. 두 네트워크의 CF는 모두 주소 클레임을 마쳤고, B는 양쪽에서 하나씩 주소를 클레임해 두었다. 이제 네트워크 1의 CF A가 네트워크 2의 CF C와 통신하려 한다.
 
-#### Connection 요구사항 (6.9.4)
+이때 오가는 메시지를 아래 그림에 순서대로 그렸다. 이름 뒤의 `^`는 NIU가 세운 virtual CF라는 표시이고, 주소는 예시 값이다.
 
-두 네트워크 세그먼트 간 connection을 수립하는 NIU는 다음을 지켜야 한다.
+![CF A의 요청으로 NIU B가 virtual CF C^와 A^를 세우고 DM2 요청과 응답을 넘기는 순서](/images/study-isobus/13-niu-connection-light.png)
+![CF A의 요청으로 NIU B가 virtual CF C^와 A^를 세우고 DM2 요청과 응답을 넘기는 순서](/images/study-isobus/13-niu-connection-dark.png)
 
-1. 한 번 열린 connection은 현재 power cycle 동안, 또는 처음 연 CF가 닫을 때까지 유지되어 메시지를 계속 주고받을 수 있다.
-1. transport protocol이 필요한 메시지도 보낼 수 있다. NIU는 transport 세션 타이밍 요구를 지킬 만큼 충분히 작은 지연으로 재전송해야 한다.
-1. 세그먼트 간 virtual connection 수는 NIU의 유지 능력과 세그먼트당 총 253개 CF 주소 한계로만 제한된다. self-configurable 주소는 <strong>128~247</strong>만 사용할 수 있다.
-1. virtual CF는 원본 CF와 같은 NAME을 갖되, 나타나는 네트워크에서의 source address는 원본과 같아도 되고 달라도 된다.
-1. open connection에 참여 중인 CF가 어떤 이유로든 주소를 바꾸면, NIU는 이를 추적해 connection 정보를 갱신해야 한다.
-1. open connection에 참여 중인 CF가 NAME의 일부라도 바꾸려면 <strong>먼저 자신의 open connection을 모두 닫아야</strong> 한다. 닫지 않고 바꾸면 NIU가 예측 불가능하게 동작할 수 있다. 새 NAME과 주소로 새 connection을 수립해야 한다.
-1. open connection의 CF가 어떤 이유로든 address claim을 재전송하면, NIU도 virtual CF의 서브네트워크에서 해당 주소로 address claim을 보내야 한다.
-1. open connection의 CF가 주소를 claim하지 못해 CANNOT claim을 보내면, NIU는 virtual connection을 닫고 virtual CF의 서브네트워크에 CANNOT claim을 보내야 한다.
-1. 한 네트워크 세그먼트에서 하나의 CF에 대한 virtual 표현은 <strong>하나만</strong> 존재해야 한다. 그 virtual CF가 여러 connection에 연관될 수는 있다.
-1. connection을 닫아도 virtual CF가 네트워크에서 제거되지는 않는다. 그 virtual CF가 관련된 <strong>모든 connection이 닫힐 때까지</strong> 연결 상태를 유지한다.
-1. NIU가 다른 네트워크 세그먼트(port pair)의 NAME·주소 테이블을 보고할 때, 그 세그먼트에서의 자기 자신의 NAME·주소도 함께 보고해야 한다.
+위에서부터 차례로 읽으면 다음과 같다.
 
-virtual CF는 다른 CF들에게 보통 CF처럼 보이므로, connection을 열지 않은 actual CF도 통신을 시도할 수 있다. NIU는 해당 virtual CF에 대한 open connection이 설정되지 않은 CF가 virtual CF로 보낸 메시지를 <strong>NACK해야</strong> 한다. Acknowledge 메시지의 Address Acknowledged(ADD_NACK) 파라미터에 virtual CF의 주소를 담고, control byte는 "access denied"(2)로 설정한다.
+1. A가 B에 N.NTX_Request를 보내, 네트워크 2에 있는 CF의 주소와 NAME 목록을 받는다.
+2. A는 목록에서 C를 확인하고, C와의 connection을 열어 달라고 B에 요청한다(N.OC_Request).
+3. B는 메시지를 넘길 때 쓸 connection 정보를 기록하고, 네트워크 1에 C의 NAME으로 주소를 클레임해 virtual CF C^를 세운다. 이 주소는 CF가 스스로 골라 쓰는 self-configurable 주소(128~247) 가운데 네트워크 1에서 비어 있는 것이다. C가 네트워크 2에서 쓰는 주소와 같을 필요는 없다.
+4. B는 네트워크 2에도 A의 NAME과 비어 있는 주소로 virtual CF A^를 세운다.
+5. A는 C^의 주소 클레임이 성공한 것을 보고, 같은 세그먼트의 다른 CF에게 하듯 C^에게 목적지 지정 메시지를 보낸다.
+6. B는 C^ 앞으로 온 메시지를 받으면 기록해 둔 정보를 찾아, SA를 A^로, DA를 C로 바꿔 네트워크 2에 다시 보낸다.
+7. C는 A^가 보낸 메시지로 알고 평소처럼 처리한다. 접근 권한을 따지고, 하드웨어를 움직이고, 필요하면 메시지나 확인 응답, NACK으로 답한다.
 
-ISO 11783-3:2018 5.4.5는 Acknowledgement의 Byte 5(address acknowledge)에 요청을 보낸 CF의 주소(PS 필드의 복사)를 넣는다고 정한다. 이 절의 virtual CF 주소 규정과 다르므로, 수신 측은 Byte 5만으로 판단하지 말고 control byte와 Byte 6~8의 PGN으로 거절 대상을 가리는 편이 안전하다(해석).
+그림에서 A가 보낸 것은 C에게 이전 고장 기록인 DM2를 달라는 요청이다([28장](/study/isobus/28-diagnostics-dm-fmi)). C의 응답은 같은 길을 거꾸로 지나, 네트워크 1에서는 C^가 보낸 것으로 나타난다. 열기 요청에 대한 응답(N.OC_Response)은 그림에 없다. 이 응답이 C^의 주소 클레임보다 먼저 오는지 나중에 오는지는 표준이 정하지 않는다.
 
-#### Connection 메시지 (6.9.5)
+다 쓴 connection은 연 CF가 닫을 수 있지만, 다른 CF가 그 connection을 붙들고 있으면 닫지 못한다. 같은 CF가 같은 connection을 여러 번 열었다면 하나로 치므로 닫기 명령도 한 번이면 된다.
 
-:::warning function code 표기 불일치
-Table 2(6.5.2)에는 192 = open 요청, 193 = open 응답, 194 = close 요청, 195 = close 응답으로 정리돼 있으나, 6.9.5의 개별 메시지 정의에는 192 = N.OC_Request, 193 = N.CC_Request, 194 = N.OC_Response, 195 = N.CC_Response로 적혀 있다. 원문 자체의 불일치이므로 구현 시 상호 운용 대상과 해석을 맞춰야 한다.
-:::
+#### 여러 connection을 다루는 방법 (6.9.3)
 
-<strong>N.OC_Request (function 192)</strong>: 다른 네트워크 세그먼트로의 connection open 요청. 요청 CF가 NIU로 보내며, 목적지 세그먼트의 port pair와 목적지 세그먼트에 있는 원하는 CF의 NAME을 담는다. 10바이트라 Transport Protocol을 사용한다.
+connection이 늘어난다고 virtual CF까지 매번 새로 세우지는 않는다. 이미 세워 둔 것은 다시 쓰고, 한 세그먼트에서 이미 클레임한 주소도 다시 클레임할 필요가 없다. 다음 세 경우를 보면 분명해진다.
+
+첫째는 A가 C에 이어 네트워크 2의 CF D와도 connection을 여는 경우다. 네트워크 2에는 A^가 이미 있으므로 그대로 쓰고, 네트워크 1에 D^의 주소만 새로 클레임한다. 첫 connection을 닫지 않았으니 A^는 이제 C^와 D^ 두 상대의 메시지를 모두 맡는다.
+
+둘째는 네트워크 1의 다른 CF F가 같은 C와 통신하려는 경우다. F에게도 C^가 보이지만, connection 없이 말을 걸면 C^는 Access Denied 확인 응답으로 거절한다. F도 목록을 받아 C와의 connection을 따로 요청해야 한다. connection이 열리면 네트워크 2에 F^가 새로 생기고, 네트워크 1의 C^는 그대로 다시 쓴다. 이때 C^의 주소 클레임을 한 번 더 보내도 되지만 꼭 필요하지는 않다. 이제 F가 C^에게 보낸 메시지도 C에게 넘어간다.
+
+셋째는 상대가 NIU를 두 번 건너야 하는 곳에 있는 경우다. 네트워크 2와 네트워크 3을 NIU E가 잇고, A가 찾는 CF G가 네트워크 3에 있다고 하자. A는 앞에서 본 절차를 NIU마다 되풀이한다.
+
+1. A가 B에서 네트워크 2의 목록을 받아 E를 찾고, E와의 connection을 연다. 네트워크 1에 E^가 생긴다.
+2. A가 E^에게 N.NTX_Request를 보내 네트워크 3의 목록을 요청한다. B가 이 요청을 E에게 넘기고, E의 응답에 G가 들어 있다.
+3. A가 E^에게 G와의 connection을 요청한다. E는 네트워크 2에 G^를, 네트워크 3에 A^^를 세운다.
+4. A가 B에서 네트워크 2의 목록을 다시 받는다. 이번에는 G^가 들어 있다.
+5. A가 B에 G^와의 connection을 요청한다. B는 네트워크 1에 G^^를 세운다.
+6. A가 G^^에게 보낸 메시지는 B와 E를 차례로 지나 G에게 닿고, 응답은 그 길을 거꾸로 온다.
+
+`^`가 하나 늘 때마다 NIU를 하나 더 건넌 virtual CF라는 뜻이다. 이렇게 되풀이하면 네트워크의 가장 먼 세그먼트까지 찾아갈 수 있다.
+
+#### connection을 맺는 NIU가 지킬 조건 (6.9.4)
+
+두 세그먼트 사이에 connection을 맺어 주는 NIU가 채워야 할 조건은 열한 가지다. 번호는 표준의 번호와 같다.
+
+1. 한번 열린 connection은 지금의 전원 사이클이 끝나거나, 처음 연 CF가 닫을 때까지 이어진다. 그동안 두 CF는 계속 이 방식으로 메시지를 보낼 수 있다.
+2. TP가 필요한 메시지도 보낼 수 있다. NIU는 TP 세션의 시간 조건을 지킬 만큼 짧은 지연으로 다시 보내야 한다.
+3. connection의 수는 NIU가 유지할 수 있는 능력과, 세그먼트마다 CF 주소가 모두 253개라는 한계로만 제한된다. 쓸 수 있는 self-configurable 주소는 128~247뿐이다.
+4. virtual CF는 원래 CF와 NAME이 같지만, SA는 같아도 되고 달라도 된다.
+5. 참여한 CF의 주소가 어떤 까닭으로든 바뀌면, NIU가 그 변화를 따라가 connection 정보를 고쳐야 한다.
+6. 참여한 CF가 NAME을 조금이라도 바꾸려면 먼저 자기의 열린 connection을 모두 닫아야 한다. 닫지 않고 바꾸면 NIU가 어떻게 동작할지 알 수 없다. 바꾼 뒤에는 새 NAME과 주소로 connection을 새로 맺어야 한다.
+7. 참여한 CF가 어떤 까닭으로든 주소 클레임을 다시 보내면, NIU도 virtual CF 쪽 서브네트워크에 그 virtual CF의 주소로 주소 클레임을 보내야 한다.
+8. 참여한 CF가 주소를 얻지 못해 Cannot Claim Address를 보내면, NIU는 connection을 닫고 virtual CF 쪽 서브네트워크에도 같은 메시지를 보내야 한다.
+9. 한 세그먼트에 CF 하나를 대신하는 virtual CF는 하나만 있어야 한다. 그 virtual CF가 여러 connection에 걸려 있을 수는 있다.
+10. connection을 닫아도 virtual CF가 네트워크에서 바로 없어지지는 않는다. 그 virtual CF가 걸린 connection이 모두 닫힐 때까지 남는다.
+11. NIU가 다른 세그먼트(port pair)의 NAME과 주소 목록을 알릴 때는, 그 세그먼트에서 쓰는 자기 NAME과 주소도 함께 알려야 한다.
+
+virtual CF는 다른 CF에게 보통 CF와 똑같아 보이므로, connection을 열지 않은 CF도 말을 걸 수 있다. NIU는 이렇게 열린 connection 없이 온 메시지를 NACK으로 거절해야 한다. 이때 보내는 확인 응답(PGN 59392)에는 정해진 값이 둘 있다. control byte는 2(Access Denied)여야 하고, 주소 칸(ADD_NACK, Byte 5)에는 virtual CF의 주소를 넣어야 한다. 프레임의 예는 [21장](/study/isobus/21-niu-network-layer)에 있다.
+
+#### connection 요청 메시지 (6.9.5.1, 6.9.5.2)
+
+connection을 여는 요청은 N.OC_Request(function 192), 닫는 요청은 N.CC_Request(function 193)다. 둘 다 CF가 NIU에 보내며, 길이가 10바이트라서 TP로 간다. 바이트 배치도 같다.
 
 | 바이트 | 내용 |
-| --- | --- |
-| 1 | Message function = 192 |
-| 2 | Port pair. bits 3–0 "To": connection 대상 CF의 세그먼트에 연결된 NIU 포트, bits 7–4 "From": 요청자 세그먼트에 연결된 포트(local port 0 권장) |
-| 3–10 | "To" 포트에서 연결할 CF의 NAME |
+|---|---|
+| 1 | function = 192 또는 193 |
+| 2, 하위 니블(To) | 상대 CF의 세그먼트에 붙은 포트 |
+| 2, 상위 니블(From) | 요청하는 CF의 세그먼트에 붙은 포트 |
+| 3~10 | To 포트 쪽에서 연결하거나 끊을 CF의 NAME |
 
-요청 CF는 network message의 N.NTX_Request(6.7.2.3)로 목적지 세그먼트의 CF 정체를 먼저 파악해 원하는 CF를 골라야 한다. 이미 활성인 connection과 정확히 일치하는 open 요청이 오면 응답은 평소처럼 보내고 connection 상태는 바뀌지 않는다.
+From 포트에는 local(0)을 쓰는 것이 좋다. 그러면 요청하는 CF가 자기가 붙은 포트의 번호를 몰라도 된다.
 
-<strong>N.CC_Request (function 193)</strong>: connection close 요청. 구조는 N.OC_Request와 같고(10바이트, Transport Protocol) 바이트 3–10은 원격 네트워크에서 분리할 CF의 NAME이다. <strong>connection을 처음 연 CF만</strong> 닫을 수 있으며, 열 때 사용한 것과 같은 NAME을 사용해야 한다.
+열기 요청에는 상대의 NAME이 들어가므로, 먼저 N.NTX_Request(6.7.2.3)로 그 세그먼트의 CF를 알아내 원하는 CF를 고르는 것이 좋다. 이미 열려 있는 connection과 똑같은 요청이 오면 NIU는 평소처럼 응답하고 connection의 상태는 바꾸지 않는다.
 
-<strong>N.OC_Response (function 194)</strong>: open 요청에 대한 NIU의 응답. 8바이트, NIU → 요청 CF.
+닫기 요청은 그 connection을 처음 연 CF가 보내야 하고, 상대 CF의 NAME도 열 때 쓴 것과 같아야 한다.
+
+#### connection 응답 메시지 (6.9.5.3, 6.9.5.4)
+
+NIU는 열기 요청의 결과를 N.OC_Response(function 194)로, 닫기 요청의 결과를 N.CC_Response(function 195)로 알린다. 둘 다 요청한 CF에 보내는 8바이트 메시지이고 바이트 배치도 같다.
 
 | 바이트 | 내용 |
-| --- | --- |
-| 1 | Message function = 194 |
-| 2 | Port pair. bits 3–0 "To": 요청자 세그먼트 쪽 포트(local port 0), bits 7–4 "From": 대상 CF 세그먼트 쪽 포트 |
-| 3 | Status. bits 1,2: 0x01 = 성공, 0x00 = 실패. bits 3–8 예약 |
-| 4 | Failure Reason Code |
-| 5–8 | 예약(FF₁₆) |
+|---|---|
+| 1 | function = 194 또는 195 |
+| 2, 하위 니블(To) | 요청한 CF의 세그먼트에 붙은 포트 |
+| 2, 상위 니블(From) | 상대 CF의 세그먼트에 붙은 포트 |
+| 3 | Status, Bit 2~1이 `01`이면 성공이고 `00`이면 실패 |
+| 4 | Failure Reason Code, 실패 사유 |
+| 5~8 | 예약, `FF` |
 
-| Failure Reason Code | 의미 |
-| --- | --- |
-| 0 | 해당 NAME의 CF를 찾을 수 없음 |
-| 1 | 그 NAME에 대한 connection 수 초과 |
-| 2 | NIU의 connection 수 초과 |
-| 3 | Busy |
-| 4 | 지원하지 않는 요청 타입 |
-| 5–254 | 예약 |
-| 255 | Not available |
+응답은 요청과 반대로 가므로 To와 From도 서로 바뀌고, 이번에는 To 포트에 local(0)을 쓰는 것이 좋다. Byte 3의 Bit 8~3은 예약인데 거기에 넣을 값은 표준이 정하지 않는다. 그래서 결과는 아래 두 비트만 떼어 비교하는 편이 안전하다(추론).
 
-<strong>N.CC_Response (function 195)</strong>: close 요청에 대한 NIU의 응답. 구조는 N.OC_Response와 같다(8바이트, Status + Failure Reason Code).
+실패했을 때 Byte 4에 넣는 사유 코드는 두 응답이 함께 쓴다.
 
-## NIU 유형 (7절)
+| 코드 | 실패 사유 |
+|---:|---|
+| 0 | 그 NAME의 CF를 찾을 수 없음 |
+| 1 | 그 NAME에 맺을 수 있는 connection 수를 넘음 |
+| 2 | NIU가 맺을 수 있는 connection 수를 넘음 |
+| 3 | 바쁨(Busy) |
+| 4 | 지원하지 않는 요청 종류 |
+| 5~254 | 예약 |
+| 255 | 해당 없음(Not available) |
 
-### Repeater (7.1)
+성공했을 때 Byte 4에 넣을 값은 표준이 정하지 않는다.
 
-- 네트워크의 어떤 CF에게도 본질적으로 transparent하다.
-- <strong>같은 데이터 속도</strong>로 동작하는 버스 세그먼트 사이에서, sub-bit-time 간격으로 신호를 재생(regenerate)해 forwarding하며 anti-loopback/lockout을 갖는다.
-- 메시지를 필터링할 수 없으므로 전부 forwarding한다.
-- sub-bit-time 지연으로 동작하므로 최대 transit delay는 <strong>bit time의 10% 미만(250 kbit/s에서 400 ns)</strong>이 좋다. 이렇게 하면 repeater를 가로질러 bit-wise arbitration이 올바르게 일어나면서도 합리적인 전파 지연(케이블 거리)을 허용한다.
-- fault isolation을 제공한다면, 세그먼트의 버스 fault를 감지했을 때 해당 송신기(들)를 비활성화할 수 있다.
+## NIU의 유형 (7절)
 
-:::info 참고
-repeater에는 NIU data management 기능이 정의되지 않는다. 또 일부 물리 계층은 CAN arbitration에 영향을 주는 transit delay 때문에 repeater를 지원할 수 없다.
-:::
+앞에서 본 기능을 어디까지 갖추었느냐에 따라 NIU의 유형이 나뉜다. 유형을 고를 때 견줄 것은 양쪽의 주소 공간을 나누는가, 메시지를 어떻게 거르는가, 얼마나 늦어지는가다.
 
-### Bridge (7.2)
+| 유형 | 주소 공간 | 보통의 filter mode | 최대 지연 권장값 |
+|---|---|---|---|
+| 리피터 | 함께 씀 | 거르지 못함 | 비트 시간의 10% 미만 |
+| 브리지 | 함께 씀 | block | 10 ms |
+| 라우터 | 나눔 | pass | 정하지 않음 |
+| 게이트웨이 | 나눔 | pass | 정하지 않음 |
 
-- 네트워크의 어떤 CF에게도 본질적으로 transparent하다.
-- 버스 세그먼트 간에 forwarding과 <strong>filtering</strong>을 모두 수행하며, 그 과정에서 메시지를 저장한다.
-- filtering으로 각 세그먼트의 버스 트래픽 양을 효과적으로 줄일 수 있다. 응용에 따라 수신 메시지의 일부·전부를 필터링하거나 아예 하지 않을 수 있다.
-- bridge 통과 transit delay가 존재하며 최대치는 응용 의존적이지만, 이 표준이 권장하는 최대 transit delay는 <strong>10 ms</strong>다.
+TECU는 두 버스를 잇는 자리로 정한 유형이라 표에 넣지 않았다.
 
-### Router (7.3)
+### 리피터 (7.1)
 
-- <strong>address claim 메시지는 router를 통과하지 않는다.</strong>
-- 동작 상태에 들어가면 어떤 CF에게도 본질적으로 transparent한 것이 좋다.
-- forwarding·filtering에 더해 한 포트(버스 세그먼트)에서 다른 포트로 <strong>주소를 재매핑(address translation)</strong>할 수 있다.
-- data management 기능은 필수는 아니나, forward·filter·address-translation database 설정의 표준 접근을 위해 지원하는 것이 좋다.
-- address remapping(message routing) 덕분에 서브시스템이 네트워크의 다른 부분에는 <strong>하나의 주소</strong>로 보인다. message filter database는 보통 pass mode(1)로 설정해 특정 엔트리가 있는 메시지 외에는 전부 차단한다. CF가 시스템의 다른 개별 CF(주소)를 알 필요가 없어져 CF 개발이 단순해진다.
-- 다만 address claim이 router를 넘지 못하므로 address-translation map을 제공하는 look-up table이 반드시 있어야 하며, translation·forwarding 지연이 다소 발생한다.
+리피터는 신호를 다시 만들어 건너편으로 내보내는 가장 단순한 NIU다. 데이터 속도가 같은 세그먼트 사이에 놓이며, 비트 하나가 지나가는 시간보다 짧은 간격(sub-bit-time)으로 신호를 되살린다. 자기가 내보낸 신호를 되받아 다시 중계하는 일이 없도록 막는 장치(anti-loopback, lockout)도 갖춘다. 네트워크의 어떤 CF에도 사실상 transparent하다.
 
-### Gateway (7.4)
+신호를 되살릴 뿐이라 메시지를 거를 수는 없고, 들어온 것은 모두 넘긴다. 이때 조심할 것이 지연이다. 중재는 비트마다 이루어지므로, 리피터가 신호를 늦게 내보내면 양쪽의 노드가 올바르게 중재할 수 없다. 그래서 최대 transit delay는 비트 시간의 10%보다 작은 것이 좋다. 비트 시간이 4 µs인 250 kbit/s에서는 400 ns다. 이 정도면 케이블 길이 때문에 생기는 전파 지연에 쓸 여유도 남는다. 물리 계층에 따라서는 transit delay가 CAN 중재에 영향을 주어 리피터를 아예 쓸 수 없기도 하다.
 
-- router의 동작(7.3)에 더해 수행하는 핵심 기능이 <strong>message repackaging</strong>이다.
-- 동작 상태에서는 어떤 CF에게도 본질적으로 transparent한 것이 좋다.
-- 하나 이상의 메시지에서 파라미터들을 꺼내 하나 이상의 "새" 메시지로 재조합할 수 있다. 여러 CF의 파라미터를 묶어 다른 CF가 전송·수신·해석하기 쉽게 만든다.
-- database 기능은 필수는 아니나 forward·filter·address-translation·message-repackaging database 설정의 표준 접근을 위해 지원하는 것이 좋다.
-- router처럼 CF가 서브시스템의 다른 개별 CF(주소)를 몰라도 되므로 CF 개발이 단순해진다. message filter database는 보통 pass mode(1)로 설정한다.
-- translation·repackaging·forwarding 지연이 있으며, repackaging용 database를 포함한 message-building 기능이 필요하다.
+고장 격리(fault isolation)를 제공하는 리피터는 세그먼트에서 버스 고장을 감지하면 송신기를 하나 이상 끌 수 있다. 다른 유형과 달리, 리피터에는 NIU의 데이터 관리 기능이 정의되어 있지 않다.
 
-### Tractor ECU (7.5)
+### 브리지 (7.2)
 
-트랙터 또는 자주식(self-propelled) 작업기에서 implement bus와 tractor bus를 연결하는 특수 NIU다. 상세는 5.1.3, ISO 11783-1, ISO 11783-9를 따른다.
+브리지는 메시지를 저장했다가 거를 것을 거르고 내보내는 NIU다. 얼마나 거를지는 응용에 따라 달라서, 받은 메시지의 일부만 거르기도 하고 모두 거르거나 하나도 거르지 않기도 한다. 거른 만큼 세그먼트마다 지나가는 트래픽이 줄어든다. 네트워크의 어떤 CF에도 사실상 transparent하다.
 
-## 참고 문헌 (Bibliography)
+메시지가 브리지를 지나는 동안에는 transit delay가 생긴다. 얼마까지 되는지는 응용에 따라 다르지만 표준은 최대 10 ms를 권장한다. ISO 11783-3이 응답 타임아웃을 정할 때 브리지 하나의 지연을 최대 50 ms로 잡았으니([11장](/study/isobus/11-j1939-request2-timing)), 권장값을 지키는 브리지라면 넉넉히 그 안에 든다.
 
-ISO 11898-1(CAN data link layer), ISO 11898-2(CAN high-speed medium access unit), SAE J1939, SAE J1939-31(Network Layer)이 참고 문헌으로 실려 있다.
+### 라우터 (7.3)
 
-:::tip 실무 요약
-- 세그먼트 간 전달은 우선순위 기반 큐가 필수이고 단순 FIFO는 금지다.
-- bridge는 block mode(기본 pass) 권장, router·gateway는 pass mode(기본 block)가 전형이다.
-- 같은 주소 공간이면 repeater/bridge(원 주소 유지 forwarding), 다른 주소 공간이면 router/gateway(address translation 또는 connection + virtual CF)를 쓴다.
-- NIU 상태·설정 접근은 전부 PGN 60672(00ED00₁₆) network message 하나로, 1번째 바이트의 function code로 구분한다.
-- 권장 성능 지표: bridge 최대 transit delay 10 ms, repeater는 bit time의 10% 미만, address request 타임아웃 300 ms, network message 반복률 최대 5회/s.
+라우터는 forwarding과 filtering에 더해, 한 포트의 주소를 다른 포트의 주소로 다시 매길 수 있는 NIU다. 이 일을 주소 재매핑(address remapping) 또는 메시지 라우팅이라고 한다. 주소를 다시 매기면 서브시스템 하나가 네트워크의 다른 쪽에는 주소 하나로 보인다. CF가 시스템의 다른 CF와 그 주소를 하나하나 알 필요가 없으므로, CF를 개발하기도 단순해질 수 있다.
+
+대가도 있다. 주소 클레임 메시지가 라우터를 지나가지 못하므로 주소의 대응을 적은 look-up table이 있어야 하고, 주소를 바꿔 넘기는 데 시간이 걸린다.
+
+filter database는 보통 pass mode(1)로 두어, 엔트리가 있는 메시지만 지나가고 나머지는 모두 막히게 한다. 데이터 관리 기능은 필수가 아니지만 지원하는 것이 좋다. 그래야 forward, filter, address translation 데이터베이스를 표준 방법으로 설정할 수 있다. 동작을 시작한 뒤에는 네트워크의 어떤 CF에도 사실상 transparent한 것이 좋다.
+
+### 게이트웨이 (7.4)
+
+게이트웨이는 라우터가 하는 일에 메시지 재포장을 더한 NIU다. 메시지 하나 이상에서 파라미터를 꺼내 새 메시지 하나 이상으로 다시 묶는다. 여러 CF가 따로 보내던 파라미터를 이렇게 한데 모으면, 다른 CF에게 전송하기도 쉽고 그 CF가 받아 해석하기도 쉽다. 라우터와 마찬가지로 CF가 서브시스템의 다른 CF와 그 주소를 하나하나 알 필요가 없어 개발도 단순해질 수 있다.
+
+하는 일이 늘어난 만큼 부담도 있다. 주소를 바꾸고, 다시 묶고, 넘기는 데 시간이 걸리고, 재포장에 쓸 데이터베이스를 갖춘 메시지 조립 기능도 필요하다. filter database는 라우터처럼 보통 pass mode(1)로 두어 엔트리가 있는 메시지만 지나가게 한다.
+
+데이터베이스 기능은 라우터처럼 필수가 아니지만 지원하는 것이 좋다. 표준 방법으로 설정할 데이터베이스에 message repackaging이 하나 더 들어갈 뿐이다. 동작을 시작한 뒤에 네트워크의 어떤 CF에도 사실상 transparent한 것이 좋다는 점도 같다.
+
+### 트랙터 ECU (7.5)
+
+TECU는 트랙터나 자주식 작업기에서 작업기 버스와 트랙터 버스를 잇는 특수한 NIU다. 기본 요구는 5.1.3에 있고, 세부는 ISO 11783-1과 ISO 11783-9가 정한다.
+
+## 표준 안에서 엇갈리는 곳
+
+표준을 그대로 따르려 해도 두 곳의 내용이 달라 하나를 골라야 하는 자리가 있다. 다른 제조사의 장치와 연결할 때 어긋나기 쉬우므로, 상대가 어느 쪽을 따르는지 확인한다.
+
+### connection의 function code (6.5.2와 6.9.5)
+
+번호를 모아 둔 목록은 192부터 차례로 열기 요청, 열기 응답, 닫기 요청, 닫기 응답이라고 적었다. 메시지를 하나씩 정의한 절에서는 열기 요청, 닫기 요청, 열기 응답, 닫기 응답의 차례다. 193과 194의 뜻이 서로 뒤바뀐 셈인데, 어느 쪽이 맞는지는 표준에 적혀 있지 않다.
+
+다행히 받는 쪽은 번호보다 방향과 길이를 먼저 보면 둘을 가릴 수 있다(추론). CF가 NIU에 보낸 10바이트 메시지는 요청이므로, 192면 열기이고 193이나 194면 닫기다. NIU가 CF에 보낸 8바이트 메시지는 응답이므로, 193이나 194면 열기이고 195면 닫기다.
+
+### filter database 예의 방향 (6.6.2.3과 ISO 11783-9:2012 4.1.2)
+
+진단 도구가 TECU에 filter database를 묻는 예는 port pair `0x12`를 쓴다. 포트 1에서 포트 2로 가는 이 방향을, 표준은 작업기로 가는 방향이라고 설명한다. 그런데 ISO 11783-9는 TECU의 포트 1을 작업기 버스, 포트 2를 트랙터 버스로 정했다. Part 4의 네트워크 구성 그림도 P1을 작업기 쪽에 둔다.
+
+이 규칙대로면 `0x12`는 거꾸로 작업기에서 트랙터로 가는 방향이다. 엔진 데이터가 작업기 쪽으로 나가지 않게 막는 필터라면 `0x21`이어야 한다. TECU를 만들 때는 포트 번호 규칙을 따르고, 진단 도구와 방향의 해석을 맞춘다.
+
+### 확인 응답의 주소 칸 (6.9.4와 ISO 11783-3:2018 5.4.5)
+
+connection이 없는 CF를 거절할 때, Part 4는 확인 응답의 주소 칸에 virtual CF의 주소를 넣으라고 한다. 그런데 확인 응답을 정의한 ISO 11783-3은 같은 칸(Byte 5)에 요청을 보낸 CF의 주소를 넣도록 정한다. 확인 응답 프레임의 PS와 같은 값이다. 받는 쪽은 Byte 5만 보고 판단하지 말고, control byte와 Byte 6~8의 PGN으로 무엇이 거절되었는지 가리는 편이 안전하다(추론).
+
+### CF 주소의 수 (5.3과 6.9.4)
+
+5.3은 네트워크의 CF 주소가 이론상 254개라고 하고, 6.9.4의 조건 3은 세그먼트마다 모두 253개라고 한다. 왜 다른지는 표준에 적혀 있지 않다. 주소로 쓸 수 있는 값이 0~253이니 세어 보면 254개지만, 설계할 때 작은 쪽인 253을 한계로 잡으면 어느 쪽으로 읽어도 문제가 없다.
+
+### N.SP_Request의 길이 (6.8.4)
+
+길이는 8바이트로 적혀 있는데, 설명에는 8바이트를 넘으면 TP를 쓰라고 되어 있다. 짝이 되는 N.GP_Request의 길이는 가변이다. 번호 0으로 전체를 요청하거나 번호를 6개까지만 적으면 8바이트에 들어가므로, 어느 쪽으로 읽어도 맞는다.
+
+### 포트 수에서 값이 없다는 표시 (6.8.1과 6.8.2.16)
+
+비트가 모두 1이면 값이 없다는 뜻이라는 6.8.1의 공통 규칙대로라면, 1바이트 값에서 그 표시는 `0xFF`다. 그런데 포트 수(parametric 15)는 1바이트 값인데도 `F`(15)를 그 표시로 적었다. 받는 쪽은 `0x0F`와 `0xFF`를 모두 값이 없는 것으로 다루면 안전하다(추론).
+
+### N.NTX_Response에 virtual CF가 들어가는가 (6.7.2.4와 6.9.3)
+
+N.NTX_Response는 그 세그먼트의 주소와 NAME을 모두 담는다고 되어 있다. 그런데 6.9.3의 셋째 경우에서 NIU B가 두 번째로 보낸 네트워크 2의 목록에는, 다른 NIU인 E가 세운 G^는 있어도 B가 스스로 세운 A^는 없다. NIU가 자기가 세운 virtual CF를 목록에 넣어야 하는지는 표준에 따로 적혀 있지 않다. 목록을 받는 쪽은 virtual CF가 있든 없든 동작하게 만드는 편이 안전하다(추론).
+
+### 요구의 세기 (5.1.2와 6.7.1, 6.4와 7.4.3)
+
+transparent해야 하는지를 5.1.2, 7.3.1, 7.4.1은 권고로 적었고 6.7.1은 요구로 적었다. 재포장에 쓰는 데이터베이스도 6.4에서는 있는 것이 좋다고 하고 7.4.3에서는 필요하다고 한다. 두 경우 모두 센 쪽을 따르면 약한 쪽도 만족한다.
+
+### 이름, 단위, 비트 번호
+
+- N.MFDB_Clear를 6.5.2의 목록은 엔트리를 지우는 명령으로 적었다. 6.6.2.3.5의 정의는 port pair의 표를 통째로 비우는 명령이고, 이 페이지는 정의를 따랐다.
+- 엔트리 수(parametric 3)와 NIU Type(parametric 16)의 범위에 바이트 단위가 붙어 있다. 앞의 것은 개수이고 뒤의 것은 유형 번호다.
+- port pair의 비트는 0부터 세어 3~0과 7~4로 적었고, connection 응답의 Byte 3은 1부터 세어 1, 2와 3~8로 적었다. 이 페이지는 모두 1부터 센다.
+
+::: tip 핵심 정리
+- NIU는 우선순위가 높은 메시지부터, 우선순위가 같으면 받은 순서대로 넘긴다. 단순 FIFO 큐는 쓸 수 없다.
+- 주소 공간이 같으면 원래 SA를 그대로 넘기는 리피터나 브리지로 잇는다. 주소 공간이 다르면 주소 변환이나 connection을 쓰는 라우터나 게이트웨이로 잇는다.
+- filter mode는 브리지가 block(기본 통과), 라우터와 게이트웨이가 pass(기본 차단)인 것이 보통이다.
+- NIU의 설정, 조회, connection은 모두 PGN 60672 하나로 한다. Byte 1의 function code가 할 일을 정하고, Byte 2가 port pair나 포트 번호를 담는다.
+- 최대 지연의 권장값은 브리지가 10 ms, 리피터가 비트 시간의 10% 미만이다.
+- 주소 요청의 타임아웃은 300 ms다. network message의 반복 전송은 1초에 5번까지다.
 :::

@@ -32,7 +32,7 @@ next: /study/isobus/04-can-data-frame
 
 ## 1. CAN_H와 CAN_L: 차동 신호
 
-CAN은 0과 1을 보내는 데 선 두 가닥을 쓴다. 이 절에서는 왜 한 가닥이 아니라 두 가닥인지, 각 선에 어떤 전압이 걸리는지 본다.
+CAN은 0과 1을 보내는 데 선 두 가닥을 쓴다. 왜 한 가닥이 아니라 두 가닥일까?
 
 CAN은 <strong>두 개의 선(CAN_H, CAN_L)</strong>으로 신호를 전달한다. H는 High(높은 쪽), L은 Low(낮은 쪽)의 머리글자다. 두 선의 전압 차이로 정보를 보내는 이 방식을 <strong>차동 신호(Differential Signal)</strong>라고 한다.
 
@@ -72,7 +72,7 @@ CAN 버스의 두 상태에서 각 선에 걸리는 전압은 다음과 같다. 
 
 ## 2. Dominant와 Recessive: Wired-AND 동작
 
-2장에서 "0이 1을 항상 이긴다"고 했다. 이 절에서는 그 규칙이 전선 위에서 어떻게 생기는지, 그리고 그 덕분에 중재가 어떻게 동작하는지 본다.
+2장에서 "0이 1을 항상 이긴다"고 했다. 그 규칙은 전선 위에서 어떻게 생기는 것일까?
 
 ### 상태 정의
 
@@ -86,7 +86,7 @@ CAN 버스의 두 상태에서 각 선에 걸리는 전압은 다음과 같다. 
 이 동작은 AND 계산과 같다. AND는 입력이 모두 1일 때만 1이 되고, 하나라도 0이면 0이 되는 계산이다. 노드 두 개로 모든 경우를 적으면 다음과 같다.
 
 | 노드 A가 보낸 값 | 노드 B가 보낸 값 | 버스 상태 |
-|---|---|---|
+|---|---:|---|
 | 0 | 0 | 0 (Dominant) |
 | 0 | 1 | 0 (Dominant) |
 | 1 | 0 | 0 (Dominant) |
@@ -97,8 +97,8 @@ CAN 버스의 두 상태에서 각 선에 걸리는 전압은 다음과 같다. 
 
 이것이 중재(Arbitration) 메커니즘의 기반이다. 각 노드는 비트를 보내면서 동시에 버스를 읽고, 자기가 보낸 값과 버스 값을 비교한다. 그 판단 흐름은 다음과 같다.
 
-![노드 A와 노드 B가 비트를 보낸 뒤 버스를 읽어, 내가 보낸 값과 버스 값이 같으면 계속 전송하고, Recessive를 보냈는데 버스가 Dominant이면 중재에 져서 전송을 멈추고 나중에 다시 시도하는 흐름](/images/study-isobus/03-wired-and-flow-light.png)
-![노드 A와 노드 B가 비트를 보낸 뒤 버스를 읽어, 내가 보낸 값과 버스 값이 같으면 계속 전송하고, Recessive를 보냈는데 버스가 Dominant이면 중재에 져서 전송을 멈추고 나중에 다시 시도하는 흐름](/images/study-isobus/03-wired-and-flow-dark.png)
+![노드가 보낸 비트와 버스에서 읽은 값을 견줘, 같으면 계속 보내고 다르면 멈췄다가 다시 시도하는 흐름](/images/study-isobus/03-wired-and-flow-light.png)
+![노드가 보낸 비트와 버스에서 읽은 값을 견줘, 같으면 계속 보내고 다르면 멈췄다가 다시 시도하는 흐름](/images/study-isobus/03-wired-and-flow-dark.png)
 
 ### 물리적으로 이해하기
 
@@ -147,8 +147,8 @@ ID=0x001:   0  0  0  0  0  0  0  0  0  0  1
 
 두 노드가 이 ID를 동시에 보내면 버스에서는 다음 일이 일어난다.
 
-![ID 0x100(노드 A)과 0x001(노드 B)을 비트 10부터 비교한 표. 비트 10과 9는 둘 다 0이라 버스도 0이고, 비트 8에서 A는 1, B는 0을 보내 버스가 0이 되므로 A가 진다. A는 전송을 멈추고 버스가 빌 때까지 대기하며, B는 끝까지 전송한다](/images/study-isobus/03-arbitration-bits-light.png)
-![ID 0x100(노드 A)과 0x001(노드 B)을 비트 10부터 비교한 표. 비트 10과 9는 둘 다 0이라 버스도 0이고, 비트 8에서 A는 1, B는 0을 보내 버스가 0이 되므로 A가 진다. A는 전송을 멈추고 버스가 빌 때까지 대기하며, B는 끝까지 전송한다](/images/study-isobus/03-arbitration-bits-dark.png)
+![ID 0x100(노드 A)과 0x001(노드 B)을 비트 10부터 비교한 표](/images/study-isobus/03-arbitration-bits-light.png)
+![ID 0x100(노드 A)과 0x001(노드 B)을 비트 10부터 비교한 표](/images/study-isobus/03-arbitration-bits-dark.png)
 
 1. 비트 10과 비트 9: 둘 다 0을 보낸다. 버스도 0이다. 아직 승부가 나지 않는다.
 2. 비트 8: 노드 A(0x100)는 1(Recessive, 전류를 안 흘림)을, 노드 B(0x001)는 0(Dominant, 전류를 흘림)을 보낸다. 버스는 0이 된다.
@@ -169,7 +169,7 @@ ID=0x7FF: 11111111111  ← 전부 1 → 누구에게나 짐
 
 ## 3. 파형으로 보는 CAN 신호
 
-신호가 정상인지 알려면 전압이 시간에 따라 어떻게 변하는지 봐야 한다. 이 절에서는 측정기로 본 CAN 신호의 모양과 흔한 이상 증상을 본다.
+신호가 정상인지 알려면 전압이 시간에 따라 어떻게 변하는지 봐야 한다.
 
 오실로스코프(시간에 따라 변하는 전압을 그래프로 보여 주는 측정기)로 CAN 버스를 측정하면 CAN_H와 CAN_L이 서로 반전된 형태로 움직이는 것을 볼 수 있다. 한 선이 올라갈 때 다른 선은 내려간다는 뜻이다.
 
@@ -201,12 +201,12 @@ ID=0x7FF: 11111111111  ← 전부 1 → 누구에게나 짐
 
 ## 4. 버스 토폴로지
 
-토폴로지는 장치들을 잇는 모양이다. 이 절에서는 CAN 버스의 배선 모양과, 갈래 선(스텁)의 길이와 노드 수에 어떤 제한이 있는지 본다.
+토폴로지는 장치들을 잇는 모양이다. CAN 버스는 그 모양이 정해져 있고, 갈래 선(스텁)의 길이와 노드 수에도 제한이 있다.
 
 CAN은 <strong>선형 버스(Linear Bus)</strong> 구조를 사용한다. 하나의 주선(Backbone)에 각 노드가 짧은 분기선(Stub)으로 연결된다. 주선은 버스의 본선이고, 스텁은 주선에서 ECU까지 갈라져 나간 짧은 선이다.
 
-![양 끝에 120Ω 종단 저항이 달린 주선(Backbone)에서 길이 0.3m 이하의 스텁 다섯 개가 갈라져 ECU A 엔진, ECU B 변속기, ECU C 계기판, ECU D ABS, ECU E 작업기로 이어지는 선형 버스](/images/study-isobus/03-bus-topology-light.png)
-![양 끝에 120Ω 종단 저항이 달린 주선(Backbone)에서 길이 0.3m 이하의 스텁 다섯 개가 갈라져 ECU A 엔진, ECU B 변속기, ECU C 계기판, ECU D ABS, ECU E 작업기로 이어지는 선형 버스](/images/study-isobus/03-bus-topology-dark.png)
+![양 끝에 120Ω 종단 저항이 달린 주선에서 짧은 스텁 다섯 개가 갈라져 ECU 다섯 대로 이어지는 선형 버스](/images/study-isobus/03-bus-topology-light.png)
+![양 끝에 120Ω 종단 저항이 달린 주선에서 짧은 스텁 다섯 개가 갈라져 ECU 다섯 대로 이어지는 선형 버스](/images/study-isobus/03-bus-topology-dark.png)
 
 ### 스텁 길이 제한
 
@@ -227,7 +227,7 @@ CAN은 <strong>선형 버스(Linear Bus)</strong> 구조를 사용한다. 하나
 
 ## 5. 종단 저항 (120Ω)
 
-1장에서 버스 양 끝에 종단 저항이 필요하다고 했다. 이 절에서는 종단 저항이 왜 필요한지, 멀티미터로 어떻게 확인하는지 본다.
+1장에서 버스 양 끝에 종단 저항이 필요하다고 했다. 왜 필요하고, 제대로 달렸는지는 어떻게 확인할까?
 
 ### 왜 필요한가
 
@@ -295,18 +295,14 @@ CAN에서 <strong>속도와 거리는 반비례</strong> 관계다. 속도가 �
 | 125 kbps | 약 500 m | 저속 기능 버스 (차체 계통) |
 | 50 kbps | 약 1000 m | 장거리 산업 네트워크 |
 
-![CAN 일반 기준 비트레이트별 최대 버스 길이 막대그래프: 1 Mbps 25 m, 500 kbps 100 m, 250 kbps 250 m(ISOBUS 표준 속도), 125 kbps 500 m, 50 kbps 1000 m](/images/study-isobus/03-bitrate-length-light.png)
-![CAN 일반 기준 비트레이트별 최대 버스 길이 막대그래프: 1 Mbps 25 m, 500 kbps 100 m, 250 kbps 250 m(ISOBUS 표준 속도), 125 kbps 500 m, 50 kbps 1000 m](/images/study-isobus/03-bitrate-length-dark.png)
+![CAN 일반 기준 비트레이트별 최대 버스 길이 막대그래프](/images/study-isobus/03-bitrate-length-light.png)
+![CAN 일반 기준 비트레이트별 최대 버스 길이 막대그래프](/images/study-isobus/03-bitrate-length-dark.png)
 
 속도를 절반으로 낮출 때마다 갈 수 있는 거리가 대략 두 배씩 늘어난다. ISOBUS는 250 kbps를 표준으로 사용한다. 트랙터 + 작업기의 연결 거리를 고려해도 충분한 속도와 거리를 제공한다.
 
 다만 위 표의 길이는 CAN 일반의 이론적 상한이다. ISOBUS 물리 계층(ISO 11783-2의 twisted quad 방식, 곧 네 가닥을 함께 꼰 케이블 방식)은 이보다 훨씬 엄격하다. 버스 전체 길이는 최대 40 m, ECU 사이 간격은 최소 0.1 m, 한 세그먼트(양 끝 종단 사이의 버스 한 구간)의 ECU 수는 최대 30개로 제한된다. 이 수치는 ISO 11783-2 원문이 아니라 이를 인용한 논문([Embrapa, 2007](https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/30581/1/Proci07.00059.pdf))에서 확인한 값이다. ISOBUS 전체 구성을 정하는 ISO 11783-1도 이 30개 상한을 언급한다(8절). 개정판(ISO 11783-2:2019)의 twisted pair 물리 계층(TPPL)은 규정이 다를 수 있으니, 하드웨어 설계에는 현행 ISO 11783-2 원문을 확인한다.
 
 ### 비트 타이밍 설정 예 (심화)
-
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
 
 CAN 컨트롤러 칩은 비트 하나의 시간을 TQ(Time Quantum, 시간 조각)라는 더 작은 단위로 쪼개 관리한다. 아래 C 코드는 16 MHz 클럭으로 250 kbps를 만드는 설정 예다. 코드에 나오는 이름의 뜻은 다음과 같다.
 - BRP(Baud Rate Prescaler): 칩의 클럭을 몇 분의 1로 나눠 TQ 하나를 만들지 정한다.
@@ -341,7 +337,7 @@ CAN_BitTiming timing_250k = {
 
 ## 7. 커넥터와 핀아웃
 
-속도와 거리가 정해지면, 마지막으로 물리적인 연결 방법을 알아야 한다. 이 절에서는 CAN 장비를 실제로 연결할 때 쓰는 커넥터와, 커넥터의 핀마다 어떤 신호가 연결되는지(핀아웃) 본다.
+속도와 거리가 정해지면, 마지막으로 물리적인 연결 방법을 알아야 한다. CAN 장비를 이을 때는 커넥터의 핀마다 어떤 신호가 연결되는지(핀아웃)를 맞춰야 한다.
 
 ### DB9 커넥터 (ISO 11898 권장)
 
@@ -366,8 +362,8 @@ CAN 디버깅 장비나 PC 인터페이스에서 가장 많이 쓰이는 9핀 D-
 
 아래는 이런 9핀 커넥터의 핀 배치 한 예다.
 
-![농기계 9핀 커넥터 핀 배치 예: 1 Battery(+12V), 2 Ignition(+12V), 3 GND, 4 ECU_GND, 5 CAN_H(ISOBUS), 6 CAN_L(ISOBUS), 7 LIN Bus, 8 Reserved, 9 CAN_H(진단 전용)를 전원·접지·CAN·기타로 색을 나눠 표시](/images/study-isobus/03-ag-connector-pins-light.png)
-![농기계 9핀 커넥터 핀 배치 예: 1 Battery(+12V), 2 Ignition(+12V), 3 GND, 4 ECU_GND, 5 CAN_H(ISOBUS), 6 CAN_L(ISOBUS), 7 LIN Bus, 8 Reserved, 9 CAN_H(진단 전용)를 전원·접지·CAN·기타로 색을 나눠 표시](/images/study-isobus/03-ag-connector-pins-dark.png)
+![농기계 9핀 커넥터 핀 배치 예](/images/study-isobus/03-ag-connector-pins-light.png)
+![농기계 9핀 커넥터 핀 배치 예](/images/study-isobus/03-ag-connector-pins-dark.png)
 
 Battery는 늘 들어와 있는 전원, Ignition은 시동 키를 돌렸을 때만 들어오는 전원, Reserved는 나중을 위해 비워 둔 핀이다. 실제 농기계 커넥터 배치는 제조사마다 다를 수 있으므로, 항상 해당 기종의 전기 회로도를 참고해야 한다.
 
@@ -404,7 +400,7 @@ void on_can_receive(CAN_Message *msg) {
 
 ## 8. ISOBUS가 정한 물리 계층 요구사항
 
-지금까지는 CAN 일반의 물리 계층을 봤다. 이 절에서는 ISOBUS가 그 위에 더한 규칙, 곧 ISOBUS 네트워크를 이루는 부품과 배치, 노드 수 한계를 본다.
+지금까지는 CAN 일반의 물리 계층을 봤다. ISOBUS는 그 위에 규칙을 더해, 네트워크를 이루는 부품과 배치, 노드 수의 한계를 정한다.
 
 ISOBUS의 물리 계층은 ISO 11783-2(이하 Part 2, ISOBUS의 전선·커넥터·전원을 정하는 표준 문서)가 정한다. 그런데 이 글은 Part 2 원문을 확인하지 못했다. 그래서 이 절은 ISO 11783-1:2017(이하 Part 1, ISOBUS 전체의 구성과 공통 규칙을 정하는 표준 문서)이 Part 2의 요구사항을 요약해 둔 부분만 정리한다. 전압·저항값·핀 배치처럼 Part 2 본문에만 있는 수치는 다루지 않는다.
 
@@ -424,8 +420,8 @@ TBC는 세그먼트 양 끝에 필요한 회로로, CAN_H와 CAN_L에 바이어�
 
 ### 트랙터·작업기 네트워크의 배치
 
-![트랙터 네트워크(엔진·변속기·브레이크·히치 제어기)와 작업기 네트워크가 Tractor ECU로 이어지고, 작업기 네트워크가 분리 커넥터를 지나 견인 작업기와 NIU 뒤 내부 네트워크까지 이어지며 각 세그먼트 양 끝에 TBC가 있는 구조](/images/study-isobus/03-isobus-network-structure-light.png)
-![트랙터 네트워크(엔진·변속기·브레이크·히치 제어기)와 작업기 네트워크가 Tractor ECU로 이어지고, 작업기 네트워크가 분리 커넥터를 지나 견인 작업기와 NIU 뒤 내부 네트워크까지 이어지며 각 세그먼트 양 끝에 TBC가 있는 구조](/images/study-isobus/03-isobus-network-structure-dark.png)
+![트랙터 네트워크와 작업기 네트워크가 TECU로 이어지고, 분리 커넥터를 지나 견인 작업기까지 뻗은 구조](/images/study-isobus/03-isobus-network-structure-light.png)
+![트랙터 네트워크와 작업기 네트워크가 TECU로 이어지고, 분리 커넥터를 지나 견인 작업기까지 뻗은 구조](/images/study-isobus/03-isobus-network-structure-dark.png)
 
 Part 1에 실린 전형적인 트랙터·작업기 네트워크의 물리 연결 그림을 단순화한 그림이다. 전면 작업기, 다른 표준의 네트워크, 전원 입력 같은 요소는 뺐다.
 
@@ -448,17 +444,11 @@ Part 1은 Part 2가 정한 <strong>30노드 전기적 한계</strong>를 언급�
 
 ### Part 2가 정하는 범위와 따르는 CAN 표준 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
 Part 1에 따르면 Part 2가 정하는 것은 세 묶음이다. 부계층(sub-layer)은 계층을 더 잘게 나눈 단위다.
 
-| 범위 | 내용 |
-|---|---|
-| 계층 | ECU의 매체 접근 부계층(media access sub-layer), 트랙터·작업기 네트워크의 물리 매체 의존 부계층(physical medium-dependent sub-layer) |
-| 커넥터 | 작업기를 트랙터에 연결하는 커넥터, 기존 네트워크에 ECU를 추가하는 커넥터, 서비스 툴을 연결하는 커넥터 |
-| 전원 | 네트워크 동작에 필요한 전원과 그 연결 |
+- 계층: ECU 쪽의 매체 접근 부계층(media access sub-layer)과, 트랙터와 작업기 네트워크의 물리 매체 의존 부계층(physical medium-dependent sub-layer)
+- 커넥터: 작업기를 트랙터에 연결하는 것, 기존 네트워크에 ECU를 더하는 것, 서비스 툴을 연결하는 것
+- 전원: 네트워크가 움직이는 데 필요한 전원과 그 연결
 
 ECU 인터페이스는 두 CAN 표준을 따라야 한다(shall). 물리 신호 부계층(physical signalling sub-layer)은 ISO 11898-1:2015(CAN의 프레임과 오류 처리를 정하는 표준)를, 물리 매체 접근 부계층(physical media access sub-layer)은 ISO 11898-2:2016(고속 CAN의 물리 계층 표준)을 따른다. ISO 11898-2는 Part 1의 인용 규격 목록에 "고속 매체 접근 장치(High-speed medium access unit)"로 올라 있는 표준이고, 1~5절에서 본 차동 신호와 Dominant/Recessive 전압이 이 표준의 영역이다. Part 1 서문도 ISO 11783을 "ISO 11898-2 프로토콜에 기반한 통신 시스템"이라고 소개한다.
 

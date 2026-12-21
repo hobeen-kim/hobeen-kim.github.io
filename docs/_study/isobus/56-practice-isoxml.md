@@ -41,8 +41,8 @@ next: /study/isobus/57-practice-binary-files
 
 ### 1.1 FMIS와 TC가 파일로 주고받는 흐름
 
-![FMIS가 DataTransferOrigin 1, 태스크 상태 planned인 TASKDATA 파일 세트를 이동식 매체 등으로 MICS(TC)에 보내고, 작업을 마친 MICS가 DataTransferOrigin 2, 태스크 상태 completed에 장치 정보와 작업 기록 파일을 더한 같은 파일 세트를 FMIS로 돌려보내는 왕복 흐름](/images/study-isobus/56-fmis-tc-roundtrip-light.png)
-![FMIS가 DataTransferOrigin 1, 태스크 상태 planned인 TASKDATA 파일 세트를 이동식 매체 등으로 MICS(TC)에 보내고, 작업을 마친 MICS가 DataTransferOrigin 2, 태스크 상태 completed에 장치 정보와 작업 기록 파일을 더한 같은 파일 세트를 FMIS로 돌려보내는 왕복 흐름](/images/study-isobus/56-fmis-tc-roundtrip-dark.png)
+![FMIS가 만든 태스크 파일이 TC로 가고, 작업을 마친 결과가 같은 형식의 파일로 돌아오는 왕복](/images/study-isobus/56-fmis-tc-roundtrip-light.png)
+![FMIS가 만든 태스크 파일이 TC로 가고, 작업을 마친 결과가 같은 형식의 파일로 돌아오는 왕복](/images/study-isobus/56-fmis-tc-roundtrip-dark.png)
 
 파일 세트는 한 번 가고 한 번 돌아온다. 가는 파일은 FMIS가 만든 계획이고(6절 실습), 돌아오는 파일은 TC가 같은 파일에 결과를 더한 것이다(7절 실습). 두 파일은 루트 요소의 `DataTransferOrigin` 값(1 = FMIS, 2 = MICS)으로 구별한다.
 
@@ -68,10 +68,10 @@ XML 파일이 문법을 지키면(태그 짝이 맞고, 속성값이 따옴표�
 
 ### 1.3 파일 세트의 모양과 이름 규칙
 
-![TASKDATA 디렉터리 안에서 TASKDATA.XML의 PNT·GRD·TLG·XFR·AFE 요소가 각각 PNT00001.BIN, GRD00001.BIN, TLG00001.XML과 TLG00001.BIN, TSK00002.XML, LINKLIST.XML을 가리키는 관계](/images/study-isobus/22-taskdata-fileset-light.png)
-![TASKDATA 디렉터리 안에서 TASKDATA.XML의 PNT·GRD·TLG·XFR·AFE 요소가 각각 PNT00001.BIN, GRD00001.BIN, TLG00001.XML과 TLG00001.BIN, TSK00002.XML, LINKLIST.XML을 가리키는 관계](/images/study-isobus/22-taskdata-fileset-dark.png)
+![TASKDATA 디렉터리에서 메인 XML의 요소들이 바이너리 파일과 다른 XML 파일을 가리키는 모습](/images/study-isobus/22-taskdata-fileset-light.png)
+![TASKDATA 디렉터리에서 메인 XML의 요소들이 바이너리 파일과 다른 XML 파일을 가리키는 모습](/images/study-isobus/22-taskdata-fileset-dark.png)
 
-그림처럼 `TASKDATA.XML` 하나가 중심이고, 그 안의 요소가 같은 디렉터리의 다른 파일을 이름으로 가리킨다. 화살표는 "이 요소가 이 파일을 가리킨다"는 뜻이다. 그림의 v4는 파일 세트 형식의 버전 4를 뜻하고, 이 장에서 "v4"라고 쓰면 그 버전에서 새로 들어온 기능이다. 이름 규칙은 다음 표와 같다.
+그림처럼 `TASKDATA.XML` 하나가 중심이고, 그 안의 요소가 같은 디렉터리의 다른 파일을 이름으로 가리킨다. 화살표는 "이 요소가 이 파일을 가리킨다"는 뜻이다. 그림의 버전 4는 파일 세트 형식의 버전 4를 뜻하고, 이 장에서 "v4"라고 쓰면 그 버전에서 새로 들어온 기능이다. 이름 규칙은 다음 표와 같다.
 
 | 규칙 | 내용 |
 |---|---|
@@ -82,11 +82,11 @@ XML 파일이 문법을 지키면(태그 짝이 맞고, 속성값이 따옴표�
 | 인코딩 | XML 1.0, UTF-8, 텍스트 전용. 첫 줄은 `<?xml version="1.0" encoding="UTF-8"?>` |
 | 표현 | 요소 안에 텍스트를 두지 않고 모든 정보를 속성으로 담는다. 요소·속성 이름은 약어(`WKR`, `A`, `B` …), 대소문자 구분, 속성값은 따옴표 |
 | 유효성 | well-formed이면서 스키마 `ISO11783_TaskFile`로 valid해야 한다. 아니면 처리할 수 없다 |
-| 바이너리 | grid 셀 값, 로그 데이터(둘 다 태스크 소속), Point 기하(v4) 세 종류 |
+| 바이너리 | grid 셀 값, 로그 데이터(둘 다 태스크 소속), Point 기하(버전 4) 세 종류 |
 
 속성 이름을 `A`, `B`, `C`처럼 한 글자로 쓰는 이유를 표준은 메모리와 전송 대역폭 절약이라고 설명한다. 대신 같은 글자라도 요소마다 뜻이 다르다. TSK의 `G`는 태스크 상태이고 GRD의 `G`는 파일 이름이다. 파서(파일을 읽어 프로그램 안의 구조로 바꾸는 코드)를 만들 때 속성 사전을 요소별로 따로 두는 이유다.
 
-받는 쪽은 coding data 요소를 요소 종류마다 최소 2,000개, 전체 최소 20,000개 처리할 수 있어야 한다. coding data는 "자주 바뀌지 않는 데이터나 태스크를 행정적으로 할당하려고 참조하는 데이터"다. 경계 점 같은 기하 요소는 coding data가 아니라 이 한도에 들지 않는다. 제조사 고유 요소·속성은 `P` + 십진 제조사 코드 + `_`로 시작하고(예: `P500_MyElement`), 다른 제조사 시스템은 그 내용을 무시한다. 전체 규칙은 [ISO 11783-10 부록](/study/isobus/appendix-iso-part10)에 정리돼 있다.
+받는 쪽은 coding data 요소를 요소 종류마다 최소 2,000개, 전체 최소 20,000개 처리할 수 있어야 한다. coding data는 고객, 농장, 필지처럼 자주 바뀌지 않아서 태스크가 번호로 가리켜 쓰는 데이터다. 경계 점 같은 기하 요소는 coding data가 아니라 이 한도에 들지 않는다. 제조사 고유 요소·속성은 `P` + 십진 제조사 코드 + `_`로 시작하고(예: `P500_MyElement`), 다른 제조사 시스템은 그 내용을 무시한다. 전체 규칙은 [ISO 11783-10 부록](/study/isobus/appendix-iso-part10)에 정리돼 있다.
 
 ::: info 55장과 이어 읽을 때
 - 55장 3.4절의 XML은 VT 오브젝트 풀을 사람이 읽기 쉽게 적은 도구별 표기다. ISO 11783-6에는 오브젝트 풀의 XML 형식이 없고, 풀은 바이너리 레코드로 전송된다. 이 장의 XML은 ISO 11783-10이 정한 규범 형식이다.
@@ -107,8 +107,8 @@ XML 파일이 문법을 지키면(태그 짝이 맞고, 속성값이 따옴표�
 | `ManagementSoftwareManufacturer`, `ManagementSoftwareVersion` | o/r | FMIS 이름·버전, 최대 32자 |
 | `TaskControllerManufacturer`, `TaskControllerVersion` | o/r | TC 이름·버전, 최대 32자. MICS가 만든 파일에서 필수, FMIS가 만든 파일에서는 쓰지 않는다 |
 | `DataTransferOrigin` | r | 1 = FMIS, 2 = MICS. 파일 세트를 마지막으로 만든 쪽이다. 양쪽 모두 제대로 갱신해야 한다 |
-| `lang` | o | DataTransferLanguage(v4). 파일 세트를 만든 시스템의 언어, `xs:language` |
-| 자식 `TCC` | o/r | TaskControllerCapabilities(v4). MICS가 만든 파일에만, 최대 1개 |
+| `lang` | o | DataTransferLanguage(버전 4). 파일 세트를 만든 시스템의 언어, `xs:language` |
+| 자식 `TCC` | o/r | TaskControllerCapabilities(버전 4). MICS가 만든 파일에만, 최대 1개 |
 
 FDIS(Final Draft International Standard)는 표준이 확정되기 직전의 최종 초안이다. 표준 문서가 보여 주는 루트 요소의 틀에는 스키마 검증용 `xmlns:xsi`와 `xsi:noNamespaceSchemaLocation` 속성도 들어 있다. 스키마에는 ISO 11783 전용 네임스페이스(요소 이름이 어느 규칙 집합에 속하는지 나타내는 접두어 체계)가 없다.
 
@@ -116,12 +116,7 @@ FDIS(Final Draft International Standard)는 표준이 확정되기 직전의 최
 표준의 루트 속성 표는 각주에서 o/r 네 속성이 FMIS가 만든 파일에서는 쓰이지 않는다고 적는다. 그런데 같은 곳의 예제는 `DataTransferOrigin="1"`(FMIS) 파일에 `TaskControllerManufacturer`까지 채워 넣는다. 또 각주가 붙은 `ManagementSoftware*`는 FMIS가 자기 이름을 적는 자리다. 그래서 각주는 TC 속성을 겨냥한 것으로 읽힌다. 받는 쪽은 네 속성이 있든 없든 파일을 거부하지 않는 편이 안전하다(추론).
 :::
 
-어떤 `VersionMajor`를 쓸지는 TC가 지원하는 기능(functionality)과 그 세대(generation)가 정한다. 기본 기능 TC-BAS와 위치 기반 제어 기능 TC-GEO의 1세대 구현은 TC 버전 3을, 장치의 누적 총량을 읽어 기록하는 LOG의 1세대 구현은 4를 파일 세트와 Version 메시지에 게시한다([41장](/study/isobus/41-tc-basics), [44장](/study/isobus/44-tc-multi-dl-functionality)). 아래 예제는 v4에서 들어온 `lang`, `TCC`, 시간대 표기를 쓰므로 4로 적는다.
-
-::: details 원문을 가진 독자를 위한 메모
-- 루트 속성 표와 o/r 각주, 각주와 어긋나는 예제는 모두 ISO 11783-10:2015 D.32에 있다.
-- 기능 세대별 게시 버전은 F.2.1(TC-BAS), F.2.2(TC-GEO), F.2.4(LOG)에 있다.
-:::
+어떤 `VersionMajor`를 쓸지는 TC가 지원하는 기능(functionality)과 그 세대(generation)가 정한다. 기본 기능 TC-BAS와 위치 기반 제어 기능 TC-GEO의 1세대 구현은 TC 버전 3을, 장치의 누적 총량을 읽어 기록하는 LOG의 1세대 구현은 4를 파일 세트와 Version 메시지에 게시한다([41장](/study/isobus/41-tc-basics), [44장](/study/isobus/44-tc-multi-dl-functionality)). 아래 예제는 버전 4에서 들어온 `lang`, `TCC`, 시간대 표기를 쓰므로 4로 적는다.
 
 <small>근거: ISO 11783-10 8.4, 8.5, D.32, D.47, F.2.1, F.2.2, F.2.4</small>
 
@@ -144,7 +139,7 @@ FDIS(Final Draft International Standard)는 표준이 확정되기 직전의 최
 
 ## 4. 요소 지도: 무엇이 어디에 들어가나
 
-파일 세트의 요소 이름은 세 글자 약어다. 이 절은 실습에 나오는 요소를 지도처럼 펼쳐 놓는다. 먼저 약어의 원래 이름이다.
+파일 세트의 요소 이름은 세 글자 약어다. 실습에 나오는 요소를 지도처럼 펼쳐 놓았다. 먼저 약어의 원래 이름이다.
 
 | 약어 | 원래 이름 | 약어 | 원래 이름 |
 |---|---|---|---|
@@ -161,8 +156,8 @@ FDIS(Final Draft International Standard)는 표준이 확정되기 직전의 최
 | ASP | AllocationStamp(할당 시각) | VPN | ValuePresentation(값 표시 방법) |
 | DVC | Device(장치) | DET | DeviceElement(장치 요소) |
 
-![루트 바로 아래의 CTR·FRM·PDT·VPN·WKR·CPC·PFD·DVC와 그 하위 요소, TSK 아래의 TZN·TIM·OTP·DAN·DLT·TLG·GRD와 PDV·PTN·DLV·ASP 계층, coding data 여부를 색으로 구분하고 주요 IDREF를 적은 그림](/images/study-isobus/22-isoxml-element-tree-light.png)
-![루트 바로 아래의 CTR·FRM·PDT·VPN·WKR·CPC·PFD·DVC와 그 하위 요소, TSK 아래의 TZN·TIM·OTP·DAN·DLT·TLG·GRD와 PDV·PTN·DLV·ASP 계층, coding data 여부를 색으로 구분하고 주요 IDREF를 적은 그림](/images/study-isobus/22-isoxml-element-tree-dark.png)
+![루트 바로 아래의 요소와 TSK 아래의 요소를 나무로 잇고, 서로 가리키는 관계를 표시한 그림](/images/study-isobus/22-isoxml-element-tree-light.png)
+![루트 바로 아래의 요소와 TSK 아래의 요소를 나무로 잇고, 서로 가리키는 관계를 표시한 그림](/images/study-isobus/22-isoxml-element-tree-dark.png)
 
 그림의 왼쪽은 루트 바로 아래의 요소, 오른쪽은 TSK와 그 아래 요소다. 상자 색은 왼쪽 아래 범례대로 coding data와 그 밖의 데이터(task data)를 구분한다. 오른쪽 아래 주황색 글자는 어느 요소의 어느 속성이 어느 요소를 가리키는지(IDREF)를 적은 것이다.
 
@@ -185,13 +180,13 @@ FDIS(Final Draft International Standard)는 표준이 확정되기 직전의 최
 
 DDI(Data Dictionary Identifier)는 값의 종류와 단위를 정한 번호다([45장](/study/isobus/45-tc-process-data-basics)). XML에서는 4자리 16진수로 적는다(`0006` = 6, `0077` = 119).
 
-TZN에는 특별한 쓰임이 셋 있다. TSK `H`가 가리키는 기본 TZN은 태스크 전체에 적용되고, TC가 태스크를 시작·재개할 때 그 안의 PDV 값을 해당하는 모든 클라이언트에 보낸다. `I`가 가리키는 측위 상실 TZN은 위치를 알 수 없게 됐을 때, `J`가 가리키는 필드 밖 TZN은 클라이언트(의 일부)가 필드 경계 폴리곤을 벗어났을 때 보낸다. 폴리곤으로 기하를 정한 TZN은 PDV를 하나만 담아야 하고(v4에서 목록이 하나로 바뀜), 기하가 없는 TZN(grid 템플릿이나 TSK 속성이 가리키는 것)은 PDV 목록을 가질 수 있다. 요소별 속성 전체는 [ISO 11783-10 부록](/study/isobus/appendix-iso-part10)에 정리돼 있다.
+TZN에는 특별한 쓰임이 셋 있다. TSK `H`가 가리키는 기본 TZN은 태스크 전체에 적용되고, TC가 태스크를 시작·재개할 때 그 안의 PDV 값을 해당하는 모든 클라이언트에 보낸다. `I`가 가리키는 측위 상실 TZN은 위치를 알 수 없게 됐을 때, `J`가 가리키는 필드 밖 TZN은 클라이언트(의 일부)가 필드 경계 폴리곤을 벗어났을 때 보낸다. 폴리곤으로 기하를 정한 TZN은 PDV를 하나만 담아야 하고(버전 4에서 목록이 하나로 바뀜), 기하가 없는 TZN(grid 템플릿이나 TSK 속성이 가리키는 것)은 PDV 목록을 가질 수 있다. 요소별 속성 전체는 [Part 10 ISOXML 부록](/study/isobus/appendix-iso-part10-xml)에 정리돼 있다.
 
 <small>근거: ISO 11783-10 8.5, D.2, D.17, D.20, D.27, D.32, D.33, D.37~D.39, D.41, D.46, D.48~D.51</small>
 
 ## 5. 태스크 상태와 시간 기록
 
-태스크에는 "계획됨", "진행 중" 같은 상태가 있다. TSK의 `G` 속성이 그 상태이고, 값은 1~6이다. 5와 6은 v4에서 추가됐다. 상태가 바뀌는 흐름은 [42장](/study/isobus/42-tc-task)에서 다뤘다. 상태별 의미는 다음과 같다.
+태스크에는 "계획됨", "진행 중" 같은 상태가 있다. TSK의 `G` 속성이 그 상태이고, 값은 1~6이다. 5와 6은 버전 4에서 추가됐다. 상태가 바뀌는 흐름은 [42장](/study/isobus/42-tc-task)에서 다뤘다. 상태별 의미는 다음과 같다.
 
 | G | 상태 | 의미와 규칙 |
 |---|---|---|
@@ -207,7 +202,7 @@ TZN에는 특별한 쓰임이 셋 있다. TSK `H`가 가리키는 기본 TZN은 
 - TIM은 태스크 상태 변화, 자원 할당 변화(제품 할당 포함), TC 시작·종료 때만 추가하고, 이미 기록한 TIM은 고치지 않는다.
 - MICS가 태스크를 시작했고 네트워크에 시간 정보가 있으면 TIM을 최소 1개 추가해야 한다.
 - FMIS가 주는 TIM은 모두 type 1(planned)이고 태스크당 최대 1개다. MICS가 세부 유형(2, 5~8)을 구분하지 않으면 MICS가 쓰는 TIM은 모두 type 4(effective)다. 세부 유형의 뜻은 [42장](/study/isobus/42-tc-task)에서 다뤘다.
-- v4부터 TIM·ASP 시각에 시간대를 붙일 수 있다. 시간대를 알면 `Z`(UTC)나 `+09:00` 같은 오프셋을 붙여야 하고, 모르면 표기 없이 로컬 시간으로 쓴다.
+- 버전 4부터 TIM·ASP 시각에 시간대를 붙일 수 있다. 시간대를 알면 `Z`(UTC)나 `+09:00` 같은 오프셋을 붙여야 하고, 모르면 표기 없이 로컬 시간으로 쓴다.
 
 <small>근거: ISO 11783-10 6.1, 6.2, D.1, D.46, D.48, Annex G</small>
 
@@ -282,8 +277,8 @@ TZN에는 특별한 쓰임이 셋 있다. TSK `H`가 가리키는 기본 TZN은 
 위에서부터 차례로 읽는다.
 
 - 루트는 `DataTransferOrigin="1"`이고 TC 속성이 없다. coding data와 TSK가 루트 바로 아래에 있다.
-- 자식 요소 순서는 표준의 속성 표에 나열된 순서를 따랐다. XSD는 자식 요소의 순서까지 정할 수 있으므로 순서 제약은 배포된 스키마로 검증한다.
-- PFD `D="39256"`은 필지 면적(m²)이고 계산은 [57장](/study/isobus/57-practice-binary-files) 1.3절에서 한다. PLN `A="1"`은 필지 경계, LSG `A="1"`은 외곽 경계다. v4부터 외곽·내부 경계 LineString은 첫 점을 마지막에 한 번 더 적어 닫는다. 그래서 PNT가 다섯 개이고 첫 점과 마지막 점이 같다. 버전 2·3은 마지막 점에서 첫 점으로 선을 긋는 방식이었다.
+- 자식 요소 순서는 표준의 속성 표에 나열된 순서를 따랐다. 공개 스키마 V4-3은 자식 요소의 순서를 정하지 않으므로, 순서가 달라도 스키마 검사에는 걸리지 않는다.
+- PFD `D="39256"`은 필지 면적(m²)이고 계산은 [57장](/study/isobus/57-practice-binary-files) 1.3절에서 한다. PLN `A="1"`은 필지 경계, LSG `A="1"`은 외곽 경계다. 버전 4부터 외곽·내부 경계 LineString은 첫 점을 마지막에 한 번 더 적어 닫는다. 그래서 PNT가 다섯 개이고 첫 점과 마지막 점이 같다. 버전 2·3은 마지막 점에서 첫 점으로 선을 긋는 방식이었다.
 - TSK의 `C`·`D`·`E`·`F`는 고객 CTR1, 농장 FRM1, 필지 PFD1, 작업자 WKR1을 가리키는 IDREF다. `G="1"`은 planned, `H="0"`·`I="0"`·`J="9"`는 기본, 측위 상실, 필드 밖에 쓸 TZN 코드다.
 - TZN 1의 PDV `B="0"`은 자리만 채운 값이고 실제 값은 grid 바이너리에 있다. 표준 문서의 grid 예제는 같은 자리를 `B=""`로 비워 두지만, 속성 정의에서 `B`는 반드시 있어야 하는 정수(`xs:long`)다. 쓸 때는 0을 넣고, 읽을 때는 둘 다 받아들이는 편이 안전하다(추론).
 - DLT `B`는 방법 비트 조합이다. 1 시간 간격, 2 거리 간격, 4 임계 범위, 8 변화 시, 16 total이다. `B="8" G="1"`은 설정값이 바뀔 때마다, `B="9" D="10000" G="100"`은 10초마다 또는 값이 100(= 1 kg/ha) 이상 바뀔 때 기록하라는 뜻이다. 9는 1(시간 간격)과 8(변화 시)을 더한 값이다. 시간·거리·변화 방법은 먼저 일어난 이벤트가 기록을 일으키고 셋 다 다시 시작한다. 시간 간격의 최솟값은 100 ms다.
@@ -298,11 +293,6 @@ TZN에는 특별한 쓰임이 셋 있다. TSK `H`가 가리키는 기본 TZN은 
    - 위치를 모를 때 TC가 보낼 값은? TSK `I="0"` → TZN 0 → PDV `B="15000"` → 15000 mg/m² = 150 kg/ha다.
    - 필지 밖에서 보낼 값은? TSK `J="9"` → TZN 9 → 0이다.
    - 격자 칸마다의 값은 어디에 있나? GRD `G="GRD00001"`이 가리키는 `GRD00001.BIN`에 있다. 이 파일은 57장에서 만든다.
-
-::: details 원문을 가진 독자를 위한 메모
-- "DDI 6 값 15000 = 150 kg/ha" 예제는 D.41 예1이다. `B=""`로 비운 grid 템플릿 예제는 D.41 예4이고, 같은 절의 표가 `B`를 필수 `xs:long`으로 정한다.
-- 권장 rate DDI 1·2·6·7은 F.2.2 Table F.2에 있다.
-:::
 
 <small>근거: ISO 11783-10 8.3, 8.6.2, D.17, D.33, D.41, F.2.2; ISO 11783-11 4.1</small>
 
@@ -335,9 +325,9 @@ TZN에는 특별한 쓰임이 셋 있다. TSK `H`가 가리키는 기본 TZN은 
       <DOR A="21"/>
       <DOR A="22"/>
     </DET>
-    <DPD A="20" B="0077" C="1" D="16" E="Effective Total Time"/>
+    <DPD A="20" B="0077" C="2" D="16" E="Effective Total Time"/>
     <DPD A="21" B="0006" C="2" D="8" E="Setpoint Rate" F="40"/>
-    <DPD A="22" B="0007" C="1" D="9" E="Actual Rate" F="40"/>
+    <DPD A="22" B="0007" C="0" D="9" E="Actual Rate" F="40"/>
     <DVP A="40" B="0" C="0.01" D="0" E="kg/ha"/>
   </DVC>
   <!-- FRM, PFD, PDT: FMIS 파일과 같다 -->
@@ -352,7 +342,9 @@ TZN에는 특별한 쓰임이 셋 있다. TSK `H`가 가리키는 기본 TZN은 
     <TZN A="9" B="Out of field">
       <PDV A="0006" B="0" C="PDT1" D="DET-2" E="VPN1"/>
     </TZN>
-    <TIM A="2026-04-13T09:30:00+09:00" B="2026-04-13T09:30:40+09:00" D="4"/>
+    <TIM A="2026-04-13T09:30:00+09:00" B="2026-04-13T09:30:40+09:00" D="4">
+      <DLV A="0077" B="40" C="DET-1"/>
+    </TIM>
     <OTP A="CPC1"/>
     <DAN A="A00C84000B20408B" C="DVC-1">
       <ASP A="2026-04-13T09:30:00+09:00" B="2026-04-13T09:30:40+09:00" D="4"/>
@@ -373,17 +365,19 @@ TZN에는 특별한 쓰임이 셋 있다. TSK `H`가 가리키는 기본 TZN은 
 6절 파일에 없던 요소가 여럿 생겼다.
 
 - <strong>DVC(Device)</strong>: 작업에 쓴 작업기 하나. 작업기가 버스로 보낸 장치 기술(DDOP, 장치가 자기 구성을 TC에 알리는 데이터)을 XML로 옮긴 것이다. 안의 DET(DeviceElement)는 장치를 이루는 부분(장치 전체, 기능 등), DOR(DeviceObjectReference)은 그 부분에 딸린 값 정의를 가리키는 참조, DPD(DeviceProcessData)는 장치가 주고받는 값 하나, DVP(DeviceValuePresentation)는 그 값을 사람에게 보여 주는 방법(오프셋, 배율, 단위)이다.
-- <strong>TIM</strong>: 실제로 일한 시간 기록이다. 09:30:00부터 09:30:40까지 40초 일했다.
+- <strong>TIM</strong>: 실제로 일한 시간 기록이다. 09:30:00부터 09:30:40까지 40초 일했다. 안에 든 DLV는 이 태스크에서 쌓인 작업 시간(DDI 119) 40초다. 태스크를 멈추거나 끝내면 TC가 작업기에 이런 총계를 물어 여기에 적는다.
 - <strong>DAN과 ASP</strong>: 이 태스크에 실제로 쓴 장치(NAME과 DVC)와 그 할당 시각이다.
 - <strong>TLG</strong>: 작업 기록 바이너리 파일을 가리킨다. 파일 내용은 [57장](/study/isobus/57-practice-binary-files) 2절에서 만든다.
 - <strong>TCC</strong>: TC가 무엇을 할 수 있는지 적은 능력표다.
 
 ### 7.3 바뀐 곳 정리
 
+TC가 태스크를 마친 뒤 돌려보낸 파일에서 달라진 곳은 다음과 같다.
+
 | 바뀐 곳 | 내용 |
 |---|---|
 | 루트 | `DataTransferOrigin="2"`, TC 이름·버전 필수 |
-| TCC | v4 MICS 출처 파일에 최대 1개. `D="5"` = 1(문서화) + 4(위치 기반 제어가 있는 TC-GEO), `E`·`F` = 0(섹션 제어 없음), `G="1"`(제어 채널 1개). NAME은 예시 값 |
+| TCC | 버전 4 MICS 출처 파일에 최대 1개. `D="5"` = 1(문서화) + 4(위치 기반 제어가 있는 TC-GEO), `E`·`F` = 0(섹션 제어 없음), `G="1"`(제어 채널 1개). NAME은 예시 값 |
 | DVC-1, DET-1, DET-2 | TC가 버스로 받은 DDOP를 XML로 바꿔 저장했다. MICS에서 생긴 엔티티라 음수 ID다. coding data지만 새 인스턴스 추가는 허용된다. ClientNAME은 표준 문서의 DAN 예제 값 |
 | TSK `G="4"` | 운전자가 완료 처리했다. completed는 MICS가 자동으로 설정할 수 없다 |
 | TIM | type 4(effective), 시간대 `+09:00` 포함 |
@@ -418,7 +412,6 @@ REFS = {"FRM": {"I": "CTR"}, "PFD": {"E": "CTR", "F": "FRM"},
         "DAN": {"C": "DVC"}, "DLT": {"H": "DET"}, "DLV": {"C": "DET"}}
 CODING = {"CPC", "CTR", "FRM", "PFD", "PDT", "VPN", "WKR", "DVC"}
 
-
 def check(path):
     root = ET.parse(path).getroot()
     ids = {}
@@ -434,10 +427,8 @@ def check(path):
             assert v is None or ids.get(v) == target, f"{el.tag} {attr}={v} -> no {target}"
     return root, ids
 
-
 def coding(root):
     return {ET.tostring(c) for c in root if c.tag in CODING}
-
 
 if __name__ == "__main__":
     fmis, _ = check(sys.argv[1])
@@ -465,18 +456,9 @@ all checks passed
 
 첫 줄은 TC가 새로 더한 coding data가 DVC-1 하나라는 뜻이다. 둘째 줄은 MICS가 만든 엔티티 셋이 모두 음수 ID를 받았다는 뜻이다. 마지막 줄이 나오면 모든 검사를 통과한 것이다. 검사가 실패하면 `AssertionError` 뒤의 메시지(`bad ID ...`, `length/duplicate ...`, `PDV D=... -> no DET` 등)가 어느 규칙을 어겼는지 알려 준다.
 
-::: details 원문을 가진 독자를 위한 메모
-- ClientNAME `A00C84000B20408B`와 DAN의 모양은 D.20의 예제(예3)를 따랐다.
-- TC-BAS 클라이언트의 DDI 119 요건은 F.2.1, DPD 트리거 속성은 D.23에 있다.
-:::
-
 <small>근거: ISO 11783-10 5.1, 6.1, 8.1, 8.4, 8.5, A.1, D.20, D.23, D.32, D.41, D.47~D.49, F.2.1</small>
 
 ## 8. 더 알아보기: 외부 파일과 DVC 변환 (심화)
-
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 핵심 정리로 가도 된다.
-:::
 
 ### 8.1 외부 파일 XFR과 XFC
 
@@ -492,7 +474,9 @@ all checks passed
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
-<ISO11783_TaskData VersionMajor="4" VersionMinor="0" DataTransferOrigin="1">
+<ISO11783_TaskData VersionMajor="4" VersionMinor="0"
+    ManagementSoftwareManufacturer="StudyFMIS" ManagementSoftwareVersion="1.0"
+    DataTransferOrigin="1">
   <CTR A="CTR1" B="Kim"/>
   <XFR A="TSK00002" B="1"/>
 </ISO11783_TaskData>
@@ -519,7 +503,7 @@ all checks passed
 | DVC `A` (`DVC-1`) | 없음 | 파일 세트용 ID. TC가 변환할 때 만든다 |
 | DVC `B`, `C`, `E` | designator, software version, serial number | UTF-8, BOM 없음. 바이트 수(N) + 문자열 |
 | DVC `D` | ClientNAME 8바이트 | CF의 주소 클레임 NAME과 같아야 한다 |
-| DVC `F` | structure label 7바이트 + extended structure label 0~32바이트(v4) | XML hexBinary는 배열 바이트 1이 문자열 끝이다 |
+| DVC `F` | structure label 7바이트 + extended structure label 0~32바이트(버전 4) | XML hexBinary는 배열 바이트 1이 문자열 끝이다 |
 | DVC `G` | localization label 7바이트 | 바이트 1~6은 language command 정의, 바이트 7은 FF |
 | DET | DeviceElementObject, Table ID `DET` | |
 | DET `A` (`DET-2`) | 없음 | PDV `D`, DLV `C`, DLT `H`, CNN이 이 ID로 참조한다 |
@@ -537,8 +521,8 @@ all checks passed
 - <strong>ID가 두 벌이다.</strong> DET `B`·DPD `A`·DOR `A`는 클라이언트가 정한 DDOP 객체 ID로, 한 풀 안에서만 유일하다. DVC·DET의 `A`는 파일 세트 전체에서 유일한 XML ID다. 7절의 DOR `A="21"`은 객체 ID를, PDV `D="DET-2"`는 XML ID를 가리킨다.
 - <strong>버스에는 element number가 실린다.</strong> TC가 받은 측정값에는 element number와 DDI가 있고, DLV는 DET의 XML ID를 요구한다. 따라서 TC는 (클라이언트, element number)로 그 클라이언트 DVC 안의 DET를 찾아 `DET-2`를 채워야 한다. 메시지 바이트는 [45장](/study/isobus/45-tc-process-data-basics)에 있다.
 - <strong>라벨 바이트 순서가 반대다.</strong> XML `F="30353035344042"`는 버스에서 `42 40 34 35 30 35 30` 순으로 나간다. `G="FF000000006F6B"`는 버스 순서로 `6B 6F 00 00 00 00 FF`이고, 첫 두 바이트가 언어 코드 `ko`다(표준 문서의 DVC 예제와 같은 규칙).
-- <strong>문자열 길이 단위가 다르다.</strong> XML designator는 최대 32자이고, 바이너리는 UTF-8 문자당 최대 4바이트라 바이트 길이를 최대 128까지 쓴다. 이 상한은 v4에서 32에서 128로 늘었다.
-- <strong>같은 장치가 이미 있으면</strong> TC는 structure label을 비교해 기존 정의를 갱신하거나 새 DVC로 저장한다. 어느 쪽인지는 MICS 재량이다.
+- <strong>문자열 길이 단위가 다르다.</strong> XML designator는 최대 32자이고, 바이너리는 UTF-8 문자당 최대 4바이트라 바이트 길이를 최대 128까지 쓴다. 이 상한은 버전 4에서 32에서 128로 늘었다.
+- <strong>같은 장치가 이미 있으면</strong> TC는 structure label을 비교해 기존 정의를 갱신하거나 새 DVC로 저장한다. 어느 쪽인지는 MICS가 정한다. 다만 FMIS가 만든 DVC는 고치면 안 된다는 규칙이 따로 있으므로, 새로 더하는 편이 두 규칙에 모두 맞는다.
 
 아래는 라벨 바이트 순서를 파이썬 대화형 셸에서 확인한 것이다. `[::-1]`은 바이트 순서를 뒤집는다.
 
@@ -548,11 +532,6 @@ all checks passed
 >>> bytes.fromhex("FF000000006F6B")[::-1][:2].decode()
 'ko'
 ```
-
-::: details 원문을 가진 독자를 위한 메모
-- ISO 11783-10:2015의 Figure 9는 외부 파일을 `TSK00001.xml`처럼 소문자 확장자로 적는다. 파일 이름을 모두 대문자로 쓰라는 8.5의 규칙과 다르다.
-- 라벨 바이트 역순 규칙의 예제는 D.19 예1이다.
-:::
 
 <small>근거: ISO 11783-10 8.5, A.1~A.3, D.18, D.19, D.54, D.55, Annex B</small>
 

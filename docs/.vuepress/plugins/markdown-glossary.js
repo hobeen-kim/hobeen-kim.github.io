@@ -3,6 +3,9 @@ const ALNUM = /[A-Za-z0-9]/
 const WORD_CHAR = /[A-Za-z0-9_]/
 const HANGUL = /\p{Script=Hangul}/u
 const RAW_TAG = /^<(\/?)(a|code|span)(?=[\s/>])/i
+// 한 글자짜리 한글 용어("붐")는 다른 낱말("붐비다")의 앞머리와 겹치기 쉽다. 뒤에 조사가 올 때만 용어로 본다
+const ONE_SYLLABLE = /^[가-힣]$/
+const PARTICLE = /^(은|는|이|가|을|를|의|에|에서|에는|에도|과|와|도|만|로|으로|까지|부터|마다|처럼|보다|이나|이며|이고|이다|이라)(?![가-힣])/
 
 // 통신 기초 용어(16진수 등)와 once: 'page'인 흔한 낱말(작업기 등)은
 // 절마다가 아니라 페이지에서 한 번만 표시한다
@@ -32,6 +35,7 @@ const isStandalone = (text, start, end) => {
   const after = text[end] ?? ''
   if (ALNUM.test(first) && WORD_CHAR.test(before)) return false
   if (ALNUM.test(last) && WORD_CHAR.test(after)) return false
+  if (ONE_SYLLABLE.test(text.slice(start, end)) && HANGUL.test(after) && !PARTICLE.test(text.slice(end, end + 5))) return false
   return !(HANGUL.test(first) && HANGUL.test(before))
 }
 

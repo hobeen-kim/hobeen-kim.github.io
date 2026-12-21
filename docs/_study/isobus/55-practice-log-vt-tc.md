@@ -43,7 +43,7 @@ next: /study/isobus/56-practice-isoxml
 - 준비물: 아래 로그, 16진수를 2진수로 바꿔 줄 계산기(운영체제의 프로그래머용 계산기면 충분하다)
 :::
 
-이 절에서는 로그를 손으로 읽는다. 분석 도구가 대신 해 주는 일을 한 번 직접 해 보면, 나중에 도구의 출력이 이상할 때 스스로 알아챌 수 있다.
+로그를 손으로 읽어 보자. 분석 도구가 대신 해 주는 일을 한 번 직접 해 보면, 나중에 도구의 출력이 이상할 때 스스로 알아챌 수 있다.
 
 ### 1.1 예시 로그
 
@@ -80,10 +80,10 @@ CAN ID를 나누는 규칙은 [9장](/study/isobus/09-j1939-message)에서 배�
 5. PGN을 만든다. PF가 0xF0보다 작으므로 PGN의 아래 8비트는 0으로 둔다. 데이터 페이지 0, PF `EA`, 아래 8비트 `00`을 이어 붙이면 0xEA00(=59904), 곧 Request(요청) 메시지다.
 6. Request의 데이터 3바이트는 요청하는 PGN이다. 낮은 자리 바이트가 먼저 오는 리틀 엔디언이므로 `00 EE 00`을 거꾸로 읽어 0x00EE00, 곧 0xEE00(=60928) Address Claimed다.
 
-정리하면 "아직 주소가 없는 장치(0xFE)가 모든 장치(0xFF)에게 각자의 주소 클레임을 보내 달라고 요청했다"는 뜻이다. 아래 그림은 같은 방법으로 방송 메시지 하나(첫째 줄)와 1:1 메시지 하나(둘째 줄)를 나란히 나눈 것이다.
+"아직 주소가 없는 장치(0xFE)가 모든 장치(0xFF)에게 각자의 주소 클레임을 보내 달라고 요청했다"는 뜻이다. 아래 그림은 같은 방법으로 방송 메시지 하나(첫째 줄)와 1:1 메시지 하나(둘째 줄)를 나란히 나눈 것이다.
 
-![CAN ID 0CF00400과 18EAFFFE를 우선순위, 예약 비트, 데이터 페이지, PF, PS, SA 칸으로 나누고, PF가 0xF0 이상이면 PS가 PGN에 들어가고 0xF0보다 작으면 PS가 받는 주소가 되는 차이를 보인 그림](/images/study-isobus/55-can-id-example-light.png)
-![CAN ID 0CF00400과 18EAFFFE를 우선순위, 예약 비트, 데이터 페이지, PF, PS, SA 칸으로 나누고, PF가 0xF0 이상이면 PS가 PGN에 들어가고 0xF0보다 작으면 PS가 받는 주소가 되는 차이를 보인 그림](/images/study-isobus/55-can-id-example-dark.png)
+![CAN ID 두 개를 칸으로 나누고, PF 값에 따라 PS의 뜻이 달라지는 것을 견준 그림](/images/study-isobus/55-can-id-example-light.png)
+![CAN ID 두 개를 칸으로 나누고, PF 값에 따라 PS의 뜻이 달라지는 것을 견준 그림](/images/study-isobus/55-can-id-example-dark.png)
 
 ### 1.3 메시지 분류표
 
@@ -275,7 +275,6 @@ def decode_eec1(data: bytes) -> dict:
         "driver_demand_torque_pct": demand_raw - 125,
     }
 
-
 def decode_ground_speed(data: bytes) -> dict:
     """
     Decode TECU Ground-based Speed and Distance (PGN 0xFE49 / SPN 1859).
@@ -292,7 +291,6 @@ def decode_ground_speed(data: bytes) -> dict:
         "speed_mm_s":   raw_speed,
         "speed_km_h":   round(speed_mps * 3.6, 2),
     }
-
 
 def batch_decode(log_lines: list[str]) -> list[dict]:
     """
@@ -320,7 +318,6 @@ def batch_decode(log_lines: list[str]) -> list[dict]:
 
         results.append({**info, **decoded, "raw_id": f"0x{can_id:08X}"})
     return results
-
 
 # Example
 if __name__ == "__main__":
@@ -379,7 +376,7 @@ EEC1의 바이트 배치와 SPN 정의는 SAE J1939-71(엔진 같은 차량 부�
 - 준비물: 화면을 스케치할 종이와 펜. 이 실습은 코드를 실행하지 않는다.
 :::
 
-한 줄 복습: VT 오브젝트 풀은 작업기 ECU가 VT(Virtual Terminal, 트랙터 운전석의 공용 화면)에 올려 보내는 "화면 부품 상자"다. 부품마다 오브젝트 ID라는 번호가 있고, 부품끼리는 이 ID로 서로를 가리킨다. 이 절에서는 작은 화면 두 장을 부품 목록으로 바꿔 본다.
+한 줄 복습: VT 오브젝트 풀은 작업기 ECU가 VT(Virtual Terminal, 트랙터 운전석의 공용 화면)에 올려 보내는 "화면 부품 상자"다. 부품마다 오브젝트 ID라는 번호가 있고, 부품끼리는 이 ID로 서로를 가리킨다. 작은 화면 두 장을 부품 목록으로 바꿔 보자.
 
 ### 3.1 화면 구성 개요
 
@@ -425,8 +422,8 @@ ID는 풀 안에서 겹치지만 않으면 된다. 이 예제는 읽기 쉽도�
 
 ### 3.3 화면 레이아웃 다이어그램
 
-![메인 화면 Data Mask 0x0010 안에 RPM Container 0x0050, Speed Container 0x0051, Work Status 0x0022가 있고 옆에 Soft Key Mask 0x0040의 Settings, Work ON, Work OFF 키가 있으며, Settings 키로 설정 화면 Data Mask 0x0011(Target Rate 입력 0x0030, Back 키)로 가고 Back 키로 돌아오는 화면 구성](/images/study-isobus/55-vt-screen-layout-light.png)
-![메인 화면 Data Mask 0x0010 안에 RPM Container 0x0050, Speed Container 0x0051, Work Status 0x0022가 있고 옆에 Soft Key Mask 0x0040의 Settings, Work ON, Work OFF 키가 있으며, Settings 키로 설정 화면 Data Mask 0x0011(Target Rate 입력 0x0030, Back 키)로 가고 Back 키로 돌아오는 화면 구성](/images/study-isobus/55-vt-screen-layout-dark.png)
+![메인 화면 Data Mask 안에 회전수, 속도, 작업 상태가 있고 옆에 Soft Key Mask가 놓인 구성](/images/study-isobus/55-vt-screen-layout-light.png)
+![메인 화면 Data Mask 안에 회전수, 속도, 작업 상태가 있고 옆에 Soft Key Mask가 놓인 구성](/images/study-isobus/55-vt-screen-layout-dark.png)
 
 왼쪽이 메인 화면, 오른쪽이 설정 화면이다. 각 칸의 괄호 안 숫자가 오브젝트 ID이고, 1600 rpm과 8.5 km/h는 화면에 보일 값의 예다. 운전자가 Settings 키를 누르면 VT가 Soft Key Activation을 작업기 ECU에 보내고, ECU가 VT에 Change Active Mask 명령을 보내 설정 화면으로 바꾼다. Back 키도 같은 방식으로 메인 화면으로 돌아온다. 명령 바이트는 [36장](/study/isobus/36-vt-commands-basics)에서 다뤘다.
 
@@ -499,14 +496,14 @@ VT 오브젝트 풀의 표준 전송 형식은 바이너리 레코드다. ISO 11
 - 준비물: 파이썬 3.10 이상, 4.2절 코드를 저장할 파일(`vra_sim.py`)
 :::
 
-한 줄 복습: TC(Task Controller)는 트랙터 쪽에서 작업(태스크)을 관리하는 장치다. 작업기에 목표값을 보내고, 실제로 한 일을 기록한다. 이 절은 가변 살포(VRA, Variable Rate Application)를 예로 그 흐름 전체를 따라간다.
+한 줄 복습: TC(Task Controller)는 트랙터 쪽에서 작업(태스크)을 관리하는 장치다. 작업기에 목표값을 보내고, 실제로 한 일을 기록한다. 가변 살포(VRA, Variable Rate Application)를 예로 그 흐름 전체를 따라가 보자.
 
 ### 4.1 처방 맵 기반 가변 살포 시나리오 전체 흐름
 
 아래는 시퀀스 다이어그램이다. 세로선 하나가 참여자 하나이고, 위에서 아래로 시간이 흐른다. 실선 화살표는 요청이나 데이터, 점선 화살표는 응답이다.
 
-![FMIS, File Server, Task Controller, GPS 수신기, Section Control, As-Applied 로그 여섯 참여자가 작업 준비(처방 맵 업로드와 다운로드), 작업 시작, 1초 간격 실시간 살포 반복, 작업 종료와 로그 회수의 네 단계로 메시지를 주고받는 시퀀스](/images/study-isobus/55-tc-vra-sequence-light.png)
-![FMIS, File Server, Task Controller, GPS 수신기, Section Control, As-Applied 로그 여섯 참여자가 작업 준비(처방 맵 업로드와 다운로드), 작업 시작, 1초 간격 실시간 살포 반복, 작업 종료와 로그 회수의 네 단계로 메시지를 주고받는 시퀀스](/images/study-isobus/55-tc-vra-sequence-dark.png)
+![처방 맵을 준비하고, 위치에 따라 목표량을 보내며 살포하고, 기록을 돌려받기까지의 순서](/images/study-isobus/55-tc-vra-sequence-light.png)
+![처방 맵을 준비하고, 위치에 따라 목표량을 보내며 살포하고, 기록을 돌려받기까지의 순서](/images/study-isobus/55-tc-vra-sequence-dark.png)
 
 네 단계를 말로 풀면 다음과 같다.
 
@@ -516,6 +513,7 @@ VT 오브젝트 풀의 표준 전송 형식은 바이너리 레코드다. ISO 11
 4. <strong>작업 종료와 데이터 회수</strong>: 태스크를 멈추고, TC가 기록 파일을 File Server에 올리면 FMIS가 내려받아 실제 살포 지도(As-Applied Map)를 만든다.
 
 ::: warning 그림에서 단순화한 곳
+- FMIS는 작업기 버스에 붙어 있지 않으므로 File Server에 직접 파일을 올리거나 내려받지 못한다. 실제로는 메모리 카드나 무선으로 옮기며, 그 방법은 표준이 정하지 않는다.
 - `prescription_map.xml`, `task_log_20260413.xml`은 설명용 이름이다. 실제 파일 이름 규칙은 [56장](/study/isobus/56-practice-isoxml)에서 다룬다.
 - "Task Start 명령"과 "Task Stop 명령"에 해당하는 버스 메시지는 표준에 없다. 태스크를 고르고 시작·정지하는 방법은 TC를 만드는 쪽이 정한다. 버스에 드러나는 것은 TC가 Task Controller Status 메시지의 Byte 5 bit 1(task totals active)로 태스크 시작·재개를 알리는 것이다([42장](/study/isobus/42-tc-task)).
 - "Section Control 명령"과 "Rate Control 명령"은 실제 버스에서는 TC가 보내는 프로세스 데이터 값 명령이다([45장](/study/isobus/45-tc-process-data-basics)).
@@ -543,7 +541,6 @@ class GridCell:
     lon_max: float
     target_rate_lha: float  # Target application rate (L/ha)
 
-
 @dataclass
 class AsAppliedRecord:
     """Single as-applied log record."""
@@ -553,7 +550,6 @@ class AsAppliedRecord:
     target_rate: float
     actual_rate: float
     sections_active: list[int]
-
 
 class PrescriptionMap:
     """
@@ -571,7 +567,6 @@ class PrescriptionMap:
                     cell.lon_min <= lon <= cell.lon_max):
                 return cell.target_rate_lha
         return None
-
 
 class TaskControllerSimulator:
     """
@@ -621,7 +616,6 @@ class TaskControllerSimulator:
 
     def export_log(self) -> list[dict]:
         return [vars(r) for r in self.log]
-
 
 # --- Simulation entry point ---
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""CH17 §6 Annex F 명령-응답과 Annex H 활성화-응답(v6)의 대기·재시도 규칙 비교 (light/dark PNG)."""
+"""CH17 §6 Annex F 명령-응답과 Annex H 활성화-응답(버전 6)의 대기·재시도 규칙 비교 (light/dark PNG)."""
 from _common import diagram
 from matplotlib.lines import Line2D
 
@@ -34,9 +34,9 @@ def draw(d):
     hop(WS_L, VT_L, 24, "다음 명령 허용 (재전송은 통상 3회 이하)", P["accent"])
     hop(VT_L, WS_L, 19, "응답", P["dim"], ls="--")
 
-    # 오른쪽 패널: Annex H (VT -> WS), v6
+    # 오른쪽 패널: Annex H (VT -> WS), 버전 6
     d.box(52, 1.5, 47, 57, P["chip"], ec=P["edge"], lw=1.0)
-    d.text(75.5, 56.6, "활성화 메시지와 응답 (VT -> Working Set, v6 이상)", size=10, weight="bold", color=P["accent"])
+    d.text(75.5, 56.6, "활성화 메시지와 응답 (VT -> Working Set, 버전 6부터)", size=10, weight="bold", color=P["accent"])
     VT_R, WS_R = 61, 90
     lane(VT_R, "VT", P["blue"])
     lane(WS_R, "Working Set", P["green"])

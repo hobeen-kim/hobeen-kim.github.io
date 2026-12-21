@@ -12,12 +12,12 @@ def node(d, x, y, title, sub, color):
 
 def draw(d):
     P = d.P
-    node(d, 4, 38, "Template (5)", "v4 도입", "purple")
+    node(d, 4, 38, "Template (5)", "버전 4부터", "purple")
     node(d, 4, 20, "Planned (1)", "FMIS 또는 MICS가 준비", "gray")
     node(d, 40, 20, "Running (2)", "TC당 동시에 1개", "green")
     node(d, 76, 20, "Paused (3)", "미완료 · TC 쪽 최종 상태 가능", "brown")
     node(d, 58, 2, "Completed (4)", "오퍼레이터만 설정 · 선택 지원", "blue")
-    node(d, 4, 2, "Canceled (6)", "v4 도입", "purple")
+    node(d, 4, 2, "Canceled (6)", "버전 4부터", "purple")
 
     d.arrow(26, 24.5, 40, 24.5)
     d.text(33, 26.4, "시작", size=9.5, color=P["accent"])

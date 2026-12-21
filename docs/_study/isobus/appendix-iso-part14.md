@@ -1,896 +1,1258 @@
 ---
 title: "표준 정리: Part 14(Sequence control)"
-description: "ISO 11783-14(Sequence control)에서 SCM/SCC 상태 머신, 오브젝트 풀, 메시지 정의를 정리한 표준 요약이다."
+description: "운전자의 조작을 기록했다가 재생하는 Sequence Control에서 SCM과 SCC가 지킬 규칙, 상태 전이, SCD와 메시지의 바이트 배치를 ISO 11783-14의 절 순서로 정리한다."
 date: 2026-08-21
 tags: [ISOBUS, ISO11783, 표준정리]
 prev: /study/isobus/appendix-iso-part13
-next: null
+next: false
 ---
 
 # ISO 11783-14: Sequence control 정리
 
 ::: info 이 문서에 대해
-ISO 11783-14 표준 원문을 학습 목적으로 재구성한 <strong>비공식 요약·해설</strong>이다. 규범적 판단이 필요할 때는 반드시 원문 표준을 확인해야 한다.
+ISO 11783-14:2013(1판)을 학습 목적으로 다시 정리한 비공식 요약이다. 규범으로 판단해야 할 때는 표준 문서를 확인한다.
 :::
 
-::: tip 처음 읽는다면
-이 페이지는 Sequence Control(Part 14: 두렁에서 반복하는 조작을 기록했다가 재생하는 기능)을 원문의 절 구조대로 요약한 참고 자료다. 상태 머신이나 메시지 바이트를 원문 순서로 확인할 때 펼쳐 본다. 처음이라면 [53장 Sequence Control(SC) 기초](/study/isobus/53-sequence-control-basics)를 먼저 읽는다.
+트랙터로 밭을 갈다 밭 끝에 이르면 돌아서야 한다. 기계가 돌아 나가는 이 띠 모양의 자리를 헤드랜드(headland)라고 한다. 운전자는 헤드랜드에 닿을 때마다 작업기에 동력을 넘기는 PTO를 끄고, 작업기를 단 히치를 올리고, 유압 밸브를 여닫는다. 돌고 나면 같은 조작을 거꾸로 되풀이한다. ISO 11783-14는 이 조작을 한 번 기록해 두었다가 운전자의 명령 한 번으로 그대로 재생하는 기능, 곧 Sequence Control을 정한다.
+
+이 일은 두 역할이 나눠 맡는다. 기록과 재생을 이끄는 쪽이 SCM(Sequence Control Master)이고, PTO나 히치처럼 실제로 움직이는 기능을 가진 쪽이 SCC(Sequence Control Client)다. 둘 다 네트워크에서 주소 하나로 메시지를 주고받는 기능 단위, 곧 CF(Control Function)다.
+
+운전자가 기록을 시작하고 평소처럼 조작하면, SCC는 어떤 기능을 어떻게 움직였는지 SCM에 알린다. SCM은 그것을 언제 실행할지와 함께 저장하며, 이렇게 저장한 조작의 묶음을 시퀀스라고 한다. 재생할 때는 방향이 바뀐다. 저장해 둔 때가 될 때마다 SCM이 명령을 보내고, SCC는 운전자가 손으로 조작했을 때와 똑같이 움직인다.
+
+이 페이지는 그 규칙과 값을 찾아보는 자료라서 표준의 절 순서를 그대로 따르고, 제목의 괄호 안에 절 번호를 적었다. 앞쪽의 4절은 SCM과 SCC가 어떻게 움직여야 하는지를 정하고, 뒤쪽의 부속서 A~F는 둘이 주고받는 데이터와 메시지의 바이트를 정한다. Sequence Control을 처음 배운다면 [53장](/study/isobus/53-sequence-control-basics)을 먼저 읽는다.
+
+표준이 반드시 하라는 것과 해도 된다고 한 것은 문장 끝으로 가린다. 이 파트에는 권고(should)가 없어서 둘뿐이다.
+
+- "해야 한다", "안 된다": 표준의 요구(shall)
+- "해도 된다": 허용(may)
+
+바이트와 비트는 모두 1부터 센다. 데이터의 첫 바이트가 Byte 1이고, 바이트에서 가장 낮은 자리가 Bit 1, 가장 높은 자리가 Bit 8이다. 비트를 0부터 세는 칸이 하나 있는데, 그 자리에서 따로 밝힌다(A.4의 Attributes). `0x`로 시작하는 수는 16진수다.
+
+::: details 이 페이지의 차례
+[[toc]]
 :::
 
-## 개요
+## 적용 범위와 인용 규격 (1, 2절)
 
-ISO 11783-14:2013은 ISO 11783 시리즈의 열네 번째 파트로, <strong>Sequence Control(시퀀스 제어)</strong> 시스템을 정의한다. 대표적인 적용 예가 headland management system(두렁 관리 시스템)이다. 트랙터가 두렁(headland)에 도달해 선회할 때마다 오퍼레이터가 매번 수동으로 반복하는 일련의 조작(PTO 정지, 히치 상승, 밸브 전환 등)을 한 번 기록(recording)해 두고, 이후 오퍼레이터의 명령 한 번으로 재생(play back)할 수 있게 하는 것이 이 파트의 목적이다.
+ISO 11783은 농업과 임업에 쓰는 트랙터와 작업기의 장치들이 같은 방법과 형식으로 데이터를 주고받게 하는 표준이다. 작업기는 트랙터에 얹거나 반쯤 얹거나 뒤에 달고 가는 것부터 스스로 달리는 자주식까지 가리지 않는다. 그 가운데 Part 14가 맡은 것은 트랙터의 기능과 작업기의 기능을 한 시스템으로 묶어 기록하고 재생하는 일이다. 헤드랜드에서 하는 조작을 대신해 주는 헤드랜드 관리 시스템이 대표적인 예다. 시퀀스는 여러 개를 기록할 수 있고, 기록되는 기능은 트랙터의 것이어도 네트워크에 붙은 다른 CF의 것이어도 된다.
 
-핵심 아이디어는 다음과 같다.
+이 정리는 2013년 9월 15일에 나온 1판을 따른다. 농림업용 트랙터와 기계를 맡은 위원회의 농업 전자 분과(`ISO/TC 23/SC 19`)가 만든 표준이다. ISO 11783 전체는 CAN의 규격인 ISO 11898-1을 바탕으로 하고, 여러 파트가 트럭과 버스에도 쓰는 SAE J1939 문서에 기대고 있다.
 
-- 오퍼레이터가 기록 모드를 시작한 뒤 평소처럼 각 기능을 수동 조작한다.
-- 각 기능을 보유한 ECU(SCC, Sequence Control Client)가 조작 정보를 client command 형태로 네트워크에 알린다.
-- 마스터(SCM, Sequence Control Master)가 이 명령들을 trigger 정보(시간·거리 등)와 함께 저장한다.
-- 재생 시 SCM이 저장된 시점(trigger point)에 도달할 때마다 해당 client command를 SCC에 전송하고, SCC는 오퍼레이터가 수동 조작한 것과 동일하게 그 기능을 실행한다.
+Part 14만으로는 시스템을 만들 수 없다. 다음 내용은 다른 네 파트에 맡겨 두었고, 연도를 붙이지 않고 인용하므로 각 파트의 최신판이 기준이 된다.
 
-SCC들은 서로 독립적이며 SCC 간 직접 통신은 필요 없다. 문서 구성은 본문(4장 기술 요구사항)과 normative 부속서 6개(A: SCD 데이터 정의, B: 메시지 정의, C: technical data 메시지, D: SCD operation 메시지, E: sequence control 메시지, F: status 메시지)로 이루어진다.
+- [Part 1](/study/isobus/appendix-iso-part01): 공통 용어
+- [Part 3](/study/isobus/appendix-iso-part03): 긴 데이터를 나눠 보내는 TP, 요청을 거절하는 NACK
+- [Part 5](/study/isobus/appendix-iso-part05): CF가 주소를 얻는 절차(주소 클레임)
+- [Part 6](/study/isobus/appendix-iso-part06): 운전석의 화면 단말인 VT, 화면에 그릴 것을 담은 오브젝트 풀
 
-:::info 문서 기본 정보
-- 표준 번호: ISO 11783-14:2013(E), 1판(2013-09-15 발행)
-- 담당 위원회: ISO/TC 23(농림업용 트랙터·기계) / SC 19(농업 전자)
-- CAN(ISO 11898-1) 기반이며, SAE J1939와 공동 개발된 문서 체계를 따른다.
-:::
+참고 문헌에는 세 가지가 실려 있다. 앞에서 말한 SAE J1939, 안전을 고려해 ISO 11783을 구현하는 방법을 다룬 AEF(Ag Industry Electronics Foundation)의 지침, 그리고 SCD의 레이블에 쓰는 문자 집합 ISO/IEC 8859-1(Latin 1)이다.
 
-## 1~2장: 적용 범위와 인용 표준
+## 용어 정의 (3절)
 
-ISO 11783 전체는 농림업용 트랙터와 mounted/semi-mounted/towed/자주식 작업기를 위한 직렬 제어·통신 데이터 네트워크를 규정한다. Part 14는 그중 시퀀스 제어 시스템을 규정하며, 트랙터·작업기 기능을 하나의 시스템으로 묶어 오퍼레이터 조작 시퀀스를 기록하고 명령에 따라 재생하는 기능을 다룬다.
+ISO 11783-1과 ISO 11783-3의 용어를 그대로 쓰고, 여기에 스물두 개를 더한다. 뜻이 이어지는 것끼리 묶었다.
 
-normative reference는 다음 네 개다.
+### 시스템과 두 역할 (3.2, 3.6, 3.7, 3.9, 3.11, 3.14, 3.18)
 
-| 인용 표준 | 내용 |
-| --- | --- |
-| ISO 11783-1 | 모바일 데이터 통신 일반 표준 |
-| ISO 11783-3 | Data link layer |
-| ISO 11783-5 | Network management (주소 클레임 등) |
-| ISO 11783-6 | Virtual terminal (VT, object pool) |
+SCM 하나와 SCC 하나 이상이 모여 조작을 기록하고 재생하는 시스템이 **sequence control system**이다. 줄여서 **SC**라고 쓴다.
 
-특히 Part 6(VT)에 대한 의존이 강하다. SCM의 사용자 인터페이스, object pool, External Object Pointer 개념이 모두 Part 6 기반이다.
+**SCM**은 이 시스템의 컨트롤러다. 기록과 재생을 시작하고, 기록하는 동안 SCC에게서 받은 동작을 실행 시점과 함께 저장한다. 네트워크에 SCM이 여럿 붙어 있을 수는 있지만 시스템을 제어하는 것은 운전자가 고른 하나뿐이다. 그 하나가 **active SCM**이고, 붙어 있기만 하고 제어하지 않는 나머지는 **inactive SCM**이다.
 
-## 3장: 용어 정의
+**SCC**는 시퀀스에 넣을 수 있는 기능을 제공하는 CF다. 운전자는 VT의 소프트 키, 실제 버튼, 보조 입력(auxiliary control)으로 그 기능을 손수 움직일 수도 있다. active SCM이 기록과 재생에 참여시키려고 고른 SCC를 **enabled SCC**라고 한다. 반대로 **disabled SCC**는 active SCM의 상태가 바뀌어도 반응하지 않고, 그래서 기록에도 재생에도 참여하지 않는다.
 
-시퀀스 제어에서 반복 등장하는 핵심 용어를 정리하면 다음과 같다.
+트랙터는 자기 기능을 제공하는 SCC로 나설 수도, SCM으로 나설 수도 있고, 둘을 함께 맡을 수도 있다.
 
-| 용어 | 약어 | 의미 |
-| --- | --- | --- |
-| sequence control system | SC | SCM 1개와 SCC 1개 이상으로 구성되어 시퀀스 제어 기능을 수행하는 시스템 |
-| sequence control master | SCM | 시퀀스 제어 시스템의 컨트롤러. 기록·재생 단계를 개시하고, 기록 중 수신한 client command를 trigger point와 함께 저장한다 |
-| active sequence control master | - | 오퍼레이터가 선택하여 현재 시스템을 제어 중인 SCM. 동시에 하나만 활성화될 수 있다 |
-| inactive sequence control master | - | 네트워크에 연결되어 있으나 시스템을 제어하지 않는 SCM |
-| sequence control client | SCC | 시퀀스 제어에 사용할 수 있는 client function을 제공하는, 네트워크에 연결된 제어 기능(CF). 트랙터도 SCC이자 SCM으로 동작할 수 있다 |
-| enabled / disabled SCC | - | active SCM이 참여 대상으로 선택한 SCC가 enabled. disabled SCC는 상태 변화에 응답하지 않고 기록·재생에 참여하지 않는다 |
-| client function | - | 트랙터·작업기의 기계·유압·전기 기능 중 오퍼레이터 조작으로 상태가 바뀌고 재생 중 SCM 명령을 받을 수 있는 것. 예: PTO, hitch, aux valve, 베일러 후방 게이트, 스프레이어 마스터 밸브 |
-| client command | - | 기록 중 SCC가 알리는(그리고 재생 중 수신하면 실행하는) 동작. 예: PTO 시작/정지, 게이트 열기/닫기 |
-| sequence control sequence | SCS | 기록 단계에서 하나 이상의 SCC가 수행한 기능·동작의 집합과 그 활성화 trigger 정보 |
-| sequence control trigger | - | 시퀀스 내 SCC 기능을 활성화하는 방법. 시간 기반(두 기능 활성화 사이의 시간) 또는 거리 기반(두 기능 활성화 사이의 주행 거리) 등 |
-| sequence number | - | SC 통신에서 시퀀스를 유일하게 식별하는 번호. 예: 두렁 진입용 시퀀스 = 1, 두렁 이탈용 시퀀스 = 2 |
-| sequence control data definition | SCD | SCC가 SCM에 전달하는 "기록 가능한 기능" 기술 데이터 집합. function ID, state ID, 선호 trigger 방식, 시각화용 아이콘, 기능 이름을 포함한다 (상세는 Annex A) |
-| sequence control client working set | SCCWS | ISO 11783-6의 working set 중 master 또는 member가 SCC로 동작하는 것 |
-| sequence control master object pool | SCMOP | SCM이 VT에 올리는 object pool. 오퍼레이터와 SCM의 상호작용 UI를 제공한다 |
-| sequence control client object pool | SCCOP | SCCWS가 VT에 올리는 object pool. SCM이 SCC의 SCD 정보를 VT에 표시하는 데 필요한 오브젝트를 최소한 포함한다 |
-| graphical / textual representation object | - | SCD 오브젝트가 참조할 수 있는 SCCOP 내 오브젝트. SCM이 SCC·기능·상태를 그림(예: Picture Graphic)이나 텍스트(예: Output String)로 표시할 때 쓰인다 |
-| transaction number | TAN | command–response 메시지를 동기화(짝 맞춤)하는 방법 (4.6 참조) |
-| abort | - | 시퀀스 재생을 중단하고 시퀀스로 개시된 모든 동작을 즉시 정지시키는 것. 예: 히치가 현재 위치에서 멈춘다 |
-| cancel | - | 시퀀스 기록을 도중에 중단하는 것 |
-| safe state | - | 제어 시스템이 (부분) 고장 나도 오퍼레이터·주변인 위험이 허용 수준인 운전 모드 |
+### 기록하는 것 (3.4, 3.5, 3.17, 3.19, 3.20)
 
-:::tip abort와 cancel의 구분
-abort는 <strong>재생(play back)</strong> 중단, cancel은 <strong>기록(recording)</strong> 중단이다. abort는 안전과 직결되므로 별도 상태와 전용 메시지(SCClientAbort)까지 정의된다.
-:::
+SCC가 제공하는 기능을 **client function**이라고 한다. 트랙터나 작업기의 기계, 유압, 전기 기능 가운데 운전자가 켜고 끄거나, 시작하고 멈추거나, 바꿀 수 있고 재생할 때 SCM의 명령도 받을 수 있는 것이다. PTO, 히치, 보조 밸브, 베일러(마른 풀을 묶는 작업기)의 뒤쪽 게이트, 분무기의 마스터 밸브가 여기에 든다.
 
-## 4.1 기술 요구사항: 일반
+이런 기능에 시키는 동작 하나가 **client command**다. PTO를 시작하는 것과 멈추는 것, 게이트를 여는 것과 닫는 것, 마스터 밸브를 켜는 것과 끄는 것이 각각 하나의 client command다. 기록할 때는 SCC가 이것을 SCM에 알리고, 재생할 때는 SCM에게서 받아 실행한다.
 
-시퀀스 제어 시스템은 headland turn이나 waterway 횡단 제어처럼 반복 구간에서 기계가 자동 기능을 수행하게 한다. 동작 개요는 다음과 같다.
+기록 단계에서 하나 이상의 SCC가 해낸 기능과 동작을 모으고 저마다 언제 실행할지를 붙인 것이 **SCS**(sequence control sequence)다. 이 페이지에서 시퀀스라고 하면 이것을 가리키고, 시퀀스를 이루는 하나하나는 스텝이라고 부른다.
 
-1. <strong>기록</strong>: 오퍼레이터가 기록 단계를 시작하고, 자동화할 client function들을 각 SCC의 조작 인터페이스로 평소처럼 활성화한다. SCM은 활성화된 기능 정보를 client command로 수신하고, 자신이 부여한 trigger 정보와 함께 저장한다.
-2. <strong>재생</strong>: 저장된 시퀀스는 여러 번 재생할 수 있다. SCM은 재생 시작 후 각 기능의 trigger point에 도달하면 해당 client command를 SCC에 전송한다. SCC는 수신한 명령을 오퍼레이터가 자기 고유 입력장치로 수동 조작한 것과 동일한 방식으로 실행한다.
+언제 실행할지를 정하는 방법은 **trigger**라고 한다. 시간 trigger는 앞 기능이 움직인 뒤 지난 시간으로 정하며, 그동안 얼마나 달렸는지는 따지지 않는다. 거리 trigger는 두 기능 사이에 달린 거리로 정한다. 이렇게 정한 실행 시점이 trigger point다.
 
-시퀀스 식별·관리에 대한 규칙은 다음과 같다.
+시퀀스를 여럿 쓰면 메시지에서 어느 시퀀스인지 가려야 한다. 그래서 시퀀스마다 하나뿐인 번호, **sequence number**를 붙인다. 이를테면 헤드랜드에 들어갈 때 쓰는 시퀀스를 1번, 나올 때 쓰는 시퀀스를 2번으로 둔다.
 
-- 각 시퀀스는 SC 내에서 유일한 번호를 가진다. 다중 시퀀스 지원 시 오퍼레이터가 시퀀스를 어떻게 식별하게 할지는 SCM 구현에 달렸다(예: 시퀀스별 이름 부여).
-- SCM은 여러 시퀀스를 하나의 descriptor(예: "Seeding")로 묶어 저장할 수 있다(예: 두렁 접근용 + 이탈용).
-- SCM은 SCC가 제공한 아이콘·텍스트 designator로 기록된 시퀀스를 UI에 표시할 수 있다.
-- 구현에 따라 오퍼레이터가 시퀀스를 수동 정의하거나, trigger point 타이밍 등 파라미터를 편집할 수 있다.
-- SCM은 특정 기계 구성(트랙터-작업기 조합)에 대한 시퀀스 저장·재로드 기능을 제공할 수 있다.
+### SCC가 자기를 소개하는 자료 (3.8, 3.12, 3.13, 3.15, 3.16, 3.21)
 
-SCM의 필수/선택 기능 구분:
+기록도 재생도 하려면 SCC가 어떤 기능을 갖고 있는지 SCM이 미리 알아야 한다. 그래서 SCC는 자기가 기록할 수 있는 기능을 오브젝트 묶음으로 적어 SCM에 건네는데, 이것이 **SCD**(sequence control data definition)다. 여기에는 기능의 번호(function ID)와 기능이 가질 수 있는 상태의 번호(state ID), 선호하는 trigger, 화면에 보일 아이콘과 이름이 들어 있다. 자세한 구조는 부속서 A가 정한다.
 
-| 구분 | 기능 |
-| --- | --- |
-| 필수(shall) | 시퀀스 설정 수단(RECORD 또는 EDIT), 선택한 시퀀스의 재생 활성화(PLAY BACK) |
-| 선택(may) | SCM 구성(CONFIG) 수단, 식별된 SCC와 그 기능·trigger 옵션의 표시, 특정 SCC의 enable/disable 수단 |
+아이콘과 이름이 나타나는 곳은 VT의 화면이다. VT는 CF가 올려 둔 오브젝트 풀을 보고 화면을 그린다. SCM이 운전자에게 보여 주고 조작을 받을 화면을 담아 올린 오브젝트 풀이 **SCMOP**(sequence control master object pool)이고, SCC 쪽이 올린 것이 **SCCOP**(sequence control client object pool)다. SCCOP에는 적어도 SCM이 SCD의 내용을 VT에 제대로 보여 주는 데 필요한 오브젝트가 모두 들어 있다.
 
-SCC enable/disable은 기록·편집 시 시스템 구성 복잡도와 버스 부하를 줄이기 위한 것이며, SCM은 <strong>enabled SCC만</strong> 시퀀스 관리에 포함해야 한다. 시퀀스 제어 지원은 네트워크에 연결된 어떤 CF든 구현할 수 있다.
+SCD가 가리킬 수 있는 SCCOP의 오브젝트는 두 가지다. SCC나 기능이나 상태를 그림으로 보여 줄 때는 **graphical representation object**를 가리키며, Picture Graphic, Output Rectangle, Output Polygon 오브젝트가 여기에 알맞다. 글자로 보여 줄 때는 **textual representation object**를 가리키며, Output String 오브젝트가 알맞다.
 
-## 4.2 Sequence control 사용자 인터페이스
+SCC가 늘 혼자 움직이는 것은 아니다. 여러 CF가 한 묶음으로 움직이는 Working Set에서는 마스터나 멤버가 SCC로 동작할 수 있고, 이런 Working Set을 **SCCWS**(sequence control client working set)라고 한다. SCCOP를 올리는 것도 SCCWS다.
 
-SCM은 경고 표시와 오퍼레이터 상호작용을 위해 VT에 접속하고 자신의 메인 화면 레이아웃(object pool)을 업로드해야 한다.
+### 멈춤, 안전, TAN (3.1, 3.3, 3.10, 3.22)
 
-시퀀스 상세 보기 같은 선택적 SCM 기능을 위해, SCC는 자기 기능의 그래픽·텍스트 표현을 SCM에 제공해야 한다. SCD 오브젝트마다 텍스트 designator와 그래픽이 모두 있으므로, SCM은 텍스트만, 그래픽만, 또는 둘 다 조합해 SCC 오브젝트를 표시하는 방식을 자유롭게 구현할 수 있다.
+멈춘다는 말은 둘로 나뉜다. **abort**는 재생을 멈추고 그 시퀀스가 일으킨 움직임을 모두 바로 세우는 것이다. 올라가던 히치라면 지금 있는 높이에서 멈춘다. **cancel**은 기록을 끝까지 하지 않고 그만두는 것이다. 이 페이지는 abort를 중단, cancel을 취소라고 쓴다.
 
-### External Object Pointer 개념
+**safe state**(안전 상태)는 제어 시스템이 고장 나거나 일부만 고장 나도 운전자와 주변 사람의 위험이 받아들일 수 있는 수준에 머무는 동작 상태다. 재생을 중단할 때 SCC가 자기 기능을 보내는 곳이 이 상태다(4.4.7.3).
 
-이 통신 개념은 VT version 5에서 도입된 <strong>External Object Pointer</strong>를 사용한다. 핵심 동기는 SCM이 개별 SCC의 대형 그래픽 오브젝트나 언어 업데이트를 직접 처리하지 않게 하는 것이다.
+**TAN**(transaction number)은 명령과 응답의 짝을 맞추는 방법이다. 쓰는 방법은 4.6에 있다.
 
-- 각 SCC(또는 그 working set master)는 그래픽·텍스트 오브젝트를 자신의 SCCOP에 담아 <strong>SCM이 사용하는 것과 같은 VT</strong>에 업로드한다.
-- SCC는 SCD에는 참조 정보(object ID)만 담아 SCM에 전달한다.
-- SCM은 자신의 data mask에서 해당 오브젝트를 보여줄 자리에 External Object Pointer 참조를 넣는다. 이 참조가 SCCOP 내 오브젝트를 가리키므로 VT가 SCM 화면 안에 SCC의 오브젝트를 표시할 수 있다.
+## 시스템이 갖출 것 (4.1)
 
-SCM과 SCCWS의 working set master는 <strong>function instance 0인 VT</strong>에 접속해 object pool을 업로드해야 한다. SCM과 SCC가 서로 다른 VT를 고르면 동기화 오버헤드가 생기기 때문이다. 이로 인해 SCCWS의 주 오퍼레이터 UI가 다른 VT(function instance > 0)에서 처리되는 경우, SCCWS는 두 개의 VT 연결을 병렬로 유지해야 할 수 있다. 이 개념은 ISO 11783-6의 Auxiliary Control 정의를 따르며, SCCWS가 하나의 SCCOP 안에서 두 기능(주 UI + SC용 오브젝트)의 오브젝트를 병합·공유할 수 있게 한다. 또한 텍스트 표현 오브젝트에 Unicode 등 ISO 11783-6의 언어·문자셋 능력을 SCM 개입 없이 SCC-VT 간 직접 사용할 수 있다.
+같은 자리에 이를 때마다 되풀이하는 조작이라면 시퀀스로 만들어 둘 만하다. 헤드랜드에 들어서고 나설 때가 그렇고, 밭을 가로지르는 물길을 건널 때도 그렇다. 한 번 저장한 시퀀스는 몇 번이든 재생할 수 있다.
 
-### 4.2.1 사용자 인터페이스 초기화
-
-초기화 과정에서 SCM은 새 object pool을 업로드하거나 이전에 로드한 pool을 재활성화한다. 외부 참조 메커니즘은 NAME 기반으로 동작한다.
-
-- External object pointer 개념은 <strong>NAME 기반</strong>이다. object 참조에서 SCCOP와 SCCWS를 확실히 식별하기 위함이다.
-- SCMOP는 <strong>External Reference NAME Object</strong>를 포함한다. 참조 변경 때마다 완전한 NAME(8바이트)을 통신하는 것을 피하기 위해, SCM–VT 통신에는 External Reference NAME Object의 2바이트 object ID를 대신 쓴다.
-- SCM은 SCD에 담긴 개별 object 참조의 <strong>타입을 검사할 수단이 없고 object ID만 안다</strong>. 따라서 그래픽·텍스트 표현에 적절한 오브젝트를 쓰는 책임은 SCC에 있다. SCM은 VT가 object 참조를 거부하는 경우에 대한 대비책을 갖추어야 한다.
-- 초기 SCMOP 업로드 시 External Reference NAME Object는 disabled 상태여야 하고, External Object Pointer 속성은 NULL Object ID(FFFF₁₆)로 설정해야 한다.
-
-초기화 후 참조가 확립되는 절차는 다음과 같다.
-
-1. SCCWS는 active SCM의 NAME을 검증한 뒤, Change Attribute 명령으로 자신의 <strong>External Object Definition object</strong>의 NAME 필드를 갱신·활성화한다(Option = enabled). 이로써 VT가 SCMOP에서 SCCOP 내 정의된 오브젝트로의 참조를 확립할 수 있다.
-2. SCM도 참조하는 SCC들의 NAME을 검증하고, 자신의 <strong>External Reference NAME object</strong>의 NAME 필드를 갱신·활성화한다. 이것이 SCCOP로의 일반 연결을 확립한다.
-3. SCM은 SCD로 받은 참조 데이터로 자신의 External Object Pointer 오브젝트를 구성한다. 보통 포인터 하나당 Change Attribute 두 번이 필요하다. 하나는 External Reference NAME object ID 설정, 하나는 원하는 External Object ID 설정.
+SCC들은 서로 독립적이다. 저마다 SCM하고만 이야기하면 되므로 SCC끼리 직접 통신할 필요가 없다. SC를 어느 장치에 넣을지도 정해져 있지 않아, 네트워크에 붙은 어떤 CF에 구현해도 된다.
 
-External Object Definition object는 접근 허가 검사 역할도 한다. <strong>그 목록에 등재된 오브젝트만</strong> SCM이 참조할 수 있다.
-
-## 4.3 Master/member 구성의 working set
+SCM이 운전자에게 반드시 제공해야 하는 것은 두 가지다.
 
-working set master 1개와 working set member 여러 개로 구성된 시스템에서는 SCC→VT 연결과 SCC→SCM 연결의 책임을 분리해서 본다.
+- 시퀀스를 만드는 수단: 조작을 받아 적는 RECORD나 화면에서 직접 만드는 EDIT
+- 고른 시퀀스를 재생하는 수단: PLAY BACK
 
-| 구성 | VT 연결 책임 | SCM 연결 책임 | SCD basic object의 SCCWS Master NAME 필드 |
-| --- | --- | --- | --- |
-| SCC = working set master | SCC 자신 | SCC 자신 | SCC 자신의 NAME |
-| SCC = working set member | working set master (SCCOP도 master의 object pool) | SCC 자신 (SCD 업로드 포함) | working set master의 NAME |
+나머지는 SCM을 어떻게 만드느냐에 달렸다. 다음은 제공해도 되는 것들이다.
 
-SCC가 member인 경우, SCD에서 참조할 그래픽·텍스트 오브젝트의 object ID를 working set master의 object pool에서 알아내야 하는데, 이 정보 교환 방법은 이 파트의 범위 밖이다.
+- SCM 자체의 설정(CONFIG)
+- 찾아낸 SCC와 그 SCC가 기록하거나 자동화할 수 있는 기능, 선호하는 trigger의 표시
+- SCC를 골라 enable하거나 disable하는 수단
+- SCC가 준 아이콘이나 글자로 시퀀스의 내용을 보여 주는 화면
+- 시퀀스를 손으로 만들거나, 기능 사이의 trigger point를 비롯한 값을 고치는 편집 기능
+- 시퀀스 여러 개를 "파종" 같은 이름 하나로 묶어 저장하는 기능
+- 같은 기계 구성(예: 특정 트랙터와 작업기의 조합)에서 다시 쓰도록 시퀀스를 저장하고 불러오는 기능
 
-## 4.4 시퀀스 관리 기능
+이 가운데 SCC를 disable하는 수단은 기록하고 편집하는 동안 시스템 구성을 단순하게 하고 버스 부하를 줄이려고 둔다. SCM은 이렇게 뺀 SCC를 시퀀스 관리에 넣으면 안 되고, enabled SCC만 넣어야 한다.
 
-시퀀스 관리 기능은 네트워크에 연결된 임의 CF에 상주하는 소프트웨어 논리 엔터티다. 기본 규칙:
+시퀀스를 알아보는 방법도 SCM의 구현에 맡겨져 있다. SC 안에서는 하나뿐인 번호로 가리지만, 운전자에게는 시퀀스마다 이름을 붙여 보여 주는 식으로 알아보게 할 수 있다.
 
-- SCM은 메모리 제약 등으로 SCC의 접근·SCD 업로드를 제한할 수 있다.
-- SCM은 SCC당 SCD를 <strong>하나만</strong> 비휘발성 메모리에 보관해야 한다.
-- 각 SCM은 기록된 시퀀스를 자율적으로 저장·관리한다. SCM 간 또는 데스크톱 컴퓨터로의 시퀀스 이동 방식은 이 파트에서 정의하지 않는다.
-
-### 4.4.1 동작 상태 (state machine)
-
-#### SCM 상태
-
-| 상태 | 의미 |
-| --- | --- |
-| Inactive | SC 통신에 참여하지 않음. 시동 후 SCM의 기본 상태 |
-| Ready | "Recording" 또는 "Play Back"을 시작할 준비가 된 상태 |
-| Recording | 시퀀스를 기록 중 |
-| Recording Completion | 오퍼레이터가 기록을 멈췄는데 최소 한 개의 client function이 실행을 끝내지 못한 경우 진입. 이 상태에서 새로 보고되는 기능 시작은 허용되지 않으며 SCM이 무시해야 한다 |
-| Play Back | 시퀀스를 실행 중 |
-| Abort | "Play Back"을 중단시키기 위해 진입하며 모든 CF에 전파되는 상태 |
-
-"Ready", "Recording", "Recording Completion", "Play Back", "Abort"가 active 상태이며, 이때 active SCM이 SC 통신을 통제한다. SCM은 자신의 상태를 SCMasterStatus 메시지(Annex F.2)로 알린다. Initialization/Inactive에서는 1회 송신, active 상태에서는 연속 송신한다.
-
-SCM 상태 전이 조건(Figure 4)의 요지는 다음 표와 같다. `*`는 선택 요구사항이다.
-
-| 전이 | 조건 |
-| --- | --- |
-| SCM_A: Inactive→Ready | 오퍼레이터 입력 "Master ON" |
-| SCM_B: Ready→Inactive | 오퍼레이터 입력 "Master OFF" |
-| SCM_C: Ready→Recording | 오퍼레이터 입력 "Start Recording" |
-| SCM_D: Recording→Ready | "Stop Recording" 입력 AND 기록된 모든 client function이 function execution state 10(실행 완료) 또는 11(실행 중 오류)을 보냄 |
-| SCM_E*: Recording/Recording Completion→Ready | 오퍼레이터 입력 "Cancel Record" |
-| SCM_F*: Recording/Recording Completion→Ready, Play Back→Abort | E.4 SCExecutionIndication의 function execution state == 11 (실행 중 오류, 재생 중이면 오퍼레이터 개입) |
-| SCM_G: Recording→Recording Completion | "Stop Recording" 입력 AND 최소 하나의 기록된 client function이 state 10/11을 아직 보내지 않음 |
-| SCM_H: Recording Completion→Ready | 포함된 모든 client function이 state 10 또는 11을 보냄 |
-| SCM_I: Recording (Completion)→Ready | SCM 내부 cancel 조건 (예: SCC 메시지 timeout, SCC가 예기치 않게 disabled로 복귀) |
-| SCM_K: Ready→Play Back | "Start Play Back" (예: 오퍼레이터 입력) |
-| SCM_L: Play Back→Ready | 정상적 시퀀스 종료 |
-| SCM_M: Play Back→Abort | 어떤 SCC가 SCClientAbort 메시지를 보냄 |
-| SCM_N: Play Back→Abort | 오퍼레이터 입력 "Abort Play Back" |
-| SCM_P*: Play Back→Abort | E.7 SCClientExecutionStatus의 function execution state == 11 (실행 중 오류) |
-| SCM_R*: Play Back→Abort | SCM 내부 abort 조건 (예: SCC 메시지 timeout, SCC가 예기치 않게 disabled로 복귀) |
-| SCM_T: Abort→Ready | 모든 enabled SCC가 SCM에 "Abort" 상태를 반영함 |
+## 운전자 화면 (4.2)
 
-#### SCC 상태
-
-| 상태 | 의미 |
-| --- | --- |
-| Disabled | 내부 조건·설정으로 client command를 실행할 수 없거나, active SCM이 구성 복잡도·버스 부하를 줄이려고 disabled로 명령한 상태. 시동 후 SCC의 기본 상태 |
-| Ready | active SCM의 상태를 따르거나 client command를 실행할 준비가 된 상태. client command를 받으면 "Play Back"으로 전이해야 한다 |
-| Recording | 기록 단계 동안 client command를 보낼 준비가 된 상태 |
-| Play Back | active SCM에게서 받은 client command를 실행할 준비가 된 상태 |
-| Abort | 실제 재생 단계를 중단해야 하는 상태 |
+SCM은 운전자에게 경고를 띄우고 조작을 받을 화면을 제공해야 한다. 그러려면 VT에 접속해 자기 화면을 담은 SCMOP를 올려야 한다. 화면에 시퀀스의 내용까지 보여 줄지는 SCM이 고르지만, 그럴 수 있도록 SCC는 자기 기능을 나타내는 글자와 그림을 둘 다 내주어야 한다. 둘이 모두 갖춰져 있으니 SCM은 글자만 쓸지, 그림만 쓸지, 둘을 섞을지 마음대로 정할 수 있다.
 
-"Ready", "Recording", "Play Back", "Abort"가 enabled SCC 상태이며 SC 통신에 참여한다. "Ready", "Recording", "Play Back"은 active SCM의 명령으로만 진입할 수 있다. "Abort"는 active SCM의 명령, 다른 SCC의 전역 SCClientAbort 메시지, 또는 SCC 자신에 의해 진입할 수 있다.
+### SCC의 그림을 SCM의 화면에 띄우는 방법 (4.2)
 
-SCM이 "Recording Completion" 상태를 알리는 동안, 기능 실행을 마친 SCC는 "Ready"로 복귀해야 하고, 아직 기능을 완료하지 못한 SCC만 완료 시까지 "Recording"에 남는다. "Recording Completion" 중 SCC는 새로운 기능 활성화를 알리면 안 된다.
+글자와 그림을 SCM에 직접 건네게 하면 SCM은 SCC마다 큰 그림을 받아 두어야 하고, SCC의 언어가 바뀔 때마다 글자도 새로 받아야 한다. 이 부담을 덜려고 VT 버전 5에서 들어온 External Object Pointer를 쓴다. 다른 CF가 VT에 올려 둔 오브젝트를 가리켜 자기 화면에 나타나게 하는 오브젝트다.
 
-SCC 상태 전이 조건(Figure 5)의 요지는 다음과 같다.
+덕분에 글자와 그림은 SCM을 거치지 않는다. SCC나 그 Working Set Master가 SCCOP에 담아 SCM이 쓰는 것과 같은 VT에 올리고, SCM에 건네는 SCD에는 그 오브젝트의 ID만 적는다. SCM은 화면에서 글자나 그림이 나올 자리마다 External Object Pointer를 놓고 받은 ID를 채운다. 그러면 VT가 SCCOP에서 그 오브젝트를 찾아 SCM의 화면 안에 그린다. SCC와 VT가 직접 이어져 있으므로, SCC는 ISO 11783-6이 지원하는 언어와 문자 집합(예: Unicode 글자)도 SCM의 도움 없이 그대로 쓸 수 있다.
 
-| 전이 | 조건 |
-| --- | --- |
-| SCC_A: Initialization→Disabled | SCM state "active" 수신 |
-| SCC_B: Disabled→Ready(Enabled) | SCM이 SCStateCommand "enabled" 전송 |
-| SCC_C: Enabled→Disabled | SCM이 SCStateCommand "disabled" 전송 |
-| SCC_D: Enabled→Disabled | SCMasterStatus 메시지 timeout |
-| SCC_E: Enabled→Disabled | 오퍼레이터가 SCC를 SC 통신 불참으로 설정 |
-| SCC_F*: Enabled→Disabled | SCC 내부의 치명적 조건 |
-| SCC_G: Enabled→Disabled | SCM이 SCC 메시지에 NACK 응답 |
-| SCC_K: Ready→Recording | SCM state "Recording" |
-| SCC_L: 각 상태→Ready | SCM state "Ready" |
-| SCC_M: Recording→Ready | SCM state "Recording Completion" AND 이 SCC의 모든 기능 실행 완료 |
-| SCC_N: Ready→Play Back | SCM state "Play Back" |
-| SCC_O: Ready→Play Back | SCMasterExecutionCommand 수신 |
-| SCC_R: Play Back→Abort | SCM state "Abort" |
-| SCC_S: Play Back→Abort | 어떤 SCC가 SCClientAbort 전송 |
-| SCC_T*: Play Back→Abort | SCS를 중단시키는 내부 조건 |
+이 방법은 SCM과 SCC가 같은 VT를 쓸 때만 통한다. 어느 VT를 쓸지 서로 맞추는 수고를 덜기 위해, SCM과 SCCWS의 Working Set Master는 모두 function instance 0인 VT에 접속해 오브젝트 풀을 올려야 한다. function instance는 같은 종류의 CF가 여럿일 때 몇 번째인지 나타내는 번호다.
 
-:::warning 상태 감시의 안전 설계
-SCC는 SCMasterStatus timeout(SCC_D)이나 NACK 수신(SCC_G) 시 스스로 Disabled로 떨어진다. 반대로 SCM도 SCC 메시지 timeout이나 예기치 않은 disabled 복귀를 감지하면 기록을 취소(SCM_I)하거나 재생을 중단(SCM_R)한다. 양방향 감시로 어느 한쪽이 사라져도 시스템이 safe state로 수렴하게 설계되어 있다.
-:::
+SCCWS가 평소에 쓰는 화면이 다른 VT(function instance 1 이상)에 있다면 VT 연결 두 개를 함께 유지해야 할 수도 있다. 다만 function instance 0인 VT를 쓰는 것은 SC만의 규칙이 아니다. 보조 입력에 쓸 오브젝트도 이 VT에 올려야 하므로([Part 6 정리](/study/isobus/appendix-iso-part06-messages)), SCCWS는 보조 입력과 SC에 쓸 오브젝트를 SCCOP 하나에 모아 함께 쓸 수 있다.
 
-### 4.4.2 초기화
+### 참조를 세우는 순서 (4.2.1)
 
-시스템 시동 시 SCM·SCC들은 ISO 11783-5의 주소 클레임 절차에 따라 독립 유닛으로 자신을 식별한다. 기본 규칙:
+SCM은 초기화할 때 VT에 새 오브젝트 풀을 올리거나 예전에 올려 둔 풀을 다시 활성화한다. 이때는 어느 SCC가 연결될지 모르므로 참조를 모두 비워 두었다가, SCC가 연결되면 채운다. 여기에 쓰는 VT 오브젝트는 세 가지다.
 
-- 모든 SCM은 inactive로, 모든 SCC는 disabled로 시작해야 한다.
-- SCM·SCC 모두 상태 메시지(F.2, F.3)의 송신 상태를 initialization으로 설정해 시동을 알려야 한다. 이로써 다른 참여자들이 예기치 않은 리셋을 감지할 수 있다.
+- External Reference NAME: SCMOP에 두고, 참조할 SCCWS의 NAME을 적는다. SCCWS마다 하나씩 필요하다.
+- External Object Pointer: SCMOP에 두고, 화면에서 SCCWS의 글자나 그림이 나올 자리를 맡는다.
+- External Object Definition: SCCOP에 두고, 참조를 허락할 SCM의 NAME과 참조해도 되는 오브젝트의 목록을 적는다.
 
-#### SCM 초기화 절차
+서로를 알아보는 기준은 CF마다 하나뿐인 64비트 이름, NAME이다([12장](/study/isobus/12-j1939-address-name)). 그래야 어느 SCCWS의 SCCOP를 가리키는지 확실하기 때문이다. 하지만 참조를 바꿀 때마다 8바이트짜리 NAME을 다시 보내면 통신이 늘어난다. 그래서 NAME은 External Reference NAME에 한 번만 적어 두고, 포인터에는 그 오브젝트의 2바이트 ID를 대신 적는다.
 
-1. SCM은 function instance 0인 VT에 자신을 식별시키고 object pool을 업로드한다. 기본적으로 모든 external object pointer는 비활성(파라미터 FFFF₁₆)이다.
-2. 모든 SCM은 오퍼레이터가 UI로 활성화할 때까지 inactive를 유지해야 한다. 오퍼레이터는 언제든 active SCM을 바꿀 수 있어야 한다.
-3. 선택된 SCM은 SCMasterStatus 메시지를 연속 송신하여(active SCM 상태 + 해당 sequence state 표시) 활성화·시동을 알려야 한다.
-4. 시동 후 active SCM은 휘발성 메모리의 SCD 정보를 모두 삭제하고, SCC가 시동 표시를 하기 전까지는 시동 표시 이외의 SCClientStatus 메시지를 모두 NACK해야 한다. (예외: SCMasterStatus 주기 내의 quick reset 직후에는 바로 수신 가능)
-5. SCDActivationCommand(D.8)를 받으면 SCM은 SCD 파싱을 시작하고, 파싱 활동을 SCMasterStatus 메시지에 표시한다.
+참조는 다음 순서로 세운다.
 
-#### SCC 초기화 절차
+1. SCM이 SCMOP를 처음 올릴 때 External Reference NAME은 disabled로, External Object Pointer의 속성은 NULL(`0xFFFF`)로 두어야 한다.
+2. SCCWS가 active SCM의 NAME을 확인한 뒤, 자기 External Object Definition에 그 NAME을 적고 enabled로 바꾼다. 이제 목록에 적힌 오브젝트를 SCM이 참조할 수 있다.
+3. SCM도 참조할 SCC의 NAME을 확인한 뒤, External Reference NAME에 적고 enabled로 바꾼다. SCCOP와의 연결이 이때 세워진다.
+4. SCM이 SCD에서 받은 ID로 External Object Pointer를 채운다. 포인터마다 External Reference NAME의 ID와 보여 줄 오브젝트의 ID를 하나씩 넣는다.
 
-1. active SCM의 SCMasterStatus 메시지를 수신하면, SCC는 자신의 SCClientStatus 메시지를 disabled 상태로 연속 송신하기 시작해야 한다. 첫 SCClientStatus 메시지는 client initialization을 표시해야 한다(F.3 byte 2). SCC는 active SCM이 enable 명령을 내릴 때만 enabled로 전이할 수 있다. SCC가 SCM보다 먼저 부팅되면 SCMasterStatus 수신 전까지 자신의 SCClientStatus 송신을 시작하지 않고 기다려야 한다.
-2. SCC는 active SCM의 capability를 요청(C.2/C.3)하여 표준 버전이 서로 맞는지 확인하고, 자신의 object pool이 SCM의 그래픽 오브젝트 크기 요구(C.3 byte 3~4)와 폰트 정의(C.3 byte 5~10)를 만족하는지 확인해야 한다. 오브젝트가 정의보다 크면 VT에서 중요한 정보가 잘릴 수 있기 때문이다.
-3. SCC의 working set master는 function instance 0인 VT에 자신을 식별시키고, 색상/모노크롬·언어 설정 등 VT capability를 조회해 object pool을 그에 맞게 조정한 뒤 업로드한다. 자체 UI를 이 VT로 제공하지 않는 경우라도, SCMOP에서 쓸 텍스트·그래픽 오브젝트를 담은 SCCOP만큼은 최소한 업로드해야 한다.
-4. SCC는 자신의 SCD가 SCM에 이미 있는지 확인한다(D.2/D.3). SCM은 SCD basic object의 NAME Mask 정보(A.3)를 사용해 저장된 SCD가 요청한 SCC와 일치하는지 식별해야 한다.
-5. NAME이 일치하는 SCD가 있으면 SCC는 버전 응답과 configuration label을 검사해(A.3, D.4, D.5) 그 SCD가 현재 SCC의 client function 구성을 실제로 반영하는지 확인한다(SCC의 SW 업데이트로 저장된 SCD가 무효해질 수 있다). version label·configuration label의 내용은 SCC 제조사 고유이다.
-6. SCC는 SCMasterMemoryRequest(C.4)로 로드/업로드할 SCD 크기를 알린다. SCM은 SCMasterMemoryResponse(C.5)로 응답하며, 이 응답의 status code가 00이면 SCC는 진행할 수 있다.
-   - <strong>SCD 업로드 경로</strong>: 사용 가능한 SCD가 없거나 버전·구성이 불일치하면 SCC는 SCDTransfer(D.6)로 유효한 SCD를 업로드한다. status code가 01이면 업로드가 허용되지 않으며 처리 방법은 SCC 설계에 달렸다. SCM은 SCDTransferResponse(D.7)로 전송 성공·실패를 알린다.
-   - <strong>SCD 로드 경로</strong>: SCM 비휘발성 메모리에 유효한 SCD가 있으면 SCC는 SCDLoadCommand(D.14)로 SCD를 휘발성 메모리에 로드시키고, SCM은 SCDLoadResponse(D.15)로 결과를 알린다.
-7. SCD 전송/로드에 성공하면 SCC는 SCDActivationCommand(D.8)로 SCD를 활성화한다. 이것이 SCM의 SCD 무결성 파싱을 개시한다. SCC는 긍정 피드백(D.9)을 받을 때까지 SCClientStatus 이외의 SC 통신을 계속해서는 안 된다.
-8. 매 시동 시 SCD 업로드를 피하기 위해, SCC는 SCDStoreCommand(D.12)로 파싱 성공한 SCD를 SCM 비휘발성 메모리에 저장시킬 수 있다. 부정 응답(D.13)의 처리는 SCC 설계에 달렸다.
-9. 초기화가 성공적으로 끝나도 SCC는 active SCM이 enable을 명령할 때까지 disabled 상태로 남는다.
-10. SCC가 자신의 status 메시지에 NACK을 받으면 언제든 disabled로 복귀해야 하며, SCM과의 연결을 재초기화할 수 있다.
+2와 3에서 상대의 NAME을 확인하는 것은 양쪽 모두 반드시 해야 하는 일이다. 값은 VT의 Change Attribute 명령으로 바꾼다. 이 명령은 한 번에 속성 하나만 바꾸므로 4에서는 포인터마다 보통 명령이 두 번 필요하다.
 
-:::details 초기화 메시지 흐름 (Figure 6~8 요약)
-1. 주소 클레임 → SCM·SCC 각자 VT 접속·object pool 로드 → SCM은 SCMasterStatus 1회 송신(initialization 표시)
-2. 오퍼레이터가 SCM 선택 → active SCM이 SCMasterStatus 연속 송신 (state "active", sequence state "Ready")
-3. SCC: SCClientStatus 1회(initialization) → 연속(disabled) → capability 교환(C.2/C.3) → SCD version/configuration label 확인(D.2~D.5) → memory request/response(C.4/C.5) → SCDTransfer(D.6/D.7) 또는 SCDLoadCommand(D.14/D.15) → SCDActivationCommand(D.8) → SCM 파싱(SCMasterStatus busy flag "SCM is parsing") → SCDActivationResponse(D.9)
-4. SCM은 SCD의 참조 정보로 자신의 External Object Pointer들을 Change Numeric Value 명령으로 갱신한다(Figure 8 기준. 4.2.1 본문은 포인터마다 Change Attribute 두 번으로 설명하며, ISO 11783-6 B.24는 External Object Pointer에 두 명령을 모두 허용한다).
-:::
+SCC 하나가 이름과 아이콘을 하나씩 내주는 간단한 예로 보면 값은 다음과 같이 바뀐다. 이름은 글자 오브젝트 `0x3B`이고 아이콘은 그림 오브젝트 `0x3C`다. SCD에는 이 두 ID가 적혀 있고, External Object Definition의 목록에도 둘이 들어 있다.
 
-### 4.4.3 SCM/SCC 상태 동작
+| 오브젝트 | 처음 | 참조를 세운 뒤 |
+|---|---|---|
+| External Reference NAME(`0x2A`) | disabled, NAME 없음 | enabled, SCC의 NAME |
+| External Object Pointer(`0x2B`) | `0xFFFF`, `0xFFFF` | `0x2A`, `0x3C` |
+| External Object Pointer(`0x2C`) | `0xFFFF`, `0xFFFF` | `0x2A`, `0x3B` |
+| External Object Definition(`0x3A`) | disabled, NAME 없음 | enabled, SCM의 NAME |
 
-active SCM이 시스템 상태를 통제한다. SCM은 실제 sequence state("Ready"/"Recording"/"Recording Completion"/"Play Back"/"Abort")를 SCMasterStatus 메시지로 네트워크에 송신해야 한다. enabled SCC는 SCClientStatus 메시지에 다음 중 하나를 실어 보낸다.
+포인터 칸의 두 값은 차례로 External Reference NAME의 ID와 보여 줄 오브젝트의 ID다. VT가 `0x2B` 자리를 그릴 때는 먼저 `0x2A`에서 어느 SCCWS인지 알아낸다. 그다음 그 SCCOP의 External Object Definition이 이 SCM을 허락하는지, `0x3C`가 목록에 있는지 확인하고 아이콘을 그린다. 목록에 없는 오브젝트는 참조할 수 없다.
 
-- 재생을 중단시켜야 하면 "Abort"
-- SCM이 "Recording Completion"인데 자신의 기능 실행이 아직 안 끝났으면 "Recording"
-- SCM이 "Recording Completion"이고 자신의 기능 실행이 끝났으면 "Ready"
-- 그 외 모든 경우: SCMasterStatus에 실린 것과 같은 sequence state (client function 일부가 고장이어도 동일)
+SCM이 아는 것은 오브젝트의 ID뿐이고, 그것이 글자인지 그림인지 확인할 수단은 없다. 그래서 알맞은 오브젝트를 적을 책임은 SCC에 있다. SCM도 VT가 참조를 거부할 때를 대비해 두어야 한다. 세 오브젝트의 바이트 배치는 [Part 6 정리](/study/isobus/appendix-iso-part06-objects-2)의 B.22~B.24에 있다.
 
-주요 규칙:
+## Working Set으로 묶인 SCC (4.3)
 
-- "Recording", "Recording Completion", "Play Back", "Abort" 상태 동안 SCM은 선택된 시퀀스 번호를 SCMasterStatus에 실어야 한다. SCM·SCC가 보내는 시퀀스 번호는 양쪽 동기화 이탈 감지 등 진단 목적으로 쓰이며, 불일치 시 대응은 구현 고유이다.
-- active SCM은 SCClientStatus에 "Recording" 상태를 반영한 enabled SCC의 client command만 저장해야 한다.
-- active SCM은 SCC의 SCClientStatus가 "Play Back" 또는 "Ready"를 표시하지 않는 한 client command를 보내면 안 된다.
-- active SCM은 "Play Back" 상태 중에만 SCClientAbort(E.3)를 수용해야 한다.
-- 시퀀스 선택 시 active SCM은 참여 SCC 전부를 enabled로, 그 외 SCC 전부를 disabled로 명령할 수 있다(SCStateCommand, Figure 9). enable은 시퀀스 집합 로드 후 한 번에 수행할 수도 있다.
+작업기의 기능을 CF 여럿이 나눠 맡으면 이들은 Working Set이라는 묶음이 된다. 묶음을 대표하는 하나가 Working Set Master이고 나머지는 Working Set Member다([26장](/study/isobus/26-isobus-network-mgmt)). SCC가 이 가운데 어느 쪽이냐에 따라 VT와의 연결을 맡는 CF가 달라진다. SCM과의 연결은 어느 쪽이든 SCC가 직접 맡는다.
 
-SCC의 enable/disable은 SCStateCommand(E.2)로 이루어지며, 오퍼레이터 입력에 의한 경우와 SCM 주도(선택된 SCS 소속 여부)의 경우 모두 reason indication이 함께 전달된다.
+| 맡을 일 | SCC가 마스터일 때 (4.3.1) | SCC가 멤버일 때 (4.3.2) |
+|---|---|---|
+| VT 연결과 SCCOP | SCC 자신 | Working Set Master |
+| SCM 연결과 SCD 업로드 | SCC 자신 | SCC 자신 |
+| SCD의 SCCWS Master NAME | SCC 자신의 NAME | Working Set Master의 NAME |
 
-### 4.4.4 종료 (shutdown)
+멤버인 SCC는 마스터가 올린 오브젝트 풀의 글자와 그림을 빌려 쓰므로, SCD에 적을 오브젝트 ID를 마스터에게서 알아내야 한다. 그 방법은 이 표준이 정하지 않는다.
 
-#### SCM 종료
+## 상태와 연결 (4.4~4.4.4)
 
-- SCM은 오퍼레이터가 비활성화할 수단을 제공해야 하며, 비활성화하려면 "Ready" 상태여야 한다.
-- 다른 SCM을 활성화하려면 먼저 현재 active SCM을 비활성화해야 한다. 다른 SCM이 아직 active인데 새 SCM을 활성화하려 하면, inactive SCM이 오퍼레이터에게 기존 active SCM을 먼저 해제하라고 알려야 한다.
-- 비활성화 입력을 받은 active SCM은 enabled SCC들에게 disable 명령을 보내는 동안 "Ready" 상태를 계속 송신한다.
-- 모든 SCC가 disabled를 반영하면, SCM은 status 메시지 송신을 멈추기 전에 inactive 상태를 한 번 알린다. SCC가 이 알림을 놓치면 SCMasterStatus timeout으로 이전 active SCM의 비활성화를 판단한다.
-- 비활성화된 SCM은 더 이상 SCMasterStatus를 보내면 안 된다.
-- disabled SCC는 SCMasterStatus timeout에 대해 오퍼레이터 경고를 띄우지 말고, 사라진 SCMasterStatus를 정상 종료(graceful shutdown)로 해석해 자신의 SCClientStatus 송신도 멈춰야 한다(새 SC 통신이 시작될 때까지).
+### 시퀀스와 SCD의 보관 (4.4)
 
-#### SCC 종료
+시퀀스 관리는 특정 장치가 아니라 소프트웨어가 맡는 논리적인 일이라, 네트워크에 붙은 어떤 CF에 들어 있어도 된다. 이 일을 맡은 SCM은 메모리가 모자라거나 다른 제약이 있으면 SCC의 접속과 SCD 업로드를 제한해도 된다. 전원이 꺼져도 남는 비휘발성 메모리에 SCD를 보관할 때는 SCC마다 하나만 두어야 한다.
 
-SCC는 SC 통신에서 빠지기 위한 수단(VT 화면, 전용 버튼 등)을 제공할 수 있다. 불필요한 경고를 피하기 위해, 오퍼레이터가 SCC를 disable하면 SCC는 먼저 status 메시지의 상태를 disabled로 바꿔 active SCM에 알리고, timeout 경고를 피하기 위해 이 메시지에 대한 첫 NACK을 받을 때까지 SCClientStatus 송신을 계속해야 한다.
+기록한 시퀀스는 SCM마다 따로 저장하고 관리한다. 다른 SCM이나 PC로 옮기는 표준 방법은 없다.
 
-### 4.4.5 시퀀스 설정
+### SCM의 상태 (4.4.1.1)
 
-SCM은 연결된 SCC들의 SCD 정보 기반으로 시퀀스를 정의하는 방법을 최소 하나 제공해야 한다. 예: 오퍼레이터의 수동 정의(EDIT), 오퍼레이터가 기능을 직접 조작하며 SCM이 기록하는 기록 단계(RECORDING). SCM은 운용 중 활성화될 수 있는 모든 시퀀스에 유일한 시퀀스 번호를 보장해야 한다.
+SCM과 SCC는 정해진 상태 가운데 하나에 머물다가, 정해진 일이 생길 때만 다른 상태로 넘어간다. SCM의 상태는 여섯 가지다.
 
-#### SCS의 구성 요소 (4.4.5.1)
+켜진 SCM은 Inactive에서 시작한다. SC 통신에 참여하지 않는 기본 상태다. 운전자가 이 SCM을 쓰겠다고 하면 Ready가 되어 기록이나 재생을 시작할 수 있고, 시작하면 Recording이나 Play Back으로 넘어간다.
 
-하나의 SCS는 다음으로 구성되어야 한다.
+남은 둘은 하던 일을 마무리하는 상태다. 운전자가 기록을 멈췄는데 실행을 끝내지 못한 기능이 하나라도 있으면 Recording Completion으로 들어가 끝나기를 기다린다. 이 상태에서는 새 기능을 시작했다는 보고가 허용되지 않으므로, 그런 보고가 와도 SCM은 무시해야 한다. 재생을 멈춰야 할 때는 Abort로 들어가 모든 CF에 알린다.
 
-- SCS에 관련된 모든 SCC의 NAME, SCD Version Label, SCD Configuration Label
-- 각 스텝(step)별: SCC 참조, SCC function ID, state ID, trigger point, function value
+Inactive를 뺀 다섯을 묶어 active 상태라고 한다. active 상태에서는 SCM이 SC 통신을 통제하고 자기 상태를 SCMasterStatus(F.2)로 계속 알린다. 켜진 직후와 Inactive가 된 직후에는 한 번씩만 알린다.
 
-#### 시퀀스 기록 (4.4.5.2)
+![SCM의 여섯 상태와 그 사이를 오가는 화살표, 화살표마다 붙은 전이 조건의 이름](/images/study-isobus/21-scm-state-machine-light.png)
+![SCM의 여섯 상태와 그 사이를 오가는 화살표, 화살표마다 붙은 전이 조건의 이름](/images/study-isobus/21-scm-state-machine-dark.png)
 
-- SCM은 기록의 시작·정지 수단을 제공해야 한다. 오퍼레이터는 새 시퀀스를 기록하거나 기존 시퀀스를 다시 기록할 수 있다.
-- SCM은 <strong>모든 enabled SCC가 존재하고 SCClientStatus로 "Ready"를 표시할 때만</strong> "Recording" 상태에 진입할 수 있다.
-- SCM이 SCMasterStatus의 상태를 "Recording"으로 바꾸면 SCC들은 즉시 따라야 한다. ClientFunctionErrorState가 일부 기능 오류를 표시하더라도 마찬가지다. 한 시점에 활성화될 수 있는 SCS·기록 단계는 하나뿐이다.
-- SCM은 status 메시지에 "Recording"을 반영한 enabled SCC의 client function만 기록해야 한다. SCC가 timeout 내에 SCM 상태를 따르지 않으면 4.5.3.4의 조치를 취한다.
+화살표 옆의 이름은 표준이 전이 조건마다 붙인 이름이고, `*`가 붙은 것은 구현하지 않아도 되는 선택 조건이다. 켜고 끄는 조건과 기록에 관한 조건은 다음과 같다. 표에서 "두 기록 상태"는 Recording과 Recording Completion이다.
 
-기록되는 client function은 보통 오퍼레이터 조작에 대한 반응이다. 오퍼레이터가 수동으로 기능을 활성화하면 SCC가 SCExecutionIndication(E.4)을 SCM에 보낸다. 세부 규칙:
+| 조건 | 어디에서 어디로 | 일어나는 일 |
+|---|---|---|
+| SCM_A | 켜진 직후나 Inactive에서 Ready로 | 운전자가 Master ON 입력 |
+| SCM_B | Ready에서 Inactive로 | 운전자가 Master OFF 입력 |
+| SCM_C | Ready에서 Recording으로 | 운전자가 기록 시작 |
+| SCM_D | Recording에서 Ready로 | 기록을 멈췄고 남은 실행이 없음 |
+| SCM_G | Recording에서 Recording Completion으로 | 기록을 멈췄지만 남은 실행이 있음 |
+| SCM_H | Recording Completion에서 Ready로 | 남은 실행이 모두 끝남 |
+| SCM_E* | 두 기록 상태에서 Ready로 | 운전자가 기록 취소 |
+| SCM_F* | 두 기록 상태에서 Ready로 | 실행 중 오류 보고(E.4) |
+| SCM_I | 두 기록 상태에서 Ready로 | SCM 내부의 취소 조건 |
 
-- 고장 난 기능에 대해서는 SCExecutionIndication을 보내면 안 된다.
-- SCC는 일시적·영구적 제약이 있으면 특정 오퍼레이터 조작을 client command로 보고하지 않기로 선택할 수 있다.
-- 간접적 오퍼레이터 조작의 결과(예: 조작 한 번으로 스프레이어 붐 상승 + 유량 차단이 동시에 일어나는 경우)는 별도 client command 두 개로 보고하거나 하나의 복합 client command로 보고할 수 있다.
-- Task Controller 등 다른 시스템의 명령으로 발생한 동작은 보통 보고하지 않는다.
+남은 실행이 있는지는 SCC가 알려 오는 function execution state로 가린다(E.4). 기록한 기능이 모두 `10`(완료)이나 `11`(실행 중 오류)을 보냈으면 남은 실행이 없는 것이고, 하나라도 보내지 않았으면 남은 것이다. 조건에는 이 두 값만 적혀 있지만, 시작과 동시에 완료됐다는 `00`도 끝난 것으로 보아야 한다(추론).
 
-기록 저장 규칙:
+재생에 관한 조건은 다음과 같다.
 
-- SCM은 "Recording" 상태를 반영 중인 enabled SCC의 SCExecutionIndication마다 4.4.5.1의 스텝 정보를 기록한다.
-- trigger는 SCC가 <strong>기능 실행 시작</strong>을 보고할 때 기록한다.
-- function value는 SCC가 <strong>기능 실행 완료</strong>를 표시할 때 기록한다.
-- client function은 'started'와 'completed' 표시를 <strong>둘 다</strong> 받은 경우에만 SCS에 저장된다.
-- SCC는 기능 활성화마다 function ID, state ID, function value를 담은 SCExecutionIndication을 보내며, 이 최초 client command의 TAN은 그 SCC의 직전 TAN + 1이다.
-- SCC는 SCM이 "Ready"로 돌아가거나, timeout이 되거나, SCM이 SCExecutionIndicationResponse(E.5)로 client command를 확인할 때까지 같은 TAN의 SCExecutionIndication을 100 ms 간격으로 반복해야 한다.
+| 조건 | 어디에서 어디로 | 일어나는 일 |
+|---|---|---|
+| SCM_K | Ready에서 Play Back으로 | 운전자의 입력 등으로 재생 시작 |
+| SCM_L | Play Back에서 Ready로 | 시퀀스가 정상으로 끝남 |
+| SCM_M | Play Back에서 Abort로 | SCC가 SCClientAbort를 보냄(E.3) |
+| SCM_N | Play Back에서 Abort로 | 운전자가 재생 중단 |
+| SCM_R* | Play Back에서 Abort로 | SCM 내부의 중단 조건 |
+| SCM_P* | Play Back에서 Abort로 | 명령한 기능의 실행 중 오류(E.7) |
+| SCM_F* | Play Back에서 Abort로 | 운전자가 기능을 손으로 조작(E.4) |
+| SCM_T | Abort에서 Ready로 | 모든 enabled SCC가 Abort를 알림 |
 
-기록 중 SCC client command의 다섯 가지 시나리오:
+SCM_I와 SCM_R의 내부 조건으로는 SCC의 메시지가 타임아웃되는 것과 SCC가 예기치 않게 disabled로 돌아가는 것이 예로 나온다. SCM_R에는 선택이라는 표시가 붙어 있지만, 이 두 경우에 재생을 멈추는 것은 선택이 아니다. 4.4.7.2와 4.5.2가 멈추라고 요구하기 때문이다.
 
-| 시나리오 | function execution state 흐름 |
-| --- | --- |
-| (a) 시작·완료 동시 | 00 (started and completed simultaneously) 한 번. 짧은 트리거로 켠 뒤 계속 도는 기능 등 |
-| (b) 시작·완료 분리 | 01 (started) → 이후 같은 내용·같은 TAN으로 10 (completed). 두 번째 표시에 function value(process variable)를 담을 수 있다 |
-| (c) 실행 중 오류 | 01 (started) → 같은 TAN으로 11 (error during execution). 이후 완료 표시는 보내지 않는다 |
-| (d) 완료 전 같은 기능 재조작 | 01 (started) → 같은 TAN으로 완료 표시 → 즉시 TAN+1로 새 SCExecutionIndication ((a)~(c) 중 해당 케이스로) |
-| (e) 이전 기능 미완료 중 다른 기능 시작 | 기능별 개별 TAN으로 구분 (예: 히치 하강 진행 중에 특정 히치 높이에서 PTO 활성화) |
+### SCC의 상태 (4.4.1.2)
 
-(c)에서 기능이 고장이면 SCC는 SCClientStatus에도 오류를 표시해야 한다. ClientFunctionErrorState(F.3 byte 5)가 03(오퍼레이터 확인 필요)이면 SCM은 SCClientFunctionErrorRequest(E.9)로 상세 정보를 요청하고 SCClientFunctionErrorResponse(E.10)에 표시된 고장 기능을 오퍼레이터에게 알려야 한다. 확인이 불필요한 경우 상세 정보 요청은 선택이며, 고장 기능을 무시하고 기록을 계속할지 전체를 취소할지는 SCM에 달렸다.
+SCC의 상태는 다섯 가지이고, 켜진 SCC는 Disabled에서 시작한다. Disabled는 내부 조건이나 설정 때문에 client command를 실행할 수 없거나, active SCM이 빠져 있으라고 명령한 상태다. SCM은 시스템 구성을 단순하게 하고 버스 부하를 줄이려고 이렇게 명령해도 된다. 고른 시퀀스에 들어 있지 않은 SCC나 운전자가 이번 기록에 필요 없다고 고른 SCC가 그 대상이다.
 
-SCM은 SCExecutionIndication 수신 시 SCExecutionIndicationResponse(E.5)로 응답한다. 응답에는 수신한 것과 같은 function ID, state ID, function execution state, TAN, 그리고 byte 4에 기록 여부(또는 폐기 사유)를 담는다. 폐기된 경우 SCC가 오퍼레이터에게 알릴 수 있다.
+SCM이 enable을 명령하면 Ready가 된다. active SCM의 상태를 따라가거나 client command를 받아 실행할 준비가 된 상태다. 여기서 client command를 받으면 Play Back으로 넘어가야 한다. Recording은 기록 단계에서 client command를 보낼 준비가 된 상태, Play Back은 active SCM에게서 받은 client command를 실행할 준비가 된 상태다. Abort는 진행 중인 재생을 멈춰야 하는 상태다. 이 넷을 묶어 enabled 상태라고 하며, SCC는 이 상태에서만 기록과 재생에 참여한다.
 
-기록 중 SCM은 모든 enabled SCC의 SCClientStatus 수신을 검증해야 하며, 어떤 SCC가 disabled로 떨어지거나 어떤 SC 메시지가 timeout 되면 <strong>기록 전체를 취소</strong>하고 상태를 "Ready"로 바꿔 취소를 알린다.
+Ready, Recording, Play Back에는 active SCM의 명령으로만 들어갈 수 있다. Abort는 다르다. active SCM이 명령했을 때뿐 아니라, 다른 SCC가 모두에게 SCClientAbort(E.3)를 보냈을 때와 SCC가 스스로 판단했을 때도 들어갈 수 있다.
 
-기록 정지 시 동작:
+SCM의 Recording Completion에 짝이 되는 상태는 SCC에 없다. SCM이 이 상태를 알리는 동안, 자기 기능을 모두 끝낸 SCC는 Ready로 돌아가야 하고 아직 끝내지 못한 SCC만 끝날 때까지 Recording에 남는다. 그동안 SCC는 새 기능을 시작했다고 알리면 안 된다.
 
-- 아직 완료 표시를 기다리는 기능이 있으면 "Recording Completion" 진입 → 전부 수신하면 "Ready"
-- 아니면 즉시 "Ready" 진입, SCC들도 즉시 반영
+![SCC의 다섯 상태와 그 사이를 오가는 화살표, 화살표마다 붙은 전이 조건의 이름](/images/study-isobus/21-scc-state-machine-light.png)
+![SCC의 다섯 상태와 그 사이를 오가는 화살표, 화살표마다 붙은 전이 조건의 이름](/images/study-isobus/21-scc-state-machine-dark.png)
 
-"Recording Completion"을 받은 SCC는 자기 기능이 모두 완료됐으면 "Ready"로, 아니면 "Recording"에 남아 진행 중 실행을 마치고 완료 표시를 보낸 뒤 "Ready"로 간다. 이때 새 client command 표시는 금지된다. 기록·수동 정의된 시퀀스의 비휘발성 저장 여부·방식은 SCM 설계에 달렸다. SCM은 "Ready"로 직접 진입해 기록을 취소할 수도 있으며, SCC는 시퀀스 제어가 아닌 오퍼레이터에 의해 활성화된 자기 기능을 계속 수행해도 된다.
+Disabled를 드나드는 조건은 다음과 같다. SCC_C~SCC_G는 네 enabled 상태 어디에서든 일어날 수 있다.
 
-#### 수동 시퀀스 편집 (4.4.5.3)
+| 조건 | 어디에서 어디로 | 일어나는 일 |
+|---|---|---|
+| SCC_A | 켜진 직후에서 Disabled로 | SCM이 active라는 알림을 받음 |
+| SCC_B | Disabled에서 Ready로 | SCM이 enable을 명령(E.2) |
+| SCC_C | enabled에서 Disabled로 | SCM이 disable을 명령(E.2) |
+| SCC_D | enabled에서 Disabled로 | SCMasterStatus 타임아웃(F.2) |
+| SCC_E* | enabled에서 Disabled로 | 운전자가 이 SCC를 SC에서 뺌 |
+| SCC_F* | enabled에서 Disabled로 | SCC 내부의 치명적인 조건 |
+| SCC_G | enabled에서 Disabled로 | SCC의 메시지에 SCM이 NACK을 보냄 |
 
-"Manual Edit"는 기록 모드에서 기능을 실제 수행하지 않고 기존 시퀀스를 수정하거나 새 시퀀스를 정의하는 기능이다.
+마지막 조건의 NACK은 받은 메시지를 처리하지 않겠다고 거절하는 응답이다([10장](/study/isobus/10-j1939-request-ack)).
 
-- Manual Edit는 SCM의 내부 상태이며 SCC에 알리지 않는다. 이때 SCM이 제공하는 전역 시스템 상태는 "Ready"이고 sequence number는 FF로 설정한다.
-- 편집 화면에서 SCM은 enabled SCC들의 client function, 관련 function state, SCD function object의 표시 설정(A.4)에 따른 function value, 기능별 가용 trigger 방법을 제공해야 한다.
-- Manual Edit는 SCS 각 스텝에 대해 4.4.5.1의 정보를 설정할 수단을 제공해야 한다.
-- SCC가 function value를 오퍼레이터 변경 불가로 정의했다면(A.4), 새 스텝 생성 시 FFFFFFFF로 설정하고 기존 스텝 편집 시에는 기존 값을 보존한다.
+enabled가 된 뒤로는 대부분 SCM의 상태를 따라 움직인다.
 
-### 4.4.6 시퀀스 검증
+| 조건 | 어디에서 어디로 | 일어나는 일 |
+|---|---|---|
+| SCC_K | Ready에서 Recording으로 | SCM이 Recording |
+| SCC_L | 다른 세 enabled 상태에서 Ready로 | SCM이 Ready |
+| SCC_M | Recording에서 Ready로 | SCM이 Recording Completion이고 자기 실행이 끝남 |
+| SCC_N | Ready에서 Play Back으로 | SCM이 Play Back |
+| SCC_O | Ready에서 Play Back으로 | SCMasterExecutionCommand를 받음(E.6) |
+| SCC_R | Play Back에서 Abort로 | SCM이 Abort |
+| SCC_S | Play Back에서 Abort로 | 어떤 SCC가 SCClientAbort를 보냄(E.3) |
+| SCC_T* | Play Back에서 Abort로 | 시퀀스를 멈춰야 하는 내부 조건 |
 
-active SCM은 다음 경우에 선택된 시퀀스(집합)를 재생 허용 전에 검증해야 한다.
+두 상태 그림을 나란히 놓으면 SCM과 SCC가 서로를 지켜본다는 것이 보인다. SCC는 SCMasterStatus가 끊기거나(SCC_D) NACK을 받으면(SCC_G) 스스로 Disabled가 된다. SCM은 SCC의 메시지가 끊기거나 SCC가 갑자기 disabled로 돌아가면 기록을 취소하거나(SCM_I) 재생을 중단한다(SCM_R). 그래서 어느 한쪽이 사라져도 남은 쪽이 알아채고 멈춘다.
 
-- 저장된 시퀀스 로드 후
-- 어떤 SCClientStatus 메시지의 timeout 발생 시
-- 수동 시퀀스 정의·편집 완료 후
-- 어떤 SCC의 예기치 않은 상태 변화 후
-- 어떤 SCD 업로드 후
+### 켜고 연결하기 (4.4.2)
 
-검증 요건(하나라도 불충족이면 재생을 허용하지 않아야 함):
+시스템이 켜지면 SCM과 SCC는 저마다 독립된 참여자로 네트워크에 나타나 주소 클레임으로 주소를 얻는다([13장](/study/isobus/13-j1939-address-claim)). 이때 SCM은 모두 inactive로, SCC는 모두 disabled로 시작해야 한다. 그리고 둘 다 상태 메시지(F.2, F.3)에 Initialization을 실어 방금 켜졌다는 것을 알려야 한다. 그래야 누군가 예기치 않게 재시작했을 때 다른 참여자들이 알아챌 수 있다.
 
-- SCD에 나열된 연결 SCC·working set master의 64bit NAME이 시퀀스에 저장된 것과 일치 (A.3의 SCC NAME Mask 적용)
-- SCD Version Label·Configuration Label이 시퀀스에 저장된 것과 일치
-- 선택된 시퀀스의 모든 기능이 로드된 SCD들에 포함
+그 뒤로 SCM과 SCC가 연결될 때까지 오가는 메시지를 순서대로 그리면 다음과 같다.
 
-SCM은 오퍼레이터가 검증 요건을 맞추도록 SCS를 적절히 수정할 수 있게 해야 한다. 검증 성공 후 SCM은 참여 SCC 전부의 enable을 보장하고 그 외 SCC를 SCStateCommand로 disable할 수 있다.
+![SCM이 VT에 화면을 올린 때부터 SCC가 enabled가 될 때까지 VT, SCM, SCC가 주고받는 메시지의 순서](/images/study-isobus/21-sc-init-sequence-light.png)
+![SCM이 VT에 화면을 올린 때부터 SCC가 enabled가 될 때까지 VT, SCM, SCC가 주고받는 메시지의 순서](/images/study-isobus/21-sc-init-sequence-dark.png)
 
-### 4.4.7 시퀀스 재생
+실선은 알림과 요청과 명령이고, 점선은 그에 대한 응답이다. 주황색 상자 안에서는 저장된 SCD가 쓸 만한지에 따라 위아래 둘 가운데 하나만 일어난다.
 
-#### 일반 (4.4.7.1)
+#### SCM이 할 일 (4.4.2.1)
 
-- 재생 활성화 방법은 active SCM 고유이다(VT 소프트키, Auxiliary Input, 전용 버튼 등).
-- 재생 전 SCS 검증이 성공해야 한다. 검증 실패 시(예: 시퀀스에 포함된 SCC가 네트워크에 없음) SCM은 오퍼레이터가 SCS에서 해당 기능을 제거하는 등 시퀀스를 유효화할 수단을 제공할 수 있다.
-- "Ready"→"Play Back" 전이는 <strong>선택된 시퀀스에 포함된 모든 SCC가 SCClientStatus로 "Ready"를 표시할 때만</strong> 허용된다.
-- 단, 빠른 반응을 위해 SCM은 이전 재생이 완전히 끝나기 전에 다음 재생을 시작하는 수단을 제공할 수 있다. 이 경우 SCM은 첫 시퀀스의 명령 송신을 멈추고 SCMasterStatus의 시퀀스 번호를 먼저 바꿔 SCC들에게 변경을 알린 뒤 다음 시퀀스의 명령을 보내야 한다(활성 시퀀스는 한 번에 하나만 허용). 이전 시퀀스의 명령을 아직 수행 중인 SCC가 그 활동에 대한 피드백을 보낼 수 있는데, 이는 fault로 간주하면 안 된다.
-- SCM은 SCMasterStatus 상태를 "Play Back"으로 바꿔 재생 시작을 알리고, enabled SCC들은 SCClientStatus에서 이를 따른다. SCM은 아직 "Ready"를 보고 중인 SCC에게도 즉시 시작을 위해 client command를 보낼 수 있다. SCM 상태 변화를 놓치고 첫 client command를 받은 SCC는 이를 "Play Back" 전이 트리거로 해석하고 명령을 실행해야 한다. SCC는 항상 SCM의 최신 명령을 따라야 하며, timeout 내에 따르지 않으면 SCM은 4.5.3.4대로 처리한다.
+1. function instance 0인 VT에 자신을 알리고 SCMOP를 올려야 한다. External Object Pointer는 모두 비활성(`0xFFFF`)으로 둔다.
+2. 운전자가 화면에서 고를 때까지 모든 SCM은 inactive로 있어야 한다. 운전자는 active SCM을 언제든 바꿀 수 있어야 한다(4.4.4.1).
+3. 운전자가 고른 SCM은 SCMasterStatus를 계속 보내, 자기가 active라는 것과 지금의 sequence state를 알려야 한다.
+4. active SCM은 켜진 뒤 휘발성 메모리에 로드되어 있던 SCD를 모두 지워야 한다. 그리고 SCC가 Initialization을 알릴 때까지 그 밖의 SCClientStatus는 모두 NACK으로 거절해야 한다.
+5. SCDActivationCommand(D.8)를 받으면 SCD의 내용을 읽으며 구조가 올바른지 검사하는 파싱을 시작해야 한다. 파싱하고 있다는 것은 SCMasterStatus로 알린다(F.2).
 
-재생 중 SCM·SCC 동기 유지 규칙. 저장된 trigger 이벤트에 도달할 때마다:
+4가 필요한 것은 SCM이 아주 짧은 사이에 재시작했을 때다. SCC는 active SCM의 SCMasterStatus를 들은 뒤에야 SCClientStatus를 보낸다. 그러니 방금 켜진 SCM에 SCClientStatus가 온다면, SCM이 SCMasterStatus의 주기보다 짧은 사이에 껐다 켜져서 SCC가 눈치채지 못한 것이다. SCC는 예전 연결이 살아 있는 줄 알지만 SCM에는 그 SCC의 SCD가 이미 없다. NACK을 받은 SCC는 disabled로 돌아가 처음부터 다시 연결하게 된다.
 
-1. SCM은 해당 기능을 소유한 SCC에 function ID, state ID, function value를 담은 SCMasterExecutionCommand(E.6)를 보낸다. TAN은 SCM의 직전 TAN + 1.
-2. SCM은 SCC가 SCClientExecutionStatus(E.7)로 응답하거나 timeout 될 때까지 같은 TAN으로 100 ms 간격 반복한다.
-3. SCC는 SCM의 모든 명령에 SCClientExecutionStatus로 응답한다(수신한 function ID, state ID, sequence number 포함). 이 응답도 SCM이 "Abort"로 바뀌거나, timeout(E.1)이거나, 기능 실행 완료 보고 시점에 도달하거나, 중단이 필요한 조건에 도달하거나, SCM이 SCClientExecutionAcknowledgement(E.8)로 확인할 때까지 100 ms 간격으로 반복한다.
-4. SCM은 모든 SCClientExecutionStatus에 SCClientExecutionAcknowledgement로 응답한다(같은 function ID, state ID, function execution state, 관련 SCMasterExecutionCommand의 TAN).
+#### SCC가 할 일 (4.4.2.2)
 
-#### SCClientExecutionStatus 시나리오 (4.4.7.2)
+1. active SCM의 SCMasterStatus를 기다린다. SCM보다 먼저 켜졌더라도 이것을 받기 전에는 SCClientStatus를 보내지 말아야 한다. 받은 뒤에는 SCClientStatus를 계속 보내야 하며, 첫 메시지에는 Initialization을, 그다음부터는 Disabled를 싣는다. active SCM이 enable을 명령할 때만 enabled가 될 수 있다.
+2. active SCM의 능력을 물어(C.2, C.3) 지원하는 표준 버전이 서로 맞는지 확인해야 한다. 자기 오브젝트 풀이 SCM이 요구하는 그림 크기(C.3의 Byte 3과 4), 글자 수와 글꼴(C.3의 Byte 5~10)에 맞는지도 보아야 한다. 정해진 것보다 큰 오브젝트는 VT가 잘라 내어 중요한 정보가 보이지 않을 수 있기 때문이다.
+3. SCC의 Working Set Master가 function instance 0인 VT에 자신을 알리고, 컬러인지 흑백인지, 언어 설정이 무엇인지 같은 VT의 능력을 묻는다. 그 능력에 맞춰 오브젝트 풀을 고친 다음 올려야 한다. 자기 화면을 이 VT에 띄우지 않더라도, SCMOP가 참조할 글자와 그림을 담은 SCCOP만은 올려야 한다.
+4. SCM에 자기 SCD가 저장되어 있는지 확인한다(D.2, D.3). SCM은 저장된 SCD가 이 SCC의 것인지 SCD에 적힌 NAME Mask(A.3)로 가려야 한다.
+5. 맞는 SCD가 있으면 그것이 지금의 기능을 제대로 나타내는지 버전과 기계 구성을 확인해야 한다(D.3~D.5). SCC의 소프트웨어가 바뀌었다면 저장된 SCD는 쓸 수 없을지도 모른다. 버전과 구성을 적는 레이블의 내용은 SCC의 제조사가 정한다.
+6. 올리거나 불러올 SCD의 크기를 SCMasterMemoryRequest(C.4)로 알려야 한다. SCM은 SCMasterMemoryResponse(C.5)로 답해야 하고, 응답의 status가 `0x00`이면 다음 단계로 간다. `0x01`이면 SCD를 올리면 안 되며, 그 뒤에 어떻게 할지는 SCC의 설계에 달렸다.
+7. SCD를 SCM의 휘발성 메모리에 넣는다. SCM이 실제로 쓰는 것은 여기에 있는 SCD다. 저장된 SCD가 없거나 버전이나 구성이 맞지 않으면 SCDTransfer(D.6)로 새로 올려야 한다. 맞는 것이 있어서 그것을 쓰기로 했으면 SCDLoadCommand(D.14)로 비휘발성 메모리에서 불러오게 한다. SCM은 성공했는지를 각각 SCDTransferResponse(D.7)와 SCDLoadResponse(D.15)로 알려야 한다.
+8. SCDActivationCommand(D.8)로 SCD를 활성화해야 한다. SCM의 파싱이 여기서 시작된다. SCC는 긍정 응답(D.9)을 받기 전까지 SCClientStatus 말고 다른 SC 통신을 이어 가면 안 된다.
+9. 켤 때마다 다시 올리지 않으려면 SCDStoreCommand(D.12)로 파싱이 끝난 SCD를 비휘발성 메모리에 저장하게 해도 된다. 거절되었을 때(D.13) 어떻게 할지는 SCC의 설계에 달렸다.
+10. 초기화를 마친 뒤에도 active SCM이 enable을 명령할 때까지(E.2) disabled로 남아 있어야 한다.
 
-| 시나리오 | 동작 |
-| --- | --- |
-| (a) 시작·완료 동시 | state 00으로 응답 (모멘터리 버튼 같은 명령). TAN은 SCMasterExecutionCommand의 것과 동일 |
-| (b) 시작·완료 분리 | state 01 응답 → 완료 시 같은 내용으로 state 10 응답 |
-| (c) 실행 중 오류 | state 01 응답 → 같은 TAN으로 state 11 응답. 완료 표시는 보내지 않음 |
-| (d) 고장 기능에 대한 실행 명령 | 기능 오류·오퍼레이터 입력으로 실행 불가 시, Error Code를 담아 state 11로 보고. 완료 표시는 보내지 않음 |
-| (e) 같은 기능에 대한 중첩 명령 | 실행 중 같은 기능에 새 명령 수신 시: 먼저 첫 명령의 TAN으로 완료(state 10)를 보내고, 즉시 둘째 명령의 TAN으로 (a)~(d)에 해당하는 상태를 보냄 |
+이 가운데 어느 단계에서든 자기 상태 메시지에 NACK이 오면 SCC는 disabled로 돌아가야 하고, SCM과의 연결을 처음부터 다시 맺어도 된다. SCC가 Working Set Member라면 3은 마스터가 하고 나머지는 SCC가 한다(4.3.2).
 
-기능이 고장이면 SCC는 SCClientExecutionStatus 외에 SCClientStatus에도 표시해야 한다. ClientFunctionErrorState가 03(오퍼레이터 확인 필요)이면 SCM은 SCClientFunctionErrorRequest로 상세를 요청하고 오퍼레이터에게 알린다. 재생을 계속할지 "Abort"로 전체를 멈출지는 SCM에 달렸다.
+### 상태를 맞추는 규칙 (4.4.3)
 
-재생 중 추가 규칙:
+기록과 재생은 SCM과 SCC가 같은 단계에 있어야 맞물린다. 그 단계를 정하는 것은 언제나 active SCM이다. SCM은 지금의 sequence state를 SCMasterStatus에 실어 네트워크에 알려야 하고, enabled SCC는 거기에 맞는 값을 SCClientStatus에 실어야 한다.
 
-- SCM이 timeout 내에 올바른 TAN·function ID·state ID의 응답을 받지 못하면 재생을 중단(halt)해야 한다.
-- SCM은 모든 enabled SCC의 SCClientStatus 수신을 검증하고, 어떤 SCC가 disabled로 떨어지거나 메시지가 timeout 되면 재생 전체를 중단해야 한다.
-- 재생 중 오퍼레이터가 client function을 수동 조작하면 SCC는 SCExecutionIndication의 function execution state 11로 SCM에 알린다. 조작된 기능이 실행 중인 SCS에 속하면 SCM은 전체 재생을 멈추거나, 이번 재생 동안 그 기능에 새 명령을 보내지 않기로 하거나, 그냥 무시할 수 있다(단 메시지 통신 자체는 무시 불가). SCC는 이 SCExecutionIndication을 SCM이 "Ready"로 돌아가거나 timeout 되거나 SCExecutionIndicationResponse로 확인할 때까지 100 ms 간격으로 반복한다.
-- 재생은 보통 마지막 기능 실행 완료 표시로 끝난다. 미결 function execution state를 모두 완료로 수신했거나 내부 조건에 따라, SCM은 "Ready"로 진입하고 SCC들이 이를 반영한다. 모든 완료를 받지 못했어도(예: 재생 단계 내부 timeout) "Ready"로 갈 수 있다.
+| SCM이 알리는 상태 | SCC가 실어야 하는 상태 |
+|---|---|
+| Ready, Recording, Abort | SCM과 같은 값 |
+| Recording Completion | 실행이 남았으면 Recording, 끝났으면 Ready |
+| Play Back | Play Back, 재생을 중단해야 하면 Abort |
 
-#### 재생 중단: Abort (4.4.7.3)
+자기 기능 가운데 일부가 고장 나도 SCC는 이 값을 그대로 따른다. 고장은 같은 메시지의 다른 칸(F.3의 ClientFunctionErrorState)으로 알린다.
 
-- active SCM은 오퍼레이터가 재생을 중단시킬 수단을 제공해야 하며, 내부 조건 발생 시 오퍼레이터 입력 없이 "Abort"를 개시할 수도 있다.
-- SCC가 재생을 중단시켜야 하면 전역 SCClientAbort(E.3)를 active SCM에게서 "Abort" 상태를 받을 때까지 반복 송신하고, SCClientStatus에 "Abort" 상태를 보고해야 한다.
-- active SCM은 <strong>"Play Back" 중에만</strong> SCClientAbort 수신(또는 어떤 SCC의 "Abort" 상태 송신 인지) 즉시 시스템 상태를 "Abort"로 바꿔야 한다. SCM 스스로 중단이 필요하면 "Abort" 상태로 진입하고 SCC들이 즉시 반영한다.
-- "Abort" 상태 동안 SCC들은 현재 시퀀스에서 SCM이 명령했던 client function들을 <strong>SCC가 정의한 safe state로</strong> 전환할 책임이 있다. SCM이 명령하지 않은 기능은 SCM의 중단에 영향받지 않아야 한다. "Abort" 시 SCM은 오퍼레이터에게 통지할 수 있다.
-- SCM이 모든 enabled SCC로부터 "Abort" 상태를 받으면 "Ready"로 복귀하고 SCC들도 이를 반영한다.
+SCM은 Recording, Recording Completion, Play Back, Abort인 동안 고른 시퀀스의 sequence number도 SCMasterStatus에 실어야 한다. SCC도 SCClientStatus에 sequence number를 싣는데, 두 번호는 대개 같다. 다르다면 둘의 단계가 어긋났다는 신호다. 번호는 이런 진단에 쓰는 것이고, 어긋났을 때 무엇을 할지는 SCM과 SCC의 설계에 달렸다.
 
-### 4.4.8 Function value
+메시지를 주고받아도 되는 때도 상태로 정해진다. active SCM은 다음 세 가지를 지켜야 한다.
 
-SCS의 각 스텝에는 4바이트 function value(process variable)를 연결할 수 있다. SCC가 기능 실행마다 특정 설정·공정 파라미터를 SCS에 저장해 두고, 재생 시 명령과 함께 돌려받아 같은 방식으로 다시 수행할 수 있게 하는 장치다. 이 4바이트의 의미는 기능을 소유한 SCC 고유이다.
+- 기록할 때는 SCClientStatus에 Recording을 실은 enabled SCC의 client command만 저장해야 한다.
+- client command는 SCClientStatus에 Play Back이나 Ready를 실은 SCC에만 보내야 한다.
+- SCClientAbort(E.3)는 자기 상태가 Play Back일 때만 받아들여야 한다.
 
-- 보통 기록 중 "function execution completed"를 표시하는 SCExecutionIndication에 실려 오거나, 편집 모드에서 오퍼레이터가 수동 정의한다.
-- SCC가 시작만 표시하는 경우 function value는 FFFFFFFF로 설정해야 한다.
-- SCM 화면에 function value를 표시할지·어떻게 표시할지는 SCC가 SCD function object(A.4)에서 정의한다.
-- function value는 각 스텝의 trigger 타이밍·ID와 함께 저장되고, 재생 시 SCMasterExecutionCommand의 일부로 SCC에 돌아간다.
-- SCM은 하나 또는 여러 시퀀스 안에서 특정 client function의 다중 활성화를 서로 독립적으로 허용해야 하며 각 스텝을 개별 취급해야 한다(예: 히치 최고 높이에 여러 스텝에 걸쳐 도달).
+시퀀스를 고르면 SCM은 재생하기 전에 거기에 참여하는 SCC를 모두 enable하고 나머지를 모두 disable하도록 명령해도 된다. 시퀀스 묶음을 로드했을 때 묶음에 든 SCC를 한꺼번에 enable해 두어도 된다. 이때 쓰는 명령이 SCStateCommand(E.2)다. 운전자가 골라서 바꾸는 것인지, SCM이 시퀀스에 맞춰 바꾸는 것인지도 이 명령에 사유로 담긴다. SCC는 바뀐 상태를 SCClientStatus로 보여 준다.
 
-:::tip function value 활용 예: 히치 위치
-기록 중 오퍼레이터가 3점 히치를 특정 위치까지 올리면, SCC는 조작 시작 시 SCExecutionIndication을 보내고, 히치가 목표 위치에 도달해 조작을 멈추면 도달 위치를 function value로 담아 완료를 보고한다. SCM은 이 값을 스텝과 함께 저장했다가 재생 시 SCMasterExecutionCommand에 실어 돌려주고, SCC는 기록 때와 똑같은 히치 위치에서 멈춘다.
-:::
+### 끄기 (4.4.4)
 
-### 4.4.9 시퀀스 관리
+SCM에는 운전자가 끌 수 있는 수단이 있어야 한다. SCC에는 운전자가 SC에서 빼는 수단을 두어도 된다. 어느 쪽이든 말없이 사라지면 상대가 고장으로 볼 수 있어서, 조용히 물러나는 절차가 정해져 있다.
 
-SCM 메뉴는 저장된 시퀀스의 검토·저장·로드·교체와 재생 활성화 입력에의 연결 수단을 제공할 수 있으며 방식은 SCM 고유이다.
+#### SCM을 끌 때 (4.4.4.1)
 
-| 항목 | 요지 |
-| --- | --- |
-| 저장 (4.4.9.1) | 단일 시퀀스 또는 시퀀스 집합(예: 두렁 진입용 + 본답 복귀용)을 고유 텍스트 descriptor와 함께 저장할 수 있다. 저장을 제공하는 SCM은 나중에 로드할 때 데이터 무결성 검사가 가능하도록 조치해야 한다(예: 체크섬 동반 저장) |
-| 로드 (4.4.9.2) | 저장을 제공하면 로드도 제공해야 한다. 로드 시 무결성을 검사하고 손상된 시퀀스는 로드를 불허해야 한다. 로드 후에는 4.4.6대로 검증해야 한다 |
-| 편집기 (4.4.9.3) | 두 기능 사이의 시간·거리, 기능별 trigger 이벤트(예: 거리 기반→시간 기반) 변경 수단을 제공할 수 있다. 한 기능이 앞 기능 완료를 기다리게 수동으로 체이닝하는 수단도 제공할 수 있다(예: 히치가 특정 위치에 도달하기 전에는 PTO를 켤 수 없음). "Edit-Mode" 제공 시 수동 시퀀스 정의(4.4.5.3)에도 사용할 수 있다 |
+SCM은 Ready일 때만 끌 수 있다. 운전자가 끄라고 하면 SCM은 Ready를 계속 알리면서 enabled SCC에 disable을 명령해야 한다(E.2). 모든 SCC가 disabled를 알리면 SCMasterStatus에 Inactive를 실어 한 번 보내고, 그 뒤로는 이 메시지를 보내면 안 된다. disable 명령을 받아들이지 않는 SCC는 4.5.3.5에 따라 처리한다.
 
-## 4.5 오류 처리
+다른 SCM으로 바꾸려면 운전자가 지금의 active SCM부터 꺼야 한다. 끄지 않고 다른 SCM을 켜려 하면, 켜려는 SCM이 먼저 켜져 있는 SCM을 끄라고 운전자에게 알려야 한다. 그런데 Inactive 알림은 한 번뿐이라 다른 SCM이 놓칠 수도 있다. 그럴 때는 SCMasterStatus의 타임아웃(F.2)이 지난 뒤에야 앞의 SCM이 꺼졌다고 보아야 한다.
 
-장애 유형에 따라 SCM, 하나 이상의 SCC, 또는 양쪽이 함께 적절한 조치를 취해야 한다.
+disabled SCC는 SCMasterStatus가 끊겨도 운전자에게 경고하면 안 된다. 정상으로 꺼진 것으로 보고, 어떤 SCM이 SC 통신을 새로 시작할 때까지 자기 SCClientStatus도 멈춰야 한다.
 
-기본 보고 경로: SCC는 client function 상태를 SCClientStatus로 보고한다. SCM이 마지막 보고 이후 오류 상태 변화를 인지하면(F.3 byte 5 = 02) SCClientFunctionErrorRequest(E.9)로 상세를 요청할 수 있고, 오퍼레이터 확인이 필요한 변화(03)면 <strong>요청해야 한다</strong>. SCClientFunctionErrorResponse(E.10)로 SCM은 최소한 오퍼레이터 확인이 필요한 결함을 파악하고(E.10 error structure의 해당 비트), 고장 기능이 시퀀스에 포함되는지 또는 사용하지 않는 다른 기능만 영향인지 판별할 수 있다. 보고 후 SCC는 ClientFunctionErrorState를 01로 되돌린다. SCM은 확인 필요 비트가 설정된 고장 기능을 즉시 오퍼레이터에게 보고해야 하며, 이후 진행 결정에 오퍼레이터를 참여시킬 수 있다.
+#### SCC를 뺄 때 (4.4.4.2)
 
-### 4.5.1 기능 장애
+SCC를 빼는 수단은 VT의 화면, 자체 화면, 전용 버튼 가운데 무엇이어도 된다. 운전자가 이것으로 SCC를 끄면, SCC는 먼저 SCClientStatus의 상태를 Disabled로 바꿔 active SCM에 알려야 한다.
 
-- SCC가 보고한 client function 장애에는 SCC·SCM 양쪽이 대응한다. 적절한 조치의 책임은 SCC에 있으며, 예로 현재 실행 중 동작의 정지나 추가 명령 무시가 있다.
-- SCM은 SCC가 장애 해소를 보고할 때까지 현재 시퀀스에서 그 기능의 스텝들을 건너뛸 수 있다. 장애가 이어지면 후속 시퀀스에서도 계속 건너뛸 수 있다.
-- 오류 해소는 SCC 책임이며 SCC UI를 통한 오퍼레이터 상호작용을 포함할 수 있다.
-- 고장 기능이 로드된 시퀀스에 포함되는지에 따라 시스템 반응이 달라질 수 있다.
+그러고도 이 메시지에 첫 NACK이 올 때까지는 계속 보내야 한다. 바로 멈추면 SCM이 타임아웃으로 보고 필요 없는 경고를 띄우기 때문이다. SCM은 SCC가 스스로 disabled가 된 것을 알아채면 그 뒤의 메시지를 NACK으로 거절하므로(4.5.3.6), 첫 NACK이 이제 멈춰도 된다는 신호가 된다.
 
-### 4.5.2 통신 장애
+## 시퀀스 만들기와 검증 (4.4.5, 4.4.6)
 
-- SCC가 통신 오류를 감지하면 일반 안전 요구를 고려해 적절히 조치해야 한다.
-- SCM이 선택된 시퀀스에 속한 client function과의 통신 장애를 감지하면, 기록·재생을 불허하거나, 이미 활성이면 기록을 즉시 취소하거나 재생을 중단해야 한다. 통신 문제는 간헐적일 수 있으므로 SCM은 재기록·재재생 허용 전에 오퍼레이터 개입을 요구할 수 있다.
+SCM은 연결된 SCC들의 SCD를 바탕으로 시퀀스를 만드는 방법을 적어도 하나 제공해야 한다. 운전자가 화면에서 직접 만드는 것(EDIT)도 되고, 운전자가 기능을 하나씩 움직이는 동안 SCM이 받아 적는 것(RECORDING)도 된다. 여기에 참여할 SCC를 운전자가 골라 enable하거나 disable하게 해도 된다. 특히 손으로 만들 때 다룰 것이 줄어든다.
 
-### 4.5.3 참여자의 비준수 동작
+한 작업 동안 켜질 수 있는 시퀀스에는 저마다 다른 sequence number를 붙여야 한다. 그래야 상태 메시지만 보고도 어느 시퀀스인지 알 수 있다. 입력 네 개로 시퀀스 네 개를 부르는 SCM이라면 번호 네 개가 모두 달라야 한다.
 
-| 상황 | 조치 |
-| --- | --- |
-| 예기치 않은 SCC 메시지 (4.5.3.1) | SCM은 유효한 연결(4.4.2 기준)이 아닌 SCC의 SC 메시지를 모두 NACK해야 한다. 로드·검증된 SCD가 초기화 완료의 일부이므로, SCM이 SCD를 삭제한 SCC와의 연결은 무효로 간주한다. 초기화 후에도 보내면 안 되는 메시지(예: disabled SCC의 SCExecutionIndication)는 NACK한다. SCC는 예기치 않은 NACK을 받으면 연결을 재확립할 수 있다 |
-| SCC 응답 누락 (4.5.3.2) | timeout(E.1, Annex F) 내 무응답이거나 주기 status 미송신인 SCC의 SCD를 SCM이 휘발성 메모리에서 삭제한다. 이후 그 SCC의 모든 SC 메시지가 NACK되므로 SCC는 연결을 재확립할 수밖에 없다 |
-| 다중 active SCM (4.5.3.3) | SCC가 서로 다른 SCMasterStatus 수신으로 둘 이상의 active SCM을 인지하면 즉시 disabled로 전환해야 한다 |
-| SCC가 SCM 상태를 안 따름 (4.5.3.4) | timeout(F.3) 내에 sequence state를 따르지 않으면 SCM은 그 SCC의 SCD를 삭제하고 SC 메시지를 NACK해 재연결을 유도한다. 오퍼레이터에게 알릴 수 있다. 유일한 예외는 SCC 상태의 이탈이 오히려 요구되는 "Recording Completion" |
-| 잘못된 SCC 동작 (4.5.3.5) | enable/disable 명령 후 timeout(E.1) 내에 상태를 안 바꾸면 SCM은 SCD 삭제, SCClientStatus 포함 모든 SC 메시지 NACK, 그리고 SCC가 명령된 상태를 보고할 때까지 어떤 메시지도 보내지 않는다 |
-| 예기치 않은 disabled 전환 (4.5.3.6) | SCM은 그 SCC의 SCD를 삭제하고 메시지를 NACK해 재연결을 유도한다. 그 SCC가 선택된 시퀀스에 속하면 시퀀스 무결성을 책임지는 active SCM이 관련 기능을 시퀀스에서 제거하는 등의 조치를 해야 하며, 오퍼레이터 상호작용이 필요할 수 있다 |
+### 시퀀스에 저장하는 것 (4.4.5.1)
 
-## 4.6 통신 전략: TAN
+시퀀스 하나에는 다음이 들어 있어야 한다.
 
-SCM–SCC 통신에서는 일시적 통신 문제로 명령에 대한 응답이 유실될 수 있다. 유실이 명령 쪽(SCM이 client command를 못 받음)인지 응답 쪽(SCC가 SCM의 응답을 못 받음)인지 명령의 개시자는 구분할 수 없고, 필요한 동작을 얻기 위해 명령을 반복하게 된다.
+- 참여하는 모든 SCC의 NAME, SCD Version Label, SCD Configuration Label
+- 스텝마다 어느 SCC인지, function ID, state ID, trigger point, function value(4.4.8)
 
-그래서 Annex E의 일부 메시지 쌍에 <strong>TAN(transaction number)</strong> 사용이 요구된다.
+앞의 것은 나중에 같은 기계인지 검증할 때(4.4.6), 뒤의 것은 재생할 때(4.4.7) 쓴다.
 
-- 반복된 명령을 감지하고 응답을 원래 명령과 연관 지을 수 있게 한다. 송신자는 명령을 반복할 때 같은 TAN을 쓰고, 수신자는 명령에서 받은 TAN을 응답에 그대로 쓴다.
-- SCM/SCC는 응답 메시지를 받으면 먼저 TAN이 자신의 원래 명령과 일치하는지 확인하고, 일치하면 client function ID·state ID도 일치하는지 확인한다. <strong>셋 다 일치할 때만</strong> 메시지를 처리하고, 아니면 무시한다.
-- TAN 덕분에 여러 client command가 동시에 활성일 수 있다. 예를 들어 한 SCC가 SCExecutionIndication을 동시에 여러 개 걸어 둘 수 있다(한 명령의 완료가 미결인 채 오퍼레이터가 다음 명령을 조작).
-- SC 통신의 각 참여자는 자기만의 TAN 카운터를 가지며, 새 client command 송신을 개시할 때마다(기록 중 실행 표시, 재생 중 실행 명령 등) 1씩 증가시킨다.
+### 기록 (4.4.5.2)
 
-## Annex A: Sequence control data definition (SCD)
+#### 기록을 시작하는 조건
 
-### A.1 개요와 표기
+기록을 제공하는 SCM은 기록을 시작하고 멈추는 수단도 제공해야 한다. 운전자는 새 시퀀스를 기록할 수도, 예전 것을 다시 기록할 수도 있다.
 
-SCD는 시스템 초기화 때 각 SCC가 SCM에 로드하는 데이터로, 해당 SCC의 기록 가능한 기능 전부의 정의와 각 기능의 시각화용 그래픽·텍스트 참조를 포함한다.
+SCM은 모든 enabled SCC가 네트워크에 있고 SCClientStatus로 Ready를 알릴 때만 Recording으로 들어갈 수 있다. SCM이 SCMasterStatus의 상태를 Recording으로 바꾸면 SCC들은 바로 따라가야 한다. 어떤 기능이 고장 났다고 알리고 있는 SCC도 마찬가지다. 타임아웃(F.3) 안에 따라오지 않는 SCC는 4.5.3.4에 따라 처리해야 한다. 한 번에 진행할 수 있는 시퀀스와 기록은 하나뿐이다.
 
-- 오브젝트 정의 방식은 ISO 11783-6의 object 사용법과 유사하며, SCD 전송은 ISO 11783 transport protocol 또는 extended transport protocol로 이루어진다.
-- 모든 object ID는 SCD 전체에서 유일해야 하며 범위는 0~65534, 65535(FFFF)는 "NULL" object ID로 예약된다.
-- SCC마다 자신의 SCD를 active SCM에 제시해야 한다. 네트워크상 여러 장치·CF 간 의존성은 working set 안에서 처리해야 하며, 그중 하나만 SCC로서 SCM과 통신할 수 있다.
+#### SCC가 보고하는 것
 
-데이터 타입 표기: Bitmask(1바이트, Bit 0이 LSB), Byte Array(정의된 길이의 1바이트 무부호 정수열), Float(IEEE 754-1985 32비트, 4바이트), Integer(부호/무부호, 1·2·4바이트).
+기록되는 것은 대개 운전자의 조작이다. 운전자가 기능을 움직이면 그 기능을 가진 SCC가 SCExecutionIndication(E.4)을 SCM에 보낸다. 다만 기능이 움직일 때마다 빠짐없이 보고하는 것은 아니다.
 
-### A.2 SCD 오브젝트 관계
+- 고장 난 기능은 보고하면 안 된다.
+- 잠깐이든 계속이든 기능이 운전자의 입력에 반응할 수 없는 조건이면 보고하지 않아도 된다.
+- 조작 하나가 여러 동작을 일으키면 나눠 보고해도, 하나로 합쳐 보고해도 된다. 조작 한 번으로 분무기의 붐이 올라가고 분사까지 끊기는 경우가 그렇다.
+- TC 같은 다른 시스템이 시켜서 움직인 것은 보통 보고하지 않는다.
 
-SCD object pool의 계층 구조는 다음과 같다.
+SCM은 SCClientStatus에 Recording을 실은 enabled SCC의 보고만 기록해야 한다. 스텝에 넣을 값은 한꺼번에 오지 않는다. 실행을 시작했다는 보고가 오면 그때의 trigger를 적고, 끝났다는 보고가 오면 function value를 적어야 한다. 그래서 시작과 완료를 모두 받은 기능만 시퀀스에 저장해야 한다.
 
-| 계층 | 오브젝트 | 개수 | 역할 |
-| --- | --- | --- | --- |
-| 루트 | SCD basic object | SCD당 1개 (Object ID = 0) | SCC 식별·전역 속성 |
-| 2단계 | SCD function object | basic당 1~255개 | 기록 가능한 client function 정의 |
-| 3단계 | SCD state object | function당 0~64개 | 기능의 상태 정의 |
-| 참조 | Graphical / Textual representation object | function·state당 각 1개 (function은 텍스트 1~2개) | SCCOP 내 VT 오브젝트 참조 (designator·그래픽) |
+SCC는 기능을 움직일 때마다 function ID, state ID, function value를 담은 SCExecutionIndication을 보내야 한다. TAN은 자기가 직전에 쓴 번호에 1을 더한 값이다. 보낸 뒤에는 다음 가운데 하나가 일어날 때까지 같은 TAN으로 100 ms마다 되풀이해야 한다.
 
-SCD 오브젝트는 참조되는 SCCOP에서 쓰이는 object ID를 담는다. SCM은 이 참조로 자기 VT object pool의 external object pointer를 채우고, VT가 SCM 화면 레이아웃에 참조된 오브젝트를 표시한다.
+- SCM이 SCExecutionIndicationResponse(E.5)로 확인해 준다.
+- SCM이 Ready로 돌아간다.
+- SCMasterStatus의 타임아웃(F.2)이 된다.
 
-### A.3 SCD basic object (Table A.1)
+#### 실행이 끝나는 다섯 가지 모양
 
-SCD basic object는 SCD object pool의 루트이며 SCD당 하나만 허용된다. 주요 속성:
+SCC는 실행이 어디까지 왔는지를 function execution state라는 2비트 값으로 알린다. `00`은 시작과 동시에 완료, `01`은 시작, `10`은 완료, `11`은 실행 중 오류다. 기능이 어떻게 끝나느냐에 따라 보내는 값이 달라진다.
 
-| 속성 | 타입/크기 | 내용 |
-| --- | --- | --- |
-| Object ID | Integer 2B | 항상 0 (basic object 전용) |
-| Type | Integer 1B | 0 = basic object |
-| SC Version | Integer 1B | SCC가 지원하는 SC 표준 버전. 0 = DIS, 1 = FDIS, 2 = IS |
-| SCCWS Master NAME | Integer 8B | 참조 그래픽·텍스트를 담은 VT object pool을 소유한 working set master의 NAME |
-| SCC NAME Mask | Integer 8B | SCM이 저장된 SCD와 SCC를 매칭할 때 쓰는 NAME 필터 마스크. bit = 1이면 그 NAME 비트가 일치해야 하고, 0이면 무시 가능 |
-| SCD Designator | Integer 2B | SCC 설명 텍스트 오브젝트의 SCCOP 내 object ID |
-| SCD Graphic | Integer 2B | SCC 그래픽 표현 오브젝트의 SCCOP 내 object ID |
-| SCD Version Label Length (N) | Integer 1B | 1~64 |
-| SCD Configuration Label Length (M) | Integer 1B | 1~64 |
-| Number of function objects (O) | Integer 1B | 뒤따르는 SCD function object 개수 (1~255) |
-| SCD Version Label | Byte Array | 버전 레이블. 길이에 맞게 공백 패딩 |
-| SCD Configuration Label | Byte Array | 구성 레이블. 길이에 맞게 공백 패딩 |
-| (반복) Object ID | Integer 2B × O | 소속 SCD function object들의 ID 목록 |
+| 경우 | 보내는 값 | TAN |
+|---|---|---|
+| (a) 시작과 동시에 끝남 | `00` 한 번 | 새 번호 |
+| (b) 시작한 뒤 나중에 끝남 | `01`, 끝나면 `10` | 둘 다 같은 번호 |
+| (c) 시작한 뒤 오류가 남 | `01`, 오류가 나면 `11` | 둘 다 같은 번호 |
+| (d) 끝나기 전에 같은 기능을 또 조작 | `01`, `10`, 곧바로 새 조작의 값 | 새 조작만 다음 번호 |
+| (e) 끝나기 전에 다른 기능을 조작 | 기능마다 따로 | 기능마다 다른 번호 |
 
-핵심 규칙과 의도:
+(a)는 짧은 신호로 켜 두면 그 뒤로 계속 도는 기능의 경우다. (b)는 유압 실린더처럼 움직이는 데 시간이 걸리는 경우로, 두 번째 메시지는 function execution state 말고는 첫 번째와 내용도 TAN도 같다. 이 두 번째 메시지의 function value에 도달한 위치 같은 값을 담아 스텝과 함께 저장하게 할 수 있다. (c)에서는 오류를 알린 뒤에 완료를 따로 보내면 안 된다.
 
-- SCM은 SCD를 소유한 SCC의 NAME을 SCD와 함께 저장한다(이 NAME 자체는 SCD의 일부가 아님). 다음 시동에서 SCM은 SCC NAME Mask로 저장된 SCD와 일치하는 SCC를 식별한다.
-- NAME Mask 덕분에 SCC 제조사가 매칭 엄격도를 정할 수 있다. 모든 비트를 1로 두면(마스크 전체 FF) 정확히 같은 작업기만 매칭되고, identity 필드 비트를 0으로 두면 동일 기종 여러 대 중 아무 것이나 매칭될 수 있다. 단, SCM은 SCC가 정의한 마스크보다 더 엄격하게 필터링할 수 있다.
-- SCCWS Master NAME은 SCC가 working set member인 master/member 구성을 지원하기 위한 것이다. 보통은 SCC 자신의 NAME이고, 자체 object pool 없는 member일 때만 working set master의 NAME이 들어간다.
-- <strong>SCD Version Label</strong>은 이전 사용에서 SCM에 저장된 SCD의 버전(예: 매칭 SCC의 소프트웨어 버전) 식별용이다. 오퍼레이터에게 표시되거나 파일명 일부로 쓰일 수 있어 ISO/IEC 8859-1(Latin 1)의 가시 문자로만 구성해야 하고, 다음 문자는 금지된다: `\` `"` `'` `` ` `` `/` `:` `*` `<` `>` `|` `?`
-- <strong>SCD Configuration Label</strong>은 SCD가 반영하는 기계 구성(예: 장착 옵션) 식별용이다. 두 레이블의 내용은 SCC 제조사 고유이며, 활성화 전 검사 책임은 SCC에 있다. 단 SCS 무결성을 위해 SCM은 SCS 정의에 사용 중인 두 레이블을 추적해야 한다. 레이블 길이는 SCS 메모리 크기 급증을 피하기 위해 각각 최대 64자로 제한된다.
-- SCD Designator·SCD Graphic은 SCM이 시퀀스 내용을 오퍼레이터에게 표시할 때 쓸 SCC 대표 정보다. designator 문자열 길이는 VT string object 제약만 받으며, SCM이 UI 제약에 맞게 잘라낼 수 있으나 최소 32자는 보이게 해야 한다.
-- 텍스트 오브젝트의 폰트 타입·크기·색 등 레이아웃 정보는 SCCOP에 담기므로, SCM은 원하는 폰트 크기 등을 SCMasterCapabilityResponse(C.3)로 SCC에 알려 SCCOP를 조정하게 해야 한다.
+(d)는 올라가던 히치를 도중에 다시 내리는 것 같은 경우다. SCC는 먼저 첫 조작의 TAN으로 완료를 알린 다음, 곧바로 1을 더한 TAN으로 새 조작을 (a)~(c) 가운데 맞는 값으로 알려야 한다. (e)는 히치가 내려가는 도중 어떤 높이에서 PTO를 켜는 것처럼 한 SCC의 두 기능이 겹치는 경우다. TAN이 서로 달라서 어느 응답이 어느 기능의 것인지 헷갈리지 않는다.
 
-### A.4 SCD function object (Table A.2)
+기능이 고장 났으면 SCC는 SCClientStatus에도 그 사실을 알려야 한다. ClientFunctionErrorState가 `0x03`(운전자의 확인이 필요함)이면 SCM은 SCClientFunctionErrorRequest(E.9)로 자세한 내용을 묻고, 응답(E.10)에 확인이 필요하다고 표시된 기능을 운전자에게 알려야 한다. 확인이 필요 없으면 묻는 것은 선택이다. 그 기능만 무시하고 기록을 계속할지, 운전자가 고칠 수 있게 기록 전체를 취소할지는 SCM이 정한다.
 
-SCD function object는 SCC가 시퀀스 제어에 제공하는 client function의 모든 정보를 담는다. 기록 단계에서 SCM은 활성화된 client function의 ID를 저장하고, 재생 단계에서 이 기능을 트리거한다.
+SCExecutionIndication을 받은 SCM은 SCExecutionIndicationResponse(E.5)로 답해야 한다. 여기에는 받은 것과 같은 function ID, state ID, function execution state, TAN을 담고, 기록했는지 버렸는지와 버린 까닭을 Byte 4에 적는다. 버려졌다는 응답을 받은 SCC는 운전자에게 알려도 된다.
 
-| 속성 | 타입/크기 | 내용 |
-| --- | --- | --- |
-| Object ID | Integer 2B | 1~65534 (0은 basic object, 65535는 예약) |
-| Type | Integer 1B | 1 = function object |
-| Function ID | Integer 1B | 0~255. CAN 메시지에서 이 기능을 참조하는 유일 ID |
-| Preferred trigger | Integer 1B | 1 = 시간 기반, 2 = 거리 기반, 255 = don't care(특별한 선호 없음). 0, 3~254는 예약. 선호 트리거는 하나만 지정 가능 |
-| Attributes | Bitmask 1B | Bit 0-1 = function value 표시 방법: 00 = SCM이 표시하지 않음, 01 = 시퀀스 편집 화면에 표시, 10 = 표시하고 오퍼레이터가 제한 범위 내에서 변경 가능, 11 = 예약. Bit 2-7 예약(0) |
-| Numeric Function Value Min / Max | Integer 4B ×2 | 스케일링 전 raw 최소/최대. 표시 설정 00·01이면 FFFFFFFF |
-| Numeric Function Value Offset | Signed Integer 4B | 표시용 오프셋. 표시 설정 00이면 FFFFFFFF |
-| Numeric Function Value Scale | Float 4B | 표시용 스케일. 표시 설정 00이면 FFFFFFFF |
-| Numeric Function Value number of decimals | Integer 1B | 소수점 이하 자릿수 0~7. 표시 설정 00이면 FF |
-| Numeric Function Value Unit String | Integer 2B | 단위 문자열 텍스트 오브젝트의 object ID. 표시 설정 00이면 FFFF |
-| Designator | Integer 2B | 기능 이름 레이블 텍스트 오브젝트의 SCCOP 내 object ID |
-| Graphic representation | Integer 2B | 기능 설명 그래픽 오브젝트의 SCCOP 내 object ID |
-| Number of state objects | Integer 1B | 뒤따르는 SCD state object 개수 (0~64) |
-| (반복) Object ID | Integer 2B × 개수 | 이 기능이 지원하는 상태를 정의하는 SCD state object ID 목록 |
+#### 기록을 멈추거나 취소하기
 
-보충 설명:
+SCM은 운전자가 기록을 멈출 수단을 제공해야 한다. 기록을 멈춘 뒤의 길은 끝나지 않은 기능이 있느냐에 따라 갈린다.
 
-- Function ID를 1바이트로 제한한 것은 관련 CAN 메시지의 데이터 필드를 8바이트 이내로 유지하기 위해서다. 그 결과 SCD 하나에 정의 가능한 기능은 최대 255개다.
-- Preferred trigger는 SCC 제조사가 이 기능 운용에 가장 적합한 트리거 모드를 밝히는 수단일 뿐, SCM이 모든 트리거 모드를 지원할 의무도, 이 선호를 존중할 의무도 없다.
-- 저장·전송되는 numeric function value는 항상 32비트 무부호 정수이고, 표시값은 다음 식으로 변환된다.
-  - Displayed Value = (Value Attribute + Offset) × Scaling Factor
-  - Transmitted Value = (Displayed Value / Scaling Factor) − Offset
-  - 한계값도 같은 식으로 스케일링되며, value attribute는 Lower/Upper Limit 사이여야 한다.
-- 하나의 function object는 여러 state object를 참조할 수 있다. 예: 스프레이어 마스터 밸브 기능은 designator·그래픽으로 표현되고 on/off 두 상태가 각각의 state object로 표현된다. SCM은 시퀀스 편집 화면에서 참조된 state object의 designator·그래픽 기반 input list 등으로 상태 수동 변경 수단을 제공할 수 있다.
-- designator 최소 가시 32자, SCCOP 레이아웃 정보 규칙은 basic object와 동일하다.
+- 완료를 기다리는 기능이 없으면 SCM은 바로 Ready로 가고, SCC들도 바로 따라가야 한다.
+- 완료를 기다리는 기능이 있으면 SCM은 Recording Completion으로 들어갔다가, 완료를 모두 받은 뒤 Ready로 가야 한다.
 
-### A.5 SCD state object (Table A.3)
+Recording Completion을 본 SCC는 자기 형편에 따라 움직인다. 모든 기능을 끝내고 완료까지 알렸으면 Ready로 가야 한다. 아직이면 Recording에 남아 하던 실행을 마치고, 완료를 알린 다음 Ready로 가야 한다. 그동안 새 client command는 알리면 안 된다.
 
-각 SCD state object는 참조하는 function object의 상태 하나를 정의한다.
+멈추는 것과 달리 취소는 기록을 버리는 일이다. 기록하는 동안 SCM은 모든 enabled SCC의 SCClientStatus가 제때 오는지 확인해야 하고, 어느 SCC가 disabled로 돌아가거나 SCC의 어떤 메시지든 타임아웃이 되면 기록 전체를 취소해야 한다. SCM이 다른 까닭으로 기록을 취소해도 된다. 취소했다는 것은 상태를 곧장 Ready로 바꿔 알리며, enabled SCC들은 이것을 따라가야 한다.
 
-| 속성 | 타입/크기 | 내용 |
-| --- | --- | --- |
-| Object ID | Integer 2B | 1~65534 |
-| Type | Integer 1B | 2 = state object |
-| State ID | Integer 1B | 0~63. CAN 메시지에서 이 상태를 참조 |
-| Designator | Integer 2B | 상태 이름 레이블 텍스트 오브젝트의 SCCOP 내 object ID |
-| Graphic representation | Integer 2B | 상태 그래픽 오브젝트의 SCCOP 내 object ID |
+기록이 취소되어도 움직이고 있던 기능까지 멈출 필요는 없다. 그 기능을 움직인 것은 SC가 아니라 운전자이므로 SCC는 하던 일을 계속해도 된다. Ready로 따라오지 않는 SCC가 있으면 4.5.3.4에 따라 처리한다.
 
-- State ID의 6비트 필드 크기 때문에 기능당 상태는 최대 64개다. State ID 0~63은 항상 부모 function ID에 종속되어 해석된다.
-- 하나의 state object 정의를 SCD 내 여러 function object가 공유 참조할 수 있으며, SCM은 개별 상태 추적을 위해 별도 엔터티를 만든다.
+기록하거나 손으로 만든 시퀀스를 비휘발성 메모리에 저장할지, 어떻게 저장할지는 SCM의 설계에 달렸다.
 
-## Annex B: 메시지 정의 (PGN)
+### 손으로 편집하기 (4.4.5.3)
 
-SC 통신에는 SCM→SCC, SCC→SCM 두 개의 PGN이 예약되어 있다. 기본 우선순위는 4로, 더 높은 우선순위 메시지(예: SC 자동 기능을 덮어쓸 수 있는 VT auxiliary control)를 방해하지 않기 위한 값이다.
+기능을 실제로 움직이지 않고 화면에서 시퀀스를 새로 만들거나 고치는 것을 Manual Edit라고 한다. 이것은 SCM 안에서만 쓰는 상태라 SCC에 알리면 안 된다. 그동안 SCM은 네트워크에 Ready를 알리고 sequence number는 `0xFF`로 두어야 한다.
 
-| 항목 | SCM to SCC | SCC to SCM |
-| --- | --- | --- |
-| PGN | 36352 (0x008E00) | 36096 (0x008D00) |
-| PDU format | 142 | 141 |
-| PDU specific | Destination address | Destination address |
-| Data page | 0 | 0 |
+편집 화면에는 enabled SCC의 기능과 그 기능의 상태, 기능마다 쓸 수 있는 trigger, 그리고 SCD에 적힌 표시 방법(A.4)대로 보여 줄 function value가 나와야 한다. 운전자가 스텝마다 4.4.5.1의 정보를 모두 넣을 수 있게도 해야 한다.
+
+function value 가운데는 운전자가 바꾸지 못하게 SCC가 막아 둔 것도 있다(A.4). 그런 값은 스텝을 새로 만들 때 `0xFFFFFFFF`로 두고, 있던 스텝을 고칠 때는 원래 값을 그대로 남겨야 한다.
+
+### 재생 전의 검증 (4.4.6)
+
+저장해 둔 시퀀스를 불러왔는데 그사이 작업기가 바뀌었다면 그대로 재생해서는 안 된다. 그래서 active SCM은 다음 일이 있을 때마다 고른 시퀀스나 시퀀스 묶음을 검증한 다음에 재생을 허용해야 한다.
+
+- 저장된 시퀀스를 로드했다.
+- 어떤 SCClientStatus가 타임아웃됐다.
+- 시퀀스를 손으로 만들거나 고쳤다.
+- 어떤 SCC의 상태(F.3의 Byte 2)가 예기치 않게 바뀌었다.
+- 어떤 SCD가 업로드됐다.
+
+검증할 때는 참여하는 SCC와 그 SCD가 있는지 보고, 다음 세 가지가 맞는지 확인해야 한다. 하나라도 어긋나면 재생을 허용하면 안 되며, 운전자에게 알려도 된다.
+
+- 연결된 SCC의 NAME과 SCD에 적힌 Working Set Master의 NAME이 시퀀스에 저장된 것과 같다. 비교할 때는 SCC NAME Mask(A.3)를 써야 한다.
+- SCD Version Label과 SCD Configuration Label이 시퀀스에 저장된 것과 같다.
+- 시퀀스에 든 기능이 모두 로드된 SCD에 있다.
+
+SCM은 운전자가 시퀀스를 고쳐 이 요건을 맞출 수 있게 해야 한다. 검증에 통과한 뒤에는 SCM이 SCStateCommand(E.2)를 보내 참여하는 SCC를 모두 enable하고 나머지를 disable해도 된다.
+
+## 시퀀스 재생 (4.4.7, 4.4.8)
+
+### 재생을 시작하는 조건 (4.4.7.1)
+
+SCM은 저장해 둔 시퀀스를 골라 로드하는 수단을 제공해도 된다(4.4.9). 어떤 시퀀스든 검증(4.4.6)을 통과해야 재생할 수 있고, 쓸 수 있는 시퀀스가 없으면 운전자가 새로 기록하거나 손으로 만들어야 한다. 시퀀스에 든 SCC가 네트워크에 없어서 검증에 실패했다면, 그 기능을 시퀀스에서 빼는 식으로 유효하게 만드는 방법을 SCM이 제공해도 된다.
+
+재생을 무엇으로 시작하게 할지는 active SCM이 정한다. VT의 소프트 키, 보조 입력, 운전자 가까이에 있는 전용 버튼을 여럿 함께 둘 수도 있다.
+
+Ready에서 Play Back으로 넘어가는 것은 고른 시퀀스에 든 모든 SCC가 SCClientStatus로 Ready를 알릴 때만 허용해야 한다. SCM이 SCMasterStatus의 상태를 Play Back으로 바꿔 시작을 알리면 enabled SCC들은 따라가야 한다. 타임아웃(F.3) 안에 따라오지 않는 SCC는 4.5.3.4에 따라 처리한다.
+
+시작이 늦어지지 않도록, SCM은 아직 Ready를 알리고 있는 SCC에도 client command를 보내도 된다. 상태가 바뀐 것을 놓친 SCC는 첫 client command를 Play Back으로 넘어가라는 신호로 보고, 상태를 바꾼 다음 명령을 실행해야 한다. SCC는 언제나 SCM에게서 가장 나중에 받은 명령을 따라야 한다.
+
+앞 재생이 끝나기 전에 다음 재생을 시작하고 싶을 때도 있다. 빨리 반응해야 할 때를 위해 SCM은 그런 수단을 제공해도 된다. 이때는 앞 시퀀스의 마지막 명령을 실행하느라 아직 Play Back에 있는 SCC가 있어도 된다. 다만 한 번에 활성일 수 있는 시퀀스는 하나뿐이다. 그래서 SCM은 앞 시퀀스의 명령을 그만 보내고, SCMasterStatus의 sequence number를 바꿔 SCC에 알린 다음에야 새 시퀀스의 명령을 보내야 한다. 앞 시퀀스의 명령을 마저 끝낸 SCC가 그 결과를 보내올 수 있는데, 이것을 고장으로 보면 안 된다.
+
+### 명령 하나를 주고받는 순서 (4.4.7.1)
+
+재생하는 동안 시퀀스의 trigger point에 이를 때마다 SCM과 SCC는 다음과 같이 명령 하나를 주고받는다. 실행의 어느 단계에서도 둘이 어긋나지 않게 하는 규칙이다.
+
+1. SCM이 그 기능을 가진 SCC에 SCMasterExecutionCommand(E.6)를 보내야 한다. function ID, state ID, function value를 담고, TAN은 SCM이 직전에 쓴 번호에 1을 더한 값으로 한다. SCC의 응답이 오거나 타임아웃이 될 때까지 같은 TAN으로 100 ms마다 되풀이해야 한다.
+2. SCC는 받은 명령마다 SCClientExecutionStatus(E.7)로 답해야 한다. function ID와 state ID는 명령에 있던 것을 그대로 담는다. 이것도 100 ms마다 되풀이해야 한다.
+3. SCM은 받은 SCClientExecutionStatus마다 SCClientExecutionAcknowledgement(E.8)로 확인해 주어야 한다. function ID, state ID, function execution state는 확인할 메시지와 같게, TAN은 처음 명령과 같게 적는다.
+
+SCC가 2의 되풀이를 멈추는 것은 다음 가운데 하나가 일어났을 때다.
+
+- SCM이 3으로 확인해 준다.
+- SCM의 상태가 Abort로 바뀐다.
+- 타임아웃(E.1)이 된다.
+- 실행이 끝나 완료를 알릴 때가 된다.
+- 재생을 중단해야 하는 조건이 SCC에 생긴다(4.4.7.3).
+
+### SCC가 실행 결과를 알리는 방법 (4.4.7.2)
+
+기록할 때와 마찬가지로 재생할 때도 실행이 끝나는 모양에 따라 SCC가 보내는 function execution state가 달라진다. TAN은 언제나 그 명령에 적혀 있던 것을 쓴다.
+
+| 경우 | 보내는 값 |
+|---|---|
+| (a) 시작과 동시에 끝남 | `00` 한 번 |
+| (b) 시작한 뒤 나중에 끝남 | `01`, 끝나면 `10` |
+| (c) 시작한 뒤 오류가 남 | `01`, 오류가 나면 `11` |
+| (d) 실행할 수 없는 기능에 명령이 옴 | 바로 `11`과 error code |
+| (e) 실행하는 중에 같은 기능의 명령이 또 옴 | 첫 명령에 `10`, 곧바로 둘째 명령의 값 |
+
+(a)는 한 번 누르면 그 뒤로 기능이 계속 도는 버튼처럼 순간의 조작에 해당한다. (c)와 (d)에서는 `11`을 보낸 뒤 완료를 따로 보내면 안 된다. (d)는 기능에 오류가 있거나 운전자의 입력 때문에 명령을 실행할 수 없는 경우이고, 까닭을 error code(E.7)로 알려야 한다. (e)에서는 첫 명령의 TAN으로 완료를 먼저 알린 다음, 둘째 명령의 TAN으로 (a)~(d) 가운데 맞는 값을 보내야 한다.
+
+고장 난 기능이 있으면 SCC는 SCClientStatus에도 그 사실을 알려야 한다. ClientFunctionErrorState가 `0x03`이면 SCM은 기록할 때와 똑같이 E.9로 자세한 내용을 묻고, 확인이 필요하다고 표시된 기능을 운전자에게 알려야 한다. 확인이 필요 없으면 묻지 않아도 된다. 그 기능을 무시하고 재생을 계속할지, 상태를 Abort로 바꿔 전체를 멈출지는 SCM이 정한다.
+
+### 재생 중의 감시와 운전자의 개입 (4.4.7.2)
+
+재생하는 동안 SCM은 모든 enabled SCC의 SCClientStatus가 제때 오는지 확인해야 한다. 그리고 다음 가운데 하나라도 일어나면 재생 전체를 멈춰야 한다.
+
+- TAN, function ID, state ID가 모두 맞는 응답이 타임아웃(E.1) 안에 오지 않는다.
+- 어떤 SCC가 disabled로 돌아간다.
+- SCC의 어떤 메시지가 타임아웃(F.3)된다.
+
+재생하는 동안 운전자가 기능을 손으로 움직일 수도 있다. 그러면 SCC는 SCExecutionIndication(E.4)에 `11`을 담아 SCM에 알려야 한다. 무엇을 할지는 SCM이 고른다. 움직인 기능이 지금 재생하는 시퀀스에 들어 있으면 재생 전체를 멈춰도 되고, 이번 재생이 끝날 때까지 그 기능에만 새 명령을 보내지 않아도 된다. 멈추지도 운전자에게 알리지도 않고 넘어가도 된다. 다만 어느 경우에도 메시지에 답하는 일은 빠뜨리면 안 된다.
+
+SCC는 이 알림도 100 ms마다 되풀이해야 한다. function ID, state ID, TAN이 같은 SCExecutionIndicationResponse(E.5)가 오거나, SCM이 Ready로 돌아가거나, 타임아웃(E.1)이 되면 그친다.
+
+재생은 보통 마지막 기능을 실행한 SCC가 완료를 알리면서 끝난다. SCM은 기다리던 완료를 모두 받았거나 내부 조건이 맞으면 Ready로 가야 하고, enabled SCC들도 따라가야 한다. 완료를 모두 받지 못했어도 Ready로 가도 된다. SCM이 재생 시간에 한도를 두고 있을 때가 그런 예다.
+
+### 재생 중단 (4.4.7.3)
+
+재생은 운전자도, SCM도, SCC도 중단할 수 있다. active SCM은 운전자가 재생을 중단할 수단을 제공해야 하고, 내부 조건 때문에 중단해야 하면 운전자의 입력 없이 중단해도 된다.
+
+SCC가 재생을 멈춰야 하면 모두에게 SCClientAbort(E.3)를 보내야 한다. active SCM이 Abort를 알릴 때까지 되풀이하면서, 자기 SCClientStatus에도 Abort를 실어야 한다. active SCM은 enabled SCC의 SCClientAbort를 받거나 어떤 SCC가 Abort를 싣고 있는 것을 알아채면 바로 시스템 상태를 Abort로 바꿔야 한다. 다만 Play Back일 때만 그렇다. SCM이 스스로 중단할 때도 Abort로 들어가야 하고, SCC들은 바로 따라가야 한다.
+
+Abort인 동안 SCC는 이번 시퀀스에서 SCM이 명령했던 기능을 자기가 정해 둔 safe state로 보낼 책임이 있다. SCM이 명령하지 않은 기능은 이 중단의 영향을 받지 않아야 한다. SCM은 중단했다는 것을 운전자에게 알려도 된다.
+
+모든 enabled SCC가 Abort를 알리면 SCM은 Ready로 돌아가야 하고 SCC들도 따라가야 한다. 그렇다고 멈춘 재생을 바로 다시 시작할 수 있는 것은 아니다. 운전자의 확인이 따로 있어야 한다(E.3).
+
+### function value (4.4.8)
+
+히치를 올리는 조작은 "올렸다"는 것만 기억해서는 되풀이할 수 없다. 어디까지 올렸는지도 알아야 같은 높이에서 멈춘다. 이런 값을 스텝마다 담아 두는 4바이트짜리 칸이 function value다. 무엇을 어떤 단위로 적을지는 그 기능을 가진 SCC가 정한다.
+
+기록할 때 SCC는 히치가 움직이기 시작하면 시작을 알리고, 운전자가 멈추면 도달한 위치를 function value에 담아 완료를 알린다. SCM은 이 값을 스텝의 trigger, ID와 함께 저장해야 하고, 재생할 때 SCMasterExecutionCommand(E.6)에 실어 그대로 돌려주어야 한다. 그러면 SCC는 기록할 때와 똑같은 높이에서 히치를 멈출 수 있다.
+
+값은 이처럼 완료를 알리는 SCExecutionIndication에 실려 오거나, 운전자가 편집 화면에서 정한다. SCC가 시작만 알릴 때는 아직 값이 없으므로 `0xFFFFFFFF`로 두어야 한다. SCM의 화면에 보여 줄지, 어떻게 보여 줄지는 SCC가 SCD function object(A.4)에 적어 둔다.
+
+SCM은 같은 기능이 시퀀스 하나에, 또는 여러 시퀀스에 몇 번이고 나올 수 있게 해야 하고, 그 하나하나를 서로 다른 스텝으로 다뤄야 한다. 히치를 여러 번에 나눠 끝까지 올렸다면 스텝도 여러 개가 되고 저마다 자기 function value를 갖는다.
+
+## 시퀀스 저장과 편집 (4.4.9)
+
+기록한 시퀀스를 살펴보고, 저장하고, 불러오고, 바꾸는 메뉴를 둘지와 시퀀스를 재생 입력에 어떻게 이을지는 SCM의 설계에 달렸다. 하지만 제공하기로 했다면 지킬 것이 있다.
+
+저장(4.4.9.1)은 시퀀스 하나씩 해도 되고, 헤드랜드에 들어갈 때 쓰는 것과 밭으로 돌아올 때 쓰는 것을 묶어서 해도 된다. 저장할 때는 하나뿐인 이름을 함께 붙인다. 저장을 제공하는 SCM은 나중에 불러올 때 데이터가 손상되지 않았는지 검사할 수 있게 해 두어야 한다. 체크섬을 함께 저장하는 것이 한 방법이다.
+
+저장을 제공하면 로드(4.4.9.2)도 제공해야 한다. 로드할 때는 데이터의 무결성을 검사해야 하고, 손상된 시퀀스는 로드하면 안 된다. 로드한 뒤에는 4.4.6대로 검증해야 한다.
+
+편집기(4.4.9.3)에서는 두 기능 사이의 시간이나 거리를 바꾸거나, 기능의 trigger를 거리에서 시간으로 바꾸게 해도 된다. 앞 기능이 끝나야 다음 기능이 시작되도록 운전자가 이어 붙이게 해도 된다. 히치가 정해진 위치에 이르기 전에는 PTO를 켤 수 없게 하는 것이 그런 예다. 편집 모드가 있으면 시퀀스를 손으로 만드는 데(4.4.5.3)에도 쓸 수 있다.
+
+## 오류 처리 (4.5)
+
+오류의 종류에 따라 SCM이나 하나 이상의 SCC가, 또는 둘이 함께 알맞은 조치를 해야 한다.
+
+기능의 고장은 두 단계로 알린다. SCC는 먼저 SCClientStatus의 ClientFunctionErrorState(F.3)로 기능의 상태가 바뀌었다는 것만 알린다. 이 값이 `0x02`면 SCM은 SCClientFunctionErrorRequest(E.9)로 자세한 내용을 물어도 되고, 운전자의 확인이 필요하다는 `0x03`이면 반드시 물어야 한다. SCC는 응답(E.10)을 보낸 뒤 ClientFunctionErrorState를 `0x01`로 되돌려야 한다.
+
+SCM은 이 응답에서 적어도 운전자의 확인이 필요한 고장을 찾아내 바로 운전자에게 알려야 한다. 고장 난 기능이 시퀀스에 들어 있는 것인지, 쓰지 않는 것인지도 여기서 가릴 수 있다. 그다음 어떻게 할지를 운전자와 함께 정해도 된다.
+
+### 기능이 고장 났을 때 (4.5.1)
+
+SCC가 알린 고장에는 SCC와 SCM이 모두 대응해야 한다. 알맞은 조치를 할 책임은 SCC에 있다. 무엇을 할지는 SCC마다 다르며, 하던 동작을 멈추거나 그 뒤의 명령을 무시하는 것이 그 예다. 고장을 풀어 내는 것도 SCC의 책임이고, 이때 SCC의 화면으로 운전자의 도움을 받아도 된다.
+
+SCM은 SCC가 고장이 풀렸다고 알릴 때까지 지금 시퀀스에서 그 기능의 스텝을 건너뛰어도 된다. 다음 시퀀스를 시작할 때까지 고장이 남아 있으면 거기서도 건너뛰어도 된다. 고장 난 기능이 로드된 시퀀스에 들어 있는지에 따라 시스템의 반응이 달라질 수 있다.
+
+### 통신이 끊겼을 때 (4.5.2)
+
+통신 장애에 대한 조치는 누가 알아챘느냐에 따라 다르다. SCC가 통신 오류를 알아채면 일반적인 안전 요구를 고려해 알맞은 조치를 해야 한다.
+
+고른 시퀀스에 든 기능과 통신이 되지 않는 것을 SCM이 알아채면, SCM은 기록도 재생도 허용하면 안 된다. 이미 하고 있었다면 기록은 바로 취소하고 재생은 바로 중단해야 한다. 통신 문제는 생겼다 사라졌다 할 수 있으므로, 다시 기록하거나 재생하기 전에 운전자의 개입을 요구해도 된다.
+
+### 규칙을 따르지 않는 참여자 (4.5.3)
+
+규칙을 어긴 SCC를 SCM이 다루는 방법은 대부분 하나로 모인다. 그 SCC의 SCD를 휘발성 메모리에서 지우고, 그 뒤로 오는 SC 메시지를 NACK으로 거절하는 것이다. 로드되고 검사까지 마친 SCD가 있어야 유효한 연결이므로, SCD가 지워진 SCC는 처음부터 다시 연결할 수밖에 없다.
+
+NACK을 어떤 메시지로 보내는지는 이 파트에 따로 적혀 있지 않다. ISO 11783-3에서 NACK은 확인 응답(PGN 59392)의 control byte를 1로 적은 것이므로, 여기서도 그 메시지를 가리킨다고 보는 것이 자연스럽다(추론).
+
+#### 예상하지 못한 메시지를 보내는 SCC (4.5.3.1)
+
+SCM은 4.4.2의 초기화로 맺은 유효한 연결이 없는 SCC의 SC 메시지를 모두 NACK해야 한다. SCM이 SCD를 지운 SCC도 여기에 든다. 초기화를 마친 SCC라도 보내면 안 되는 메시지를 보내면 그 메시지를 NACK해야 한다. disabled SCC가 보낸 SCExecutionIndication이 그런 예다. 예상하지 못한 NACK을 받은 SCC는 SCM과의 연결을 다시 맺어도 된다.
+
+#### 응답이 없는 SCC (4.5.3.2)
+
+SCC가 명령이나 요청에 타임아웃(E.1, 부속서 F) 안에 답하지 않거나 상태 메시지를 제때 보내지 않으면, SCM은 그 SCC의 SCD를 휘발성 메모리에서 지워야 한다. 그 뒤로는 앞의 규칙대로 모든 메시지가 NACK되므로 SCC는 다시 연결해야 한다.
+
+#### active SCM이 둘 이상일 때 (4.5.3.3)
+
+SCC가 서로 다른 SCMasterStatus를 받아 active SCM이 둘 이상이라는 것을 알아채면 바로 disabled로 바꿔야 한다.
+
+#### SCM의 상태를 따라오지 않는 SCC (4.5.3.4)
+
+SCC가 타임아웃(F.3) 안에 SCM의 sequence state를 따라오지 않으면, SCM은 그 SCC의 SCD를 지우고 SC 메시지를 NACK해야 한다. 운전자에게 알려도 된다. SCM의 상태를 따르지 않아도 되는 때는 Recording Completion뿐이다. 이때는 오히려 SCC의 상태가 달라야 한다(4.4.5.2).
+
+#### enable, disable 명령을 따르지 않는 SCC (4.5.3.5)
+
+SCC가 타임아웃(E.1) 안에 명령받은 상태로 바꾸지 않으면, SCM은 그 SCC의 SCD를 지우고 SCClientStatus까지 포함해 SC 메시지를 모두 NACK해야 한다. 그리고 SCC가 명령받은 상태를 알려 올 때까지 그 SCC에 아무 메시지도 보내면 안 된다.
+
+#### 갑자기 disabled가 된 SCC (4.5.3.6)
+
+SCC가 명령받지 않았는데 disabled로 바뀌면, active SCM은 그 SCC의 SCD를 지우고 SC 메시지를 NACK해야 한다. 고른 시퀀스에 든 SCC라면 할 일이 더 있다. 시퀀스의 무결성은 active SCM의 책임이므로, 그 SCC의 기능이 시퀀스에서 빠지도록 조치해야 한다. 이때 운전자의 조작이 필요할 수도 있다.
+
+## 명령과 응답의 짝 맞추기: TAN (4.6)
+
+명령을 보냈는데 응답이 오지 않았다고 하자. 명령이 상대에게 닿지 못한 것인지, 닿았는데 응답이 돌아오다 사라진 것인지 보낸 쪽은 알 수 없다. 어느 쪽이든 할 수 있는 일은 같은 명령을 다시 보내는 것뿐이다. 그런데 받는 쪽이 다시 온 명령을 새 명령으로 알면 같은 동작을 두 번 하게 된다.
+
+그래서 부속서 E의 메시지 쌍 가운데 일부에는 TAN을 써야 한다. 보내는 쪽은 명령을 되풀이할 때 앞과 같은 TAN을 쓰고, 받는 쪽은 받은 TAN을 응답에 그대로 적어야 한다. 그러면 받는 쪽은 되풀이된 명령을 알아볼 수 있고, 보낸 쪽은 어느 명령에 대한 응답인지 알 수 있다.
+
+응답을 받은 SCM이나 SCC는 TAN이 자기가 보낸 명령의 것인지 먼저 확인해야 한다. 맞으면 function ID와 state ID도 같은지 보아야 하고, 셋이 모두 맞을 때만 그 메시지를 처리해야 한다. 하나라도 다르면 무시해야 한다.
+
+TAN으로 가릴 수 있으니 client command 여러 개가 동시에 진행되어도 된다. 한 명령의 완료를 기다리는 동안 운전자가 다음 명령을 조작하면, SCC 하나가 보낸 SCExecutionIndication이 둘 이상 살아 있게 된다. 번호는 SC 통신의 참여자마다 따로 세고, 새 client command를 보내기 시작할 때마다 1씩 올린다. 기록할 때 실행을 알리는 것과 재생할 때 실행을 시키는 것이 모두 여기에 든다.
+
+TAN을 싣는 칸은 1바이트다. 255 다음에 어떻게 되는지는 표준이 정하지 않는데, 0으로 돌아간다고 보는 것이 자연스럽다(추론).
+
+## SCD의 구조 (부속서 A)
+
+### SCD의 기본 규칙 (A.1)
+
+SCD는 시스템을 초기화할 때 SCC마다 SCM에 올리는 데이터다. 그 SCC가 기록할 수 있는 기능을 모두 정의하고, 기능마다 화면에 보여 줄 그림과 글자를 가리킨다. 오브젝트를 정의하는 방법이 ISO 11783-6의 오브젝트 풀과 비슷하고, 긴 데이터를 나눠 보내는 TP나 더 긴 데이터에 쓰는 ETP로 보내는 것도 같다.
+
+오브젝트마다 붙는 Object ID는 SCD 안에서 하나뿐이어야 하며 0~65534를 쓴다. 65535(`0xFFFF`)는 가리키는 것이 없다는 NULL로 남겨 두었다.
+
+SCD는 SCC마다 자기 것을 active SCM에 올려야 한다. 여러 장치나 CF가 서로 얽혀 있으면 그 관계는 Working Set 안에서 풀어야 한다. 그중 하나만 SCC가 되어 Working Set을 대표해 SCM과 통신하는 방법도 있다.
+
+값의 종류는 네 가지다. Integer는 부호가 있거나 없는 1, 2, 4바이트 정수이고, Float는 IEEE 754-1985의 32비트 실수다. Byte Array는 1바이트짜리 부호 없는 정수를 정해진 길이만큼 이어 놓은 것이다. Bitmask는 한 바이트에 담은 비트 묶음이다. 이 종류만은 비트를 0부터 세어 가장 낮은 자리가 Bit 0이며, 이것을 쓰는 칸은 SCD function object의 Attributes 하나다(A.4).
+
+여러 바이트로 된 값을 어느 바이트부터 적는지는 이 파트에 없다. ISO 11783의 공통 규칙대로 낮은 자리 바이트부터 적는 것으로 보면 된다(추론).
+
+### 세 오브젝트의 관계 (A.2)
+
+SCD는 세 층으로 이뤄진다. 맨 위에는 SCC를 소개하는 SCD basic object가 하나 있고, 그 아래에 기록할 수 있는 기능을 하나씩 정의하는 SCD function object가 1~255개 달린다. 기능마다 다시 SCD state object가 0~64개 달려서, 그 기능이 가질 수 있는 상태를 하나씩 정의한다.
+
+![basic object 하나 아래에 function object가, 그 아래에 state object가 달린 SCD의 세 층 구조](/images/study-isobus/54-scd-object-tree-light.png)
+![basic object 하나 아래에 function object가, 그 아래에 state object가 달린 SCD의 세 층 구조](/images/study-isobus/54-scd-object-tree-dark.png)
+
+위의 구조도에는 나오지 않지만, 세 오브젝트는 모두 화면에 보일 아이콘과 이름을 SCCOP의 오브젝트 ID로 가리킨다. 저마다 그림 하나와 글자 하나를 가리키고, function object만은 function value의 단위를 적은 글자까지 글자를 둘 가리킬 수 있다. 그림과 이름을 가리키는 칸의 범위는 모두 0~65534라서 NULL로 비워 둘 수 없다. SCM은 이 ID로 자기 External Object Pointer를 채우고(4.2.1), VT는 그 오브젝트를 SCM의 화면에 그린다.
+
+### SCD basic object (A.3)
+
+SCD의 뿌리가 되는 오브젝트이며 SCD마다 하나만 둘 수 있다. SCD의 주인을 찾는 데 쓰는 마스크, 버전과 기계 구성을 적은 레이블, 달려 있는 function object의 목록이 여기에 들어 있다.
+
+| 바이트 | 속성 | 값 |
+|---|---|---|
+| 1~2 | Object ID | 0 |
+| 3 | Type | 0 |
+| 4 | SC Version | 0 DIS, 1 FDIS, 2 IS |
+| 5~12 | SCCWS Master NAME | Working Set Master의 NAME |
+| 13~20 | SCC NAME Mask | 견줄 NAME 비트만 1 |
+| 21~22 | SCD Designator | SCC를 설명하는 글자의 ID |
+| 23~24 | SCD Graphic | SCC를 나타내는 그림의 ID |
+| 25 | SCD Version Label Length | N, 1~64 |
+| 26 | SCD Configuration Label Length | M, 1~64 |
+| 27 | Number of function objects | O, 1~255 |
+| 28부터 N바이트 | SCD Version Label | 남는 자리는 공백 |
+| 28+N부터 M바이트 | SCD Configuration Label | 남는 자리는 공백 |
+| 28+N+M부터 2×O바이트 | function object 목록 | Object ID, 하나에 2바이트 |
+
+레이블의 길이와 function object의 수에 따라 전체 길이가 27 + N + M + 2×O바이트로 달라진다.
+
+SC Version은 SCC가 지원하는 SC 표준의 버전이다. DIS와 FDIS는 국제 표준이 나오기 전의 초안과 최종 초안이고, IS가 정식으로 나온 국제 표준이다.
+
+#### 저장된 SCD의 주인을 찾는 마스크
+
+SCM은 SCD를 저장할 때 그것을 올린 SCC의 NAME도 함께 저장해야 한다. 이 NAME은 SCD 안에 들어 있지 않다. 다음에 켜졌을 때 SCM은 연결된 SCC의 NAME을 저장해 둔 NAME과 견주어 SCD의 주인을 찾는데, 이때 SCC NAME Mask를 쓴다. 마스크의 비트가 1인 자리는 NAME도 같아야 하고, 0인 자리는 달라도 된다.
+
+그래서 얼마나 엄격하게 가릴지를 SCC의 제조사가 정할 수 있다. 마스크를 모두 `0xFF`로 채우면 정확히 같은 작업기만 맞는다. NAME의 identity number 자리만 0으로 두면 같은 기종 여러 대 가운데 어느 것을 연결해도 맞는다. SCM이 마스크보다 더 엄격하게 걸러도 된다.
+
+마스크와 나란히 있는 SCCWS Master NAME은 쓰임이 다르다. 이 SCD가 가리키는 글자와 그림을 VT에 올린 Working Set Master가 누구인지 알려 준다. 보통은 SCC 자신의 NAME이고, 자기 오브젝트 풀이 없는 멤버일 때만 마스터의 NAME이 된다(4.3).
+
+#### 버전과 구성을 적는 레이블
+
+두 레이블은 SCM에 저장된 SCD가 지금도 쓸 만한지 SCC가 알아보려고 적어 두는 글자다. SCD Version Label에는 SCC의 소프트웨어 버전 같은 SCD의 버전을, SCD Configuration Label에는 달려 있는 옵션 같은 기계 구성을 적는다. 무엇이라고 적을지는 SCC의 제조사가 정한다. 저장된 SCD를 활성화하기 전에 두 레이블을 물어 확인하는 것도 SCC가 할 일이다.
+
+SCM도 시퀀스를 만들 때 쓴 두 레이블을 기억해 두어야 한다. 그래야 시퀀스의 무결성을 지킬 수 있다. 레이블이 길면 시퀀스가 차지하는 메모리도 그만큼 늘어나므로 길이를 각각 64자로 제한했다. 다만 레이블을 알려 주는 메시지에는 63자까지만 적을 수 있어서, 63자 이하로 만드는 편이 안전하다(맨 끝의 "표준 안에서 엇갈리는 곳").
+
+SCD Version Label은 운전자에게 보이거나 파일 이름의 일부가 될 수 있어서 쓸 수 있는 글자가 정해져 있다. ISO/IEC 8859-1(Latin 1)의 보이는 문자만 써야 하고, 정한 길이보다 짧으면 뒤를 공백으로 채워야 한다. 다음 열한 글자는 쓰면 안 된다.
+
+| 쓸 수 없는 문자 | 코드 |
+|---|---|
+| 역슬래시 `\` | `0x5C` |
+| 큰따옴표 `"` | `0x22` |
+| 작은따옴표 `'` | `0x27` |
+| 백틱 `` ` `` | `0x60` |
+| 슬래시 `/` | `0x2F` |
+| 콜론 `:` | `0x3A` |
+| 별표 `*` | `0x2A` |
+| 작다 `<` | `0x3C` |
+| 크다 `>` | `0x3E` |
+| 세로선 `\|` | `0x7C` |
+| 물음표 `?` | `0x3F` |
+
+SCD Configuration Label에는 이런 제한이 없다. 바이트마다 0~255를 모두 쓸 수 있다.
+
+#### 이름과 글꼴
+
+SCD Designator와 SCD Graphic은 SCC를 대표할 만한 것이어야 한다. SCM이 시퀀스의 내용을 운전자에게 보여 줄 때 이것을 쓸 수 있기 때문이다. 이름의 길이는 VT의 문자열 오브젝트가 허용하는 만큼까지 되지만, SCM은 화면의 크기나 배치에 맞춰 잘라 내도 된다. 그래도 운전자가 알아볼 수 있도록 적어도 32자는 보여야 한다.
+
+글꼴의 종류, 크기, 색 같은 모양은 SCCOP에 들어 있다. 그래서 SCM은 자기 화면에 어울리는 글꼴 크기 등을 SCMasterCapabilityResponse(C.3)로 알려야 하고, SCC는 거기에 맞춰 SCCOP를 고친다. 이름의 길이와 글꼴에 관한 이 규칙은 뒤에 나오는 두 오브젝트에도 똑같이 적용된다.
+
+### SCD function object (A.4)
+
+SCC가 제공하는 기능 하나를 설명하는 오브젝트다. 기록할 때 SCM은 움직인 기능의 Function ID를 저장하고, 재생할 때 그 번호로 기능을 부른다.
+
+| 바이트 | 속성 | 값 |
+|---|---|---|
+| 1~2 | Object ID | 1~65534 |
+| 3 | Type | 1 |
+| 4 | Function ID | 0~255, 기능마다 다름 |
+| 5 | Preferred trigger | 1, 2, 255 |
+| 6 | Attributes | 0~2, 표시 방법 |
+| 7~10 | Numeric Function Value Min | 0~2^32-1 |
+| 11~14 | Numeric Function Value Max | 0~2^32-1 |
+| 15~18 | Numeric Function Value Offset | -2^31~2^31-1 |
+| 19~22 | Numeric Function Value Scale | Float |
+| 23 | Numeric Function Value number of decimals | 0~7 |
+| 24~25 | Numeric Function Value Unit String | 단위를 적은 글자의 ID |
+| 26~27 | Designator | 기능의 이름을 적은 글자의 ID |
+| 28~29 | Graphic representation | 기능을 나타내는 그림의 ID |
+| 30 | Number of state objects | S, 0~64 |
+| 31부터 2×S바이트 | state object 목록 | Object ID, 하나에 2바이트 |
+
+전체 길이는 30 + 2×S바이트다. Function ID를 1바이트로 줄인 것은 이 번호를 싣는 메시지를 8바이트 안에 담기 위해서다. 그래서 SCD 하나에 정의할 수 있는 기능은 255개까지다. 번호는 0부터 255까지 256가지지만, 개수를 적는 칸(A.3의 Byte 27)이 255까지만 허용한다.
+
+#### 선호하는 trigger (Byte 5)
+
+SCC의 제조사가 이 기능에 가장 알맞다고 보는 trigger를 하나만 적는다.
+
+| 값 | 선호하는 trigger |
+|---:|---|
+| 0 | 예약 |
+| 1 | 시간, 시간 카운터가 적어 둔 값에 이르면 실행 |
+| 2 | 거리, 거리 카운터가 적어 둔 값에 이르면 실행 |
+| 3~254 | 예약 |
+| 255 | 따로 선호하지 않음 |
+
+SCM은 기록할 때 이 값을 기본 trigger로 써도 된다. 하지만 어디까지나 선호일 뿐이다. SCM이 모든 trigger를 지원해야 하는 것도, 이 선호를 따라야 하는 것도 아니다.
+
+#### function value의 표시 (Byte 6~25)
+
+function value(4.4.8)를 SCM의 편집 화면에 어떻게 보여 줄지는 Attributes의 아래 두 비트가 정한다. 이 칸의 비트만은 1이 아니라 0부터 센다. 그래서 아래 두 비트가 Bit 1~0이고, 나머지 Bit 7~2는 예약이라 0으로 둔다.
+
+| Bit 1~0 | SCM이 할 일 |
+|---|---|
+| `00` | 보여 주면 안 됨 |
+| `01` | 편집 화면에 보여 줌 |
+| `10` | 편집 화면에 보여 주고, 범위 안에서 고칠 수 있게 함 |
+| `11` | 예약 |
+
+`01`과 `10`은 편집 화면을 갖춘 SCM이라면 지켜야 하는 요구다. 값을 고칠 수 있을 때만 쓰는 Min과 Max는 `00`과 `01`에서 `0xFFFFFFFF`로 채운다. 나머지 넷은 값을 보여 줄 때만 쓰므로 `00`에서 비워 둔다. Offset과 Scale은 `0xFFFFFFFF`, number of decimals는 `0xFF`, Unit String은 `0xFFFF`가 비워 둔 값이다.
+
+저장하고 보내는 function value는 언제나 32비트 부호 없는 정수이고, 화면에 보일 때만 다음 식으로 바꾼다.
+
+```text
+화면에 보이는 값 = (function value + Offset) × Scale
+function value = 화면에 보이는 값 ÷ Scale - Offset
+```
+
+Min과 Max도 같은 식으로 바꿔 화면에 보이는 범위로 쓴다. function value는 Min 이상 Max 이하여야 한다. 예를 들어 Offset이 0, Scale이 0.01이고 소수점 아래 한 자리까지 보여 준다면, 저장된 7500은 화면에 75.0으로 나온다.
+
+#### 기능과 상태의 관계
+
+function object 하나가 state object를 여러 개 가리킬 수 있다. 분무기의 마스터 밸브라면 밸브의 이름과 그림은 function object가 갖고, 켜짐과 꺼짐이 state object 하나씩이 된다. SCM은 편집 화면에서 운전자가 상태를 바꾸게 해도 된다. state object의 이름이나 그림을 늘어놓고 고르게 하는 목록(Input List)이 한 방법이다.
+
+### SCD state object (A.5)
+
+function object가 가리키는 상태 하나를 정의하는 8바이트 오브젝트다. 시퀀스의 내용을 보여 주는 SCM은 이 이름과 그림으로 기능의 상태를 나타낸다.
+
+| 바이트 | 속성 | 값 |
+|---|---|---|
+| 1~2 | Object ID | 1~65534 |
+| 3 | Type | 2 |
+| 4 | State ID | 0~63 |
+| 5~6 | Designator | 상태의 이름을 적은 글자의 ID |
+| 7~8 | Graphic representation | 상태를 나타내는 그림의 ID |
+
+State ID도 메시지를 8바이트 안에 담으려고 6비트로 줄였고, 그래서 기능 하나의 상태는 64개까지다. 번호의 뜻은 언제나 그 상태가 달린 기능의 Function ID와 함께 정해진다. 그러니 state object 하나를 여러 function object가 함께 가리켜도 된다. SCM은 그 상태를 기능마다 따로 다룬다.
+
+## 메시지의 공통 형식 (부속서 B)
+
+SC 통신에는 PGN 두 개를 쓴다. 하나는 SCM이 SCC에, 다른 하나는 SCC가 SCM에 보낼 때 쓴다.
+
+| 속성 | SCM to SCC (B.2) | SCC to SCM (B.3) |
+|---|---|---|
+| PGN | 36352(`0x8E00`) | 36096(`0x8D00`) |
+| DP | 0 | 0 |
+| PF | 142(`0x8E`) | 141(`0x8D`) |
+| PS | 받는 주소(DA) | 받는 주소(DA) |
 | 기본 우선순위 | 4 | 4 |
-| 데이터 길이 | 가변 (최소 8바이트) | 가변 (최소 8바이트) |
-| 송신 주기 | 필요 시 | 필요 시 |
+| 데이터 길이 | 가변, 8바이트 이상 | 가변, 8바이트 이상 |
+| 보내는 때 | 필요할 때 | 필요할 때 |
 
-각 메시지의 종류는 데이터의 Byte 1(message code)로 구분된다. message code는 원문에서 16진수(예: 30₁₆)로 적혀 있으므로 이 문서도 `0x30`처럼 쓴다. SCD operation 메시지(Annex D)의 01~07은 10진·16진 값이 같다.
+기본 우선순위로 보낸 프레임의 CAN ID는 SCM이 보내면 `108E`, SCC가 보내면 `108D`로 시작한다. 그 뒤로 받는 주소와 보낸 주소가 두 자리씩 온다. 우선순위를 4로 둔 것은 더 급한 메시지를 방해하지 않기 위해서다(B.1). 이를테면 SC가 자동으로 움직이는 기능을 운전자가 VT의 보조 입력으로 덮어쓰려 할 때가 있다.
 
-## Annex C: Technical data 메시지
+PGN이 둘뿐이라 어느 메시지인지는 데이터의 Byte 1, 곧 message code로 가린다. 요청과 응답은 같은 code를 쓰므로 둘은 PGN으로 구별한다.
 
-SCM의 특성을 조회하는 메시지들로, SCC의 요청과 SCM의 응답으로 구성된다.
+| message code | 하는 일 | 바이트 배치 |
+|---|---|---|
+| `0x01`~`0x07` | SCD 올리기, 활성화, 저장, 지우기 | 부속서 D |
+| `0x30`~`0x35` | 기록과 재생 | 부속서 E |
+| `0x90`, `0x91` | SCM의 능력과 메모리 묻기 | 부속서 C |
+| `0x95`, `0x96` | SCM과 SCC의 상태 알리기 | 부속서 F |
 
-### C.2 SCMasterCapabilityRequest (SCC→SCM, code 0x90)
+어느 메시지든 예약된 바이트는 `0xFF`로, 예약된 비트는 0으로 채워 보낸다. 뒤에 나오는 표에서 "예약"이라고만 적은 칸은 모두 이 규칙을 따른다.
 
-SCD 업로드 전에 active SCM의 능력을 요청한다. SCC가 자신이 지원하는 SC 표준 버전을 함께 실어 SCM이 교차 확인할 수 있게 한다.
+## SCM의 능력을 묻는 메시지 (부속서 C)
+
+SCC는 SCD를 올리기 전에 SCM이 어떤 그림과 글자를 보여 줄 수 있는지, SCD를 받을 메모리가 있는지 알아야 한다. 이것을 묻는 것이 technical data 메시지다. 요청은 SCC가 보내고, SCM은 요청마다 답해야 한다.
+
+### SCMasterCapabilityRequest (C.2)
+
+active SCM의 능력을 묻는 8바이트 메시지다. SCC가 지원하는 표준 버전도 함께 담아, SCM이 서로 맞는지 확인할 수 있게 한다.
 
 | 바이트 | 내용 |
-| --- | --- |
-| 1 | 0x90 (message code) |
-| 2 | SCC 지원 SC 표준 버전 (00 = DIS, 01 = FDIS, 02 = IS) |
-| 3~8 | 예약 (FF) |
+|---|---|
+| 1 | `0x90` |
+| 2 | SCC가 지원하는 SC 표준의 버전 |
+| 3~8 | 예약 |
 
-### C.3 SCMasterCapabilityResponse (SCM→SCC, code 0x90, 10바이트)
+버전은 `0x00`이 DIS, `0x01`이 FDIS, `0x02`가 IS이고 `0x03`~`0xFF`는 예약이다. SCD basic object의 SC Version(A.3)과 같은 값이다.
 
-SCC가 SCD를 업로드하기 전에 SCD를 조정하고, VT에 로드하는 SCCOP를 SCM의 그래픽 크기·폰트 속성에 맞추는 데 쓰인다. 10바이트이므로 ISO 11783-3 transport protocol이 필요하다.
+### SCMasterCapabilityResponse (C.3)
+
+앞의 요청에 답하는 10바이트 메시지이며, 8바이트를 넘으므로 TP로 보내야 한다. SCC는 이 값을 보고 올릴 SCD를 조정하고, SCCOP의 그림 크기와 글꼴을 SCM의 화면에 맞춘다.
 
 | 바이트 | 내용 |
-| --- | --- |
-| 1 | 0x90 (message code) |
-| 2 | SCM 지원 SC 표준 버전 |
-| 3 | 그래픽 오브젝트 X축 픽셀 수 (최소 32) |
-| 4 | 그래픽 오브젝트 Y축 픽셀 수 (최소 32) |
-| 5~6 | designator 문자열 최대 표시 문자 수 (최소 32 요구) |
-| 7 | 폰트 색 (ISO 11783-6 Font Attributes Object) |
-| 8 | 폰트 크기 (동일) |
-| 9 | 폰트 타입 (동일) |
-| 10 | 폰트 스타일 (동일) |
+|---|---|
+| 1 | `0x90` |
+| 2 | SCM이 지원하는 SC 표준의 버전 |
+| 3 | 그림의 가로 픽셀 수, 32 이상 |
+| 4 | 그림의 세로 픽셀 수, 32 이상 |
+| 5~6 | 이름(designator)에서 보여 줄 수 있는 글자 수, 32 이상 |
+| 7 | 글꼴의 색(Font colour) |
+| 8 | 글꼴의 크기(Font size) |
+| 9 | 글꼴의 종류(Font type) |
+| 10 | 글꼴의 모양(Font style) |
 
-SCCOP 오브젝트 재사용을 촉진하기 위해, SCM은 그래픽 오브젝트 크기(byte 3~4)로 사용 중인 VT의 soft key 크기를 보고해야 한다.
+그림의 크기(Byte 3과 4)로는 쓰고 있는 VT의 소프트 키 크기를 알려야 한다. 그러면 SCC가 SCCOP의 그림을 다시 쓰기 쉬워진다. Byte 7~10의 값은 VT의 Font Attributes 오브젝트에 쓰는 것과 같다([Part 6 정리](/study/isobus/appendix-iso-part06-objects-2)의 B.14.2).
 
-### C.4 / C.5 SCMasterMemoryRequest / Response (code 0x91)
+### SCMasterMemoryRequest, SCMasterMemoryResponse (C.4, C.5)
 
-- Request(SCC→SCM): SCD 업로드 전에 SCM의 휘발성 메모리 여유를 확인한다. Byte 2~5에 업로드할 SCD의 바이트 수를 담는다.
-- Response(SCM→SCC): Byte 2 status: 00 = 메모리가 충분할 수 있음(오브젝트 저장 오버헤드 때문에 확정 예측은 불가), 01 = 휘발성 메모리 부족(SCD 전송·로드 명령 금지).
+SCD를 넣을 휘발성 메모리가 있는지 묻고 답하는 8바이트 메시지다. 요청의 Byte 1은 `0x91`이고, Byte 2~5에는 SCD의 바이트 수를 적는다. Byte 6~8은 예약이다. 응답도 Byte 1이 `0x91`이며, Byte 2에 다음 값을 적고 Byte 3~8은 예약이다.
 
-## Annex D: SCD operation 메시지
+| Byte 2 | 휘발성 메모리 |
+|---|---|
+| `0x00` | 충분할 수 있음 |
+| `0x01` | 모자람 |
+| `0x02`~`0xFF` | 예약 |
 
-시스템 구성 중 사용되는 SCC 요청·SCM 응답 메시지들이다. 응답별 특정 timeout은 정의되지 않는다. SCM의 메모리 처리 시간이 SCD 크기 등에 크게 좌우되기 때문이다. 대신 SCC는 timeout 판정 시 SCMasterStatus의 busy flag를 존중해야 한다.
+`0x00`이 충분하다는 보장은 아니다. 오브젝트를 저장하는 데 따로 드는 메모리가 있어서 정말 충분한지 미리 알 수 없기 때문이다. `0x01`을 받은 SCC는 SCD를 올려서도, 로드 명령(D.14)을 보내서도 안 된다.
 
-SCM은 완전한 SCD의 저장·복원 기능을 제공할 수 있다. 비휘발성 저장 영역의 구성은 SCM 고유이며, SCD 저장·복원은 모든 오브젝트 정의를 포함한다. 저장 기능 제공 시 저장된 SCD를 SCC에 유일하게 배정하는 방법이 SCM 내부에 있어야 하고, SCC당 SCD 하나만 비휘발성 저장이 허용된다.
+## SCD를 다루는 메시지 (부속서 D)
 
-| 메시지 | 방향 | code | 요지 |
-| --- | --- | --- | --- |
-| D.2 SCDVersionRequest | SCC→SCM | 01 | 시동 시 SCM에 자신의 SCD가 저장돼 있는지, 버전이 맞는지 확인 |
-| D.3 SCDVersionResponse | SCM→SCC | 01 | Byte 2 error code: 00 = 버전 문자열 첨부, 01 = 일치하는 SCD 없음, FF = 기타 오류. Byte 3 Bits 1-6에 문자열 길이(6비트라 최대 63, A.3의 1~64와 어긋남), 오류 없을 때 Byte 4~N에 version label (길이에 따라 transport protocol 필요). 오류면 Byte 4~8을 FF로 채운 8바이트 |
-| D.4 SCDConfigurationLabelRequest | SCC→SCM | 02 | 저장된 SCD의 configuration label 확인 요청 |
-| D.5 SCDConfigurationLabelResponse | SCM→SCC | 02 | 구조는 D.3과 동일 (오류 없으면 configuration label 첨부) |
-| D.6 SCDTransfer | SCC→SCM | 03 | SCD 데이터 전송. ISO 11783-3 transport protocol 필요, 1785바이트 초과 시 ISO 11783-6의 extended transport protocol 사용 |
-| D.7 SCDTransferResponse | SCM→SCC | 03 | SCD pool 수신 성공/실패 확인. error code 00 = 정상 수신, 01 = 전송 중 오류, FF = 기타 |
-| D.8 SCDActivationCommand | SCC→SCM | 04 | 전송(D.7 무오류) 또는 로드(D.14) 후 SCD 활성화. 수신 시 SCM이 SCD 파싱 시작, 진행 중을 SCMasterStatus busy flag에 표시 |
-| D.9 SCDActivationResponse | SCM→SCC | 04 | 파싱 완료 후 SCD 무결성 보고. 0 이외 error code면 그 SCD는 시스템에서 사용 불가 |
-| D.10 SCDDeleteCommand | SCC→SCM | 05 | SCM 메모리의 기존 SCD 삭제. Byte 2: 00 = 휘발성, 01 = 비휘발성. 메모리 제약으로 연결이 취소된 경우 부분 전송된 SCD 삭제에도 사용 |
-| D.11 SCDDeleteResponse | SCM→SCC | 05 | 00 = 정상 삭제, 01 = SCD 없음, FF = 기타 |
-| D.12 SCDStoreCommand | SCC→SCM | 06 | 활성화·파싱 성공한 SCD의 비휘발성 저장 개시. SCM은 NAME mask 정보를 활용해 특정 클라이언트의 SCD가 하나만 저장되게 해야 하며, 구버전 SCD는 덮어쓴다 |
-| D.13 SCDStoreCommandResponse | SCM→SCC | 06 | 00 = 저장 성공, 01 = SCD 파싱 미완료, 02 = 비휘발성 메모리 부족, FF = 기타. 저장 실패해도 휘발성 메모리의 SCD는 사용 가능하나 다음 시동 때 재업로드 필요 |
-| D.14 SCDLoadCommand | SCC→SCM | 07 | SCM 비휘발성 메모리의 SCD를 휘발성 메모리로 로드 개시 |
-| D.15 SCDLoadResponse | SCM→SCC | 07 | 00 = 로드 성공, 01 = SCD 없음, 02 = 파일 시스템 오류/데이터 손상, 03 = 휘발성 메모리 부족, FF = 기타 |
+시스템을 구성할 때 SCD를 올리고, 활성화하고, 저장하고, 지우는 메시지다. 요청은 SCC가, 응답은 active SCM이 보낸다.
 
-:::details D.9 SCDActivationResponse의 error code 목록
-00 = 정상 처리 / 01 = 알 수 없는 object type / 02 = basic object 없음 / 03 = 참조된 function object 없음 / 04 = 참조된 state object 없음 / 05 = object ID 중복 / 06 = function ID 중복 / 07 = state ID 중복 / 08 = designator 문자열 길이 0 / 09 = SCD version label 길이 오류(0 또는 63바이트 초과) / 0A = version label에 금지 문자 포함 / 0B = configuration label 길이 오류 / 0C = SCC의 SC 표준 버전을 SCM이 미지원 / FF = 기타. Byte 3~4에 첫 결함 오브젝트의 object ID가 실린다(오류 없으면 FFFF).
+| message code | 하는 일 | 절 |
+|---|---|---|
+| `0x01` | 저장된 SCD의 버전 묻기 | D.2, D.3 |
+| `0x02` | 저장된 SCD의 기계 구성 묻기 | D.4, D.5 |
+| `0x03` | SCD 올리기 | D.6, D.7 |
+| `0x04` | SCD 활성화 | D.8, D.9 |
+| `0x05` | SCD 지우기 | D.10, D.11 |
+| `0x06` | SCD 저장 | D.12, D.13 |
+| `0x07` | 저장된 SCD 불러오기 | D.14, D.15 |
+
+이 응답들에는 타임아웃이 정해져 있지 않다(D.1). SCM이 메모리를 다루는 데 걸리는 시간이 SCD의 크기 같은 조건에 크게 좌우되기 때문이다. 그래서 SCC는 응답이 너무 늦는지 따질 때 SCMasterStatus의 busy flag(F.2)를 함께 보아야 한다.
+
+SCD를 저장했다가 되살리는 기능은 SCM이 제공해도 되는 선택이다. 저장 영역을 어떻게 꾸밀지도 SCM이 정한다. 다만 제공한다면 저장과 복원은 모든 오브젝트 정의를 포함하며, 저장한 SCD가 어느 SCC의 것인지 하나로 가리는 방법이 SCM 안에 있어야 한다. 비휘발성 메모리에는 SCC마다 SCD를 하나만 저장할 수 있다.
+
+일곱 요청 가운데 다섯은 message code 말고 담을 것이 없어서 Byte 2~8이 모두 예약인 8바이트 메시지다. SCD를 싣는 SCDTransfer와 지울 곳을 적는 SCDDeleteCommand만 다르다. 응답은 모두 Byte 2에 error code를 담는다. `0x00`은 오류가 없다는 뜻이고 `0xFF`는 따로 정하지 않은 오류다. 아래에는 그 사이의 값만 적었고, 적지 않은 값은 예약이다.
+
+### 저장된 SCD의 버전 묻기 (D.2, D.3)
+
+SCC는 켜질 때 SCDVersionRequest(`0x01`)로 active SCM에 자기 SCD가 저장되어 있는지, 있다면 버전이 맞는지 확인한다. 저장된 것이 있으면 SCDVersionResponse에 SCD Version Label이 통째로 실려 온다.
+
+| 바이트 | SCDVersionResponse의 내용 |
+|---|---|
+| 1 | `0x01` |
+| 2 | error code, `0x01`이면 맞는 SCD가 없음 |
+| 3, Bit 6~1 | 레이블의 글자 수, 오류면 0 |
+| 3, Bit 8~7 | 예약 |
+| 4~n | 레이블, 오류면 Byte 4~8이 모두 `0xFF` |
+
+레이블의 길이에 따라 TP가 필요할 수 있다. 오류일 때는 레이블이 없으므로 8바이트로 보낸다. 글자 수를 적는 칸이 6비트라서 63자까지만 알릴 수 있다.
+
+### 저장된 SCD의 기계 구성 묻기 (D.4, D.5)
+
+버전이 맞아도 기계에 달린 옵션이 바뀌었을 수 있다. 그래서 SCC는 SCDConfigurationLabelRequest(`0x02`)로 저장된 SCD의 구성이 지금의 기계와 맞는지 확인한다. SCDConfigurationLabelResponse의 바이트 배치는 Byte 1이 `0x02`이고 레이블이 SCD Configuration Label인 것만 빼고 SCDVersionResponse와 같다.
+
+### SCD 올리기 (D.6, D.7)
+
+SCDTransfer는 Byte 1의 `0x03` 뒤에 SCD를 이어 붙인 메시지다. TP로 보내야 하고, 데이터가 1785바이트를 넘으면 ETP를 써야 한다. 이 길이에는 message code도 들어가므로 TP로 보낼 수 있는 SCD는 1784바이트까지다. SCD의 오브젝트를 어떤 순서로 이어 붙이는지는 표준이 정하지 않는다.
+
+TP에도 자체 확인과 오류 처리가 있지만, SCM은 SCD를 제대로 받았는지 SCDTransferResponse(`0x03`)로 따로 알려야 한다. error code `0x01`은 전송하다가 오류가 났다는 뜻이고, Byte 3~8은 예약이다. 오류가 없어야 SCM이 그 SCD를 계속 쓸 수 있다.
+
+### SCD 활성화 (D.8, D.9)
+
+올리거나 불러온 SCD는 아직 쓸 수 없다. SCDTransferResponse(D.7)에 오류가 없거나 로드(D.14)에 성공했으면, SCC는 SCDActivationCommand(`0x04`)를 보내 SCD를 활성화해야 한다. SCM은 이때부터 SCD를 파싱하고, 파싱하는 동안 SCMasterStatus의 busy flag를 켜 두어야 한다. 다 읽고 나면 SCDActivationResponse(`0x04`)로 SCD가 온전한지 답해야 한다.
+
+| error code | 발견한 문제 |
+|---|---|
+| `0x01` | 알 수 없는 object type |
+| `0x02` | basic object가 없음 |
+| `0x03` | 가리킨 function object가 없음 |
+| `0x04` | 가리킨 state object가 없음 |
+| `0x05` | Object ID가 겹침 |
+| `0x06` | Function ID가 겹침 |
+| `0x07` | State ID가 겹침 |
+| `0x08` | designator 문자열의 길이가 0 |
+| `0x09` | SCD Version Label의 길이가 0이거나 63바이트 초과 |
+| `0x0A` | SCD Version Label에 쓸 수 없는 문자가 있음(A.3) |
+| `0x0B` | SCD Configuration Label의 길이가 0이거나 63바이트 초과 |
+| `0x0C` | SCC의 SC 표준 버전을 SCM이 지원하지 않음 |
+
+error code가 0이 아니면 그 SCD는 시스템에서 쓸 수 없다. 응답의 Byte 3~4에는 가장 먼저 찾은 문제 오브젝트의 Object ID를 적고, 오류가 없으면 `0xFFFF`를 적는다. Byte 5~8은 예약이다.
+
+### SCD 지우기 (D.10, D.11)
+
+SCC가 SCM의 메모리에 있는 자기 SCD를 지울 때는 SCDDeleteCommand(`0x05`)를 보낸다. Byte 2가 `0x00`이면 휘발성 메모리의 것을, `0x01`이면 비휘발성 메모리의 것을 지운다. Byte 2의 다른 값과 Byte 3~8은 예약이다. SCM의 메모리가 모자라 연결이 취소되면서 일부만 올라간 SCD를 치울 때도 쓸 수 있다.
+
+SCM은 다 지운 뒤 SCDDeleteResponse(`0x05`)로 답한다. error code `0x01`은 그런 SCD가 없다는 뜻이고, Byte 3~8은 예약이다.
+
+### SCD 저장 (D.12, D.13)
+
+SCD의 활성화와 파싱에 성공했으면 SCC는 SCDStoreCommand(`0x06`)로 그것을 비휘발성 메모리에 저장하게 할 수 있다. SCM은 NAME Mask(A.3)로 어느 SCC의 것인지 가려 SCC마다 하나만 저장되게 해야 한다. 예전 버전은 새것으로 덮어쓴다.
+
+저장을 마치면 SCM이 SCDStoreCommandResponse(`0x06`)로 답한다. error code `0x01`은 SCD의 파싱이 아직 끝나지 않았다는 뜻이고, `0x02`는 비휘발성 메모리가 모자란다는 뜻이다. Byte 3~8은 예약이다. 저장하지 못했어도 휘발성 메모리에 있는 SCD는 계속 쓸 수 있다. 다만 다음에 켤 때 다시 올려야 한다.
+
+### 저장된 SCD 불러오기 (D.14, D.15)
+
+SCDLoadCommand(`0x07`)는 비휘발성 메모리에 저장된 SCD를 휘발성 메모리로 불러오라는 명령이다(4.4.2.2). SCM은 불러온 뒤 SCDLoadResponse(`0x07`)로 답하며, 불러오지 못했으면 error code로 까닭을 알린다. Byte 3~8은 예약이다.
+
+| error code | 불러오지 못한 까닭 |
+|---|---|
+| `0x01` | SCD를 찾지 못함 |
+| `0x02` | 파일 시스템 오류나 SCD 데이터의 손상 |
+| `0x03` | 휘발성 메모리가 모자람 |
+
+## 기록과 재생의 메시지 (부속서 E)
+
+### 되풀이와 타임아웃 (E.1)
+
+기록하고 재생할 때 쓰는 메시지다. 명령이나 요청에는 반드시 상대의 응답이 따른다. 전용 응답 메시지가 있기도 하고, 부속서 F의 상태 메시지가 응답을 대신하기도 한다.
+
+명령이나 요청을 보낸 CF는 응답이 올 때까지 1초에 5번까지 되풀이해야 한다. 되풀이하는 사이에는 적어도 100 ms를 두어야 하고, 적어도 1.6 s를 기다린 뒤에야 응답이 없다고 볼 수 있다. 기록과 재생의 절차(4.4.5.2, 4.4.7)는 되풀이하는 간격을 이와 다르게 100 ms로 적었는데, 이 차이는 맨 끝의 "표준 안에서 엇갈리는 곳"에 정리했다.
+
+여섯 가지 message code로 하는 일은 다음과 같다.
+
+| message code | 하는 일 | 보내는 쪽 |
+|---|---|---|
+| `0x30` | enable, disable 명령 | SCM |
+| `0x31` | 재생 중단 | SCC, 모두에게 |
+| `0x32` | 기능을 움직였다는 알림 | SCC, 응답은 SCM |
+| `0x33` | 실행 명령 | SCM |
+| `0x34` | 실행 결과 알림 | SCC, 확인은 SCM |
+| `0x35` | 고장 난 기능 묻기 | SCM, 응답은 SCC |
+
+고장 난 기능을 알리는 응답(E.10)만 길이가 달라지고 나머지는 모두 8바이트다.
+
+### SCStateCommand (E.2)
+
+active SCM이 SCC를 enabled나 disabled로 바꾸는 명령이다. 시스템을 구성할 때, 기록하기 전에, 또는 새 시퀀스를 활성화한 뒤에 거기에 참여하는 SCC만 enabled로 남겨 두는 데 쓴다. 시스템 구성이 단순해지고 버스 부하도 줄어들기 때문이다. SCC의 상태는 active SCM이나 SCC 자신만 바꿀 수 있다. SCC가 스스로 바꾸는 것은 운전자가 그 장치의 화면에서 끄는 경우 등이다.
+
+| 바이트 | 내용 |
+|---|---|
+| 1 | `0x30` |
+| 2 | 바꿀 상태, `0x00` Disabled, `0x01` Enabled |
+| 3 | 예약 |
+| 4 | 사유 |
+| 5~8 | 예약 |
+
+Byte 2의 나머지 값은 예약이다. Byte 3을 비운 것은 error code가 오는 자리를 모든 메시지에서 맞추기 위해서다. 바꾸는 사유는 다음 가운데 하나로 적는다.
+
+| Byte 4 | 사유 |
+|---|---|
+| `0x00` | 예약 |
+| `0x01` | 운전자의 명령 |
+| `0x02` | 고른 시퀀스에 들어 있지 않은 SCC |
+| `0x03` | 고른 시퀀스에 들어 있는 SCC |
+| `0x04`~`0xFE` | 예약 |
+| `0xFF` | 특별한 사유 없음 |
+
+바뀐 상태는 SCClientStatus(F.3)에 나타나므로 전용 응답 메시지는 없다.
+
+### SCClientAbort (E.3)
+
+재생을 당장 끝내야 하는 오류를 SCC가 모두에게 알리는 메시지다. enabled SCC만 보낼 수 있고, 그것도 재생하는 동안에만 된다. SCC가 쓰는 PGN 36096에 받는 주소를 255로 적는다.
+
+이것을 받은 active SCM과 모든 enabled SCC는 SC 처리를 바로 멈춰야 하고, active SCM은 SCMasterStatus에 Abort를 실어 답해야 한다. SCC들은 safe state로 들어가 운전자의 지시를 기다려도 된다. 그동안에도 두 상태 메시지는 계속 보낸다.
+
+이렇게 멈춘 재생은 운전자가 active SCM에 따로 확인해 주지 않으면 다시 시작할 수 없다. SCM은 그 확인을 받을 수단을 마련해 두어야 한다.
+
+| 바이트 | 내용 |
+|---|---|
+| 1 | `0x31` |
+| 2~3 | 예약 |
+| 4 | error code |
+| 5~8 | 예약 |
+
+Byte 2~3도 다른 메시지와 sequence number, error code의 자리를 맞추려고 비워 두었다. error code의 값은 다음과 같다.
+
+| error code | 재생을 멈춰야 하는 까닭 |
+|---|---|
+| `0x00` | 예약 |
+| `0x01` | 상태 메시지의 타임아웃 |
+| `0x02` | 운전자의 조작 |
+| `0x03` | 기능을 실행하다 생긴 오류 |
+| `0x04`~`0xFE` | 예약 |
+| `0xFF` | 그 밖의 오류 |
+
+### 기능을 움직이는 다섯 메시지의 배치 (E.4~E.8)
+
+기록할 때 기능이 움직였다고 알리는 메시지, 재생할 때 기능을 움직이라고 시키는 메시지, 그리고 이들에 대한 응답은 Byte 1~3의 뜻이 같다. Byte 1이 message code, Byte 2가 Function ID이고, Byte 3에는 값 두 개가 함께 들어간다. 아래 여섯 비트(Bit 6~1)가 State ID이고, 위 두 비트(Bit 8~7)가 실행이 어디까지 왔는지 나타내는 function execution state다.
+
+| Bit 8~7 | function execution state |
+|---|---|
+| `00` | 시작과 동시에 완료 |
+| `01` | 시작 |
+| `10` | 완료 |
+| `11` | 실행 중 오류, 또는 재생 중 운전자의 조작 |
+
+State ID가 2인 동작을 시작했다고 알린다면 이 바이트는 `0100 0010`, 곧 `0x42`가 된다. 같은 동작을 완료했을 때는 `0x82`다. state object가 하나도 없는 기능이라면 State ID 자리에 무엇을 넣을지 표준에 적혀 있지 않다.
+
+Byte 4부터는 메시지마다 다르다. error code가 있는 메시지에서는 error code가 Byte 4를 차지하고 TAN이 Byte 5로 밀린다.
+
+| 메시지 | Byte 4 | Byte 5~8 |
+|---|---|---|
+| SCExecutionIndication (E.4) | TAN | function value |
+| SCExecutionIndicationResponse (E.5) | error code | TAN, 나머지 예약 |
+| SCMasterExecutionCommand (E.6) | TAN | function value |
+| SCClientExecutionStatus (E.7) | error code | TAN, 나머지 예약 |
+| SCClientExecutionAcknowledgement (E.8) | TAN | 예약 |
+
+### SCExecutionIndication (E.4)
+
+기록하거나 재생하는 동안 기능이 움직였다는 것을 SCC가 SCM에 알리는 메시지(`0x32`)다. enabled SCC만 보낼 수 있다. 기록할 때는 운전자의 조작을 받아 적게 하려고(4.4.5.2), 재생할 때는 운전자가 끼어들었다는 것을 알리려고(4.4.7.2) 보낸다.
+
+function value에는 시작만 알릴 때(`01`) `0xFFFFFFFF`를 넣고, 완료를 알릴 때(`10`) 실제 값을 넣는다. 시작과 동시에 완료된 `00`과 오류인 `11`에 무엇을 넣을지는 분명히 적혀 있지 않다. `00`은 완료도 함께 알리는 값이므로 실제 값을 넣는다고 보는 것이 자연스럽다(추론).
+
+### SCExecutionIndicationResponse (E.5)
+
+SCExecutionIndication을 받을 때마다 active SCM이 그 SCC에 돌려주는 응답(`0x32`)이다. Function ID, State ID, function execution state, TAN은 받은 그대로 적어야 한다. error code가 `0x00`이 아니면 그 client command를 시퀀스에 저장하지 못했다는 뜻이다.
+
+| error code | 뜻 |
+|---|---|
+| `0x00` | 오류 없음, 시퀀스에 저장함 |
+| `0x01` | 정의되지 않은 Function ID |
+| `0x02` | 정의되지 않은 State ID |
+| `0x03` | function execution state가 맞지 않음 |
+| `0x04` | SCM의 메모리가 모자람 |
+| `0x05` | 재생은 계속하지만 이 기능에는 더 명령하지 않음 |
+| `0x06` | 운전자의 조작 때문에 재생을 멈춤 |
+| `0x07`~`0xFE` | 예약 |
+| `0xFF` | 그 밖의 오류 |
+
+`0x05`와 `0x06`은 재생하는 동안 function execution state가 `11`인 알림, 곧 운전자가 끼어들었다는 알림에 답할 때만 쓴다. 끼어든 것을 무시하고 재생을 계속할 때 쓸 값은 따로 없다.
+
+### SCMasterExecutionCommand (E.6)
+
+재생하다가 시간이나 거리 같은 trigger 조건이 맞으면 SCM이 그 기능을 가진 SCC에 직접 보내는 실행 명령(`0x33`)이다. Function ID, State ID, function value에는 기록할 때 저장한 값을 넣는다. Byte 3의 위 두 비트(Bit 8~7)는 여기서는 예약이다. SCC는 그 기능을 실행하고, 시작과 완료를 SCClientExecutionStatus(E.7)로 확인해 주어야 한다.
+
+### SCClientExecutionStatus (E.7)
+
+SCMasterExecutionCommand를 받을 때마다 SCC가 SCM에 돌려주는 응답(`0x34`)이다. 명령을 받았다는 것과 실행이 어디까지 왔는지를 알린다. TAN은 명령에서 받은 것과 같아야 한다. 여기서 `11`은 실행 중 오류만 뜻한다.
+
+| error code | 뜻 |
+|---|---|
+| `0x00` | 오류 없음 |
+| `0x01` | 기능에 오류가 있음 |
+| `0x02` | 운전자의 조작 |
+| `0x03` | SCC의 조건 때문에 실행할 수 없음 |
+| `0x04`~`0xFE` | 예약 |
+| `0xFF` | 그 밖의 오류 |
+
+### SCClientExecutionAcknowledgement (E.8)
+
+SCM이 SCClientExecutionStatus를 받았다고 확인해 주는 메시지(`0x34`)다. TAN은 확인할 메시지에서 받은 것과 같아야 한다. Byte 3의 function execution state도 받은 값을 그대로 적으며, 여기서는 그 상태를 확인했다는 뜻이 된다.
+
+명령, 응답, 확인이 실제로 어떻게 오가는지 그리면 다음과 같다. Function ID가 `0x05`인 3점 히치를 올리는(State ID 2) 스텝이고, function value는 7500이다.
+
+![히치를 올리는 스텝 하나에서 SCM과 SCC가 주고받는 메시지 여섯 개와 그 바이트](/images/study-isobus/54-playback-step-light.png)
+![히치를 올리는 스텝 하나에서 SCM과 SCC가 주고받는 메시지 여섯 개와 그 바이트](/images/study-isobus/54-playback-step-dark.png)
+
+TAN `12`가 SCC의 응답에서는 Byte 5에, SCM이 보낸 명령과 확인에서는 Byte 4에 있다. Byte 3은 시작을 알릴 때 `42`, 완료를 알릴 때 `82`로 바뀐다. 한 바이트씩 읽는 과정은 [54장](/study/isobus/54-sequence-control-details)에 있다.
+
+### SCClientFunctionErrorRequest (E.9)
+
+SCClientStatus에는 쓸 수 없는 기능이 있다는 것까지만 나온다. 어느 기능이 왜 그런지 알려면 SCM이 이 메시지(`0x35`)로 그 SCC에 물어야 한다. Byte 2~8은 예약이고, SCC는 SCClientFunctionErrorResponse로 답해야 한다.
+
+### SCClientFunctionErrorResponse (E.10)
+
+앞의 요청에 SCC가 답하는 메시지다. 고장 난 기능마다 2바이트짜리 오류 구조를 하나씩 담아야 한다.
+
+| 바이트 | 내용 |
+|---|---|
+| 1 | `0x35` |
+| 2 | 오류 구조의 개수, 0~255 |
+| 3~n | 오류 구조, 하나에 2바이트 |
+
+오류 구조가 3개보다 적으면 남는 자리를 `0xFF`로 채워 8바이트를 맞춰야 한다. 하나도 없으면 Byte 3~8이 모두 `0xFF`가 된다. 3개면 8바이트가 꼭 차고, 4개부터는 TP로 보낸다.
+
+오류 구조의 첫 바이트는 고장 난 기능의 Function ID다. 둘째 바이트에는 오류의 상태와, 운전자의 확인이 필요한지가 함께 들어간다.
+
+| 둘째 바이트 | 내용 |
+|---|---|
+| Bit 4~1 | 오류 상태 |
+| Bit 7~5 | 예약 |
+| Bit 8 | 1이면 운전자의 확인이 필요 |
+
+오류 상태는 다음 값으로 적는다.
+
+| Bit 4~1 | 오류 상태 |
+|---|---|
+| `0x0` | 예약 |
+| `0x1` | 한 번 생긴 오류 |
+| `0x2` | 계속되는 오류 |
+| `0x3` | 기능이 잠겨 있음 |
+| `0x4` | 운전자가 SCC에서 꺼 둔 기능 |
+| `0x5`~`0xE` | 예약 |
+| `0xF` | 그 밖의 오류 |
+
+오류가 없는 기능은 보고하지 않으므로 `0x0`은 쓸 일이 없다. 기능이 잠겨 있고(`0x3`) 운전자의 확인도 필요하다면(Bit 8이 1) 둘째 바이트는 `1000 0011`, 곧 `0x83`이 된다.
+
+기능이 고장 나거나 쓸 수 없게 되면 보통은 SCC가 스스로 운전자에게 알린다. 하지만 자기 화면이 없는 SCC도 있고, 다른 까닭으로 직접 알리지 못할 수도 있다. 그럴 때 Bit 8을 1로 두면 SCM에게 대신 알려 달라는 부탁이 된다. SCM은 이 비트가 켜진 오류 구조를 받으면 바로 운전자에게 알려야 하고, 이때 SCD에 있는 기능의 이름이나 그림을 써도 된다.
+
+SCC는 이 응답을 보내면서 SCClientStatus의 ClientFunctionErrorState를 `0x01`로 되돌려야 한다. 기능의 상태가 다시 바뀔 때까지 그 값을 유지한다.
+
+## 상태 메시지 (부속서 F)
+
+SCM과 SCC는 상태 메시지로 서로가 어떤 상태인지 안다(F.1). 두 메시지 모두 8바이트이고, 보낸 쪽의 상태가 Byte 2~5에 들어 있으며, Byte 6~8은 예약이다.
+
+Byte 2~5 가운데 하나라도 바뀌면 바로 보내고, 바뀌지 않아도 정해진 주기로 되풀이한다. 다만 어느 때든 메시지 사이에 적어도 100 ms를 두어야 한다. 주기와 타임아웃은 sequence state에 따라 둘로 나뉘며, 받는 쪽은 타임아웃 동안 메시지가 오지 않으면 끊긴 것으로 보아야 한다.
+
+| sequence state | 보내는 주기 | 타임아웃 |
+|---|---|---|
+| Ready | 1초에 1번 | 3 s |
+| Recording, Recording Completion, Play Back, Abort | 1초에 5번 | 600 ms |
+
+기계가 움직이고 있을 때 끊긴 것을 더 빨리 알아채도록 주기와 타임아웃을 함께 줄인 것으로 보인다(추론). SCC에는 Recording Completion이 없으므로 SCClientStatus에서는 그 칸을 빼고 읽는다. disabled SCC도 1초에 1번 보내는데, 이때 SCM이 적용할 타임아웃은 적혀 있지 않다.
+
+### SCMasterStatus (F.2)
+
+active SCM이 모든 CF에 자기 상태를 알리는 메시지다. PGN 36352에 받는 주소를 255로 적어 보낸다.
+
+| 바이트 | 내용 |
+|---|---|
+| 1 | `0x95` |
+| 2 | SCM의 상태 |
+| 3 | sequence number |
+| 4 | sequence state |
+| 5, Bit 1 | 1이면 비휘발성 메모리를 쓰는 중 |
+| 5, Bit 2 | 1이면 SCD를 파싱하는 중 |
+| 5, Bit 8~3 | 예약 |
+| 6~8 | 예약 |
+
+Byte 2는 `0x00`이 Inactive, `0x01`이 Active, `0x02`가 Initialization이고 나머지는 예약이다. Byte 3에는 고른 시퀀스의 번호를 `0x00`~`0x31`로 적는다. 16진수라서 10진수로는 0~49, 모두 50가지다. SCM이 Inactive이거나 sequence state가 Ready이면 `0xFF`를 적고, `0x32`~`0xFE`는 예약이다. Byte 4의 값은 다음과 같다.
+
+| Byte 4 | sequence state |
+|---|---|
+| `0x00` | 예약 |
+| `0x01` | Ready |
+| `0x02` | Recording |
+| `0x03` | Recording completion |
+| `0x04` | Play back |
+| `0x05` | Abort |
+| `0x06`~`0xFE` | 예약 |
+| `0xFF` | SCM이 Inactive일 때 |
+
+Byte 5의 Bit 1과 Bit 2가 busy flag다. SCM은 이것으로 요청에 대한 응답이 늦어질 수 있다고 알리고, SCC는 둘 가운데 하나라도 켜져 있는 동안 SCM의 응답을 기다리며 재던 타임아웃을 멈춰야 한다. 덕분에 SCM이 큰 SCD를 파싱하느라 응답이 늦어도 SCC가 무응답으로 여기지 않는다.
+
+inactive SCM은 이 메시지를 두 번만 보내야 한다. 켜진 직후에 Initialization을 실어 한 번, 운전자의 입력으로 상태가 바뀐 직후에 Inactive를 실어 한 번이다. 다른 SCM이 active라고 알리고 있는 동안 inactive SCM은 자기 상태가 바뀌지 않게 해야 한다. active SCM도 기록이나 재생이 진행되는 동안에는 자기 상태가 바뀌지 않게 해야 한다.
+
+### SCClientStatus (F.3)
+
+SC를 지원하는 모든 SCC가 네트워크에 active SCM이 있는 동안 그 SCM에 보내는 메시지다. SCC는 켜진 직후에 Initialization을 한 번 알려야 한다. 그래야 SCC가 아주 짧은 사이에 재시작했어도 SCM이 바로 알아챈다.
+
+| 바이트 | 내용 |
+|---|---|
+| 1 | `0x96` |
+| 2 | SCC의 상태 |
+| 3 | sequence number |
+| 4 | sequence state |
+| 5 | ClientFunctionErrorState |
+| 6~8 | 예약 |
+
+Byte 2는 `0x00`이 Disabled, `0x01`이 Enabled, `0x02`가 Initialization이고 나머지는 예약이다. Byte 3에는 SCC가 지금 SCExecutionIndication을 보내고 있거나 SCMasterExecutionCommand를 실행하고 있는 시퀀스의 번호를 적어야 한다. 범위는 SCMasterStatus와 같고, disabled이거나 sequence state가 Ready이면 `0xFF`를 적는다. 이 번호는 진단에만 쓴다.
+
+Byte 4의 값도 SCMasterStatus와 같지만 두 가지가 다르다. SCC에는 Recording completion이 없어서 `0x03`이 예약이고, `0xFF`는 disabled이거나 Initialization일 때 적는다.
+
+Byte 5의 ClientFunctionErrorState는 시퀀스에 쓸 수 없는 기능이 있는지, 마지막으로 자세히 보고한 뒤에 오류 상태가 바뀐 기능이 있는지를 언제나 나타내야 한다. SCM은 이 값을 보고 E.9로 자세히 물을지 정한다.
+
+| Byte 5 | 뜻 |
+|---|---|
+| `0x00` | 오류 없음 |
+| `0x01` | 마지막 보고 뒤로 오류 상태가 바뀌지 않음 |
+| `0x02` | 바뀐 기능이 있지만 SCM이 나설 필요는 없음 |
+| `0x03` | 운전자의 확인이 필요한 기능의 상태가 바뀜 |
+| `0x04`~`0xFE` | 예약 |
+| `0xFF` | disabled일 때 |
+
+`0x02`는 수동으로 쓸 때처럼 SCC가 스스로 경고하거나, 그다지 중요하지 않은 기능이 고장 났을 때 쓴다. `0x03`은 `0x02`보다 우선한다. 그래서 `0x03`을 알린 뒤에 `0x02`에 해당하는 고장이 새로 생겨도 `0x03`을 그대로 둔다.
+
+이 메시지에 active SCM의 NACK이 오면 SCM이 이 SCC와 맞물려 있지 않다는 표시다. SCC는 SCM과의 연결을 다시 맺어야 한다.
+
+## 표준 안에서 엇갈리는 곳
+
+표준을 그대로 따르려 해도 두 곳의 내용이 달라 하나를 골라야 하는 자리가 있다. 다른 제조사의 장치와 연결할 때 어긋나기 쉬운 것부터 적었다.
+
+### 되풀이하는 간격 (E.1과 4.4.5.2, 4.4.7)
+
+E.1은 명령과 요청을 1초에 5번까지, 사이를 적어도 100 ms 두고 되풀이하라고 한다. 그런데 기록과 재생의 절차는 SCExecutionIndication, SCMasterExecutionCommand, SCClientExecutionStatus를 100 ms마다 되풀이하라고 한다. 100 ms마다면 1초에 10번이 되어 앞의 한도를 넘는다. 둘의 관계는 표준에 적혀 있지 않다. 받는 쪽은 어느 간격으로 와도 받아들이게 만드는 편이 안전하다(추론).
+
+### 되풀이를 멈추는 타임아웃 (4.4.5.2와 4.4.7.2)
+
+SCC가 SCExecutionIndication을 되풀이하다 멈추는 타임아웃을, 기록 절차는 F.2의 것으로 적었고 재생 절차는 E.1의 것으로 적었다. 앞의 것은 SCMasterStatus가 끊긴 시간(기록 중에는 600 ms)이고, 뒤의 것은 응답이 없는 시간(적어도 1.6 s)이라 서로 다르다. 둘을 함께 적용하면 어긋나지 않는다(추론). SCMasterStatus가 끊기면 SCC는 어차피 Disabled가 되고(SCC_D), E.1은 부속서 E의 모든 명령에 걸리는 규칙이기 때문이다.
+
+기록을 취소해야 하는 메시지 타임아웃은 부속서 B에서 찾으라고 되어 있는데, 부속서 B에는 타임아웃이 없다. 재생 절차가 같은 자리에서 가리키는 F.3과, 명령에 걸리는 E.1을 보면 된다(추론).
+
+### 레이블의 길이 (A.3과 D.3, D.5, D.9)
+
+SCD의 정의는 두 레이블을 64바이트까지 허용한다. 하지만 레이블의 글자 수를 알리는 칸(D.3, D.5)은 6비트라 63까지만 적을 수 있고, SCD를 활성화할 때의 검사(D.9)도 63바이트를 넘으면 오류로 본다. 레이블을 63자까지만 쓰면 어느 쪽으로 읽어도 맞는다.
+
+### 검증에 쓸 NAME (4.4.5.1과 4.4.6)
+
+시퀀스에 저장할 것을 적은 목록에는 SCC의 NAME만 있다. 그런데 검증할 때는 Working Set Master의 NAME도 시퀀스에 저장된 것과 견주라고 한다. SCD의 SCCWS Master NAME까지 시퀀스에 함께 저장해 두어야 이 검증을 할 수 있다(추론).
+
+### 메시지에 없는 sequence number (4.4.7.1, 4.4.7.3과 E.3, E.7)
+
+재생 절차는 SCC가 SCClientExecutionStatus에 sequence number도 담아 답한다고 하고, 중단 절차의 흐름도에는 SCClientAbort에도 sequence number가 있다. 하지만 두 메시지의 바이트 배치에는 그 칸이 없다. 명령인 SCMasterExecutionCommand에도 없다. 이 페이지는 부속서 E의 바이트 배치를 따랐다. SCC가 어느 시퀀스를 실행하는지는 SCClientStatus의 Byte 3에서 알 수 있다.
+
+### 재생 전에 Ready여야 하는 SCC (4.4.7.1)
+
+본문은 고른 시퀀스에 든 모든 SCC가 Ready여야 한다고 하고, 같은 절의 흐름도는 모든 enabled SCC가 Ready나 Play Back이어야 한다고 적었다. Play Back까지 허용한 것은 앞 재생이 끝나기 전에 다음 재생을 시작하는 경우로 볼 수 있다. 재생하기 전에 참여하지 않는 SCC를 모두 disable해 두면(4.4.3) 어느 쪽으로 읽어도 대상이 같아진다(추론).
+
+### 선택 표시가 서로 다른 조건 (4.4.1.1, 4.4.1.2)
+
+상태 그림과 조건 목록에서 선택 표시(`*`)가 다른 조건이 둘 있다. SCM_R은 목록에만, SCC_E는 그림에만 표시가 있다. 본문에 비추면 둘의 성격이 갈린다. SCC의 메시지가 끊기거나 SCC가 갑자기 disabled로 돌아갔을 때 재생을 멈추는 것(SCM_R)은 4.4.7.2와 4.5.2가 요구하므로 선택으로 보면 안 된다. 운전자가 SCC를 빼는 수단(SCC_E)은 4.4.4가 허용이라고 적었으니 선택이 맞다.
+
+### SCCOP를 올리는 때 (4.4.2.2)
+
+절차를 설명한 글에서는 SCC가 SCM의 능력을 확인한 뒤에 SCCOP를 올린다. 같은 절의 흐름도에서는 운전자가 SCM을 고르기도 전에 올린다. 미리 올려 두었더라도 SCM의 능력을 확인한 다음 맞지 않는 오브젝트를 고치면 두 순서에 모두 맞는다(추론).
+
+### 포인터를 채우는 명령 (4.2.1과 4.4.2)
+
+4.2.1은 External Object Pointer마다 Change Attribute 명령이 보통 두 번 필요하다고 하는데, 초기화 흐름도는 Change Numeric Value 명령 하나로 그렸다. ISO 11783-6은 이 오브젝트에 두 명령을 모두 허용하며, 어느 쪽을 써도 결과는 같다. Change Attribute로는 External Reference NAME의 ID(속성 2)와 보여 줄 오브젝트의 ID(속성 3)를 하나씩 바꾼다. Change Numeric Value는 두 ID를 Byte 5~6과 Byte 7~8에 함께 실어 한 번에 바꾼다([Part 6 정리](/study/isobus/appendix-iso-part06-commands)의 F.22).
+
+### Recording Completion 때 SCC가 보내는 주기 (F.3)
+
+F.3의 설명은 Recording Completion에서도 SCClientStatus를 1초에 5번 보낸다고 하는데, 같은 절에 정리된 주기는 Byte 4가 Recording, Play Back, Abort일 때만 5번이다. 둘은 자기 실행을 먼저 끝내고 Ready를 싣는 SCC에서 갈린다. 이 페이지는 Byte 4의 값으로 정하는 뒤의 것을 따랐다. Ready의 타임아웃이 3 s이므로 1초에 1번만 보내도 끊긴 것으로 보이지 않는다.
+
+### 켜진 직후에 싣는 값 (F.2, F.3)
+
+Initialization을 알리는 메시지에서 일부 칸의 값이 정해져 있지 않다. SCMasterStatus의 Byte 3과 4, SCClientStatus의 Byte 3과 5가 그렇다. SCClientStatus의 Byte 4가 이때 `0xFF`로 정해져 있으니 나머지도 `0xFF`로 두는 것이 자연스럽다(추론).
+
+### 이름과 표기
+
+- 비트를 세는 방법이 둘이다. SCD의 Bitmask(A.1.2)는 0부터, 부속서 D~F의 메시지는 1부터 센다. 이 페이지도 그대로 따랐다.
+- NACK을 받은 SCC가 연결을 다시 맺는 것을 4.4.2.2와 4.5.3.1은 해도 되는 일로, F.3은 해야 하는 일로 적었다. 다시 맺지 않으면 계속 거절당하므로 SC에 참여하려면 결국 다시 맺어야 한다.
+- error code `0x08`(D.9)은 designator 문자열의 길이가 0이라는 뜻이다. 하지만 SCD에는 글자가 아니라 SCCOP의 오브젝트 ID만 있어서, SCM이 SCD만 보고는 알아낼 수 없는 오류다.
+- Integer는 1, 2, 4바이트라고 해 놓고(A.1.2) SCD basic object의 두 NAME 칸은 8바이트 Integer로 적었다.
+- SCD function object의 Scale을 비워 둘 때의 값이 `F` 아홉 자리로 적혀 있다. 4바이트 칸이므로 `0xFFFFFFFF`로 읽었다.
+- SCDDeleteResponse(D.11)의 예약 범위가 `0x02`~`0xFF`로 적혀 `0xFF`(그 밖의 오류)와 겹친다. 다른 응답처럼 `0x02`~`0xFE`로 읽었다.
+- SCClientAbort(E.3)의 Byte 4에는 값이 `0xFF`라고 적혀 있으면서 error code의 목록도 함께 있다. 목록에 있는 값을 쓰는 것으로 읽었다.
+- SCDLoadResponse(D.15)가 초기화 흐름도에는 SCDLoadCommandResponse라는 이름으로 나온다.
+
+::: tip 핵심 정리
+- SCM이 기록과 재생을 이끌고 SCC가 자기 기능을 움직인다. active SCM은 하나뿐이고, SCC끼리는 직접 통신하지 않는다.
+- SCM과 SCC는 모두 function instance 0인 VT에 오브젝트 풀을 올린다. SCM은 External Object Pointer로 SCC의 글자와 그림을 자기 화면에 띄운다.
+- SCC는 basic object, function object, state object로 된 SCD로 자기 기능을 소개한다. 저장된 SCD가 지금의 SCC와 맞는지는 NAME Mask와 두 레이블로 가린다.
+- enabled SCC는 SCM의 상태를 따라간다. SCM의 상태를 따르지 않아도 되는 때는 Recording Completion뿐이다.
+- PGN은 36352(SCM이 보냄)와 36096(SCC가 보냄) 둘이고 기본 우선순위는 4다. 어느 메시지인지는 Byte 1의 message code로 가린다.
+- 응답은 TAN, function ID, state ID가 모두 맞을 때만 처리한다. 명령을 보낸 쪽은 응답을 적어도 1.6 s 기다린다. 상태 메시지는 Ready에서 3 s, 기록과 재생 중에는 600 ms 동안 오지 않으면 끊긴 것으로 본다.
+- 규칙을 어긴 SCC는 SCD를 지우고 NACK으로 거절해 다시 연결하게 한다. 재생을 중단하면 SCC는 SCM이 명령한 기능을 safe state로 보내고, 멈춘 재생은 운전자의 확인 없이 다시 시작할 수 없다.
 :::
-
-## Annex E: Sequence control 메시지
-
-기록·재생 중 사용되는 메시지들이다.
-
-### E.1 일반 규칙 (반복·timeout)
-
-- 이 부속서의 모든 명령·요청에는 상대방의 응답이 따른다. 응답은 전용 response 메시지이거나 Annex F의 status 메시지다.
-- 명령·요청 CF는 응답을 받을 때까지 초당 최대 5회의 반복 주기로 명령을 반복하며, <strong>최소 1.6초</strong>의 timeout까지 응답이 없으면 무응답으로 처리한다. 반복 명령 사이에는 <strong>최소 100 ms</strong>를 보장해야 한다.
-
-### E.2 SCStateCommand (SCM→SCC, code 0x30)
-
-active SCM이 SCC를 특정 상태(enabled/disabled)로 명령한다. 시스템 구성 시, 기록 전, 시퀀스 활성화 후에 선택된 시퀀스 참여 SCC만 enabled로 남겨 구성 복잡도와 버스 부하를 줄이는 데 쓰인다. SCC의 상태는 active SCM 또는 장치 자신(오퍼레이터 입력)만 바꿀 수 있다. 상태 변화는 SCClientStatus의 상태 비트에 반영되므로 전용 response는 없다.
-
-| 바이트 | 내용 |
-| --- | --- |
-| 1 | 0x30 (message code) |
-| 2 | 명령 상태: 00 = Disabled, 01 = Enabled |
-| 3 | FF 예약 (모든 메시지에서 error code 바이트 위치를 통일하기 위함) |
-| 4 | 사유: 01 = 오퍼레이터 명령에 의한 상태 변화, 02 = 선택된 SCS에 불포함, 03 = 선택된 SCS에 포함, FF = 특정 사유 없음 |
-| 5~8 | 예약 (FF) |
-
-### E.3 SCClientAbort (SCC→전역, code 0x31)
-
-enabled SCC가 <strong>재생 단계 중에만</strong> 개시할 수 있는, 현재 시퀀스 처리의 즉시 종료를 요구하는 오류 통지다.
-
-- active SCM은 이에 대한 응답으로 SCMasterStatus에 "Abort" 상태를 반영해야 한다.
-- active SCM과 모든 enabled SCC는 이 명령 수신 즉시 SC 처리를 중단해야 한다. SCC들은 safe state에 진입해 추가 오퍼레이터 지시를 기다릴 수 있다. 단 SCMasterStatus·SCClientStatus 송신은 계속된다.
-- 중단된 재생은 active SCM에 대한 오퍼레이터의 명시적 확인 없이 재시작할 수 없으며, SCM은 이를 위한 수단을 제공해야 한다.
-
-| 바이트 | 내용 |
-| --- | --- |
-| 1 | 0x31 (message code) |
-| 2~3 | 예약 (FF). 다른 메시지와 sequence number·error code 바이트 위치를 맞추기 위함 |
-| 4 | error code: 01 = status 메시지 timeout, 02 = 오퍼레이터 상호작용, 03 = 기능 실행 중 오류, FF = 기타 |
-| 5~8 | 예약 (FF) |
-
-### E.4 SCExecutionIndication (SCC→SCM, code 0x32)
-
-"Recording" 또는 "Play Back" 중 client function 활성화 시에만 송신되며, enabled SCC만 보낼 수 있다.
-
-| 바이트 | 내용 |
-| --- | --- |
-| 1 | 0x32 (message code) |
-| 2 | Function ID (SCD function object 기준) |
-| 3 | Bits 1-6: State ID (SCD state object 기준) / Bits 7-8: function execution state. 00 = 시작·완료 동시, 01 = 실행 시작, 10 = 실행 완료, 11 = 실행 중 오류 또는 재생 중 오퍼레이터 개입 |
-| 4 | TAN |
-| 5~8 | function execution state가 '시작'뿐이면 FFFFFFFF, '완료' 비트가 설정되면 function value (4.4.8) |
-
-### E.5 SCExecutionIndicationResponse (SCM→SCC, code 0x32)
-
-active SCM이 모든 SCExecutionIndication에 대해 해당 SCC로 보내는 응답이다. function ID, state ID, function execution state는 수신한 SCExecutionIndication의 것을 그대로 반영해야 하고, TAN도 응답 대상 메시지의 것과 같아야 한다. 00 이외의 error code는 SCM이 그 client command를 활성 SCS에 저장하지 못했음을 뜻한다.
-
-| 바이트 | 내용 |
-| --- | --- |
-| 1 | 0x32 (message code) |
-| 2 | Function ID |
-| 3 | Bits 1-6: State ID / Bits 7-8: function execution state (E.4와 동일 코드) |
-| 4 | error code: 00 = 무오류(SCS에 저장됨), 01 = Function ID 미정의, 02 = State ID 미정의, 03 = function execution state 불일치, 04 = SCM 메모리 부족, 05 = 재생은 계속되나 이 client function에 더 이상 명령을 보내지 않음(재생 중, execution 비트 둘 다 1일 때만), 06 = 오퍼레이터 개입으로 재생 중단(동일 조건), FF = 기타 |
-| 5 | TAN |
-| 6~8 | 예약 (FF) |
-
-### E.6 SCMasterExecutionCommand (SCM→SCC, code 0x33)
-
-재생 단계에서 연관 trigger 조건(시간·거리 등)에 도달했을 때 SCM이 SCC의 client function을 트리거하는 명령이다. SCM은 기능을 소유한 SCC에게 직접 보내고, SCC는 그 client function을 수행해야 하며, 시작·완료를 SCClientExecutionStatus(E.7)로 확인해 준다.
-
-| 바이트 | 내용 |
-| --- | --- |
-| 1 | 0x33 (message code) |
-| 2 | Function ID (기록 시 정의된 값) |
-| 3 | Bits 1-6: State ID / Bits 7-8: 예약(0) |
-| 4 | TAN |
-| 5~8 | 기록 시 정의된 function value (4.4.8) |
-
-### E.7 SCClientExecutionStatus (SCC→SCM, code 0x34)
-
-SCM에게서 받은 모든 SCMasterExecutionCommand에 대한 SCC의 응답으로, 명령의 수신·실행을 확인한다. TAN은 응답 대상 SCMasterExecutionCommand의 것과 같아야 한다.
-
-| 바이트 | 내용 |
-| --- | --- |
-| 1 | 0x34 (message code) |
-| 2 | Function ID |
-| 3 | Bits 1-6: State ID / Bits 7-8: function execution state. 00 = 시작·완료 동시, 01 = 시작, 10 = 완료, 11 = 실행 중 오류 |
-| 4 | error code: 00 = 무오류, 01 = 기능 내 오류, 02 = 오퍼레이터 개입, 03 = SCC 조건상 실행 불가, FF = 기타 |
-| 5 | TAN |
-| 6~8 | 예약 (FF) |
-
-### E.8 SCClientExecutionAcknowledgement (SCM→SCC, code 0x34)
-
-재생 중 client function을 실행하는 SCC의 SCClientExecutionStatus 수신을 SCM이 확인하는 메시지다. TAN은 응답 대상 SCClientExecutionStatus의 것과 같아야 한다.
-
-| 바이트 | 내용 |
-| --- | --- |
-| 1 | 0x34 (message code) |
-| 2 | Function ID |
-| 3 | Bits 1-6: State ID / Bits 7-8: function execution state acknowledgement (00/01/10/11 각각 해당 상태의 확인) |
-| 4 | TAN |
-| 5~8 | 예약 (FF) |
-
-### E.9 SCClientFunctionErrorRequest (SCM→SCC, code 0x35)
-
-고장 난 client function의 실제 상태를 요청한다. SCC들은 status 메시지로 client function 사용 불가 여부를 알리고, SCM은 이 메시지로 개별 SCC에 상세를 요청한다. SCC는 SCClientFunctionErrorResponse(E.10)로 응답해야 한다. Byte 1 = 0x35, 나머지는 예약(FF)이다.
-
-### E.10 SCClientFunctionErrorResponse (SCC→SCM, code 0x35)
-
-SCC는 고장 난 client function들의 function ID를 오류 상태 코드와 함께 보고한다(기능당 2바이트). 활성 오류 수에 따라 transport protocol이 필요할 수 있고, 고장 기능이 3개 미만이면 8바이트까지 FF로 패딩한다.
-
-| 바이트 | 내용 |
-| --- | --- |
-| 1 | 0x35 (message code) |
-| 2 | 뒤따르는 function error structure 개수 (0~255) |
-| 3~8 | 개수 0이면 FF 패딩 |
-| 3~N | function error structure 목록 |
-
-function error structure (2바이트):
-
-| 필드 | 내용 |
-| --- | --- |
-| Byte a | 고장 기능의 function ID |
-| Byte b Bits 1-4 | 오류 상태: 01 = 일회성 오류, 02 = 영구 오류, 03 = 기능 잠김(locked), 04 = 오퍼레이터가 SCC에서 기능 비활성화, 0F = 기타 (00은 예약, 오류 없는 기능은 보고하지 않음) |
-| Byte b Bits 5-7 | 예약 (0) |
-| Byte b Bit 8 | 1 = 오퍼레이터 확인 필요 |
-
-동작 규칙:
-
-- 기본 전제는 client function 불가·고장 시 SCC가 스스로 오퍼레이터에게 알리는 것이다. 그러나 SCC가 자체 UI가 없는 등의 이유로 SCM이 대신 알리도록 요청할 수 있다(Bit 8). SCM은 오퍼레이터 확인 필요 비트가 설정된 error structure를 수신하면 즉시 오퍼레이터에게 알려야 하며, 관련 SCD의 designator·그래픽을 활용할 수 있다.
-- 이 메시지를 송신하면 SCC는 SCClientStatus의 ClientFunctionErrorState를 01로 리셋하고, 기능 상태가 다시 바뀔 때까지 유지한다.
-
-## Annex F: Status 메시지
-
-status 메시지는 SCC가 SCM의 상태를, 또 그 반대로 SCM이 SCC의 상태를 파악하게 한다.
-
-### F.2 SCMasterStatus (SCM→전체 broadcast, code 0x95)
-
-active SCM이 모든 CF에게 broadcast하는 메시지다. 송신 규칙:
-
-- byte 2~5 중 하나라도 바뀌면 즉시 송신
-- "Ready" 상태에서는 초당 1회
-- active "Recording" / "Recording Completion" / "Play Back" / "Abort" 상태에서는 초당 5회
-- 개별 메시지 사이 최소 100 ms 보장
-- inactive SCM은 시동 직후 initialization 표시로 1회, 상태 변화(오퍼레이터 입력) 직후 inactive 표시로 1회만 송신한다
-- 다른 SCM이 active 상태를 알리는 동안 inactive SCM은 자기 상태 변경을 허용하면 안 되고, active SCM은 기록·재생 진행 중 자기 status 변경을 허용하면 안 된다
-
-| 바이트 | 내용 |
-| --- | --- |
-| 1 | 0x95 (message code) |
-| 2 | 송신 SCM 상태: 00 = Inactive, 01 = Active, 02 = Initialization (시동 시 1회) |
-| 3 | sequence number: 0x00~0x31(10진 0~49) = 선택된 시퀀스 번호, FF = inactive이거나 sequence state가 Ready일 때 |
-| 4 | sequence state: 01 = Ready, 02 = Recording, 03 = Recording completion, 04 = Play back, 05 = Abort, FF = inactive일 때 (00, 06~FE 예약) |
-| 5 | busy flags: Bit 1 = 비휘발성 메모리 접근 중, Bit 2 = SCD 파싱 중 (나머지 예약 0) |
-| 6~8 | 예약 (FF) |
-
-timeout: "Recording" / "Recording Completion" / "Play Back" / "Abort" 상태에서는 <strong>600 ms</strong>, "Ready" 상태에서는 <strong>3 s</strong>를 적용해야 한다.
-
-busy flag는 요청 응답이 지연될 수 있음을 SCC에 알리는 수단이다. 플래그가 설정된 동안 SCC는 SCM에 대한 미결 응답의 timeout 측정을 <strong>일시 정지</strong>해야 한다.
-
-### F.3 SCClientStatus (SCC→SCM destination-specific, code 0x96)
-
-시퀀스 제어를 지원하는 모든 SCC가 네트워크에서 active SCM을 감지하는 동안 송신한다. 송신 규칙:
-
-- byte 2~5 중 하나라도 바뀌면 즉시 송신
-- "Ready" 상태이거나 SCC가 disabled면 초당 1회
-- active "Recording" / "Recording Completion" / "Play Back" / "Abort" 상태에서는 초당 5회
-- 개별 메시지 사이 최소 100 ms 보장
-- 시동 직후 initialization을 1회 표시해 SCM이 빠른 재시작(quick start-up)을 즉시 감지할 수 있게 한다
-- active SCM에게서 SCClientStatus에 대한 NACK을 받는 것은 SCM이 이 SCC와 동기화되어 있지 않다는 표시다. SCC는 active SCM과의 연결을 재확립해야 한다
-
-| 바이트 | 내용 |
-| --- | --- |
-| 1 | 0x96 (message code) |
-| 2 | 송신 SCC 상태: 00 = Disabled, 01 = Enabled, 02 = Initialization (시동 시 1회) |
-| 3 | sequence number: 0x00~0x31(10진 0~49) = 활성 시퀀스 번호, FF = disabled이거나 sequence state가 "Ready"일 때 |
-| 4 | sequence state: 01 = Ready, 02 = Recording, 04 = Play back, 05 = Abort, FF = disabled 또는 initialization일 때 (00, 03, 06~FE 예약. SCC에는 "Recording completion"에 해당하는 03이 없음) |
-| 5 | ClientFunctionErrorState (아래 참조) |
-| 6~8 | 예약 (FF) |
-
-byte 3의 sequence number는 SCC가 현재 SCExecutionIndication을 보내고 있거나 SCMasterExecutionCommand를 실행 중인 시퀀스 번호를 나타내며, 진단 목적 전용이다.
-
-ClientFunctionErrorState(byte 5)는 client function이 시퀀스에서 사용 불가하거나 마지막 상세 보고 이후 오류 상태가 바뀌었는지를 상시 표시하여, SCM이 SCClientFunctionErrorRequest로 개별 기능 상태를 요청할 수 있게 한다.
-
-| 값 | 의미 |
-| --- | --- |
-| 00 | 오류 없음 |
-| 01 | 가용 client function들의 오류 상태가 마지막 보고 이후 변화 없음 |
-| 02 | 하나 이상의 client function 상태가 마지막 보고 이후 변경. 고장 기능이 SCM의 조치를 요구하지 않는 경우(예: SCC가 수동 모드처럼 자체 경고를 하거나 치명적이지 않은 기능) |
-| 03 | 오퍼레이터 확인이 필요한 client function 상태가 마지막 보고 이후 변경 (4.5). 이 상태는 02보다 우선하며, 03 요청 후 02에 해당하는 기능이 새로 발생해도 03이 유지된다 |
-| FF | disabled일 때 |
-
-timeout: "Recording" / "Play Back" / "Abort" 상태에서는 <strong>600 ms</strong>, "Ready" 상태에서는 <strong>3 s</strong>를 적용해야 한다.
-
-:::tip 상태 메시지 주기·timeout 요약
-| 구분 | Ready(또는 disabled) | Recording·Play Back·Abort 등 활동 상태 |
-| --- | --- | --- |
-| 송신 주기 | 1 Hz | 5 Hz |
-| timeout | 3 s | 600 ms |
-
-양쪽 모두 상태 바이트 변경 시 즉시 송신하며 메시지 간 최소 100 ms를 지킨다. 활동 상태에서 주기를 5배 촘촘히 하고 timeout을 5분의 1로 줄여, 움직이는 기계를 제어하는 동안 통신 단절을 빠르게 감지하도록 설계되어 있다.
-:::
-
-## 참고 문헌 (Bibliography)
-
-- SAE J1939: Recommended Practice for a Serial Control and Communications Vehicle Network
-- AEF(Ag Industry Electronics Foundation)의 ISO 11783 구현 가이드라인(안전 측면 고려)
-- ISO/IEC 8859-1: Latin alphabet No. 1 문자셋
-
-## 전체 정리
-
-Part 14는 "오퍼레이터의 반복 조작을 기록해 재생한다"는 단순한 아이디어를 안전하게 구현하기 위한 프로토콜 전체를 규정한다. 구조를 한 줄로 요약하면 다음과 같다.
-
-| 계층 | 내용 |
-| --- | --- |
-| 역할 | SCM(마스터, 기록·재생 주관) ↔ SCC(클라이언트, 기능 소유·실행). active SCM은 동시에 하나 |
-| UI | SCM·SCC 모두 function instance 0인 VT 사용. External Object Pointer로 SCC의 그래픽·텍스트를 SCM 화면에 표시 |
-| 데이터 | SCD(basic → function → state 오브젝트 계층)를 SCC가 SCM에 업로드/저장/로드. NAME Mask·version/configuration label로 유효성 관리 |
-| 상태 | SCM: Inactive/Ready/Recording/Recording Completion/Play Back/Abort. SCC: Disabled/Ready/Recording/Play Back/Abort. SCC는 SCM 상태를 추종 |
-| 메시지 | PGN 2개(SCM→SCC 36352, SCC→SCM 36096, 우선순위 4). Byte 1 message code로 구분. Technical data(C), SCD operation(D), sequence control(E), status(F) |
-| 신뢰성 | TAN으로 명령-응답 동기화, 100 ms 반복·1.6 s timeout, 상태별 status 주기(1/5 Hz)와 timeout(3 s/600 ms), NACK·SCD 삭제에 의한 강제 재연결 |
-| 안전 | Abort 시 SCC가 자기 기능을 safe state로 전환, 중단된 재생은 오퍼레이터 확인 없이 재시작 불가, 양방향 timeout 감시 |

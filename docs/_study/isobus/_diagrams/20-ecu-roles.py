@@ -11,7 +11,7 @@ NODES = {
     "TC": (36.5, 43, "TC (Task Controller)", "작업 계획(Task) 관리\n섹션 제어, 처방도 적용\n작업 데이터 기록 (ISOXML)", "blue"),
     "TECU": (69, 43, "TECU (Tractor ECU)", "트랙터 정보 브로드캐스트\n속도, PTO RPM, 히치 위치\n엔진 RPM, 연료량 등", "blue"),
     "WSM": (36.5, 22, "Working Set Master", "작업기 대표 ECU\n작업기 내 ECU 통합 관리\nVT·TC와 협상", "green"),
-    "MEM": (36.5, 1, "Working Set Member", "작업기 내 개별 ECU\n섹션 밸브, 센서, 모터 등\nMaster 지시에 따라 동작", "green"),
+    "MEM": (36.5, 1, "Working Set Member", "작업기 내 개별 ECU\n섹션 밸브, 센서, 모터 등\n마스터의 지시에 따라 동작", "green"),
 }
 
 

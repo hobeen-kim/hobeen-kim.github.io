@@ -10,14 +10,14 @@ STEP = 4.3
 
 # (종류, 시작, 끝, 라벨): note는 (종류, 위치, None, 라벨)
 ROWS = [
-    ("note", "tc", None, "태스크 active"),
+    ("note", "tc", None, "태스크 실행 중"),
     ("msg", "tc", "src", "9 / mode 3  Assign Transmitter\nDETx·DDI, 목적지 DETy, user NAME"),
     ("msg", "tc", "user", "9 / mode 0  Assign Receiver\nDETy·DDI, source NAME"),
     ("ack", "src", "tc", "9 / mode 5  Transmitter Ack (250 ms 안)"),
     ("ack", "user", "tc", "9 / mode 2  Receiver Ack (250 ms 안)"),
     ("data", "src", "user", "3  Value command  DETy·DDI\n1 Hz 주기 + on change"),
     ("note", "user", None, "3 s 미수신 -> TC 통신 상실처럼 처리"),
-    ("note", "tc", None, "태스크 inactive"),
+    ("note", "tc", None, "태스크 멈춤"),
     ("note2", ("src", "user"), None, ("송신 중지·할당 취소", "setpoint 거부·할당 취소")),
 ]
 

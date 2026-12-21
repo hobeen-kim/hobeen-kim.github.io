@@ -16,7 +16,7 @@ def draw(d):
     d.text(3, 46.5, "세로 배치", size=11, weight="bold", ha="left")
     d.box(2, 2.5, 52, 40.5, P["gray"], lw=1.2)
     d.box(5, 9, 30, 30, P["blue"], ec=P["accent"])
-    d.text(20, 24, "Data Mask 영역\n(정사각형)\n\n최소 200×200\nversion 6: 최소 480×480", size=9.5)
+    d.text(20, 24, "Data Mask 영역\n(정사각형)\n\n최소 200×200\n버전 6: 최소 480×480", size=9.5)
     for i in range(6):
         key(d, 43.5, 39 - i * STEP, i + 1, first=(i == 0))
         key(d, 37.0, 39 - i * STEP, i + 7)

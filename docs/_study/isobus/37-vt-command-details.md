@@ -19,7 +19,7 @@ next: /study/isobus/38-vt-macro-input
 ::: tip 시작하기 전에
 - 먼저 읽을 장: [36장 VT 명령어 기초](/study/isobus/36-vt-commands-basics), [31장 VT 연결 관리](/study/isobus/31-vt-connection), [33장 오브젝트 레코드](/study/isobus/33-vt-object-records)
 - 이 장에서 처음 나오는 말
-  - Working Set의 Master와 member: Working Set은 VT를 쓰는 작업기 쪽 ECU 묶음이다(36장에서 "작업기"라고 부른 쪽). 대표 ECU가 Master, 나머지가 member다. 이 장은 둘을 구별해야 해서 표준 이름 Working Set을 쓴다
+  - Working Set의 Master와 멤버: Working Set은 VT를 쓰는 작업기 쪽 ECU 묶음이다(36장에서 "작업기"라고 부른 쪽). 대표 ECU가 Master, 나머지가 멤버다. 이 장은 둘을 구별해야 해서 표준 이름 Working Set을 쓴다
   - 반향(echo): 응답이 받은 명령의 값을 그대로 되돌려 싣는 것
   - 오류 코드(Error Code): 응답에 실리는 1바이트 값. 0이면 성공이고, 켜진 비트가 실패 원인을 가리킨다
   - 비트마스크(bitmask): 한 바이트의 비트 8개에 서로 다른 뜻을 하나씩 붙여 쓰는 방식
@@ -28,11 +28,11 @@ next: /study/isobus/38-vt-macro-input
 
 36장에서 명령의 이름과 쓰임을 봤다. 실제로 VT와 통신하는 프로그램을 짜 보면 명령 하나하나보다 모든 명령에 공통으로 걸리는 규칙에서 먼저 틀리기 쉽다. 택배에 비유하면 물건마다 포장법은 달라도 송장 쓰는 법, 수령 확인, 반송 규칙은 모두 같다. 이 장은 그 공통 규칙을 먼저 잡고, 자주 쓰는 명령을 바이트로 읽은 다음, 나머지 명령의 세부를 기능별로 정리한다.
 
-ISO 11783-6(VT를 정하는 표준 문서)의 2018년 판을 따른다. 메시지 전체의 바이트 표는 [ISO 11783-6 부록](/study/isobus/appendix-iso-part06)에 모아 두었고, 이 장은 학습 흐름과 구현 함정 위주로 본다.
+ISO 11783-6(VT를 정하는 표준 문서)의 2018년 판을 따른다. 메시지 전체의 바이트 표는 [Part 6 명령 부록](/study/isobus/appendix-iso-part06-commands)에 모아 두었고, 이 장은 학습 흐름과 구현 함정 위주로 본다.
 
 ## 1. 첫 바이트: 메시지 종류를 알리는 VT function 코드
 
-받은 프레임을 처리하는 첫걸음은 "이것이 무슨 메시지인가"를 알아내는 일이다. 이 절은 그 열쇠인 첫 바이트를 보고, 첫 바이트만으로는 부족해서 PGN을 함께 봐야 한다는 점을 확인한다.
+받은 프레임을 처리하는 첫걸음은 "이것이 무슨 메시지인가"를 알아내는 일이다. 열쇠는 첫 바이트다. 다만 첫 바이트만으로는 부족해서 PGN을 함께 봐야 한다.
 
 VT 메시지의 Byte 1은 항상 <strong>VT function</strong> 코드다. 표준 문서의 메시지 표는 이 바이트를 상위 4비트(Command)와 하위 4비트(Parameter)로 나눠 적는다. Change Numeric Value는 168 = `0xA8`, 즉 Command `1010`·Parameter `1000`이다. `0xA8`을 2진수로 쓰면 `1010 1000`이고, 앞 네 자리가 명령 묶음, 뒤 네 자리가 묶음 안의 번호다.
 
@@ -53,40 +53,23 @@ VT 메시지의 Byte 1은 항상 <strong>VT function</strong> 코드다. 표준 
 
 같은 function 코드가 명령과 응답에 함께 쓰인다는 점이 중요하다. 아래의 ECU→VT, VT→ECU는 두 PGN의 표준 이름(ECU to VT, VT to ECU)을 딴 방향 표기이고, ECU는 Working Set 쪽을 뜻한다([36장](/study/isobus/36-vt-commands-basics)). `0xAD`는 Change Active Mask 명령(ECU→VT, PGN 59136(0xE700))이면서 그 응답(VT→ECU, PGN 58880(0xE600))이기도 하다. 그래서 수신 측은 Byte 1만 보고 분기하면 안 되고, <strong>PGN(방향)과 Byte 1을 함께</strong> 봐야 한다.
 
-두 PGN은 Group Function 메시지다. Group Function은 PGN 하나에 여러 기능을 담고, 첫 데이터 바이트로 기능을 고르는 형식이다([10장](/study/isobus/10-j1939-request-ack)). 첫 바이트에 모르는 코드나 예약 코드가 오면, v5부터는 받은 쪽이 Unsupported VT Function 메시지(Working Set→VT)나 VT Unsupported VT Function 메시지(VT→Working Set)로 알려야 한다. v4 이하에서는 이 동작이 정의되지 않았다.
+두 PGN은 Group Function 메시지다. Group Function은 PGN 하나에 여러 기능을 담고, 첫 데이터 바이트로 기능을 고르는 형식이다([10장](/study/isobus/10-j1939-request-ack)). 첫 바이트에 모르는 코드나 예약 코드가 오면, 버전 5부터는 받은 쪽이 Unsupported VT Function 메시지(Working Set→VT)나 VT Unsupported VT Function 메시지(VT→Working Set)로 알려야 한다. 버전 4 이하에서는 이 동작이 정의되지 않았다.
 
-두 PGN의 기본 우선순위는 5이고, v5 이하 문서에는 7로 적혀 있었다. 우선순위는 CAN ID 맨 앞 3비트로, 값이 작을수록 버스를 먼저 차지한다([9장](/study/isobus/09-j1939-message)).
+두 PGN의 기본 우선순위는 5이고, 버전 5 이하 문서에는 7로 적혀 있었다. 우선순위는 CAN ID 맨 앞 3비트로, 값이 작을수록 버스를 먼저 차지한다([9장](/study/isobus/09-j1939-message)).
 
 VT↔ECU 메시지 중 8바이트로 정의되지 않은 것은 모두 `FF`로 8바이트까지 채운다. 예를 들어 Change String Value로 "OK" 두 글자를 보내면 데이터가 7바이트뿐이라 마지막 바이트를 `FF`로 채운다(6절).
-
-::: details 원문을 가진 독자를 위한 메모
-위 코드 범위 표를 원문 정의 위치와 함께 적으면 다음과 같다. 코드 범위는 Table A.5, 비트 표기 예는 F.22를 따랐다.
-
-| Byte 1 범위 | 메시지 묶음 | 정의 위치 |
-|---|---|---|
-| `00`~`0A` | VT가 먼저 보내는 activation 메시지와 그 응답 | Annex H |
-| `11`, `12` | Object pool transfer, End of Object Pool | Annex C |
-| `20`~`27` | Auxiliary control | Annex J |
-| `60`~`7F` | 제조사 고유 명령(제조사가 다르면 쓰지 않도록 권고) | Table A.5 |
-| `90`, `92`, `A0`~`BA`, `BC`~`BE` | Working Set이 보내는 명령과 그 응답 | Annex F |
-| `BB`, `C0`~`C7` | 기술 데이터 메시지(Identify VT 포함) | Annex D |
-| `D0`~`D6`, `DF`, `E0` | 비휘발성 메모리 | Annex E |
-| `FD`~`FF` | 상태 메시지 | Annex G |
-
-이 블로그에서 "명령"이라고 부르는 것은 대부분 Annex F의 command이고, "활성화 메시지"는 Annex H의 message다. Unsupported VT Function 메시지는 G.4(WS→VT), VT Unsupported VT Function 메시지는 G.5(VT→WS)이고, 우선순위와 Group Function 규정은 C.1, 패딩 규정은 4.6.26에 있다.
-:::
 
 <small>근거: ISO 11783-6 4.6.26, C.1, F.22, G.4, G.5, Table A.5</small>
 
 ## 2. 응답 읽기: 받은 명령을 비추고 오류를 알린다
 
-이 절은 응답 프레임에서 무엇을 읽어야 하는지 본다. 결론은 두 가지다. 응답의 값 필드는 받은 명령을 되비출 뿐이고, 성공 여부는 오류 코드로 판단한다.
+응답의 값 필드는 받은 명령을 되비출 뿐이다. 성공했는지는 오류 코드로 판단한다.
 
 ### 응답은 상태가 아니라 명령을 비춘다
 
 명령에 공통으로 걸리는 규칙은 다음과 같다.
 
-- Working Set Master뿐 아니라 member도 명령을 보낼 수 있다. 반면 오브젝트 풀 전송 명령([32장](/study/isobus/32-vt-object-pool-basics))은 Master만 보낼 수 있다.
+- Working Set Master뿐 아니라 멤버도 명령을 보낼 수 있다. 반면 오브젝트 풀 전송 명령([32장](/study/isobus/32-vt-object-pool-basics))은 Master만 보낼 수 있다.
 - VT는 그 Working Set의 오브젝트 풀이 아직 로드되지 않았어도 명령에 응답해야 한다.
 - 응답에 명령과 같은 필드가 있으면 그 값은 <strong>명령에서 받은 값 그대로</strong> 돌려준다. 응답은 오브젝트의 현재 상태가 아니라 받은 명령을 비춘다.
 
@@ -95,7 +78,7 @@ VT↔ECU 메시지 중 8바이트로 정의되지 않은 것은 모두 `FF`로 8
 표준이 드는 예가 이 규칙을 잘 보여 준다. disable할 수 없는 상태의 오브젝트에 Enable/Disable Object(disable)를 보내면 오브젝트는 enabled로 남는다. 그래도 응답 Byte 4는 0(disable)이고, Error Code가 실패 원인을 알린다.
 
 ::: warning 응답 값으로 화면 상태를 미러링하지 않는다
-미러링은 상대의 상태를 내 쪽에 복사해 두는 것이다. 응답의 값 필드를 그대로 받아 내부 상태를 갱신하면, 실패한 명령도 성공한 것처럼 반영된다. 상태는 Error Code가 0일 때만 반영한다. 지금 값이 정말 필요하면 v4부터 있는 Get Attribute Value(7절)로 묻는다.
+미러링은 상대의 상태를 내 쪽에 복사해 두는 것이다. 응답의 값 필드를 그대로 받아 내부 상태를 갱신하면, 실패한 명령도 성공한 것처럼 반영된다. 상태는 Error Code가 0일 때만 반영한다. 지금 값이 정말 필요하면 버전 4부터 있는 Get Attribute Value(7절)로 묻는다.
 :::
 
 ### 오류 코드 바이트 읽는 법
@@ -106,8 +89,8 @@ VT↔ECU 메시지 중 8바이트로 정의되지 않은 것은 모두 `FF`로 8
 
 구현에서 걸리는 지점은 두 가지다. 첫째, 오류 바이트의 <strong>위치</strong>가 명령마다 다르다. 응답이 반향하는 필드 바로 뒤에 오기 때문이다. 둘째, "기타 오류(Any other error)" 비트가 대부분 Bit 4지만 예외가 많다.
 
-![명령과 응답 프레임 비교: Change Numeric Value는 명령의 Byte 4 예약 FF 자리에 응답 오류 코드가 들어가고 나머지 값은 반향된다. Change String Value 응답은 Byte 2~3이 예약 FF FF로 바뀌고 Object ID가 Byte 4~5로 옮겨 가며 오류 코드는 Byte 6에 실린다](/images/study-isobus/37-response-anatomy-light.png)
-![명령과 응답 프레임 비교: Change Numeric Value는 명령의 Byte 4 예약 FF 자리에 응답 오류 코드가 들어가고 나머지 값은 반향된다. Change String Value 응답은 Byte 2~3이 예약 FF FF로 바뀌고 Object ID가 Byte 4~5로 옮겨 가며 오류 코드는 Byte 6에 실린다](/images/study-isobus/37-response-anatomy-dark.png)
+![명령과 응답 프레임 비교: Change Numeric Value는 명령의 Byte 4 예약 FF 자리에 응답 오류 코드가 들어가고 나머지 값은 반향된다](/images/study-isobus/37-response-anatomy-light.png)
+![명령과 응답 프레임 비교: Change Numeric Value는 명령의 Byte 4 예약 FF 자리에 응답 오류 코드가 들어가고 나머지 값은 반향된다](/images/study-isobus/37-response-anatomy-dark.png)
 
 그림 위쪽 Change Numeric Value는 명령의 Byte 4(예약 `FF`) 자리에 응답의 오류 코드가 들어가고, 나머지는 그대로 반향된다. 아래쪽 Change String Value는 응답에서 Object ID가 Byte 4~5로 옮겨 가고 오류 코드가 Byte 6에 실린다. 두 응답의 오류 코드 위치가 다르다.
 
@@ -121,6 +104,8 @@ VT↔ECU 메시지 중 8바이트로 정의되지 않은 것은 모두 `FF`로 8
 | Change String Value(`B3`) | <strong>Byte 6</strong> | <strong>Bit 3</strong> | Bit 4는 예약 |
 | Change List Item(`B1`) | Byte 7 | Bit 4 | |
 | Change Polygon Scale(`B7`) | Byte 8 | Bit 4 | |
+| Change Polygon Point(`B6`), Select Colour Map or Palette(`BA`) | Byte 4 | <strong>Bit 2</strong> | |
+| Change Object Label(`B5`) | Byte 2 | <strong>Bit 5</strong> | |
 | Execute Macro(`BE`) | Byte 3 | <strong>Bit 2</strong> | Execute Extended Macro는 Byte 4 |
 | Lock/Unlock Mask(`BD`) | Byte 3 | <strong>Bit 7</strong> | Bit 4~6은 unsolicited 해제 사유 |
 | Select Active Working Set(`90`) | Byte 2 | <strong>Bit 7</strong> | |
@@ -134,7 +119,7 @@ VT↔ECU 메시지 중 8바이트로 정의되지 않은 것은 모두 `FF`로 8
 3. `0x01`은 2진수 `0000 0001`이므로 Bit 0만 켜졌다. Change Numeric Value의 Bit 0은 Invalid Object ID(그런 오브젝트가 없음)다.
 4. Byte 5~8의 `96 00 00 00`(150)은 보낸 값의 반향일 뿐이다. 화면 값은 바뀌지 않았다.
 
-v4·v5에서 "값 사용 중(입력 열림)"을 뜻하던 비트는 v6에서 deprecated(더 이상 쓰지 않도록 폐기)되어 예약(0)이 되었다. Change Numeric Value의 Bit 2, Change String Value의 Bit 4, Change Attribute와 Change List Item의 Bit 3이 그렇다. v6 Working Set이라도 v5 이하 VT와 붙으면 이 비트를 받을 수 있으니, 이 비트가 서 있으면 실패로 처리한다.
+버전 4·버전 5에서 "값 사용 중(입력 열림)"을 뜻하던 비트는 버전 6에서 deprecated(더 이상 쓰지 않도록 폐기)되어 예약(0)이 되었다. Change Numeric Value의 Bit 2, Change String Value의 Bit 4, Change Attribute와 Change List Item의 Bit 3이 그렇다. 버전 6 Working Set이라도 버전 5 이하 VT와 붙으면 이 비트를 받을 수 있으니, 이 비트가 서 있으면 실패로 처리한다.
 
 VT가 지원하지 않는 오브젝트로 명령을 보내도 0이 아닌 오류 코드가 돌아온다. 이때 어느 비트를 세울지는 VT 설계에 달렸다. 표준이 드는 예는 Graphics Context 오브젝트(그림을 그리는 캔버스 오브젝트)를 지원하지 않는 VT에 그 오브젝트로 Change Background Colour를 보내는 경우다.
 
@@ -142,10 +127,10 @@ VT가 지원하지 않는 오브젝트로 명령을 보내도 0이 아닌 오류
 
 ## 3. 기다림과 재전송
 
-명령을 보냈는데 응답이 오지 않으면 언제까지 기다리고, 다시 보내도 되는가? 이 절은 그 규칙을 Working Set이 보내는 명령과 VT가 먼저 보내는 활성화 메시지로 나눠 본다.
+명령을 보냈는데 응답이 오지 않으면 언제까지 기다리고, 다시 보내도 될까? 답은 Working Set이 보내는 명령과 VT가 먼저 보내는 활성화 메시지에서 서로 다르다.
 
-![Working Set 명령은 응답을 받은 뒤 다음 명령을 보내고 1.5 s 동안 응답이 없으면 다음 명령을 허용하는 반면, v6 활성화 메시지는 200 ms 안에 응답해야 하고 300 ms 동안 없으면 같은 TAN으로 최대 3회 재시도한 뒤 unexpected shutdown으로 처리하는 흐름을 나란히 비교한 그림](/images/study-isobus/17-response-timing-light.png)
-![Working Set 명령은 응답을 받은 뒤 다음 명령을 보내고 1.5 s 동안 응답이 없으면 다음 명령을 허용하는 반면, v6 활성화 메시지는 200 ms 안에 응답해야 하고 300 ms 동안 없으면 같은 TAN으로 최대 3회 재시도한 뒤 unexpected shutdown으로 처리하는 흐름을 나란히 비교한 그림](/images/study-isobus/17-response-timing-dark.png)
+![명령은 1.5 s, 활성화 메시지는 300 ms까지 응답을 기다린 뒤 다음으로 넘어가는 두 시간 규칙의 비교](/images/study-isobus/17-response-timing-light.png)
+![명령은 1.5 s, 활성화 메시지는 300 ms까지 응답을 기다린 뒤 다음으로 넘어가는 두 시간 규칙의 비교](/images/study-isobus/17-response-timing-dark.png)
 
 그림 왼쪽 패널은 Working Set이 보내는 명령, 오른쪽 패널은 VT가 먼저 보내는 활성화 메시지다.
 
@@ -155,9 +140,9 @@ VT가 지원하지 않는 오브젝트로 명령을 보내도 0이 아닌 오류
 
 VT 쪽 설계 권고도 있다. VT가 응답 생성을 화면 갱신과 묶어 두면 그리기가 느릴 때 Working Set에서 응답 타임아웃이 난다. 그래서 둘을 분리(decouple)할 수 있는데, 그러면 Working Set이 응답을 받은 시점과 화면에 실제로 반영된 시점이 어긋날 수 있다. 화면 반영 완료를 확실히 알아야 하는 경우를 위해 Lock/Unlock Mask(7절)가 있다.
 
-반대 방향인 활성화 메시지의 규칙은 [36장](/study/isobus/36-vt-commands-basics)에서 본 대로다. v6 조합에서는 200 ms 안에 응답해야 하고, 300 ms 안에 응답이 없으면 VT가 같은 데이터·같은 TAN으로 최대 3회 재시도한다. 두 규칙의 차이를 그림 하나로 비교하면 위와 같고, 표로 정리하면 다음과 같다.
+반대 방향인 활성화 메시지의 규칙은 [36장](/study/isobus/36-vt-commands-basics)에서 본 대로다. 버전 6 조합에서는 200 ms 안에 응답해야 하고, 300 ms 안에 응답이 없으면 VT가 같은 데이터·같은 TAN으로 최대 3회 재시도한다. 두 규칙의 차이를 그림 하나로 비교하면 위와 같고, 표로 정리하면 다음과 같다.
 
-| 구분 | Working Set이 보내는 명령 | VT가 보내는 활성화 메시지(v6 이상) |
+| 견줄 점 | Working Set이 보내는 명령 | VT가 보내는 활성화 메시지(버전 6 이상) |
 |---|---|---|
 | 응답 대기 | 1.5 s 동안 응답이 없으면 다음 명령을 보낼 수 있다 | 200 ms 안에 응답해야 한다 |
 | 재전송 | 보내는 쪽 재량, 보통 3회 이하 | 300 ms 동안 응답이 없으면 같은 데이터·같은 TAN으로 최대 3회 |
@@ -167,15 +152,11 @@ VT 쪽 설계 권고도 있다. VT가 응답 생성을 화면 갱신과 묶어 �
 
 ## 4. 응답 목적지와 VT의 busy 표시 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
-이 절은 두 가지를 본다. 명령을 member가 보냈을 때 응답이 누구에게 가는지, 그리고 VT가 느릴 때 그 이유를 어디서 읽는지다.
+명령을 멤버가 보냈을 때 응답은 누구에게 갈까? 그리고 VT가 느릴 때 그 이유는 어디서 읽을까?
 
 ### 응답은 누구에게 가는가: 버전 조합별 목적지
 
-명령은 Working Set member도 보낼 수 있다. 그러면 응답은 명령을 보낸 member에게 가야 할까, Master에게 가야 할까? 표준은 이를 Working Set 버전과 VT 버전의 조합으로 정한다. Working Set 버전은 Working Set Maintenance message로, VT 버전은 Get Memory response로 알린다([29장](/study/isobus/29-vt-basics) 참고).
+명령은 Working Set 멤버도 보낼 수 있다. 그러면 응답은 명령을 보낸 멤버에게 가야 할까, Master에게 가야 할까? 표준은 이를 Working Set 버전과 VT 버전의 조합으로 정한다. Working Set 버전은 Working Set Maintenance message로, VT 버전은 Get Memory response로 알린다([29장](/study/isobus/29-vt-basics) 참고).
 
 아래 표의 CF(Control Function)는 버스에서 주소 하나를 가진 기능 단위, 곧 명령을 보낸 ECU다.
 
@@ -186,15 +167,15 @@ VT 쪽 설계 권고도 있다. VT가 응답 생성을 화면 갱신과 묶어 �
 | 3 | 4 이상 | 3 이하 | Working Set Master |
 | 4 | 4 이상 | 4 이상 | 명령을 보낸 CF(originator) |
 
-![응답 목적지 비교: 구성 1~3에서는 member가 보낸 명령의 응답이 Master 주소로 가서 member가 엿들어야 하고, Working Set과 VT가 모두 버전 4 이상인 구성 4에서는 응답이 명령을 보낸 member에게 바로 간다](/images/study-isobus/37-response-destination-light.png)
-![응답 목적지 비교: 구성 1~3에서는 member가 보낸 명령의 응답이 Master 주소로 가서 member가 엿들어야 하고, Working Set과 VT가 모두 버전 4 이상인 구성 4에서는 응답이 명령을 보낸 member에게 바로 간다](/images/study-isobus/37-response-destination-dark.png)
+![멤버가 보낸 명령의 응답이 버전 조합에 따라 마스터에게 가거나 멤버에게 바로 가는 비교](/images/study-isobus/37-response-destination-light.png)
+![멤버가 보낸 명령의 응답이 버전 조합에 따라 마스터에게 가거나 멤버에게 바로 가는 비교](/images/study-isobus/37-response-destination-dark.png)
 
-구성 1~3에서는 member가 Master 앞으로 가는 목적지 지정 VT 메시지를 전부 엿들어야 자기 명령의 응답을 찾을 수 있다. Master는 member가 보낸 명령의 응답을 요청한 적 없이 받게 되고, 자기 명령과 짝을 맞출 수 없다. 둘 다 4 이상인 구성 4에서야 응답이 보낸 노드로 바로 가고, TP로 오는 응답(예: Get Supported WideChars response)도 쓸 수 있다. TP(Transport Protocol)는 8바이트보다 긴 데이터를 여러 프레임으로 나눠 보내는 방법이다([15장](/study/isobus/15-tp-bam-cmdt)).
+구성 1~3에서는 멤버가 Master 앞으로 가는 목적지 지정 VT 메시지를 전부 엿들어야 자기 명령의 응답을 찾을 수 있다. Master는 멤버가 보낸 명령의 응답을 요청한 적 없이 받게 되고, 자기 명령과 짝을 맞출 수 없다. 둘 다 4 이상인 구성 4에서야 응답이 보낸 노드로 바로 가고, TP로 오는 응답(예: Get Supported WideChars response)도 쓸 수 있다. TP(Transport Protocol)는 8바이트보다 긴 데이터를 여러 프레임으로 나눠 보내는 방법이다([15장](/study/isobus/15-tp-bam-cmdt)).
 
-반면 운전자 입력은 버전과 무관하게 항상 Master로 간다. 입력 필드에 들어온 값은 언제나 Working Set Master로 전송되고, 활성화 메시지도 Master에게 간다. Master 전용 명령을 member가 보내면 VT는 Acknowledgement:NACK로 응답한다. NACK는 "요청을 처리할 수 없다"는 J1939 공통 부정 응답이다([10장](/study/isobus/10-j1939-request-ack)).
+반면 운전자 입력은 버전과 무관하게 항상 Master로 간다. 입력 필드에 들어온 값은 언제나 Working Set Master로 전송되고, 활성화 메시지도 Master에게 간다. Master 전용 명령을 멤버가 보내면 VT는 Acknowledgement:NACK로 응답한다. NACK는 "요청을 처리할 수 없다"는 J1939 공통 부정 응답이다([10장](/study/isobus/10-j1939-request-ack)).
 
 ::: tip SIL 에뮬레이터에서 확인할 점
-SIL(Software-in-the-Loop)은 실제 장비 대신 소프트웨어로 상대 장치를 흉내 내 시험하는 방식이다. VT Server를 에뮬레이션할 때는 응답을 보내기 전에 "이 Working Set의 Maintenance 버전"과 "내가 Get Memory response로 알린 버전"을 함께 보고 목적지를 정해야 한다. 구성 4만 구현해 두면 v3 이하 Working Set의 가정이 깨진다. 그런 Working Set의 member는 Master 주소로 오는 응답을 엿듣도록 만들어졌으므로, 응답을 member 주소로 보내면 그 경로로 응답을 찾지 못할 수 있다.
+SIL(Software-in-the-Loop)은 실제 장비 대신 소프트웨어로 상대 장치를 흉내 내 시험하는 방식이다. VT Server를 에뮬레이션할 때는 응답을 보내기 전에 "이 Working Set의 Maintenance 버전"과 "내가 Get Memory response로 알린 버전"을 함께 보고 목적지를 정해야 한다. 구성 4만 구현해 두면 버전 3 이하 Working Set의 가정이 깨진다. 그런 Working Set의 멤버는 Master 주소로 오는 응답을 엿듣도록 만들어졌으므로, 응답을 멤버 주소로 보내면 그 경로로 응답을 찾지 못할 수 있다.
 :::
 
 ### VT Status의 busy 표시
@@ -207,8 +188,8 @@ VT가 지금 무엇을 하고 있는지는 VT Status message의 Byte 7(busy code
 | Bit 1 | 비휘발성 메모리에 저장 중 | |
 | Bit 2 | 명령 실행 중 | |
 | Bit 3 | Macro 실행 중 | |
-| Bit 4 | 오브젝트 풀 파싱 중 | v3 |
-| Bit 6 | Auxiliary controls learn mode 활성 | v3 |
+| Bit 4 | 오브젝트 풀 파싱 중 | 버전 3 |
+| Bit 6 | Auxiliary controls learn mode 활성 | 버전 3 |
 | Bit 7 | 메모리 부족 | |
 
 Byte 8에는 지금 실행 중인 명령의 function 코드가 실린다. 이 값은 Bit 2나 Bit 3이 서 있을 때만 유효하고, 실행 중인 것이 없으면 `FF`다. 예를 들어 `FE 81 01 00 10 00 04 A8`은 "SA(소스 주소, 메시지를 보낸 ECU의 주소) `0x81`의 Working Set이 VT를 소유하고, Data Mask `0x0001`과 Soft Key Mask `0x0010`이 보이며, 지금 Change Numeric Value(`A8`)를 실행 중"이라는 뜻이다. 바이트별로 읽으면 다음과 같다.
@@ -230,14 +211,14 @@ Bit 6만 즉시 전송 조건에 들어간 이유는 표준에 적혀 있지 않
 
 ## 5. 화면 갱신의 원칙
 
-이 절은 명령을 얼마나 자주, 어떤 방식으로 보내야 하는지에 대한 권고를 본다. 결론은 보이는 변화가 있을 때만 보내고, 오브젝트는 같은 타입으로만 바꾸며, 지울 때는 풀 전체를 지운다는 것이다.
+명령은 화면에 보이는 변화가 있을 때만 보내는 것이 좋다. 오브젝트는 같은 타입으로만 바꾸고, 지울 때는 풀 전체를 지운다.
 
 CAN 대역폭과 VT의 처리 능력은 모든 Working Set이 나눠 쓰는 자원이다. 그래서 표준은 다음을 권고한다(should).
 
-- active Working Set, 또는 inactive지만 보이는 Working Set은 운전자에게 보이는 변화가 있을 때만 명령을 보낸다.
-- 표시 중인 Data Mask·Soft Key Mask가 없는 inactive Working Set은 갱신 빈도를 줄이거나 갱신을 멈춘다.
+- 활성 Working Set, 또는 비활성이지만 보이는 Working Set은 운전자에게 보이는 변화가 있을 때만 명령을 보낸다.
+- 표시 중인 Data Mask·Soft Key Mask가 없는 비활성 Working Set은 갱신 빈도를 줄이거나 갱신을 멈춘다.
 
-active Working Set은 지금 VT 주 화면을 차지한 Working Set이고, 나머지는 inactive다. inactive라도 User-Layout 창([34장](/study/isobus/34-vt-layout-color))처럼 화면 한쪽에 보일 수 있다.
+활성 Working Set은 지금 VT 주 화면을 차지한 Working Set이고, 나머지는 비활성이다. 비활성이라도 User-Layout 창([34장](/study/isobus/34-vt-layout-color))처럼 화면 한쪽에 보일 수 있다.
 
 [36장](/study/isobus/36-vt-commands-basics) 5절 그림의 "100 ms 주기 갱신"은 예시일 뿐이고, 값이 바뀌지 않았으면 보내지 않는 편이 권고에 맞다. 그 밖의 규칙은 다음과 같다.
 
@@ -250,7 +231,7 @@ active Working Set은 지금 VT 주 화면을 차지한 Working Set이고, 나�
 
 ## 6. 자주 쓰는 명령을 바이트로 읽기
 
-이제 명령 하나하나로 내려간다. 이 절은 Working Set 프로그램에서 가장 자주 쓰는 명령을 골라 바이트로 조립하고 응답을 읽는다. 나머지 명령은 7절에서 기능별로 정리한다.
+이제 명령 하나하나로 내려간다. Working Set 프로그램에서 가장 자주 쓰는 명령을 골라 바이트로 조립하고 응답을 읽어 보자. 나머지 명령은 7절에서 기능별로 정리한다.
 
 예시 Object ID는 [36장](/study/isobus/36-vt-commands-basics) 6절과 같은 풀(Working Set `0x0000`, Data Mask `0x0001`·`0x0002`, Output Number `0x000B`, Input Number `0x0028`)을 이어 쓴다. 모든 명령은 ECU→VT(PGN 59136(0xE700)), 응답은 VT→ECU(PGN 58880(0xE600))이다.
 
@@ -269,10 +250,10 @@ Byte 5~8 값 크기는 대상 타입에 따라 다르다. 리틀 엔디언이고
 
 | 값 크기 | 대상 오브젝트 |
 |---|---|
-| 1바이트 | Input Boolean(TRUE/FALSE), Input List·Output List(v4부터)·Animation(v5부터)의 리스트 인덱스 |
-| 2바이트 | Output Meter, Output Linear Bar Graph, Output Arched Bar Graph(정수), Object Pointer·Scaled Graphic(v6부터)의 Object ID |
+| 1바이트 | Input Boolean(TRUE/FALSE), Input List·Output List(버전 4부터)·Animation(버전 5부터)의 리스트 인덱스 |
+| 2바이트 | Output Meter, Output Linear Bar Graph, Output Arched Bar Graph(정수), Object Pointer·Scaled Graphic(버전 6부터)의 Object ID |
 | 4바이트 | Input Number, Output Number, Number Variable(정수) |
-| 2 + 2바이트 | External Object Pointer(v5부터): Byte 5~6 External Reference NAME Object ID, Byte 7~8 참조 대상 Object ID |
+| 2 + 2바이트 | External Object Pointer(버전 5부터): Byte 5~6 External Reference NAME Object ID, Byte 7~8 참조 대상 Object ID |
 
 예를 들어 Output Number `0x000B`에 150을 쓰는 4바이트 예는 `A8 0B 00 FF 96 00 00 00`이다. 1바이트 오브젝트인 Input List(예: `0x0030`)의 선택을 인덱스 2로 바꾸면 Byte 5에만 `02`를 넣어 `A8 30 00 FF 02 00 00 00`이 된다.
 
@@ -306,7 +287,7 @@ Byte 5~8 값 크기는 대상 타입에 따라 다르다. 리틀 엔디언이고
 
 <strong>Change Active Mask(`AD`)</strong>의 바이트는 [36장](/study/isobus/36-vt-commands-basics) 6절에서 봤다. 명령 `AD 00 00 02 00 FF FF FF`는 Byte 2~3에 Working Set 오브젝트 `0x0000`, Byte 4~5에 새 마스크 `0x0002`를 싣는다. 응답 `AD 02 00 00 FF FF FF FF`에는 Working Set Object ID가 반향되지 않고, Byte 2~3에 <strong>새 Active Mask ID</strong>가 실린다는 점만 기억하면 된다. 오류 코드는 Byte 4다.
 
-inactive Working Set도 이 명령으로 자기 active mask를 바꿀 수 있다. 다음에 보이게 될 때 알맞은 마스크가 뜨게 하려는 것이다. Macro 안에서 실행하면 Change Active Mask response는 없지만, 화면이 바뀌므로 VT Status message는 나간다.
+비활성 Working Set도 이 명령으로 자기 활성 마스크를 바꿀 수 있다. 다음에 보이게 될 때 알맞은 마스크가 뜨게 하려는 것이다. Macro 안에서 실행하면 Change Active Mask response는 없지만, 화면이 바뀌므로 VT Status message는 나간다.
 
 <strong>Change Soft Key Mask(`AE`)</strong>는 Byte 2의 Mask Type(1 = Data, 2 = Alarm), Byte 3~4의 마스크 ID, Byte 5~6의 새 Soft Key Mask ID로 이뤄진다. `AE 01 01 00 10 00 FF FF`는 Data Mask `0x0001`의 Soft Key Mask를 `0x0010`으로 바꾼다. 한 바이트씩 읽으면 Byte 2 `01`(Data Mask), Byte 3~4 `01 00`(`0x0001`), Byte 5~6 `10 00`(`0x0010`), Byte 7~8 `FF FF`(예약)다.
 
@@ -326,35 +307,30 @@ inactive Working Set도 이 명령으로 자기 active mask를 바꿀 수 있다
 
 오류 Bit 0(누락된 child 참조)은 VT가 바로 보고해도 되고, Container가 실제로 보일 때까지 검사를 미뤘다가 VT Change Active Mask message로 보고해도 된다. Working Set은 두 경로를 모두 처리해야 한다. 이미 숨겨진 Container에 Hide를 다시 보내도 유효한 명령이므로 On Hide 매크로가 실행된다.
 
-<strong>Enable/Disable Object(`A1`)</strong>는 입력 필드와 Button, 그리고 Animation 오브젝트에 쓴다. Button의 enable/disable은 v4부터다. 바이트 배치는 Hide/Show와 같은 꼴이다. Byte 4가 0이면 Disable, 1이면 Enable이고, 응답의 오류 코드는 Byte 5다. 예를 들어 Input Number `0x0028`을 disable하는 명령은 `A1 28 00 00 FF FF FF FF`다.
+<strong>Enable/Disable Object(`A1`)</strong>는 입력 필드와 Button, 그리고 Animation 오브젝트에 쓴다. Button의 enable/disable은 버전 4부터다. 바이트 배치는 Hide/Show와 같은 꼴이다. Byte 4가 0이면 Disable, 1이면 Enable이고, 응답의 오류 코드는 Byte 5다. 예를 들어 Input Number `0x0028`을 disable하는 명령은 `A1 28 00 00 FF FF FF FF`다.
 
 이미 enabled인 오브젝트를 다시 enable해도 응답은 "no errors"이고 매크로도 실행된다. 응답 Byte 5 Bit 3(완료 불가)은 그 입력 오브젝트를 운전자가 지금 편집 중이라는 뜻이다. [38장](/study/isobus/38-vt-macro-input)의 입력 상태 기계에서 "Data input 중 포커스 오브젝트 disable"이 이 경우다.
-
-::: details 원문을 가진 독자를 위한 메모
-- 원문 표의 오타: F.5(Enable/Disable Object response) 표는 Byte 1을 "VT function = 160"으로 인쇄했다. 그러나 같은 표의 비트 값(`1010`/`0001`)과 Table A.5는 161(`0xA1`)이다. 160은 Hide/Show의 코드이므로 구현은 `0xA1`을 따른다.
-- 원문 F.22 표에서 Animation과 Scaled Graphic의 값 크기는 해당 오브젝트 정의와 대조해 읽어야 한다. Animation의 Value 속성은 1바이트 리스트 인덱스이고, Scaled Graphic의 Value 속성은 2바이트 Object ID다(B.25·B.28). 위 값 크기 표는 이 대조 결과를 따랐다.
-- 이 절의 근거 조항: Change Numeric Value는 F.22~F.23(Bit 1은 F.23 각주, 변수 규칙은 B.9.3과 4.6.11.3, 무효 값 거부는 4.6.22.1 EXAMPLE 3), Change String Value는 F.24~F.25(반대 방향 메시지는 H.18), Change Active Mask는 F.34~F.35(4.6.8, 4.6.11.4), Change Soft Key Mask는 F.36~F.37, Hide/Show Object는 F.2~F.3(Bit 0 보고 시점은 F.3 각주, 다시 숨김은 4.6.22.1 EXAMPLE 4), Enable/Disable Object는 F.4~F.5다.
-:::
 
 <small>근거: ISO 11783-6 F.2~F.5, F.22~F.25, F.34~F.37</small>
 
 ## 7. 명령 세부: 기능별로 묶어 보기 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 장 끝의 핵심 정리로 가도 된다.
-:::
-
-이 절은 6절에서 다루지 않은 명령의 바이트 배치·오류 비트·구현 함정을 기능별로 묶었다. 필요한 명령만 골라 읽으면 된다. 예시 Object ID와 바이트 표기 규칙은 6절과 같다.
+6절에서 다루지 않은 명령의 바이트 배치, 오류 비트, 구현 함정을 기능별로 묶었다. 필요한 명령만 골라 읽으면 된다. 예시 Object ID와 바이트 표기 규칙은 6절과 같다.
 
 ### 입력 포커스: Select Input Object, ESC
 
-<strong>Select Input Object(`A2`)</strong>는 Working Set이 포커스를 강제로 옮기는 명령이다. 설정 마법사처럼 운전자의 주의를 특정 필드로 끌 때 쓴다. 아래 표는 바이트마다 명령과 응답의 내용을 나란히 적었다.
+<strong>Select Input Object(`A2`)</strong>는 Working Set이 포커스를 강제로 옮기는 명령이다. 설정 마법사처럼 운전자의 주의를 특정 필드로 끌 때 쓴다.
 
-| 바이트 | 명령 | 응답 |
-|---|---|---|
-| 2, 3 | Object ID. NULL이면 포커스 제거(이때 Byte 4는 `FF`) | 반향 |
-| 4 | Option: `FF` = 포커스만 설정, `00` = 데이터 입력용으로 열기(v4부터. Button·Key에는 무효) | Response: 0 = 선택 안 됨(NULL이거나 오류), 1 = 선택됨, 2 = 편집용으로 열림(v4부터) |
-| 5 | Reserved `FF` | 오류: Bit 0 disabled, Bit 1 Invalid Object ID, Bit 2 활성 마스크에 없거나 숨긴 Container 안, Bit 3 다른 필드 입력 중이거나 Button·Soft Key가 눌린 채 유지 중, Bit 4 기타, Bit 5 Invalid Option(v4부터) |
+명령은 Byte 2~3에 Object ID를 싣는다. NULL이면 포커스를 없애라는 뜻이고, 이때 Byte 4는 `FF`다. Byte 4는 포커스를 어떻게 줄지 고른다. `FF`면 포커스만 주고, `00`이면 데이터를 입력할 수 있게 연다(버전 4부터. Button과 Key에는 쓸 수 없다). Byte 5는 예약이라 `FF`다.
+
+응답의 Byte 2~3은 명령의 것을 그대로 돌려준다. Byte 4는 결과로, 0은 선택되지 않음(NULL이거나 오류), 1은 선택됨, 2는 편집용으로 열림(버전 4부터)이다. Byte 5는 오류 비트다.
+
+- Bit 0: 오브젝트가 disabled다
+- Bit 1: Object ID가 잘못됐다
+- Bit 2: 활성 마스크에 없거나, 숨긴 Container 안에 있다
+- Bit 3: 다른 필드를 입력하는 중이거나, Button이나 Soft Key가 눌린 채로 있다
+- Bit 4: 그 밖의 오류
+- Bit 5: Option이 잘못됐다(버전 4부터)
 
 Input Number `0x0028`을 열려면 `A2 28 00 00 FF FF FF FF`를 보낸다. 성공하면 `A2 28 00 02 00 FF FF FF`(Byte 4 = 2, 열림)가 오고, 운전자가 다른 필드를 편집 중이면 `A2 28 00 00 08 FF FF FF`(Byte 5 Bit 3)가 온다. 구현에서 조심할 점은 세 가지다.
 
@@ -366,13 +342,20 @@ Input Number `0x0028`을 열려면 `A2 28 00 00 FF FF FF FF`를 보낸다. 성�
 
 ### 마스크 잠금: Lock/Unlock Mask
 
-<strong>Lock/Unlock Mask(`BD`, v4부터)</strong>는 여러 변경을 운전자에게 한 번에 보이게 하는 장치다. 잠근다고 그리기가 멈추는 것은 아니다. 잠금이 풀릴 때까지 변경이 화면에 드러나지 않을 뿐이다. 아래 표에서 unsolicited는 "요청받지 않은", 곧 Working Set이 보내지 않았는데 VT가 먼저 보내는 응답을 뜻한다.
+<strong>Lock/Unlock Mask(`BD`, 버전 4부터)</strong>는 여러 변경을 운전자에게 한 번에 보이게 하는 장치다. 잠근다고 그리기가 멈추는 것은 아니다. 잠금이 풀릴 때까지 변경이 화면에 드러나지 않을 뿐이다. 아래에서 unsolicited는 "요청받지 않은", 곧 Working Set이 보내지 않았는데 VT가 먼저 보내는 응답을 뜻한다.
 
-| 바이트 | 명령 | 응답 |
-|---|---|---|
-| 2 | 0 = Unlock, 1 = Lock | 반향 |
-| 3, 4 | 대상 Data Mask 또는 User-Layout Data Mask ID. 보이는 마스크와 다르면 실패 | (Byte 3) 오류: Bit 0 무시(보이는 마스크 없음·ID 불일치), Bit 1 이미 잠김, Bit 2 잠기지 않음, Bit 3 Alarm Mask 활성으로 Lock 거부, Bit 4 unsolicited 해제(타임아웃), Bit 5 unsolicited 해제(마스크 숨겨짐), Bit 6 unsolicited 해제(운전자 등), Bit 7 기타 |
-| 5, 6 | Lock timeout(ms), 0 = 무제한. Unlock에는 적용 안 됨 | |
+명령의 Byte 2는 0이면 Unlock, 1이면 Lock이다. Byte 3~4에는 대상 Data Mask나 User-Layout Data Mask의 ID를 적고, 지금 보이는 마스크와 다르면 실패한다. Byte 5~6은 잠금의 제한 시간(ms)이고 0이면 무제한이다. Unlock에는 적용되지 않는다.
+
+응답의 Byte 2는 명령의 것을 그대로 돌려주고, Byte 3이 오류 비트다.
+
+- Bit 0: 명령을 무시했다(보이는 마스크가 없거나 ID가 다름)
+- Bit 1: 이미 잠겨 있다
+- Bit 2: 잠겨 있지 않다
+- Bit 3: Alarm Mask가 활성이라 Lock을 거부했다
+- Bit 4: 제한 시간이 지나 VT가 풀었다(unsolicited)
+- Bit 5: 마스크가 숨겨져 VT가 풀었다(unsolicited)
+- Bit 6: 운전자의 조작 같은 까닭으로 VT가 풀었다(unsolicited)
+- Bit 7: 그 밖의 오류
 
 Data Mask `0x0001`을 500 ms 타임아웃으로 잠그려면 `BD 01 01 00 F4 01 FF FF`를 보낸다. Byte 2 `01`이 Lock, Byte 3~4 `01 00`이 Data Mask `0x0001`, Byte 5~6 `F4 01`이 `0x01F4`, 곧 500 ms다. 표준이 권하는 쓰임은 "잠금 → 변경 명령들 → 잠금 해제 → 응답 대기"다. 잠금 시간은 밀리초 단위로 짧게 유지하라고 권고한다. Output Polygon의 점을 여러 개 바꿀 때 매번 다시 그려지지 않게 하는 데도 쓴다.
 
@@ -399,11 +382,11 @@ VT는 반드시 음향 경보 수단을 갖춰야 한다. 단순 on/off 부저�
 - 연속음은 권고하지 않지만, 255회 × 65 535 ms로 약 278분 동안 울릴 수 있다. 더 길게 필요하면 끝나기 전에 명령을 다시 보낸다.
 - 한 번에 한 Working Set의 소리만 낼 수 있는 VT가 다른 Working Set의 소리를 내는 중이면 응답 Byte 2 Bit 0(Audio device busy)을 세운다. 여러 Working Set의 소리를 동시에 낼 수 있는("multisound") VT는 능력 한도까지 받는다.
 - 이 명령의 소리는 일반 메시지 처리 지연 이상으로 큐에 쌓이거나 늦춰지면 안 된다.
-- active Working Set과 무관하게 동작한다. inactive Working Set도 소리를 낼 수 있다.
+- 활성 Working Set과 무관하게 동작한다. 비활성 Working Set도 소리를 낼 수 있다.
 
 <strong>Set Audio Volume(`A4`)</strong>은 Byte 2에 운전자가 설정한 최대 음량 대비 퍼센트(0~100 %)를 싣는다. 50 %면 `A4 32 FF FF FF FF FF FF`이다. 보낸 Working Set의 이후 Control Audio Signal에 적용되고, 지금 울리는 소리에도 적용하는 것이 권고다(should). 지금 소리의 음량을 못 바꾸는 VT는 응답에 busy 비트를 세운다. 다른 Working Set의 음량과 Alarm Mask의 음량에는 영향을 주지 않는다.
 
-기본 음량은 v4 이하에서 정의되지 않았고, v5부터 운전자 설정 최대 음량의 100 %다. 표준이 요구하는 것은 아니지만, v4 이하 VT에서도 일정한 음량을 원하면 이 명령을 먼저 보내 두는 편이 안전하다. 응답 Bit 1(명령 미지원)은 v5부터 정의된다.
+기본 음량은 버전 4 이하에서 정의되지 않았고, 버전 5부터 운전자 설정 최대 음량의 100 %다. 표준이 요구하는 것은 아니지만, 버전 4 이하 VT에서도 일정한 음량을 원하면 이 명령을 먼저 보내 두는 편이 안전하다. 응답 Bit 1(명령 미지원)은 버전 5부터 정의된다.
 
 ### 위치·크기·색: Change Child Location/Position, Change Size, Change Background Colour, Change End Point
 
@@ -437,24 +420,19 @@ Data Mask `0x0001` 안의 `0x000B`를 오른쪽으로 10픽셀, 위로 5픽셀 �
 
 <strong>Change Priority(`B0`)</strong>는 Alarm Mask의 priority 속성(0 = High, 1 = Medium, 2 = Low)을 바꾼다. 받으면 VT는 활성 마스크 전체의 우선순위를 다시 평가하고, 그 결과로 화면이 다른 Working Set으로 넘어갈 수 있다. 응답 Byte 5 Bit 1은 Invalid priority다. 우선순위 규칙은 [39장](/study/isobus/39-vt-alarm-activation)에서 본다.
 
-<strong>Change List Item(`B1`)</strong>은 Input List, Output List(v4부터), Animation과 External Object Definition(v5부터)의 리스트 항목을 바꾼다. Byte 4가 0부터 시작하는 인덱스, Byte 5~6이 새 Object ID다. `FFFF`를 주면 그 자리를 빈 항목으로 만든다. Input List `0x0030`의 2번 항목을 `0x0045`로 바꾸면 `B1 30 00 02 45 00 FF FF`, 비우면 `B1 30 00 02 FF FF FF FF`다. 응답 오류는 Byte 7에 있다. Bit 0은 리스트 오브젝트 ID, Bit 1은 인덱스, Bit 2는 새 항목 ID가 잘못됐다는 뜻이다.
+<strong>Change List Item(`B1`)</strong>은 Input List, Output List(버전 4부터), Animation과 External Object Definition(버전 5부터)의 리스트 항목을 바꾼다. Byte 4가 0부터 시작하는 인덱스, Byte 5~6이 새 Object ID다. `FFFF`를 주면 그 자리를 빈 항목으로 만든다. Input List `0x0030`의 2번 항목을 `0x0045`로 바꾸면 `B1 30 00 02 45 00 FF FF`, 비우면 `B1 30 00 02 FF FF FF FF`다. 응답 오류는 Byte 7에 있다. Bit 0은 리스트 오브젝트 ID, Bit 1은 인덱스, Bit 2는 새 항목 ID가 잘못됐다는 뜻이다.
 
 ### 그 밖의 명령
 
-- <strong>Execute Macro(`BE`)·Execute Extended Macro(`BC`)</strong>: 매크로를 직접 실행한다. Execute Macro는 Byte 2 한 바이트에 Macro ID를 실으므로 ID 255 이하만 실행할 수 있다(`BE 32 FF FF FF FF FF FF`). v5의 Execute Extended Macro는 Byte 2~3에 2바이트 ID를 싣는다(`BC 2C 01 FF FF FF FF FF` = Macro 300). 응답 오류 비트는 Bit 0 = ID 없음, Bit 1 = Macro 오브젝트 아님, Bit 2 = 기타다. 매크로 규칙은 [38장](/study/isobus/38-vt-macro-input)에서 본다.
-- <strong>Change Object Label(`B5`, v4부터)</strong>: Byte 2~3은 라벨을 붙일 오브젝트, 4~5는 라벨 문자열(최대 32자)을 담은 String Variable(없으면 `FFFF`), 6은 Font type, 7~8은 라벨 그래픽으로 쓸 오브젝트(없으면 `FFFF`)다. Font type은 String Variable이 NULL이거나 WideString이면 무시된다. 그래픽은 Soft Key designator 크기로 잘린다. 응답 Byte 2의 Bit 0은 대상이 Object Label Reference List에 없음, Bit 3은 풀에 그 리스트 자체가 없음, Bit 5는 기타다.
-- <strong>Change Polygon Point(`B6`)·Change Polygon Scale(`B7`, v4부터)</strong>: Point는 0부터 세는 점 인덱스와 폴리곤 좌상단 기준 새 X·Y를 준다. Scale은 폭과 높이를 바꾸면서 모든 점을 32비트 부호 없는 정수 연산 `new_x = (old_x × new_width + old_width / 2) / old_width`로 다시 계산한다. 구현 간 결과를 맞추려고 표준이 식을 고정했다. 폭 100을 150으로 키우면 x = 33은 50, x = 67은 101이 된다. 정수 연산이라 키웠다 줄이기를 반복하면 반올림 오차가 점 좌표에 쌓인다. 표준에 적힌 권고는 아니지만, 원래 크기로 정확히 돌아가야 하면 Change Polygon Point로 원래 점을 다시 넣는 편이 안전하다.
-- <strong>Graphics Context(`B8`, v4부터)</strong>: Byte 2~3이 Graphics Context 오브젝트, Byte 4가 서브커맨드 ID, Byte 5부터 파라미터다. 8바이트보다 길면 TP로, 짧으면 `FF`로 채운다. 커서에서 (+40, −20) 떨어진 점까지 선을 긋는 Draw Line(서브커맨드 9)은 `B8 50 00 09 28 00 EC FF`다. 응답 Byte 5의 Bit 3은 "서브커맨드가 무효한 결과를 낸다"는 뜻이다. 서브커맨드 21종 목록은 [ISO 11783-6 부록](/study/isobus/appendix-iso-part06)에 있다.
-- <strong>Get Attribute Value(`B9`, v4부터)</strong>: 명령이 아니라 질의 메시지라 Macro에서 쓸 수 없다. `B9 0B 00 08 FF FF FF FF`(Output Number의 Scale 요청)를 보내면, 성공 응답의 Byte 5~8에 현재 값이 온다. 오류 응답은 형식이 바뀐다. Byte 2~3이 `FFFF`가 되고 Object ID는 Byte 5~6으로, 오류는 Byte 7로 옮겨 간다. 없는 AID `0x20`을 물으면 `B9 FF FF 20 0B 00 02 FF`(Bit 1 Invalid Attribute ID)가 온다. 그래서 이 응답의 파서는 Byte 2~3이 `FFFF`인지부터 확인해야 한다.
-- <strong>Select Colour Map or Palette(`BA`, v4부터)</strong>: Byte 2~3에 Colour Map(v6부터 Colour Palette도 가능) Object ID를 주고, `FFFF`면 기본 색 매핑(표준 팔레트, [34장](/study/isobus/34-vt-layout-color))으로 돌아간다. 보낸 Working Set의 <strong>모든 표시</strong>에 적용되며, 다른 Working Set 화면에 나타나는 자기 오브젝트(예: Auxiliary Control Designator로 표시되는 AUX 오브젝트)도 포함된다. 실행에 오래 걸릴 수 있다고 표준이 명시한다.
-- <strong>Select Active Working Set(`90`, v6부터)</strong>: <strong>현재 active Working Set</strong>만 보낼 수 있고, 다른 Working Set Master의 NAME(ECU마다 고유한 64비트 이름, [12장](/study/isobus/12-j1939-address-name))을 Byte 2~9에 실어 그쪽으로 화면을 넘긴다. 대상의 Selectable 속성이 0이어도 active mask가 Data Mask면 활성화할 수 있다. 메시지가 가는 사이에 active Working Set이 바뀔 수 있으므로 반드시 응답으로 성공 여부를 확인해야 한다. 응답 Byte 2의 Bit 0은 active Working Set이 보낸 것이 아님, Bit 1은 현재 active mask가 Alarm Mask, Bit 2는 NAME이 WSM(Working Set Master)이 아님, Bit 3은 그 WSM의 풀이 없음, Bit 4는 active Data Mask 없음, Bit 7은 기타다. 오류 비트가 하나라도 서면 화면은 바뀌지 않는다. 명령은 Byte 1과 NAME 8바이트를 합쳐 9바이트라 한 CAN 프레임에 들어가지 않는다. 그래서 Change Child Position처럼 TP로 보내야 한다고 보는 것이 자연스럽지만, 표준 표의 길이 표기가 이와 어긋나 확인이 필요하다(아래 메모). 응답은 8바이트다.
+- <strong>Execute Macro(`BE`)·Execute Extended Macro(`BC`)</strong>: 매크로를 직접 실행한다. Execute Macro는 Byte 2 한 바이트에 Macro ID를 실으므로 ID 255 이하만 실행할 수 있다(`BE 32 FF FF FF FF FF FF`). 버전 5의 Execute Extended Macro는 Byte 2~3에 2바이트 ID를 싣는다(`BC 2C 01 FF FF FF FF FF` = Macro 300). 응답 오류 비트는 Bit 0 = ID 없음, Bit 1 = Macro 오브젝트 아님, Bit 2 = 기타다. 매크로 규칙은 [38장](/study/isobus/38-vt-macro-input)에서 본다.
+- <strong>Change Object Label(`B5`, 버전 4부터)</strong>: Byte 2~3은 라벨을 붙일 오브젝트, 4~5는 라벨 문자열(최대 32자)을 담은 String Variable(없으면 `FFFF`), 6은 Font type, 7~8은 라벨 그래픽으로 쓸 오브젝트(없으면 `FFFF`)다. Font type은 String Variable이 NULL이거나 WideString이면 무시된다. 그래픽은 Soft Key designator 크기로 잘린다. 응답 Byte 2의 Bit 0은 대상이 Object Label Reference List에 없음, Bit 3은 풀에 그 리스트 자체가 없음, Bit 5는 기타다.
+- <strong>Change Polygon Point(`B6`)·Change Polygon Scale(`B7`, 버전 4부터)</strong>: Point는 0부터 세는 점 인덱스와 폴리곤 좌상단 기준 새 X·Y를 준다. Scale은 폭과 높이를 바꾸면서 모든 점을 32비트 부호 없는 정수 연산 `new_x = (old_x × new_width + old_width / 2) / old_width`로 다시 계산한다. 구현 간 결과를 맞추려고 표준이 식을 고정했다. 폭 100을 150으로 키우면 x = 33은 50, x = 67은 101이 된다. 정수 연산이라 키웠다 줄이기를 반복하면 반올림 오차가 점 좌표에 쌓인다. 표준에 적힌 권고는 아니지만, 원래 크기로 정확히 돌아가야 하면 Change Polygon Point로 원래 점을 다시 넣는 편이 안전하다.
+- <strong>Graphics Context(`B8`, 버전 4부터)</strong>: Byte 2~3이 Graphics Context 오브젝트, Byte 4가 서브커맨드 ID, Byte 5부터 파라미터다. 8바이트보다 길면 TP로, 짧으면 `FF`로 채운다. 커서에서 (+40, −20) 떨어진 점까지 선을 긋는 Draw Line(서브커맨드 9)은 `B8 50 00 09 28 00 EC FF`다. 응답 Byte 5의 Bit 3은 "서브커맨드가 무효한 결과를 낸다"는 뜻이다. 서브커맨드 21종 목록은 [Part 6 명령 부록](/study/isobus/appendix-iso-part06-commands)에 있다.
+- <strong>Get Attribute Value(`B9`, 버전 4부터)</strong>: 명령이 아니라 질의 메시지라 Macro에서 쓸 수 없다. `B9 0B 00 08 FF FF FF FF`(Output Number의 Scale 요청)를 보내면, 성공 응답의 Byte 5~8에 현재 값이 온다. 오류 응답은 형식이 바뀐다. Byte 2~3이 `FFFF`가 되고 Object ID는 Byte 5~6으로, 오류는 Byte 7로 옮겨 간다. 없는 AID `0x20`을 물으면 `B9 FF FF 20 0B 00 02 FF`(Bit 1 Invalid Attribute ID)가 온다. 그래서 이 응답의 파서는 Byte 2~3이 `FFFF`인지부터 확인해야 한다.
+- <strong>Select Colour Map or Palette(`BA`, 버전 4부터)</strong>: Byte 2~3에 Colour Map(버전 6부터 Colour Palette도 가능) Object ID를 주고, `FFFF`면 기본 색 매핑(표준 팔레트, [34장](/study/isobus/34-vt-layout-color))으로 돌아간다. 보낸 Working Set의 <strong>모든 표시</strong>에 적용되며, 다른 Working Set 화면에 나타나는 자기 오브젝트(예: Auxiliary Control Designator로 표시되는 AUX 오브젝트)도 포함된다. 실행에 오래 걸릴 수 있다고 표준이 명시한다.
+- <strong>Select Active Working Set(`90`, 버전 6부터)</strong>: <strong>현재 활성 Working Set</strong>만 보낼 수 있고, 다른 Working Set Master의 NAME(ECU마다 고유한 64비트 이름, [12장](/study/isobus/12-j1939-address-name))을 Byte 2~9에 실어 그쪽으로 화면을 넘긴다. 대상의 Selectable 속성이 0이어도 활성 마스크가 Data Mask면 활성화할 수 있다. 메시지가 가는 사이에 활성 Working Set이 바뀔 수 있으므로 반드시 응답으로 성공 여부를 확인해야 한다. 응답 Byte 2의 Bit 0은 활성 Working Set이 보낸 것이 아님, Bit 1은 현재 활성 마스크가 Alarm Mask, Bit 2는 NAME이 WSM(Working Set Master)이 아님, Bit 3은 그 WSM의 풀이 없음, Bit 4는 활성 Data Mask 없음, Bit 7은 기타다. 오류 비트가 하나라도 서면 화면은 바뀌지 않는다. 명령은 Byte 1과 NAME 8바이트를 합쳐 9바이트라 한 CAN 프레임에 들어가지 않는다. 그래서 Change Child Position처럼 TP로 보내야 한다고 보는 것이 자연스럽지만, 표준 표의 길이 표기가 이와 어긋나 확인이 필요하다(아래 메모). 응답은 8바이트다.
 - <strong>Delete Object Pool(`B2`)</strong>: 휘발성 메모리의 풀 전체를 지운다. Macro에서 쓸 수 없다. 비휘발성 메모리에 저장한 버전은 Delete Version으로 지운다([31장](/study/isobus/31-vt-connection)).
-- <strong>Identify VT(`BB`, v4부터)</strong>: 보통 전역 주소로 보낸다. 받은 VT는 Alarm Mask가 활성이 아닐 때만 3초 동안 VT Number(function instance + 1, 1~32)를 화면에 띄운다. 응답은 목적지 지정으로 받았을 때만 보낸다. Macro에서 쓸 수 없다. 기술 데이터 메시지는 [30장](/study/isobus/30-vt-display-technical-data)에서, VT Number는 [31장](/study/isobus/31-vt-connection)에서 다룬다.
-
-::: details 원문을 가진 독자를 위한 메모
-- 원문 표기 불일치(Select Active Working Set의 길이): F.64 표는 Data length를 "8 bytes"로 적었다. 그런데 Byte 1(function)과 Byte 2~9(NAME 8바이트)를 합치면 9바이트다. 한 CAN 프레임에 들어가지 않으므로 Change Child Position처럼 TP로 보내야 한다고 읽는 것이 자연스럽다(확인 필요). 응답은 8바이트다.
-- 이 절의 근거 조항: Select Input Object F.6~F.7(쓰임은 4.6.17, 값 불변은 F.6 NOTE 1, 통지 없음은 H.8 NOTE 1, 화면 밖 선택은 F.7 NOTE), ESC F.8~F.9(Macro 불가는 Table A.5), Lock/Unlock Mask F.46~F.47(Polygon 용도는 F.52 NOTE 2), 음향 수단 4.3과 Get Hardware D.9, Control Audio Signal F.10~F.11, Set Audio Volume F.12~F.13, Change Child Location F.14~F.15, Change Child Position F.16~F.17, Change Size F.18~F.19, Change Background Colour F.20~F.21(표준 팔레트 A.3), Change End Point F.26~F.27, Font·Line·Fill Attributes F.28~F.33(4.6.11.2), Change Attribute F.38~F.39(읽기 전용 표기 A.1.2), Change Priority F.40~F.41, Change List Item F.42~F.43, Delete Object Pool F.44~F.45(Delete Version E.8), Execute Macro F.48~F.49, Change Object Label F.50~F.51, Change Polygon Point·Scale F.52~F.55(식은 F.54), Graphics Context F.56~F.57, Get Attribute Value F.58~F.59, Select Colour Map or Palette F.60~F.61, Execute Extended Macro F.62~F.63, Select Active Working Set F.64~F.65, Identify VT D.18.
-:::
+- <strong>Identify VT(`BB`, 버전 4부터)</strong>: 보통 전역 주소로 보낸다. 받은 VT는 Alarm Mask가 활성이 아닐 때만 3초 동안 VT Number(function instance + 1, 1~32)를 화면에 띄운다. 응답은 목적지 지정으로 받았을 때만 보낸다. Macro에서 쓸 수 없다. 기술 데이터 메시지는 [30장](/study/isobus/30-vt-display-technical-data)에서, VT Number는 [31장](/study/isobus/31-vt-connection)에서 다룬다.
 
 아래 코드는 이 장에서 다룬 오류 코드 해석과 명령 조립을 파이썬으로 검산한다. `ERR` 표는 2절의 오류 바이트 위치 표를 코드로 옮긴 것이고, `decode_error()`는 응답의 function 코드로 오류 바이트를 찾아 켜진 비트의 이름을 돌려준다. 주석 괄호 속의 영문자·숫자 번호는 표준 문서의 절 번호라서 몰라도 코드를 읽는 데 지장이 없다.
 
@@ -538,7 +516,7 @@ print("block A: OK")
 - VT 메시지는 첫 바이트(VT function 코드)와 PGN을 함께 봐야 정체를 안다. 명령과 그 응답은 같은 코드를 쓴다.
 - 응답은 받은 명령을 비춘다. 성공 여부는 반향된 값이 아니라 오류 코드로 판단하고, 오류 바이트의 위치와 "기타 오류" 비트는 명령마다 다르다.
 - 명령은 응답을 받은 뒤 다음 것을 보내고, 1.5 s 동안 응답이 없으면 다음 명령을 보낼 수 있다. 상대 이동처럼 누적되는 명령은 재전송을 조심한다.
-- 응답은 Working Set과 VT가 모두 v4 이상일 때만 명령을 보낸 CF로 가고, 다른 조합에서는 Master로 간다. 운전자 입력은 언제나 Master로 간다.
+- 응답은 Working Set과 VT가 모두 버전 4 이상일 때만 명령을 보낸 CF로 가고, 다른 조합에서는 Master로 간다. 운전자 입력은 언제나 Master로 간다.
 - 보이는 변화가 있을 때만 명령을 보내고, 오브젝트 교체는 같은 타입으로만, 삭제는 풀 전체로만 한다.
 - Change String Value 응답과 Get Attribute Value의 오류 응답은 Object ID 자리가 옮겨 가므로 따로 파싱한다.
 :::
@@ -547,14 +525,14 @@ print("block A: OK")
 1. PGN `0xE600`에 실린 프레임 `A8 0B 00 00 78 00 00 00`을 받았다. 무슨 프레임이고, 명령은 성공했는가?
 2. 응답에 실린 값이 보낸 명령의 값과 같다. 오브젝트가 그 값으로 바뀌었다고 봐도 되는가?
 3. Change Child Location 명령의 응답이 1.5 s 동안 오지 않았다. 같은 명령을 그대로 다시 보내도 괜찮은가?
-4. (심화) Working Set 버전 3인 작업기의 member가 버전 4 VT에 명령을 보냈다. 응답은 누구에게 가는가? member는 응답을 어떻게 찾아야 하는가?
+4. (심화) Working Set 버전 3인 작업기의 멤버가 버전 4 VT에 명령을 보냈다. 응답은 누구에게 가는가? 멤버는 응답을 어떻게 찾아야 하는가?
 5. (디코딩) Change String Value를 보냈더니 VT에서 `B3 FF FF 14 00 04 FF FF`가 돌아왔다. 어느 오브젝트에서 무엇이 실패했는가? Working Set은 무엇을 고쳐야 하는가?
 
 **답 가이드**
 1. Byte 1이 `A8`이고 VT→ECU 방향이므로 Change Numeric Value 명령에 대한 VT의 응답이다. 오류 바이트(Byte 4)가 `00`이므로 성공이다. Object ID `0x000B`와 값 120(`78 00 00 00`)은 보낸 명령의 반향이다.
 2. 아니다. 응답은 받은 명령을 비출 뿐 오브젝트의 현재 상태를 알려 주지 않는다. 오류 코드가 0일 때만 반영된 것으로 본다. 지금 값이 필요하면 Get Attribute Value로 묻는다.
 3. 조심해야 한다. 응답만 늦었고 첫 명령이 이미 처리됐다면, 상대 이동이 두 번 적용되어 두 번 움직인다. 정확한 위치가 필요하면 절대 좌표를 쓰는 Change Child Position을 쓴다.
-4. 구성 2(Working Set 3 이하, VT 4 이상)이므로 응답은 Working Set Master로 간다. member는 Master 주소로 가는 목적지 지정 VT 메시지를 엿들어 자기 명령의 응답을 찾아야 한다.
+4. 구성 2(Working Set 3 이하, VT 4 이상)이므로 응답은 Working Set Master로 간다. 멤버는 Master 주소로 가는 목적지 지정 VT 메시지를 엿들어 자기 명령의 응답을 찾아야 한다.
 5. Byte 1 `B3`은 Change String Value response다. 이 응답은 Object ID가 Byte 4~5에 있으므로 대상은 `0x0014`다. Byte 6 = `0x04`는 Bit 2(String too long)다. 보낸 바이트 수가 대상의 length 속성을 넘었다. 이 명령으로는 문자열 길이를 늘릴 수 없으므로(6절), 문자열을 줄이거나 더 긴 length로 정의한 같은 타입의 오브젝트를 다시 올려야 한다(5절의 오브젝트 교체 규칙).
 :::
 

@@ -30,7 +30,7 @@ def draw(d):
         d.text(x, y, label, size=9.0)
 
     act("ecu", 61.5, "온도 임계값 초과 감지 (92°C > 90°C)")
-    msg("ecu", "vt", 53.5, "Change Active Mask (PGN E700h)", "새 Active Mask: Alarm Mask 0x0003")
+    msg("ecu", "vt", 53.5, "Change Active Mask (PGN E700h)", "새 활성 마스크: Alarm Mask 0x0003")
     msg("vt", "user", 45.5, '경고 화면 표시 ("온도 과열 경고!")',
         "Alarm Mask는 현재 Data Mask 위에 우선 표시", color=P["orange"])
     msg("user", "vt", 37.5, '소프트키 "확인" 누름', color=P["orange"])

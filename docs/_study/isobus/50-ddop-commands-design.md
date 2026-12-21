@@ -38,11 +38,11 @@ next: /study/isobus/51-file-server-basics
 
 - 하위 명령은 4비트 2진수다. Byte 1은 그 하위 명령 뒤에 Command 1(`0001`)을 이어 붙인 첫 바이트를 16진수로 쓴 것이다.
 - 길이는 메시지 전체 바이트 수다. "8~40"처럼 범위로 적힌 메시지는 경우에 따라 길이가 다르고, 8바이트를 넘으면 TP로 보낸다.
-- "나머지 바이트"는 Byte 2부터의 내용이다. `FF`는 쓰지 않는 바이트를 채우는 값이고, v4는 버전 4에서 생긴 내용이다. 버전은 TC 표준의 판에 따른 기능 수준이고, TC와 클라이언트는 연결할 때 서로의 버전을 확인한다([43장](/study/isobus/43-tc-connection)).
+- "나머지 바이트"는 Byte 2부터의 내용이다. `FF`는 쓰지 않는 바이트를 채우는 값이고, 버전 4는 버전 4에서 생긴 내용이다. 버전은 TC 표준의 판에 따른 기능 수준이고, TC와 클라이언트는 연결할 때 서로의 버전을 확인한다([43장](/study/isobus/43-tc-connection)).
 
 | 하위 명령 | Byte 1 | 메시지 | 방향 | 길이 | 나머지 바이트 |
 |---|---|---|---|---|---|
-| 0000 | `01` | Request Structure Label | C→T | 8~40 | 2~8 라벨(모두 `FF`면 최신 라벨 질의), 9~ extended(v4, TP) |
+| 0000 | `01` | Request Structure Label | C→T | 8~40 | 2~8 라벨(모두 `FF`면 최신 라벨 질의), 9~ extended(버전 4, TP) |
 | 0001 | `11` | Structure Label | T→C | 8~40 | 2~8 라벨, 9~ extended. 없으면 7바이트 `FF` 단일 프레임 |
 | 0010 | `21` | Request Localization Label | C→T | 8 | 2~8 라벨(모두 `FF`면 최신 질의) |
 | 0011 | `31` | Localization Label | T→C | 8 | 2~8 라벨. 없으면 모두 `FF` |
@@ -50,10 +50,10 @@ next: /study/isobus/51-file-server-basics
 | 0101 | `51` | Request Object-pool Transfer Response | T→C | 8 | 2 상태: 0 메모리가 충분할 수 있음, 1 부족(전송 금지). 3~8 `FF` |
 | 0110 | `61` | Object-pool Transfer | C→T | 가변 | 2~n 오브젝트 레코드 |
 | 0111 | `71` | Object-pool Transfer Response | T→C | 8 | 2 오류: 0 정상, 1 전송 중 메모리 소진, 2 기타. 3~6 받은 크기, 7~8 `FF` |
-| 1000 | `81` | Object-pool Activate/Deactivate | C→T | 8 | 2: `FF` activate, `00` deactivate(v4). 3~8 `FF` |
+| 1000 | `81` | Object-pool Activate/Deactivate | C→T | 8 | 2: `FF` activate, `00` deactivate(버전 4). 3~8 `FF` |
 | 1001 | `91` | Object-pool Activate/Deactivate Response | T→C | 8 | 아래 표 |
 | 1010 | `A1` | Object-pool Delete | C→T | 8 | 2~8 `FF` |
-| 1011 | `B1` | Object-pool Delete Response | T→C | 8 | 2 오류(0/1), 3 상세(v4): 0 태스크 데이터가 참조 중, 1 참조 확인 불가, `FF` 상세 없음. 4~8 `FF` |
+| 1011 | `B1` | Object-pool Delete Response | T→C | 8 | 2 오류(0/1), 3 상세(버전 4): 0 태스크 데이터가 참조 중, 1 참조 확인 불가, `FF` 상세 없음. 4~8 `FF` |
 | 1100 | `C1` | Change Designator | C→T | 가변 | 2~3 Object ID, 4 길이(0~128), 5~n UTF-8 |
 | 1101 | `D1` | Change Designator Response | T→C | 8 | 2~3 Object ID, 4 오류(0/1), 5~8 `FF` |
 
@@ -61,18 +61,14 @@ next: /study/isobus/51-file-server-basics
 
 한 행을 예로 읽어 보자. Request Object-pool Transfer(`41`)는 클라이언트가 보내는 8바이트 메시지다. Byte 2~5에 보낼 크기를 바이트 단위로 적고, Byte 6~8은 `FF`로 채운다. [49장 8절](/study/isobus/49-ddop-bytes)의 `41 A3 00 00 00 FF FF FF`가 바로 이 메시지다(크기 163바이트).
 
-::: details 원문을 가진 독자를 위한 메모
-B.6.13(Delete Response)의 원문 표는 "Bytes 2 to 8: Error code", "Byte 2: Error detail", "Byte 3: 0 = …" 순으로 적혀 한 줄씩 밀린 것처럼 보인다. 상세 바이트에 붙은 각주가 "버전 4에서 정의됐고 버전 3까지는 `FF`로 보냈다"고 말하므로, Byte 2를 오류 코드, Byte 3을 상세로 읽는 것이 맞다(추론). B.6.7도 상태 값 1 앞에 "Bytes 6 to 8"이 잘못 붙어 있는데, Byte 2 상태 값으로 읽는다. [Part 10 정리](/study/isobus/appendix-iso-part10)도 같은 해석이다. 이 장의 하위 명령 표는 이 해석을 따른다.
-:::
-
 <small>근거: ISO 11783-10 B.2, B.6</small>
 
 ## 2. 라벨 질의와 전송: 업로드 흐름 따라가기
 
-이 절에서는 클라이언트가 라벨을 묻고 DDOP를 보내는 과정을 하위 명령 단위로 따라간다. 먼저 전체 흐름을 그림으로 본다.
+클라이언트는 라벨부터 묻고 나서 DDOP를 보낸다. 먼저 전체 흐름을 그림으로 보고, 그다음에 하위 명령을 하나씩 따라간다.
 
-![Device descriptor 하위 명령으로 본 DDOP 업로드 판단 흐름. Request Structure Label에 7 x FF가 오면 Request Object-pool Transfer로, 라벨이 맞으면 Localization Label을 확인하고, 그것도 맞으면 바로 Activate로 간다. 전송 경로는 상태 0일 때 Object-pool Transfer와 Transfer Response 0을 거쳐 Activate로 이어지고, Activate Response byte 2가 0이 아니면 TC가 풀을 지운다](/images/study-isobus/20-ddop-upload-flow-light.png)
-![Device descriptor 하위 명령으로 본 DDOP 업로드 판단 흐름. Request Structure Label에 7 x FF가 오면 Request Object-pool Transfer로, 라벨이 맞으면 Localization Label을 확인하고, 그것도 맞으면 바로 Activate로 간다. 전송 경로는 상태 0일 때 Object-pool Transfer와 Transfer Response 0을 거쳐 Activate로 이어지고, Activate Response byte 2가 0이 아니면 TC가 풀을 지운다](/images/study-isobus/20-ddop-upload-flow-dark.png)
+![Device descriptor 하위 명령으로 본 DDOP 업로드 판단 흐름](/images/study-isobus/20-ddop-upload-flow-light.png)
+![Device descriptor 하위 명령으로 본 DDOP 업로드 판단 흐름](/images/study-isobus/20-ddop-upload-flow-dark.png)
 
 그림 읽는 법: 파란 상자는 클라이언트가 보내는 요청이고, 초록 상자는 TC의 응답이다. 상자 안 두 자리 16진수는 Byte 1이다. 화살표 옆 글자는 그 길로 가는 조건이다. 맨 위 줄이 라벨 질의, 가운데 줄이 전송, 맨 아래 줄이 활성화다.
 
@@ -81,7 +77,7 @@ B.6.13(Delete Response)의 원문 표는 "Bytes 2 to 8: Error code", "Byte 2: Er
 - Request Structure Label의 바이트 2~8을 모두 `FF`로 보내면 "TC에 있는 최신 DDOP의 라벨"을 묻는다. 버전 3 이하의 방식이고 버전 4에서도 통한다.
 - 특정 라벨을 넣어 보내면 그 라벨의 DDOP가 있는지 묻는다. 있으면 같은 라벨이, 없으면 `FF` 7바이트가 돌아온다. extended label까지 넣으면 8바이트를 넘으므로 TP를 쓴다.
 - 업로드 없이 Activate를 보내면 TC는 마지막으로 성공 응답한 Structure Label 요청의 DDOP를 활성화한다. 구성이 여러 개인 장치는 라벨 질의로 "어느 구성을 쓸지"를 고르는 셈이다.
-- 표준은 "DDOP가 이미 있는지 조회하라"고만 적는다. structure label이 맞은 뒤 localization label까지 확인하는 순서는 흔히 쓰는 구성일 뿐 표준이 강제하는 순서는 아니다(추론).
+- 묻는 순서는 표준이 정해 두었다. structure label을 먼저 묻고, 그런 DDOP가 없다는 응답을 받으면 localization label을 묻는 단계는 건너뛰어야 한다.
 
 예를 들어 49장의 살포기가 자기 라벨 `SPRY3-V`가 TC에 있는지 물으면 `01 53 50 52 59 33 2D 56`을 보낸다. `01`이 Request Structure Label이고, 나머지 7바이트가 ASCII `SPRY3-V`다. TC에 없으면 `11 FF FF FF FF FF FF FF`가 돌아온다.
 
@@ -97,20 +93,20 @@ B.6.13(Delete Response)의 원문 표는 "Bytes 2 to 8: Error code", "Byte 2: Er
 
 ## 3. 활성화 응답 읽기
 
-이 절에서는 활성화를 요청했을 때 TC가 돌려주는 Activate Response를 읽는다. 활성화가 실패하면 그 원인이 모두 이 8바이트에 들어 있다.
+활성화를 요청하면 TC는 Activate Response를 돌려준다. 활성화가 실패하면 그 원인이 모두 이 8바이트에 들어 있다.
 
 표 읽는 법: Byte 2와 Byte 7은 비트셋이다. 비트 번호는 가장 낮은 자리가 bit 1이다([48장 5절](/study/isobus/48-ddop-basics)). Byte 3~4와 Byte 5~6은 Object ID를 리틀 엔디언으로 적은 칸이고, 오류가 없으면 NULL(`FF FF`)이 들어간다.
 
 | 위치 | 내용 |
 |---|---|
-| Byte 2 | bit 1 = DDOP에 오류(Byte 3~7 참조), bit 2 = 활성화 중 메모리 부족, bit 3 = 기타 오류, bit 4 = 같은 structure label의 다른 DDOP가 이미 있어 활성화하지 않음(v4), bit 5~8 = 0 |
+| Byte 2 | bit 1 = DDOP에 오류(Byte 3~7 참조), bit 2 = 활성화 중 메모리 부족, bit 3 = 기타 오류, bit 4 = 같은 structure label의 다른 DDOP가 이미 있어 활성화하지 않음(버전 4), bit 5~8 = 0 |
 | Byte 3~4 | 오류 오브젝트의 부모 Object ID(오류 없으면 NULL) |
 | Byte 5~6 | 오류 오브젝트의 Object ID(오류 없으면 NULL) |
 | Byte 7 | bit 1 = TC/DL이 지원하지 않는 method·attribute, bit 2 = 모르는 오브젝트 참조(누락), bit 3 = 기타 오류, bit 4 = DDOP를 휘발성 메모리에서 삭제함, bit 5~8 = 0 |
 | Byte 8 | `FF` |
 
-![Activate Response 8바이트를 칸으로 그린 그림. Byte 1은 91, Byte 2는 오류 비트(bit 1 DDOP 오류, bit 2 메모리 부족, bit 3 기타, bit 4 같은 라벨의 다른 DDOP), Byte 3~4는 부모 Object ID, Byte 5~6은 오류 Object ID, Byte 7은 풀 오류 비트(bit 1 지원 안 하는 method·attribute, bit 2 모르는 오브젝트 참조, bit 3 기타, bit 4 휘발성 메모리에서 삭제), Byte 8은 FF다. 아래 줄에 정상 응답 91 00 FF FF FF FF 00 FF와 오류 예 91 01 03 00 08 00 09 FF를 칸마다 나란히 적었다](/images/study-isobus/50-activate-response-bytes-light.png)
-![Activate Response 8바이트를 칸으로 그린 그림. Byte 1은 91, Byte 2는 오류 비트(bit 1 DDOP 오류, bit 2 메모리 부족, bit 3 기타, bit 4 같은 라벨의 다른 DDOP), Byte 3~4는 부모 Object ID, Byte 5~6은 오류 Object ID, Byte 7은 풀 오류 비트(bit 1 지원 안 하는 method·attribute, bit 2 모르는 오브젝트 참조, bit 3 기타, bit 4 휘발성 메모리에서 삭제), Byte 8은 FF다. 아래 줄에 정상 응답 91 00 FF FF FF FF 00 FF와 오류 예 91 01 03 00 08 00 09 FF를 칸마다 나란히 적었다](/images/study-isobus/50-activate-response-bytes-dark.png)
+![Activate Response 8바이트를 칸으로 그린 그림](/images/study-isobus/50-activate-response-bytes-light.png)
+![Activate Response 8바이트를 칸으로 그린 그림](/images/study-isobus/50-activate-response-bytes-dark.png)
 
 정상 응답은 `91 00 FF FF FF FF 00 FF`다. Byte 2가 `00`이라 오류 비트가 없고, Byte 3~6이 모두 `FF`라 오류 오브젝트도 없다. Byte 7도 `00`이다.
 
@@ -134,10 +130,6 @@ Byte 2 bit 4는 structure label 관리 실수를 잡는다. 구조를 바꾸고�
 <small>근거: ISO 11783-10 B.6.11, 8.7</small>
 
 ## 4. 삭제, 이름 바꾸기, TC 처리 표시 (심화)
-
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
 
 ### 삭제와 designator 변경
 
@@ -202,7 +194,6 @@ assert hexs(msgs["Request Object-pool Transfer"]) == "41 A3 00 00 00 FF FF FF"
 assert hexs(msgs["Activate Response (정상)"]) == "91 00 FF FF FF FF 00 FF"
 assert hexs(msgs["Change Designator (DET 3)"]) == "C1 03 00 0D EC A2 8C EC B8 A1 20 EC 84 B9 EC 85 98"
 
-
 def decode_activate_response(m):
     assert m[0] == 0x91
     b2 = ["pool에 오류(Byte 3~7 참조)", "활성화 중 메모리 부족", "기타 오류",
@@ -213,7 +204,6 @@ def decode_activate_response(m):
     return dict(errors=[t for i, t in enumerate(b2) if m[1] >> i & 1] or ["정상"],
                 parent=oid(2), faulty=oid(4),
                 pool_errors=[t for i, t in enumerate(b7) if m[6] >> i & 1])
-
 
 print(decode_activate_response(bytes.fromhex("91 01 03 00 08 00 09 FF")))
 print(decode_activate_response(bytes.fromhex("91 08 FF FF FF FF 00 FF")))
@@ -246,7 +236,7 @@ Change Designator Response (0)                8B  D1 03 00 00 FF FF FF FF
 
 ## 5. 런타임 변경: 무엇을 바꿀 수 있고 무엇은 다시 올려야 하나
 
-이 절에서는 연결이 이어진 상태에서 DDOP 내용을 바꾸고 싶을 때 무엇을 해야 하는지 본다. 바꾸려는 것이 무엇이냐에 따라 방법이 다섯 가지로 갈린다. 주민등록 정보에 빗대면, 이름 표기를 고치는 것은 정정 신청 한 번이면 되지만 가족 구성이 바뀌면 서류를 새로 내야 하는 것과 같다.
+연결이 이어진 채로 DDOP 내용을 바꾸고 싶을 때가 있다. 바꾸려는 것이 무엇이냐에 따라 방법이 다섯 가지로 갈린다. 주민등록 정보에 빗대면, 이름 표기를 고치는 것은 정정 신청 한 번이면 되지만 가족 구성이 바뀌면 서류를 새로 내야 하는 것과 같다.
 
 | 바꾸려는 것 | 방법 |
 |---|---|
@@ -258,38 +248,26 @@ Change Designator Response (0)                8B  D1 03 00 00 FF FF FF FF
 
 예를 들어 운전자가 측정 단위를 미터법에서 다른 단위계로 바꾸면, 클라이언트는 structure label은 그대로 두고 localization label만 새 값으로 바꾼 DVC와, 새 단위를 담은 DVP들만 다시 보낸다. 버스로 오가는 원시값은 바뀌지 않는다([49장 7절](/study/isobus/49-ddop-bytes)).
 
-- 런타임 갱신 시점에 제한은 없지만, 태스크가 active인 동안은 최대한 피해야 한다.
+- 런타임 갱신 시점에 제한은 없지만, 태스크가 실행되는 동안은 최대한 피해야 한다.
 - 갱신 중 오류가 나면 TC는 Activate Response에 오류를 표시하고, 갱신 이전 것까지 포함해 DDOP 전체를 휘발성 메모리에서 지운다. 알람 같은 방식으로 운전자에게 알릴 수 있다.
 - 같은 DDI를 한 element에 DPT와 DPD로 동시에 넣으면 안 된다. 오프셋·시간 지연·용량 같은 파라미터는 둘 중 하나로만 정의한다.
 - 클라이언트는 내부 값을 올바른 운영값으로 초기화한 뒤에 DDOP를 활성화해야 한다. 활성화 직후 TC가 지오메트리(위치와 크기 값)를 물을 수 있기 때문이다. [45장](/study/isobus/45-tc-process-data-basics)에서 다뤘다.
 
 DPT와 DPD의 선택은 이 표로 정해진다. 기계 수명 동안 안 변하는 값(connector type 등)은 DPT, 구성 변경으로 바뀔 수 있는 지오메트리는 DPD가 낫다. DPT로 둔 값을 바꾸려면 structure label을 바꿔 전체를 다시 올려야 하기 때문이다.
 
-::: details 원문을 가진 독자를 위한 메모
-이 절 표의 근거 조항이다.
-
-| 바꾸려는 것 | 방법 | 근거 |
-|---|---|---|
-| 오브젝트 이름(designator) | Change Designator | 8.7, B.6.14 |
-| 언어·측정 단위 | DVC(structure label 그대로, localization label만 갱신)와 DVP 오브젝트만 다시 전송 | 8.7 |
-| DPD로 정의한 값(오프셋·지연 등) | Process Data 메시지로 변경. 연결 중·태스크 중에도 가능 | 8.7 |
-| DPT로 정의한 값 | 새 device descriptor 업로드 | 8.7 |
-| 그 밖의 구조(element·DPD 추가, DDI 변경 등) | deactivate → 새 structure label로 DDOP 전체 전송 → activate | 8.7 |
-:::
-
 <small>근거: ISO 11783-10 8.7, B.6.14, 6.8, F.3.4.2</small>
 
 ## 6. DDOP 설계 규칙 점검표 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 DDOP를 설계할 때 필요한 규칙 전체다. 처음에는 건너뛰고 7절로 가도 된다. 7절에서 7섹션 살포기에 걸리는 규칙만 골라 풀어 본다.
-:::
+이 절에는 DDOP를 설계할 때 지킬 규칙을 모두 모았다. 이 가운데 7섹션 살포기에 걸리는 것만 골라 7절에서 풀어 본다.
 
 표준 여러 곳에 흩어진 설계 규칙을 한곳에 모은다. 표준은 예시 DDOP와 함께 설계 규칙을 정의하고, 예시를 변형해 구현할 때도 이 규칙을 따라야 한다고 못 박는다. 여러 기능성을 지원하는 장치는 각 기능성 예시의 속성을 합친 집합을 담아야 한다.
 
 기능성 이름은 다음과 같다. TC-BAS는 작업 총계를 기록하는 기본 기능, TC-GEO는 위치에 따라 처방 맵의 값을 보내는 기능, TC-SC는 섹션을 위치에 맞춰 켜고 끄는 기능이다. TC 기능성 자체의 정의와 서버 요건은 [41장](/study/isobus/41-tc-basics)과 [44장](/study/isobus/44-tc-multi-dl-functionality)에서 다룬다. 규칙마다 7절에서 부를 번호를 붙였다.
 
 ### 구조
+
+DDOP 전체의 뼈대에 관한 규칙이다.
 
 | # | 규칙 |
 |---|---|
@@ -302,6 +280,8 @@ DPT와 DPD의 선택은 이 표로 정해진다. 기계 수명 동안 안 변하
 | S7 | ClientNAME은 그 CF의 address claim NAME과 같다 |
 
 ### element 번호와 지오메트리
+
+요소에 번호를 매기고 위치를 적는 규칙이다.
 
 | # | 규칙 |
 |---|---|
@@ -316,6 +296,8 @@ DPT와 DPD의 선택은 이 표로 정해진다. 기계 수명 동안 안 변하
 DRP(Device Reference Point)는 장치의 위치를 잴 때 기준이 되는 점이다. G1의 행렬 배치는 섹션이 앞뒤 여러 줄로 놓인 경우를 말한다.
 
 ### 섹션 제어(TC-SC)용 붐
+
+섹션을 따로 켜고 끄려면 붐에 다음이 갖춰져야 한다.
 
 | # | 규칙 |
 |---|---|
@@ -336,6 +318,8 @@ DRP(Device Reference Point)는 장치의 위치를 잴 때 기준이 되는 점�
 
 ### rate 제어와 총계
 
+뿌리는 양과 총계를 다루는 규칙이다.
+
 | # | 규칙 |
 |---|---|
 | R1 | 루트에 119 Total Time(TC-BAS 필수) |
@@ -349,63 +333,11 @@ DRP(Device Reference Point)는 장치의 위치를 잴 때 기준이 되는 점�
 
 rate는 단위 면적이나 단위 시간당 뿌리는 양(살포량)이다. setpoint source와 user는 Peer Control에서 값을 대 주는 쪽과 받는 쪽이다([47장](/study/isobus/47-tc-totals-logging-peer)).
 
-::: details 원문을 가진 독자를 위한 메모
-위 점검표의 규칙별 근거 조항이다. 표마다 위에서부터 S1~S7, G1~G7, C1~C12, R1~R8 순서다.
-
-| 규칙 | 근거 |
-|---|---|
-| DVC는 정확히 1개, Object ID 0 | A.2, A.7 |
-| type 1(device) DET는 정확히 1개, element number 0, 부모는 DVC(0) | A.3.1, 8.7 |
-| Object ID는 풀 전체에서 유일, 참조 없음은 `0xFFFF` | A.1 |
-| DET가 참조하는 것은 DPD·DPT뿐. DET 계층은 자식의 Parent ObjectId로 만든다 | A.3 |
-| DPD·DPT는 여러 DET가, DVP는 여러 DPD·DPT가 함께 참조할 수 있다 | A.7 |
-| 한 element에 같은 DDI를 DPT와 DPD로 동시에 넣지 않는다 | 8.7 |
-| ClientNAME은 그 CF의 address claim NAME과 같다 | A.2 |
-
-| 규칙 | 근거 |
-|---|---|
-| 같은 타입·같은 계층의 element 번호는 좌→우, 앞→뒤, 위→아래 오름차순. 행렬 배치는 좌→우부터 센다 | B.3.2 |
-| 위치 기반 제어에서는 element 오프셋·치수 값이 번호보다 우선한다 | B.3.2, F.3.5.2 |
-| 좌표는 DRP(0,0,0) 기준 오른손 좌표계: x는 주행 방향, y는 오른쪽, z는 아래(지면 쪽)가 양수 | 8.7 |
-| DRP는 트랙터면 뒷차축 중심, 바퀴 달린 작업기면 앞차축 중심, 그 밖에는 자유 | 8.7 |
-| connector는 DRP와 같은 위치(0,0,0)라도 x·y·z 지오메트리를 DPD나 DPT로 제공한다 | A.3.6 |
-| navigation reference도 x·y·z 위치를 제공한다 | A.3.7 |
-| connector·navigation element는 루트(DET-0) 바로 아래에만 두고 X·Y 오프셋과 connector type 정의를 갖는다(원문은 둘을 함께 묶어 적는다) | F.3.4.2, F.3.5.4 |
-
-| 규칙 | 근거 |
-|---|---|
-| 붐은 Function 또는 루트(Device) 타입 element이고, 붐 하나가 커버리지 레이어 하나다 | F.3.1 |
-| 붐에 141 Actual Work State. on change와 time interval 지원 필수(TC-GEO는 Change Threshold 지원 요구) | F.3.5.1, F.3.4.1 |
-| 섹션 작업 상태는 161·290(Condensed)으로만 다룬다. Section element 안에 141·289를 두지 않는다 | F.3.5.1 |
-| 161은 on change·time interval 필수, 290은 on change 권장 | F.3.5.1 |
-| 160 Section Control State는 290과 같은 레벨에 settable + on change로 둔다. TC-SC가 불가능한 붐에는 두지 않는다 | F.3.5.3 |
-| 붐에 Offset X·Y와 working width. 붐 지오메트리를 섹션에서 유도하지 않는다 | F.3.4.2, F.3.5.4 |
-| Section마다 working width를 최소 1종 둔다. 여럿이면 67 → 70 → 68 순으로 쓴다 | F.3.5.2 |
-| Section의 67은 그 섹션 상태와 무관하고, 붐 레벨 67은 On인 섹션 폭의 합이다 | F.3.5.2 |
-| 한 붐의 Section은 겹침·틈 없이 정확히 한 줄로 놓인다 | F.3.5.2 |
-| 부모가 Offset X를 가지면 Section은 Offset X를 생략할 수 있다(유일한 예외) | F.3.5.4 |
-| 신규 설계는 붐에 205·206(SC Turn On/Off Time)을 settable + on change로 둔다 | F.3.5.5 |
-| 지오메트리 DPD에는 on change 권장, TC는 기동 때 지오메트리를 질의한다 | F.3.4.2, F.3.5.4 |
-
-| 규칙 | 근거 |
-|---|---|
-| 루트에 119 Total Time(TC-BAS 필수) | F.2.1, F.3.3 |
-| rate DDI가 있으면 대응 total DDI도 제공하고, total은 actual rate와 같은 element에 둔다 | F.3.3 |
-| 같은 rate DDI를 루트와 Bin에, Function과 Bin에, 루트와 붐 Function에 동시에 두지 않는다 | F.3.3 |
-| 붐에 setpoint가 있으면 같은 레벨에 158(settable + on change)과 대응하는 actual을 둔다 | F.3.4.4 |
-| Function이 붐이면 actual·setpoint·Offset X·Y·최대 폭·158을 모두 그 Function에 둔다. 루트에는 actual work state 말고는 actual·setpoint 값을 두지 않는다 | F.3.4.5 |
-| 붐이 여럿이면 179 Actual Cultural Practice를 붐 Function이나 그 아래 Bin에 둔다 | F.3.3 |
-| 178 Element Type Instance는 Bin 안에 둔다 | F.3.3 |
-| 같은 DDI의 setpoint source와 user를 한 장치가 겸하면 element를 둘로 나눈다 | F.3.3 |
-
-점검표는 8.7, Annex A, Annex F.3에 흩어진 규칙을 모은 것이다. Annex F.3은 예시 풀과 함께 설계 규칙을 정의하고, 변형을 구현할 때도 이 규칙을 따라야 한다고 적는다. 여러 기능성의 속성 집합을 합쳐야 한다는 규칙도 F.3에 있다.
-:::
-
 <small>근거: ISO 11783-10 8.7, Annex A, Annex F.2~F.3, B.3.2</small>
 
 ## 7. 49장의 7섹션 DDOP를 규칙으로 점검하고 고치기
 
-이 절에서는 6절의 점검표로 [49장 1절](/study/isobus/49-ddop-bytes)의 7섹션 살포기 설계를 검사한다. 걸리는 곳은 일곱 군데다. 49장 설계는 총계(TC-BAS)·섹션 제어(TC-SC)·지오메트리를 목표로 했다. 그런데 붐에 setpoint rate(DDI 1)를 두었으니 처방 맵 rate 제어(TC-GEO) 규칙도 함께 적용된다. 여러 기능성을 지원하면 속성 집합을 합쳐야 하기 때문이다.
+6절의 점검표로 [49장 1절](/study/isobus/49-ddop-bytes)의 7섹션 살포기 설계를 검사해 보자. 걸리는 곳은 일곱 군데다. 49장 설계는 총계(TC-BAS)·섹션 제어(TC-SC)·지오메트리를 목표로 했다. 그런데 붐에 setpoint rate(DDI 1)를 두었으니 처방 맵 rate 제어(TC-GEO) 규칙도 함께 적용된다. 여러 기능성을 지원하면 속성 집합을 합쳐야 하기 때문이다.
 
 | # | 걸린 규칙 | 49장 설계의 상태 | 고칠 내용 |
 |---|---|---|---|
@@ -421,15 +353,17 @@ rate는 단위 면적이나 단위 시간당 뿌리는 양(살포량)이다. set
 - 6: 158(Prescription Control State)은 처방에 따른 살포량 제어를 켜고 끄는 스위치다. TC는 살포량 명령을 보내기 전에 이 스위치를 켠다([47장](/study/isobus/47-tc-totals-logging-peer)).
 - 7: 살포량(rate)을 다루는 element는 그 누적 총량(total)도 함께 알려야 한다.
 
-7번에는 표준이 살포기(Sprayers) 분류에 권장하는 총계(80·116·117·119) 가운데 아직 없는 DDI 80을 붙였다. DDI 80의 이름과 단위는 ISO 11783-10에도, 이 블로그의 [DDI 부록](/study/isobus/appendix-ddi)에도 없어서 ISOBUS 온라인 데이터 사전에서 확인해야 한다(확인 필요). 총계이고 TC가 시작값을 정해야 하므로 settable + total로 둔다([47장](/study/isobus/47-tc-totals-logging-peer)).
+7번에는 표준이 살포기(Sprayers) 분류에 권장하는 총계(80·116·117·119) 가운데 아직 없는 DDI 80을 붙였다. DDI 80은 뿌린 양의 총계(Total Applied Volume)이고 단위는 L, 분해능은 1이다([DDI 목록](/study/isobus/appendix-ddi)). 총계이고 TC가 시작값을 정해야 하므로 settable + total로 둔다([47장](/study/isobus/47-tc-totals-logging-peer)).
+
+커넥터에 Offset Z(136)까지 넣을지는 표준 안에서 엇갈린다. 요소를 정의하는 곳은 X, Y, Z를 모두 알리라고 하고, 본보기는 X와 Y만 둔다. 136까지 넣으면 어느 쪽으로도 모자라지 않는다. 연결의 종류를 알리는 157은 커넥터에만 쓴다.
 
 권장 사항 두 가지도 반영한다.
 
 - <strong>섹션 on/off 지연</strong>: 신규 설계는 붐에 205·206을 settable + on change로 둔다(C11). 섹션을 켜고 끄라는 명령이 실제로 반영되기까지는 시간(제어 지연)이 걸린다. 그래서 TC-SC 서버는 이 시간만큼 섹션 on/off 명령을 앞당겨 보낸다. 클라이언트는 보고한 시간과 다르게 타이밍을 바꾸면 안 된다. 켜는 시간과 끄는 시간은 달라도 된다. 섹션에 142(Physical Setpoint Time Latency, 명령이 실제로 반영되기까지 걸리는 시간)만 있는 옛 방식이면 서버가 142로 앞당기되 on/off 지연을 구분하지 못한다. 205·206과 142가 함께 있으면 섹션 제어 명령에서는 142를 무시한다.
 - <strong>섹션 오브젝트 줄이기</strong>: 붐이 Offset X를 가지면 섹션은 Offset X를 생략할 수 있다(C10). 섹션 폭 1,714 mm는 일곱 섹션이 같으므로 DPT 하나를 일곱 DET가 함께 참조한다(S5). Offset Z(136)는 TC-SC 최소 지오메트리(Offset X·Y·폭)에 들지 않아 이 예에서는 뺐다.
 
-![규칙을 반영해 고친 7섹션 DDOP. 루트(element 0)에 총계 119·116·117, connector(element 1)에 DPT 134·135·157, bin(element 2), Function 붐(element 3)에 DPD 1·2·158·141·161·290·160·205·206·80과 DPT 70·134·135, 섹션 7개(element 11~17)에 DPT 70·135가 붙는다](/images/study-isobus/20-sc-ddop-tree-light.png)
-![규칙을 반영해 고친 7섹션 DDOP. 루트(element 0)에 총계 119·116·117, connector(element 1)에 DPT 134·135·157, bin(element 2), Function 붐(element 3)에 DPD 1·2·158·141·161·290·160·205·206·80과 DPT 70·134·135, 섹션 7개(element 11~17)에 DPT 70·135가 붙는다](/images/study-isobus/20-sc-ddop-tree-dark.png)
+![규칙에 맞게 고친 7섹션 DDOP에서 루트, 커넥터, 탱크, 붐, 섹션이 저마다 갖는 DDI](/images/study-isobus/20-sc-ddop-tree-light.png)
+![규칙에 맞게 고친 7섹션 DDOP에서 루트, 커넥터, 탱크, 붐, 섹션이 저마다 갖는 DDI](/images/study-isobus/20-sc-ddop-tree-dark.png)
 
 그림 읽는 법: 큰 상자는 DET이고, 상자 안 작은 칩은 그 DET가 참조하는 DPD·DPT다. 칩 위 숫자가 DDI다. 칩 색은 왼쪽 아래 범례대로 settable DPD, 읽기 전용 DPD, DPT를 나타낸다.
 
@@ -447,8 +381,7 @@ rate는 단위 면적이나 단위 시간당 뿌리는 양(살포량)이다. set
 # element number -> (type, parent element, {DDI: "S" settable DPD | "R" 읽기 전용 DPD | "P" DPT})
 DEVICE, FUNCTION, BIN, SECTION, CONNECTOR = 1, 2, 3, 4, 6
 WIDTH = {67, 70, 68}
-TOTAL_OF_RATE = {2: 80}      # Table F.1 Sprayers 권장 총계 80 (DDI 이름은 온라인 사전에서 확인)
-
+TOTAL_OF_RATE = {2: 80}      # Table F.1 Sprayers 권장 총계 80 (Total Applied Volume)
 
 def check(ddop, boom):
     errs = []
@@ -487,7 +420,6 @@ def check(ddop, boom):
         if ddi not in b:
             errs.append(f"붐 el {boom}: TC-SC 붐에 {ddi} 없음 (F.3.5.1·F.3.5.3)")
     return errs
-
 
 sections = {10 + i: (SECTION, 3, {70: "P", 134: "P", 135: "P", 136: "P"}) for i in range(1, 8)}
 original = {
@@ -545,19 +477,6 @@ objects: 41 (DET 11 DPD 13 DPT 14 )
 measurement 명령은 TC가 "이 조건이 되면 값을 보내라"고 거는 명령이다([46장](/study/isobus/46-tc-commands-pdack)). ENABLED/ON 같은 상태가 어떤 정수인지는 ISOBUS 데이터 사전이 정한다.
 
 작업 상태는 element 계층을 따라 합쳐서 판정한다. 상위 element의 141이 Off면 섹션이 On이어도 TC-SC 서버는 Off로 처리한다. 붐의 141이 그 작업의 마스터 작업 스위치다.
-
-::: details 원문을 가진 독자를 위한 메모
-이 절 표의 근거 조항이다.
-
-| # | 걸린 규칙 | 49장 설계의 상태 | 고칠 내용 | 근거 |
-|---|---|---|---|---|
-| 1~3 | connector는 X·Y 오프셋과 connector type을 갖는다 | Element 1에 속성 없음 | DPT 134·135·157 추가 | F.3.4.2, F.3.5.4, A.3.6 |
-| 4~5 | 붐은 Offset X·Y를 갖고, 지오메트리를 섹션에서 유도하지 않는다 | 붐(Element 3)의 지오메트리 속성은 70뿐 | 붐에 DPT 134·135 추가 | F.3.4.2, F.3.4.5 |
-| 6 | setpoint가 있는 붐은 같은 레벨에 158을 둔다 | 158 없음 | DPD 158(settable, on change) 추가 | F.3.4.4 |
-| 7 | rate DDI의 total은 actual rate와 같은 element에 | 2(actual rate)는 붐에, total은 루트의 116·117·119뿐 | 붐에 rate 총계 DPD 추가 | F.3.3, Table F.1 |
-
-DDI 80은 Table F.1의 Sprayers 행에서 왔고, settable + total은 6.8.3을 따랐다. 섹션 on/off 지연은 F.3.5.5, 섹션 Offset X 생략은 F.3.5.4, DPT 공유는 A.7이다. 메시지 순서는 F.3.5.1·F.3.5.3·F.3.5.5, 지오메트리 질의는 F.3.5.4와 F.3.5, 계층 판정은 F.3.5.1이다.
-:::
 
 <small>근거: ISO 11783-10 F.3, F.3.3, F.3.4.2~F.3.4.5, F.3.5.1~F.3.5.5, Table F.1, A.3.6, A.7, 6.8.3</small>
 

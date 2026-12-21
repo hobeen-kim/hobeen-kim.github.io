@@ -10,9 +10,9 @@ def panel(d, ox, title, direct):
     d.box(ox + 15.5, 30, 16, 7, P["blue"])
     d.text(ox + 23.5, 33.5, "VT", size=11, weight="bold")
     d.box(ox + 2, 5, 15, 7, P["green"])
-    d.text(ox + 9.5, 8.5, "Master", size=10.5, weight="bold")
+    d.text(ox + 9.5, 8.5, "마스터", size=10.5, weight="bold")
     d.box(ox + 30, 5, 15, 7, P["green"])
-    d.text(ox + 37.5, 8.5, "member", size=10.5, weight="bold")
+    d.text(ox + 37.5, 8.5, "멤버", size=10.5, weight="bold")
 
     d.arrow(ox + 35.5, 12.3, ox + 28.5, 29.7, color=P["accent"])
     if direct:
@@ -27,14 +27,14 @@ def panel(d, ox, title, direct):
     else:
         d.arrow(ox + 18.5, 29.7, ox + 11, 12.3, color=P["dim"], ls="--")
         d.text(ox + 12.6, 23.4, "② 응답", size=9, color=P["dim"], ha="right")
-        d.text(ox + 12.6, 20.8, "(Master로)", size=8.2, color=P["dim"], ha="right")
+        d.text(ox + 12.6, 20.8, "(마스터로)", size=8.2, color=P["dim"], ha="right")
         d.arrow(ox + 15.2, 20.5, ox + 30.6, 10.2, color=P["violet"], ls=":", lw=1.6)
         d.text(ox + 27, 17.6, "③ 엿듣기", size=8.6, color=P["violet"])
 
 
 def draw(d):
-    panel(d, 1.5, "구성 1~3: 어느 한쪽이 v3 이하", direct=False)
-    panel(d, 51.5, "구성 4: Working Set·VT 모두 v4 이상", direct=True)
+    panel(d, 1.5, "구성 1~3: 어느 한쪽이 버전 3 이하", direct=False)
+    panel(d, 51.5, "구성 4: Working Set과 VT가 모두 버전 4 이상", direct=True)
 
 
 diagram("37-response-destination", draw, w=12, h=5.8, xmax=100, ymax=48)

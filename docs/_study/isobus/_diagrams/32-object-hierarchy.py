@@ -5,7 +5,7 @@ BW, BH = 15, 6.5
 
 # key: (중심 x, 상자 아래 y, 이름, 보조 라벨, 색 키)
 NODES = {
-    "WS": (55, 51, "Working Set Object", "ID 0", "blue"),
+    "WS": (12, 38.5, "Working Set Object", "ID 0", "blue"),
     "DM1": (36, 38.5, "Data Mask 1", "일반 작업 화면", "green"),
     "DM2": (70, 38.5, "Data Mask 2", "설정 화면", "green"),
     "AM": (88, 38.5, "Alarm Mask", "경고 화면", "green"),
@@ -21,7 +21,6 @@ NODES = {
 
 # (부모, 자식, 참조 여부)
 EDGES = [
-    ("WS", "DM1", False), ("WS", "DM2", False), ("WS", "AM", False),
     ("DM1", "SKM", True), ("DM1", "BTN", False), ("DM1", "CON", False),
     ("SKM", "SK1", False), ("SKM", "SK2", False),
     ("CON", "ON", False), ("CON", "OS", False),
@@ -42,10 +41,15 @@ def draw(d):
         d.arrow(px, py, cx, cy + BH, color=P["dim"] if not is_ref else P["orange"],
                 lw=1.4, ls="--" if is_ref else "-")
 
+    # Working Set은 지금 보여 줄 화면 하나를 가리킬 뿐, 화면을 담지 않는다
+    wx, wy = NODES["WS"][0], NODES["WS"][1]
+    d.arrow(wx + BW / 2, wy + BH / 2, NODES["DM1"][0] - BW / 2, wy + BH / 2,
+            color=P["orange"], lw=1.4, ls="--")
+
     d.legend([
         Line2D([0], [0], color=P["dim"], lw=1.4, label="자식으로 담는다"),
         Line2D([0], [0], color=P["orange"], lw=1.4, ls="--", label="속성으로 가리킨다(참조)"),
     ], fontsize=9)
 
 
-diagram("32-object-hierarchy", draw, w=14, h=8.4, xmax=100, ymax=60)
+diagram("32-object-hierarchy", draw, w=14, h=7.2, xmax=100, ymax=51)

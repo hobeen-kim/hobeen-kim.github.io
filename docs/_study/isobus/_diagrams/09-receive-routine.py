@@ -15,7 +15,7 @@ def draw(d):
 
     # 열 x: 왼쪽 6~30, 가운데 38~62, 오른쪽 70~94
     node(38, 55, 24, 5.4, "프레임 수신\nPriority 비트는 보지 않는다", "start")
-    node(38, 44, 24, 6, "PF = 234 ?\n(Request PGN)", "q")
+    node(38, 44, 24, 6, "PGN = 59904 ?\n(Request)", "q")
     node(70, 44, 24, 6, "DA = 255 또는\n내 주소 중 하나?", "q")
     node(70, 33.5, 24, 5.4, "request queue\nID 4 + 데이터 3바이트", "act")
     node(82, 55, 12, 4.4, "무시", "drop")

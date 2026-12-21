@@ -31,9 +31,9 @@ next: /study/isobus/07-can-fd
 
 ## 1. 에러 검출 메커니즘 5가지
 
-이 절에서는 CAN 컨트롤러가 오류를 찾아내는 다섯 가지 검사를 하나씩 본다. 다섯 검사는 서로 독립이라, 하나가 놓친 오류를 다른 검사가 잡을 수 있다.
+CAN 컨트롤러는 다섯 가지 검사로 오류를 찾아낸다. 다섯 검사는 서로 독립이라, 하나가 놓친 오류를 다른 검사가 잡을 수 있다.
 
-CAN은 하드웨어 레벨에서 5가지 독립적인 방법으로 오류를 감지한다. 이 중 하나라도 오류를 감지하면 즉시 에러 프레임을 전송한다. 먼저 쉬운 말로 한 줄씩 보면 다음과 같다.
+모두 하드웨어가 스스로 하는 검사이고, 하나라도 오류를 찾으면 컨트롤러는 곧바로 에러 프레임을 보낸다. 먼저 쉬운 말로 한 줄씩 보면 다음과 같다.
 
 - Bit Error: 말하는 사람이 자기 목소리가 제대로 나가는지 들어 보니 다르게 들린다.
 - Stuff Error: "같은 글자 다섯 번 뒤에는 반드시 다른 글자"라는 쓰기 규칙이 깨졌다.
@@ -110,9 +110,9 @@ ACK Slot 전송: 1 (Recessive)
 
 ## 2. 에러 프레임
 
-이 절에서는 오류를 찾은 노드가 그 사실을 버스 전체에 알리는 방법을 본다. 회의 중 누군가 "잠깐!" 하고 크게 외쳐 방금 한 말을 모두 무효로 만드는 것과 비슷하다.
+오류를 찾은 노드는 그 사실을 버스 전체에 알린다. 회의 중 누군가 "잠깐!" 하고 크게 외쳐 방금 한 말을 모두 무효로 만드는 것과 비슷하다.
 
-오류를 감지한 노드는 즉시 <strong>에러 프레임(Error Frame)</strong>을 전송해 버스 전체에 오류 발생을 알린다. 에러 프레임은 두 부분으로 이뤄진다.
+이때 보내는 것이 <strong>에러 프레임(Error Frame)</strong>이고, 두 부분으로 이뤄진다.
 
 ![Error Frame 구조: Active Error Flag 6bit Dominant, Error Delimiter 8bit Recessive](/images/study-isobus/06-error-frame-light.png)
 ![Error Frame 구조: Active Error Flag 6bit Dominant, Error Delimiter 8bit Recessive](/images/study-isobus/06-error-frame-dark.png)
@@ -134,8 +134,8 @@ ACK Slot 전송: 1 (Recessive)
 
 아래 그림은 송신 중 비트 오류가 난 뒤의 순서를 위에서 아래로 그린 것이다. Interframe Space는 프레임과 프레임 사이에 두는 쉬는 구간이다.
 
-![송신 노드가 데이터 프레임을 보내던 중 비트 오류가 나면 Active Error Flag(Dominant 6개)를 보내고, 수신 노드도 자신의 Error Flag를 더해 겹친 에러 플래그(Dominant 6~12비트)가 된다. 두 노드가 Error Delimiter를 감지하고, 송신 노드는 Interframe Space 뒤에 오류 난 프레임을 다시 보낸다](/images/study-isobus/06-error-flag-sequence-light.png)
-![송신 노드가 데이터 프레임을 보내던 중 비트 오류가 나면 Active Error Flag(Dominant 6개)를 보내고, 수신 노드도 자신의 Error Flag를 더해 겹친 에러 플래그(Dominant 6~12비트)가 된다. 두 노드가 Error Delimiter를 감지하고, 송신 노드는 Interframe Space 뒤에 오류 난 프레임을 다시 보낸다](/images/study-isobus/06-error-flag-sequence-dark.png)
+![송신 노드가 비트 오류를 찾아 에러 플래그를 보내고, 수신 노드의 플래그가 겹친 뒤 다시 보내는 순서](/images/study-isobus/06-error-flag-sequence-light.png)
+![송신 노드가 비트 오류를 찾아 에러 플래그를 보내고, 수신 노드의 플래그가 겹친 뒤 다시 보내는 순서](/images/study-isobus/06-error-flag-sequence-dark.png)
 
 1. 송신 노드가 데이터 프레임을 보내는 중에 비트 오류가 난다.
 2. 송신 노드가 Active Error Flag(Dominant 6개)를 보낸다.
@@ -147,9 +147,9 @@ ACK Slot 전송: 1 (Recessive)
 
 ## 3. 에러 카운터
 
-이 절에서는 노드가 오류를 몇 번 겪었는지 세는 두 카운터와 그 증감 규칙을 본다. 벌점 제도와 비슷하다. 잘못하면 벌점이 크게 쌓이고(+8), 잘하면 조금씩 깎인다(-1). 벌점이 0 아래로 내려가지는 않는다.
+노드는 자기가 오류를 몇 번 겪었는지를 카운터 두 개로 센다. 벌점 제도와 비슷하다. 잘못하면 벌점이 크게 쌓이고(+8), 잘하면 조금씩 깎인다(-1). 벌점이 0 아래로 내려가지는 않는다.
 
-CAN 컨트롤러는 <strong>TEC(Transmit Error Counter)</strong>와 <strong>REC(Receive Error Counter)</strong> 두 개의 카운터를 유지한다. 이 카운터로 노드의 에러 상태를 추적한다. TEC는 보내다가 겪은 오류를, REC는 받다가 겪은 오류를 센다.
+두 카운터의 이름은 <strong>TEC(Transmit Error Counter)</strong>와 <strong>REC(Receive Error Counter)</strong>다. TEC는 보내다가 겪은 오류를, REC는 받다가 겪은 오류를 센다.
 
 <strong>TEC (Transmit Error Counter) 증감 규칙</strong>
 
@@ -184,12 +184,12 @@ CAN 컨트롤러는 <strong>TEC(Transmit Error Counter)</strong>와 <strong>REC(
 
 ## 4. 에러 상태 천이
 
-이 절에서는 카운터 값에 따라 노드가 놓이는 세 가지 상태와, 상태가 바뀌는 조건을 본다. 운동 경기의 경고 누적과 비슷하다. 경고가 쌓이면 행동이 제한되고(Error Passive), 더 쌓이면 퇴장(Bus Off)이다. 다만 경기와 달리 경고 수가 다시 줄면 원래 상태로 돌아올 수 있다.
+카운터 값에 따라 노드는 세 가지 상태 가운데 하나에 놓인다. 운동 경기의 경고 누적과 비슷하다. 경고가 쌓이면 행동이 제한되고(Error Passive), 더 쌓이면 퇴장(Bus Off)이다. 다만 경기와 달리 경고 수가 다시 줄면 원래 상태로 돌아올 수 있다.
 
-TEC와 REC 값에 따라 노드는 3가지 상태 중 하나에 있게 된다.
+세 상태와 상태가 바뀌는 조건을 그리면 다음과 같다.
 
-![에러 상태 천이: 전원을 켜면 Error Active(TEC < 128 그리고 REC < 128)에서 시작한다. TEC 또는 REC가 128 이상이면 Error Passive로, 둘 다 128 미만으로 내려오면 다시 Error Active로 간다. Error Passive에서 TEC가 255를 넘으면 Bus Off가 되고, Bus Off는 11개 연속 recessive 비트를 128번 감지하면 Error Active로 자동 복구된다](/images/study-isobus/06-error-states-light.png)
-![에러 상태 천이: 전원을 켜면 Error Active(TEC < 128 그리고 REC < 128)에서 시작한다. TEC 또는 REC가 128 이상이면 Error Passive로, 둘 다 128 미만으로 내려오면 다시 Error Active로 간다. Error Passive에서 TEC가 255를 넘으면 Bus Off가 되고, Bus Off는 11개 연속 recessive 비트를 128번 감지하면 Error Active로 자동 복구된다](/images/study-isobus/06-error-states-dark.png)
+![에러 상태 천이: 전원을 켜면 Error Active(TEC < 128 그리고 REC < 128)에서 시작한다](/images/study-isobus/06-error-states-light.png)
+![에러 상태 천이: 전원을 켜면 Error Active(TEC < 128 그리고 REC < 128)에서 시작한다](/images/study-isobus/06-error-states-dark.png)
 
 그림의 화살표는 상태가 바뀌는 조건이다. "TEC ≥ 128 또는 REC ≥ 128"은 둘 중 하나만 128 이상이어도 된다는 뜻이고, "TEC < 128 그리고 REC < 128"은 둘 다 128 미만이어야 한다는 뜻이다.
 
@@ -225,11 +225,9 @@ Suspend Transmission(송신 유예)은 Error Passive 상태의 노드가 프레�
 | Error Passive | Passive (6 Recessive) | 가능 | 가능 | 있음 (8bit) |
 | Bus Off | 없음 | <strong>불가</strong> | <strong>불가</strong> | - |
 
-정리하면, 카운터가 128에 닿으면 노드는 목소리를 낮추고(Error Passive), TEC가 255를 넘으면 버스에서 물러난다(Bus Off).
-
 ## 5. Bus Off 복구
 
-이 절에서는 Bus Off로 물러난 노드가 다시 버스에 돌아오는 방법을 본다. Bus Off 상태에 진입한 노드는 두 가지 방법으로 복구할 수 있다.
+Bus Off로 물러난 노드가 다시 버스에 돌아오는 방법은 두 가지다.
 
 <strong>자동 복구 (Auto Recovery)</strong>
 
@@ -263,14 +261,12 @@ can_set_mode(CAN1, CAN_MODE_NORMAL); /* Re-enter normal mode */
 
 어떤 복구 방식을 쓸지는 그 장치가 얼마나 안전에 민감한지로 정한다. 아래 그림은 그 판단 순서다.
 
-![Bus Off 복구 전략 선택: Bus Off가 나면 시스템 안전 요구사항을 본다. 일반 시스템은 자동 복구를 켜서 11개 연속 recessive를 128번 감지한 뒤 자동으로 Error Active로 돌아간다. 안전 필수 시스템은 수동 복구를 선택해 애플리케이션이 오류 원인을 분석하고, 원인이 해결되면 소프트웨어에서 수동 복구 명령을 내리며, 해결되지 않으면 유지보수를 요청하거나 안전 모드를 유지한다](/images/study-isobus/06-busoff-recovery-choice-light.png)
-![Bus Off 복구 전략 선택: Bus Off가 나면 시스템 안전 요구사항을 본다. 일반 시스템은 자동 복구를 켜서 11개 연속 recessive를 128번 감지한 뒤 자동으로 Error Active로 돌아간다. 안전 필수 시스템은 수동 복구를 선택해 애플리케이션이 오류 원인을 분석하고, 원인이 해결되면 소프트웨어에서 수동 복구 명령을 내리며, 해결되지 않으면 유지보수를 요청하거나 안전 모드를 유지한다](/images/study-isobus/06-busoff-recovery-choice-dark.png)
+![Bus Off 복구 전략 선택](/images/study-isobus/06-busoff-recovery-choice-light.png)
+![Bus Off 복구 전략 선택](/images/study-isobus/06-busoff-recovery-choice-dark.png)
 
 ::: warning 농기계(ISOBUS) 환경에서의 고려사항
 전기 노이즈가 많은 트랙터 환경에서는 간헐적 오류로 인한 Bus Off가 발생할 수 있다. 자동 복구가 적절할 수 있지만, 조향/브레이크 관련 ECU는 수동 복구로 설계해 불확실한 상태에서의 자동 복귀를 방지하는 것이 안전하다.
 :::
-
-정리하면, 보통은 버스가 조용한 것을 충분히 확인한 뒤 자동으로 돌아오고, 안전에 민감한 장치는 원인을 확인한 뒤 소프트웨어가 직접 돌려보낸다.
 
 앞 절들이 카운터 증감 규칙(3절)과 상태 임계값(4절), 복구 조건(5절)을 각각 따로 다뤘다면, 이번에는 이 세 가지를 <strong>한 노드의 시간 흐름</strong>에 그대로 적용해 Error Active에서 Bus Off까지, 그리고 다시 복귀하기까지를 끝까지 따라가 본다.
 
@@ -278,14 +274,14 @@ can_set_mode(CAN1, CAN_MODE_NORMAL); /* Re-enter normal mode */
 
 ### 시나리오: 노이즈가 심한 버스에서 진단 도구가 반복 전송에 실패한다
 
-이 절에서는 노드 하나의 카운터가 사건마다 어떻게 바뀌고, 그에 따라 상태가 어떻게 바뀌는지 한 줄씩 따라간다.
+노드 하나의 카운터가 사건마다 어떻게 바뀌고, 그에 따라 상태가 어떻게 바뀌는지 한 줄씩 따라가 보자.
 
-전기 노이즈가 심한 트랙터 환경에서, 진단 도구(SA=0xF9) 하나의 TEC·REC가 시간에 따라 어떻게 움직이는지 이벤트 단위로 추적한다. SA(Source Address)는 장치의 주소이고, 0xF9(10진수 249)는 기계 밖에서 꽂는 진단 도구에 쓰는 주소다. 증감 폭은 모두 3절에서 정리한 규칙(<strong>전송 오류 +8, 전송 성공 −1</strong> / <strong>수신 오류 첫 감지 +1, 에러 플래그 이후 감지 +8, 수신 성공 −1</strong>) 그대로이고, 상태 판정은 4절의 임계값(<strong>TEC < 128 AND REC < 128 → Error Active</strong>, <strong>TEC >= 128 OR REC >= 128 → Error Passive</strong>, <strong>TEC > 255 → Bus Off</strong>)을 그대로 적용한다.
+전기 노이즈가 심한 트랙터에 진단 도구(SA=0xF9) 하나를 꽂았다고 하자. 아래에서는 이 도구의 TEC와 REC를 따라간다. SA(Source Address)는 장치의 주소이고, 0xF9(10진수 249)는 기계 밖에서 꽂는 진단 도구에 쓰는 주소다. 증감 폭은 모두 3절에서 정리한 규칙(<strong>전송 오류 +8, 전송 성공 −1</strong> / <strong>수신 오류 첫 감지 +1, 에러 플래그 이후 감지 +8, 수신 성공 −1</strong>) 그대로이고, 상태 판정은 4절의 임계값(<strong>TEC < 128 AND REC < 128 → Error Active</strong>, <strong>TEC >= 128 OR REC >= 128 → Error Passive</strong>, <strong>TEC > 255 → Bus Off</strong>)을 그대로 적용한다.
 
 표는 위에서 아래로 시간 순서다. ΔTEC와 ΔREC는 그 사건으로 카운터가 얼마나 바뀌었는지, TEC와 REC는 바뀐 뒤의 값이다.
 
 | 이벤트 | ΔTEC | ΔREC | TEC | REC | 상태 |
-|---|---|---|---|---|---|
+|---|---:|---:|---:|---:|---|
 | 초기 상태 | - | - | 0 | 0 | Error Active |
 | 송신 실패 (Bit Error) | +8 | 0 | 8 | 0 | Error Active |
 | 송신 실패 (Stuff Error) | +8 | 0 | 16 | 0 | Error Active |
@@ -300,8 +296,8 @@ can_set_mode(CAN1, CAN_MODE_NORMAL); /* Re-enter normal mode */
 
 아래 그림은 같은 표를 그래프로 그린 것이다. 가로축 번호는 표의 줄 순서(초기 상태가 0)이고, 배경색은 그 높이에서의 상태다.
 
-![에러 카운터 따라가기 그래프: TEC는 0, 8, 16, 24로 오르다가 13번 연속 실패로 128이 되어 Error Passive 구간에 들어가고, 성공 한 번으로 127로 내려와 Error Active로 돌아간 뒤 135, 255를 거쳐 263이 되며 Bus Off 구간에 들어간다. REC는 0에서 1, 9까지만 오른다](/images/study-isobus/06-tec-timeline-light.png)
-![에러 카운터 따라가기 그래프: TEC는 0, 8, 16, 24로 오르다가 13번 연속 실패로 128이 되어 Error Passive 구간에 들어가고, 성공 한 번으로 127로 내려와 Error Active로 돌아간 뒤 135, 255를 거쳐 263이 되며 Bus Off 구간에 들어간다. REC는 0에서 1, 9까지만 오른다](/images/study-isobus/06-tec-timeline-dark.png)
+![에러 카운터 따라가기 그래프](/images/study-isobus/06-tec-timeline-light.png)
+![에러 카운터 따라가기 그래프](/images/study-isobus/06-tec-timeline-dark.png)
 
 ### 단계별로 읽기
 
@@ -341,7 +337,6 @@ def state(tec, rec):
     if tec >= 128 or rec >= 128:
         return "Error Passive"
     return "Error Active"
-
 
 # (이벤트 이름, ΔTEC, ΔREC): §3 규칙 그대로 적용
 events = [
@@ -397,7 +392,7 @@ print("복구 후:", state(tec, rec))   # Error Active
 
 ## 7. ISOBUS 표준이 에러 처리에 덧붙이는 것
 
-이 절에서는 ISOBUS 표준이 CAN의 에러 처리 위에 무엇을 분명히 해 두는지 본다. 결론부터 말하면, 새 장치를 더하지는 않고 "CAN이 보장하지 않는 것"을 짚어 준다.
+ISOBUS 표준은 CAN의 에러 처리 위에 새 장치를 더하지 않는다. 대신 CAN이 보장하지 않는 것이 무엇인지를 짚어 준다.
 
 에러 검출과 카운터, Bus Off는 모두 CAN 컨트롤러가 ISO 11898-1(CAN 자체를 정하는 국제 표준)대로 처리한다. ISO 11783-3:2018(ISOBUS 표준 가운데 CAN 프레임과 메시지 주고받기를 정하는 문서, 이하 Part 3)은 여기에 새 메커니즘을 더하지 않는다. 대신 세 가지를 분명히 해 둔다. 어떤 검출 수단을 전제로 하는지, CAN 수준의 확인 응답이 어디까지 보장하는지, 에러 프레임에 잡히지 않는 메시지 유실을 누가 막아야 하는지다. 앞의 두 가지는 이 절에서, 마지막은 8절에서 본다.
 
@@ -433,8 +428,8 @@ Part 3은 확인 응답(acknowledgement)을 두 형식으로 나눈다. 하나�
 
 아래 그림의 CF(Control Function)는 ISOBUS에서 주소를 하나 가진 제어 기능 단위다. 지금은 "버스에 붙은 장치"로 읽어도 된다. 그림의 Tr과 T3는 표 아래에서 설명하는 응답 시간 규칙이다.
 
-![송신 CF가 목적지를 지정한 데이터 프레임을 보내면 CAN 계층에서는 아무 노드나 ACK 슬롯을 dominant로 채우고 에러 프레임이 없으면 켜진 노드 모두 정상 수신이며, 응용 계층에서는 목적지 CF가 Tr 200 ms 안에 PGN 59392로 ACK·NACK를 보내고 송신 CF는 T3 1.25 s 동안 기다리는 구조](/images/study-isobus/06-ack-two-forms-light.png)
-![송신 CF가 목적지를 지정한 데이터 프레임을 보내면 CAN 계층에서는 아무 노드나 ACK 슬롯을 dominant로 채우고 에러 프레임이 없으면 켜진 노드 모두 정상 수신이며, 응용 계층에서는 목적지 CF가 Tr 200 ms 안에 PGN 59392로 ACK·NACK를 보내고 송신 CF는 T3 1.25 s 동안 기다리는 구조](/images/study-isobus/06-ack-two-forms-dark.png)
+![CAN 계층의 ACK는 아무 노드나 채우고, 응용 계층의 응답은 목적지가 직접 보내는 두 가지 확인](/images/study-isobus/06-ack-two-forms-light.png)
+![CAN 계층의 ACK는 아무 노드나 채우고, 응용 계층의 응답은 목적지가 직접 보내는 두 가지 확인](/images/study-isobus/06-ack-two-forms-dark.png)
 
 | 형식 | 의미 | 더 볼 곳 |
 |---|---|---|
@@ -450,39 +445,17 @@ Part 3은 확인 응답(acknowledgement)을 두 형식으로 나눈다. 하나�
 
 반대로 1-5의 ACK Error가 났다는 것은 ACK 슬롯을 채운 노드가 하나도 없다는 뜻이다. 버스에 송신 노드 혼자 있거나, 다른 노드가 전부 버스에서 떨어져 있거나, 배선이 끊긴 경우다.
 
-정리하면, 중재 중에도 "0을 보냈는데 1이 읽힘"은 고장이고, CAN ACK는 "누군가 받았다"까지만 알려 준다. 목적지가 실제로 받았는지는 응용 계층의 응답으로 확인한다.
-
 <small>근거: ISO 11783-3 5.4.5, 5.7, 5.8, 5.13.3</small>
 
 ## 8. 에러 프레임에 잡히지 않는 유실: 수신 오버런 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
-이 절에서는 버스에서는 아무 문제가 없었는데도 메시지를 잃는 경우를 본다. 원인은 버스가 아니라 받는 장치의 소프트웨어다.
+버스에서는 아무 문제가 없었는데도 메시지를 잃을 때가 있다. 원인은 버스가 아니라 받는 장치의 소프트웨어다.
 
 CRC와 ACK를 통과해 컨트롤러가 받아들인 프레임도 소프트웨어가 늦게 꺼내면 사라질 수 있다. 수신 버퍼에서 새 프레임이 이전 프레임을 덮어쓰는 오버런(overrun)은 버스에 에러 프레임을 만들지 않고, 송신 측도 알 수 없다. 우편함에 편지가 계속 오는데 꺼내 가지 않으면, 새 편지가 앞 편지를 밀어내는 것과 같다.
 
 Part 3은 이를 컨트롤러의 의무로 정한다. 데이터 링크가 100% 사용률일 때도 메시지를 잃지 않을 만큼 빠르게 처리해야 하고(shall), 사용률이 낮아도 프레임이 연달아(back-to-back) 오면 그 때문에 메시지를 잃어서는 안 된다. 여기서 "빠르게 처리"는 응답을 즉시 만들라는 뜻이 아니라, 새 메시지가 이전 메시지를 덮어쓰지 않게 하라는 뜻이다.
 
 이 요구는 TP 수신에서 특히 중요하다. TP(Transport Protocol)는 8바이트보다 긴 데이터를 여러 프레임으로 나눠 보내는 방법이고, TP.DT는 그 데이터 조각을 싣는 프레임이다. 특정 목적지로 가는 multi-packet 데이터(여러 프레임으로 나뉜 데이터)는 패킷 간 최소 간격이 없어 연달아 올 수 있다. 소프트웨어가 TP.DT를 하나 놓치면 에러 프레임은 없는데 시퀀스 번호가 빈다. 그 결과는 재전송 요청이나 Abort(연결 중단)로 나타난다. 이 처리는 [15장 TP 기초](/study/isobus/15-tp-bam-cmdt)와 [16장 TP 연결 규칙과 타이머](/study/isobus/16-tp-connection-rules)에서 본다.
-
-정리하면, 에러 프레임이 0이어도 메시지를 잃을 수 있다. 받는 쪽 소프트웨어가 버스가 가득 찼을 때와 프레임이 연달아 올 때도 버퍼를 제때 비워야 한다.
-
-::: details 원문을 가진 독자를 위한 메모
-- 7절 "표준이 전제로 하는 검출 수단" 표는 ISO 11783-3:2018 5.8(Error detection)이다. 5.8의 목록에는 ACK가 없고, ACK 슬롯은 5.4.5(Acknowledgement)에서 확인 응답의 첫 번째 형식으로 다룬다.
-- 중재 구간 Bit Error 표는 5.7(Contention-based arbitration)이다.
-- 확인 응답의 두 형식 표는 세 줄 모두 5.4.5이고, Acknowledgement PG(PGN 59392) 정의도 5.4.5에 있다. Tr 0.2 s와 T3 1.25 s는 5.13.3이다. 근거 조항을 붙인 원래 표는 다음과 같다.
-
-| 형식 | 의미 | 근거 |
-|---|---|---|
-| CAN 프로토콜의 프레임 내 확인 응답(ACK 슬롯) | <strong>적어도 한 컨트롤러</strong>가 메시지를 받았다 | Part 3 5.4.5 |
-| CAN 에러 프레임이 없음 | 전원이 켜져 연결된 나머지 모든 컨트롤러가 메시지를 정상 수신했다 | Part 3 5.4.5 |
-| 응용 계층의 응답(일반 브로드캐스트, ACK, NACK) | 특정 명령·요청에 대한 응답. 어떤 PG에 어떤 응답이 필요한지는 응용 계층이 정한다 | Part 3 5.4.5, PGN 59392 |
-
-- 8절의 오버런 규칙은 5.12(PDU processing requirements), 특정 목적지 multi-packet의 패킷 간격 0~200 ms는 5.13.3이다.
-:::
 
 <small>근거: ISO 11783-3 5.12, 5.13.3</small>
 

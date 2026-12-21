@@ -33,8 +33,6 @@ next: /study/isobus/06-can-error
 
 ## 1. 버스 중재란 무엇인가
 
-이 절에서는 여러 노드가 버스 하나를 나눠 쓸 때 생기는 문제와, CAN이 그 문제를 푸는 방식의 이름을 본다.
-
 <strong>문제 상황</strong>: CAN에서는 여러 노드가 전선 한 쌍(버스)을 함께 쓴다. 이때 두 노드가 <strong>동시에</strong> 메시지를 보내기 시작하면 어떻게 될까?
 
 이더넷(사무실 컴퓨터를 잇는 유선 네트워크)의 경우 충돌(Collision)이 발생하면 두 노드 모두 전송을 멈추고 임의의 시간 뒤 재전송한다. 이 방식은 충돌 후 데이터가 손실된다.
@@ -70,11 +68,9 @@ next: /study/isobus/06-can-error
 
 따라서 중재에서 비교되는 것은 노드의 고유번호가 아니라, <strong>그 순간 전송하려는 메시지의 ID</strong>다. 같은 노드라도 어떤 메시지를 보내느냐에 따라 우선순위가 달라진다.
 
-정리하면, CAN은 동시에 보내기 시작한 노드들 가운데 가장 급한 메시지 하나만 끝까지 보내게 하고, 나머지 노드는 데이터를 잃지 않고 물러나게 한다. 급한 정도를 정하는 것은 메시지의 ID다.
-
 ## 2. 비트 단위 중재 과정
 
-이 절에서는 두 노드가 같은 순간 보내기 시작했을 때, ID 비트를 하나씩 비교하며 승부가 갈리는 모습을 본다.
+두 노드가 같은 순간에 보내기 시작하면, ID 비트를 하나씩 비교해 승부를 가린다.
 
 중재는 ID를 다 보낸 뒤에 비교하는 것이 아니다. 각 노드가 ID를 MSB(Most Significant Bit, 가장 큰 자리의 비트, 즉 맨 왼쪽 비트)부터 <strong>한 비트씩 버스에 보내면서, 동시에 버스를 읽어 실시간으로 비교</strong>한다. 아래는 노드B가 비트8에서 졌다고 가정하고, 두 노드가 시간 순서대로 내보내는 비트를 나란히 적은 도식이다(바로 뒤의 예제에서는 비트9에서 갈린다).
 
@@ -109,14 +105,12 @@ SOF(Start of Frame, 프레임 시작을 알리는 비트) 다음부터 ID 비트
 
 아래 그림은 같은 과정을 시간 순서로 그린 것이다. 가운데 세로줄이 버스다. 각 노드는 비트를 보낸 뒤(실선) 버스 값을 다시 읽어(점선) 자기가 보낸 값과 비교한다.
 
-![노드A(0x100)와 노드B(0x200)가 SOF, 비트10, 비트9를 버스에 보내고 다시 읽는 순서: 비트10은 둘 다 0으로 일치하고, 비트9에서 노드B는 1을 보냈는데 0을 읽어 즉시 중단한다. 노드A는 나머지 프레임을 끝까지 보내고 노드B는 버스가 비면 처음부터 재전송한다](/images/study-isobus/05-arbitration-sequence-light.png)
-![노드A(0x100)와 노드B(0x200)가 SOF, 비트10, 비트9를 버스에 보내고 다시 읽는 순서: 비트10은 둘 다 0으로 일치하고, 비트9에서 노드B는 1을 보냈는데 0을 읽어 즉시 중단한다. 노드A는 나머지 프레임을 끝까지 보내고 노드B는 버스가 비면 처음부터 재전송한다](/images/study-isobus/05-arbitration-sequence-dark.png)
-
-정리하면, 각 노드는 비트를 보낼 때마다 버스를 다시 읽는다. 1을 보냈는데 0이 읽히면 진 것이므로 그 자리에서 멈춘다. 진 노드는 이긴 프레임이 끝나고 버스가 비면 처음부터 다시 보낸다.
+![노드A(0x100)와 노드B(0x200)가 SOF, 비트10, 비트9를 버스에 보내고 다시 읽는 순서](/images/study-isobus/05-arbitration-sequence-light.png)
+![노드A(0x100)와 노드B(0x200)가 SOF, 비트10, 비트9를 버스에 보내고 다시 읽는 순서](/images/study-isobus/05-arbitration-sequence-dark.png)
 
 ## 3. ID 값과 우선순위의 관계
 
-이 절에서는 2절의 규칙에서 바로 나오는 결론, 즉 어떤 ID가 더 급한 메시지인지를 정리한다.
+2절의 규칙에서 어떤 ID가 더 급한 메시지인지가 바로 나온다.
 
 <strong>원칙: ID 숫자가 작을수록 우선순위가 높다.</strong>
 
@@ -129,8 +123,8 @@ ID = 0x7FF: 1111 1111 111  ← 앞쪽이 1로 가득 참 → 버스 독점 불�
 
 11비트 ID 전체를 우선순위 순서로 늘어놓으면 다음 그림과 같다. 화살표 방향으로 갈수록 우선순위가 낮아진다. 각 ID 아래에 적은 이진수를 보면, 앞쪽에 0이 많을수록 왼쪽(높은 우선순위)에 놓인다.
 
-![11비트 ID를 우선순위 순서로 늘어놓은 그림: 높은 우선순위 쪽에 0x000(최고 우선순위), 0x001, 0x100, 낮은 우선순위 쪽에 0x600, 0x700, 0x7FF(최저 우선순위)가 있고 각 ID 아래에 11비트 이진수를 적었다](/images/study-isobus/05-id-priority-scale-light.png)
-![11비트 ID를 우선순위 순서로 늘어놓은 그림: 높은 우선순위 쪽에 0x000(최고 우선순위), 0x001, 0x100, 낮은 우선순위 쪽에 0x600, 0x700, 0x7FF(최저 우선순위)가 있고 각 ID 아래에 11비트 이진수를 적었다](/images/study-isobus/05-id-priority-scale-dark.png)
+![11비트 ID를 우선순위 순서로 늘어놓은 그림](/images/study-isobus/05-id-priority-scale-light.png)
+![11비트 ID를 우선순위 순서로 늘어놓은 그림](/images/study-isobus/05-id-priority-scale-dark.png)
 
 0x000은 11비트가 모두 0이라 어떤 ID와 맞붙어도 먼저 물러나는 일이 없다. 0x7FF는 모두 1이라 다른 어떤 ID와 맞붙어도 이기지 못한다.
 
@@ -143,8 +137,8 @@ ISOBUS는 29bit Extended ID를 사용하며, ID의 상위 3비트가 Priority �
 - PF(PDU Format, 8비트)와 PS(PDU Specific, 8비트): 메시지 종류를 나타내는 번호. PS는 메시지에 따라 받는 쪽 주소로도 쓴다
 - SA(Source Address, 8비트): 보낸 장치의 주소
 
-![29bit Extended ID 구조: Priority 3bit, R 1bit, DP 1bit, PF 8bit, PS 8bit, SA 8bit. Priority는 0~7이며 낮을수록 우선순위가 높다](/images/study-isobus/05-id29-structure-light.png)
-![29bit Extended ID 구조: Priority 3bit, R 1bit, DP 1bit, PF 8bit, PS 8bit, SA 8bit. Priority는 0~7이며 낮을수록 우선순위가 높다](/images/study-isobus/05-id29-structure-dark.png)
+![29비트 ID를 Priority, EDP, DP, PF, PS, SA 칸으로 나눈 구조](/images/study-isobus/05-id29-structure-light.png)
+![29비트 ID를 Priority, EDP, DP, PF, PS, SA 칸으로 나눈 구조](/images/study-isobus/05-id29-structure-dark.png)
 
 그림의 R은 EDP 자리다. 예전 J1939 문서에서는 이 비트를 예약(Reserved) 비트 R로 표기했다.
 
@@ -156,8 +150,8 @@ Priority 필드는 29비트 ID의 최상위 3비트일 뿐이다. Priority가 �
 
 아래 그림은 Priority가 둘 다 3인 메시지A(0x0CF00400)와 메시지B(0x0CFEEE00)를 비트별로 나란히 놓은 것이다. 앞부분이 모두 같다가 PF 필드 안에서 처음으로 값이 갈린다.
 
-![메시지A(0x0CF00400)와 메시지B(0x0CFEEE00)의 29비트 ID 비트 비교: Priority·EDP·DP는 동점, PF의 5번째 비트에서 A=0, B=1로 메시지A 승리](/images/study-isobus/05-arbitration-bit-compare-light.png)
-![메시지A(0x0CF00400)와 메시지B(0x0CFEEE00)의 29비트 ID 비트 비교: Priority·EDP·DP는 동점, PF의 5번째 비트에서 A=0, B=1로 메시지A 승리](/images/study-isobus/05-arbitration-bit-compare-dark.png)
+![메시지A(0x0CF00400)와 메시지B(0x0CFEEE00)의 29비트 ID 비트 비교](/images/study-isobus/05-arbitration-bit-compare-light.png)
+![메시지A(0x0CF00400)와 메시지B(0x0CFEEE00)의 29비트 ID 비트 비교](/images/study-isobus/05-arbitration-bit-compare-dark.png)
 
 메시지A의 PF는 0xF0(`11110000`), 메시지B의 PF는 0xFE(`11111110`)다. 앞 네 비트는 둘 다 1이고, 다섯 번째 비트에서 A는 0, B는 1을 보내므로 A가 이긴다.
 
@@ -165,15 +159,13 @@ Priority 필드는 29비트 ID의 최상위 3비트일 뿐이다. Priority가 �
 |------|-----------|
 | Priority가 다름 | Priority가 작은 쪽이 즉시 승리 |
 | Priority가 같음 | PF → PS → SA 순서로 계속 비교 |
-| 29비트 전체가 같음 | 발생할 수 없음 (같은 PGN+SA 조합은 네트워크에 하나뿐) |
+| 29비트 전체가 같음 | 중재로는 가려지지 않음 |
 
-표의 마지막 줄에서 PGN(Parameter Group Number)은 메시지 종류 번호이고, SA는 보낸 장치의 주소다. 한 장치가 같은 종류의 메시지를 두 개 동시에 보내지는 않으므로 29비트가 완전히 같은 프레임 두 개가 맞붙는 일은 없다.
+표의 마지막 줄은 드물지만 실제로 일어난다. PGN(Parameter Group Number)은 메시지 종류 번호이고 SA는 보낸 장치의 주소다. 주소마다 장치가 하나뿐이라면 둘이 같은 ID를 함께 보낼 일이 없다. 하지만 전원을 켜고 주소를 정하는 동안에는 사정이 다르다. 두 장치가 같은 주소를 쓰겠다고 동시에 나서거나, 주소를 얻지 못한 장치들이 모두 254번을 보낸 주소로 적어 알리면 29비트가 똑같은 프레임이 맞붙는다. 이런 프레임은 중재를 나란히 통과한 뒤 데이터에서 값이 갈려 오류가 날 수 있다. 그래서 조금씩 다른 시간을 두고 다시 보내는 절차가 마련되어 있다([14장](/study/isobus/14-name-management-init)).
 
 이 원칙을 이해하면, 실제 시스템에서 메시지 ID를 어떻게 배정해야 하는지가 자연스럽게 도출된다.
 
 ## 4. 메시지 설계 시 고려사항
-
-이 절에서는 중재 규칙을 메시지 설계에 적용한다. 어떤 메시지에 작은 ID(높은 우선순위)를 줄지가 핵심이다.
 
 중재 메커니즘을 이해하면 <strong>ID 배정 전략</strong>이 명확해진다. 아래 배정은 일반 CAN 설계에서 흔히 쓰는 예다. ISOBUS 표준의 권고는 조금 다르며(예: 0은 쓰지 않는다), 7절에서 비교한다.
 
@@ -192,7 +184,7 @@ Priority 7 (ID 앞자리 111): 정보성 메시지, 로그
 
 <strong>주기적 메시지 vs 이벤트 메시지</strong>
 
-| 구분 | 특징 | ID 전략 |
+| 메시지 종류 | 특징 | ID 전략 |
 |---|---|---|
 | **주기적 메시지** | 일정 주기(예: 10ms, 100ms)로 반복 전송 | 중간 우선순위 배정. 너무 낮은 ID는 다른 중요 메시지를 방해할 수 있음 |
 | **이벤트 메시지** | 특정 조건 발생 시에만 전송 | 안전 관련이면 낮은 ID, 정보성이면 높은 ID |
@@ -208,8 +200,6 @@ Priority 7 (ID 앞자리 111): 정보성 메시지, 로그
 - 동일 Priority 내에서는 기능별로 ID 범위를 구분해 관리한다
 :::
 
-정리하면, 급한 메시지일수록 작은 ID(작은 Priority 값)를 주되, 높은 우선순위 메시지가 버스를 독차지하지 않도록 전송 빈도도 함께 따져야 한다.
-
 ## 5. 중재 과정 따라가기
 
 지금까지는 2절에서 2개 노드짜리 예시로 중재 원리를 봤다. 이번에는 노드 3개가 동시에 전송을 시작하는 실제 ISOBUS 메시지 조합으로, ID의 첫 비트부터 승부가 갈리는 순간까지 끝까지 따라가 본다.
@@ -219,7 +209,7 @@ Priority 7 (ID 앞자리 111): 정보성 메시지, 로그
 이 단계에서는 세 노드가 각각 어떤 메시지를 보내려 하는지 정한다. 버스가 유휴 상태였다가, 세 노드가 <strong>같은 순간</strong> SOF를 보내며 전송을 시작한다.
 
 | 노드 | 메시지 | PGN | 어디서 나온 메시지인가 | Priority | SA |
-|---|---|---|---|---|---|
+|---|---|---|---|---:|---|
 | A (엔진 ECU) | EEC1(엔진 속도) | 61444 (0xF004) | [4장 CAN 데이터 프레임](/study/isobus/04-can-data-frame)에서 이미 파싱해 본 PGN | 3 | 0x00 |
 | B (차속 센서) | Wheel-based Speed and Distance(차속·거리) | 65096 (0xFE48) | 트랙터와 작업기 사이 메시지를 정하는 ISO 11783-7의 차속 메시지([23장](/study/isobus/23-implement-messages-basics)) | 6 | 0x1C |
 | C (진단 도구) | DM1(활성 고장 코드) | 65226 (0xFECA) | 진단을 정하는 ISO 11783-12의 DM1([28장](/study/isobus/28-diagnostics-dm-fmi)) | 6 | 0xF9(오프보드 진단 도구 주소) |
@@ -237,7 +227,7 @@ PGN을 PF/PS로 역산하고 SA를 붙이면 29비트 ID가 나온다. 이 예�
 표의 각 칸은 그 필드의 비트를 먼저 나가는 비트부터(왼쪽부터) 적은 것이다.
 
 | 노드 | ID(hex) | Priority(3) | EDP(1) | DP(1) | PF(8) | PS(8) | SA(8) |
-|---|---|---|---|---|---|---|---|
+|---|---|---:|---:|---:|---|---|---|
 | A | `0x0CF00400` | `011` | `0` | `0` | `11110000`(0xF0) | `00000100`(0x04) | `00000000`(0x00) |
 | B | `0x18FE481C` | `110` | `0` | `0` | `11111110`(0xFE) | `01001000`(0x48) | `00011100`(0x1C) |
 | C | `0x18FECAF9` | `110` | `0` | `0` | `11111110`(0xFE) | `11001010`(0xCA) | `11111001`(0xF9) |
@@ -301,14 +291,11 @@ B와 C는 둘 다 Priority 6, EDP 0, DP 0이고, PGN이 둘 다 65000번대라 <
 def build_id(priority, edp, dp, pf, ps, sa):
     return (priority << 26) | (edp << 25) | (dp << 24) | (pf << 16) | (ps << 8) | sa
 
-
 def pgn_to_pf_ps(pgn):
     return pgn // 256, pgn % 256          # PF>=240(PDU2) 기준: PGN = PF*256 + PS
 
-
 def bits29(v):
     return [(v >> i) & 1 for i in range(28, -1, -1)]   # 비트28(MSB) -> 비트0(LSB)
-
 
 # 노드 정의: (이름, priority, PGN, SA)
 defs = [
@@ -372,7 +359,7 @@ B vs C 결정 라운드: 14 (bit15), B=0 C=1
 
 ## 6. ISOBUS가 정한 Priority 규칙
 
-3~5절은 CAN 중재 원리와 Priority 필드를 봤다. 이 절에서는 ISOBUS 표준이 이 필드를 보내는 쪽이 어떻게 쓰고 받는 쪽이 어떻게 읽을지까지 정해 둔 내용을 본다.
+3~5절은 CAN 중재 원리와 Priority 필드를 봤다. ISOBUS 표준은 여기서 한 걸음 더 나아가, 이 필드를 보내는 쪽이 어떻게 쓰고 받는 쪽이 어떻게 읽을지까지 정해 두었다.
 
 이 규칙을 정한 문서는 ISO 11783-3:2018이다. ISOBUS 표준 묶음 가운데 데이터 링크 계층, 즉 CAN 프레임을 어떻게 쓰고 메시지를 어떻게 주고받는지 정하는 문서다. 이 장에서는 줄여서 Part 3이라고 부른다. 표준 문장에서 shall은 반드시 지켜야 하는 규칙, should는 지키기를 권하는 규칙이다. 이 장에서는 원문의 강도를 보여 주려고 괄호 안에 그대로 적는다.
 
@@ -380,13 +367,11 @@ B vs C 결정 라운드: 14 (bit15), B=0 C=1
 
 Part 3은 이 장 1~3절의 내용을 규범 문장으로 다시 적는다.
 
-| 주제 | 내용 |
-|---|---|
-| 메시지 우선순위 | 우선순위는 ISO 11898-1(CAN 자체를 정하는 국제 표준)을 따른다. CAN 식별자 값이 낮을수록(29비트 전부 0이 최고) 우선순위가 높고, 클수록(전부 1이 최저) 낮다. 할당은 응용 계층이 표준의 할당 지침에 따라 정한다 |
-| 버스 접근 | 버스가 비어 있으면 어느 컨트롤러든 송신을 시작할 수 있다. 동시에 시작하면 식별자로 경합 중재(contention-based arbitration)를 하므로 정보도 시간도 잃지 않는다 |
-| 경합 중재 | 보낸 비트와 버스에서 읽은 비트가 같으면 계속 보낸다. recessive를 보냈는데 dominant를 읽으면 중재에서 진 것이고, 비트를 하나도 더 보내지 않고 물러나야 한다(shall). dominant를 보냈는데 recessive를 읽으면 비트 에러다 |
+- 메시지 우선순위: ISO 11898-1(CAN 자체를 정하는 국제 표준)을 따른다. 식별자의 값이 작을수록 우선순위가 높아서, 29비트가 모두 0일 때 가장 높고 모두 1일 때 가장 낮다. 어떤 메시지에 어떤 우선순위를 줄지는 응용 계층이 표준의 지침에 따라 정한다.
+- 버스 접근: 버스가 비어 있으면 어느 컨트롤러든 보내기 시작할 수 있다. 동시에 시작하면 식별자로 중재(contention-based arbitration)를 하므로 정보도 시간도 잃지 않는다.
+- 중재: 보낸 비트와 버스에서 읽은 비트가 같으면 계속 보낸다. recessive를 보냈는데 dominant를 읽었다면 진 것이니, 비트를 하나도 더 보내지 말고 물러나야 한다. dominant를 보냈는데 recessive를 읽었다면 비트 에러다.
 
-표의 응용 계층은 메시지의 내용과 번호를 정하는 위쪽 표준 문서들을 말한다. 마지막 문장은 [6장 CAN 에러 처리](/study/isobus/06-can-error)의 Bit Error와 이어진다. 중재 구간이라도 "dominant를 보냈는데 recessive를 읽음"은 패배가 아니라 에러다.
+응용 계층은 메시지의 내용과 번호를 정하는 위쪽 표준 문서들을 말한다. 마지막 문장은 [6장 CAN 에러 처리](/study/isobus/06-can-error)의 Bit Error와 이어진다. 중재 구간이라도 "dominant를 보냈는데 recessive를 읽음"은 패배가 아니라 에러다.
 
 ### 보내는 쪽: 기본값과 재설정
 
@@ -421,10 +406,8 @@ Priority 필드는 버스에 오를 때의 지연을 줄이는 데만 쓴다. �
 ```python
 PRIO_MASK = 0x1C000000          # 29비트 ID의 비트 28~26
 
-
 def without_priority(can_id):
     return can_id & 0x1FFFFFFF & ~PRIO_MASK
-
 
 # 같은 PGN(65096)·같은 SA(0x1C)를 Priority 3과 6으로 보낸 두 ID
 a, b = 0x0CFE481C, 0x18FE481C
@@ -435,17 +418,11 @@ assert without_priority(a) == without_priority(b) == 0x00FE481C
 두 `assert`가 모두 통과한다. 0x1C000000은 비트 28~26만 1인 값이라, `~PRIO_MASK`와 AND하면 그 세 비트만 0이 된다. 하드웨어 필터라면 마스크 레지스터에서 비트 28~26을 "무관(don't care)"으로 두는 것과 같다.
 :::
 
-정리하면, 보내는 쪽은 기본값(제어 3, 그 밖 6, TP·ETP 7)으로 시작하되 PGN별로 바꿀 수 있게 만들고, 받는 쪽은 Priority 비트를 빼고 메시지를 알아본다.
-
 <small>근거: ISO 11783-3 5.2.2, 5.4.3, 5.4.5, 5.4.6, 5.5~5.7, 5.9.1, 5.10.4.1, 5.10.5, 5.11.5.2, 5.11.6, Annex A</small>
 
 ## 7. 권고표로 Priority 고르기 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
-이 절에서는 새 메시지를 만들 때 Priority를 몇으로 할지 고르는 표준의 권고표를 보고, 4절의 일반 CAN 예시와 비교한다.
+새 메시지를 만들 때 Priority를 몇으로 할까? 표준은 권고표를 두었고, 그 값은 4절의 일반 CAN 예와 조금 다르다.
 
 ### 표준의 권고표와 4절 예시 비교
 
@@ -473,10 +450,10 @@ TP.CM·ETP.CM의 메시지 정의는 기본 Priority를 7로 적는다. 그런�
 
 ### 5절 예제를 표준 기본값으로 다시 보기
 
-5절의 3노드 예제는 차속 메시지(PGN 65096)를 Priority 6으로 보냈다. ISO 11783-7은 이 메시지의 기본 Priority를 3, 송신 주기를 100 ms로 정한다. 기본값 3으로 다시 중재하면 결과가 달라진다.
+5절의 3노드 예제는 차속 메시지(PGN 65096)를 Priority 6으로 보냈다. ISO 11783-7은 이 메시지의 기본 Priority를 3, 전송 주기를 100 ms로 정한다. 기본값 3으로 다시 중재하면 결과가 달라진다.
 
 | 노드 | ID(hex) | Priority |
-|---|---|---|
+|---|---|---:|
 | A (EEC1) | `0x0CF00400` | 3 |
 | B (차속, 기본값) | `0x0CFE481C` | 3 |
 | C (DM1) | `0x18FECAF9` | 6 |
@@ -501,17 +478,11 @@ round 10 (bit19): bus=0, 탈락=['B_차속']
 ```
 :::
 
-정리하면, ISOBUS에서 새 메시지의 Priority는 권고표의 주기 구간으로 고르고(0은 쓰지 않고 7은 TP·ETP 데이터 자리), 같은 메시지라도 Priority를 바꾸면 중재 순서가 바뀐다.
-
 <small>근거: ISO 11783-3 Annex D, 5.10.4.1, 5.11.5.2, ISO 11783-7 B.3</small>
 
 ## 8. CBFF와 CEFF가 함께 중재할 때 (심화)
 
-::: info 처음 읽는다면
-이 절은 직접 구현할 때 필요한 세부다. 처음에는 건너뛰고 다음 절로 가도 된다.
-:::
-
-이 절에서는 11비트 ID 프레임(CBFF)과 29비트 ID 프레임(CEFF)이 같은 순간 중재에 들어가는 드문 경우를 본다. 비교되는 필드가 서로 달라서 결과가 직관과 다르게 나온다.
+11비트 ID 프레임(CBFF)과 29비트 ID 프레임(CEFF)이 같은 순간 중재에 들어가는 일은 드물지만 있을 수 있다. 비교되는 필드가 서로 달라서 결과가 직관과 다르게 나온다.
 
 [4장 CAN 데이터 프레임](/study/isobus/04-can-data-frame)에서 본 것처럼 ISO 11783은 11비트 CBFF 메시지를 제조사 독점용으로 허용한다. 11비트 ID는 Priority 3비트와 SA(보낸 장치의 주소) 8비트로 이뤄진다. 이 프레임이 29비트 CEFF 프레임과 같은 순간 중재에 들어가면 어떻게 될지 Part 3이 직접 경고한다.
 
@@ -532,8 +503,8 @@ SA8은 SA의 최상위 비트, SA1은 최하위 비트다. PF8~PF3도 같은 방
 
 Priority가 같으면 CBFF의 SA가 CEFF의 EDP·DP·PF 상위 6비트와 맞붙는다. Part 3은 이를 "11비트 메시지의 SA가 29비트 메시지의 EDP·DP·PF보다 높은 우선순위를 나타낼 수 있다"고 표현하고, 올바른 중재를 위해 Priority 3비트를 쓰라고 권고한다(should).
 
-![CBFF(P6, SA 0x00)와 CEFF(0x18FEEE00)를 프레임 비트 2~14로 비교: 비트 2~6은 같고 비트 7에서 CBFF는 SA6=0, CEFF는 PF8=1을 보내 CEFF가 탈락](/images/study-isobus/05-cbff-ceff-arbitration-light.png)
-![CBFF(P6, SA 0x00)와 CEFF(0x18FEEE00)를 프레임 비트 2~14로 비교: 비트 2~6은 같고 비트 7에서 CBFF는 SA6=0, CEFF는 PF8=1을 보내 CEFF가 탈락](/images/study-isobus/05-cbff-ceff-arbitration-dark.png)
+![CBFF(P6, SA 0x00)와 CEFF(0x18FEEE00)를 프레임 비트 2~14로 비교](/images/study-isobus/05-cbff-ceff-arbitration-light.png)
+![CBFF(P6, SA 0x00)와 CEFF(0x18FEEE00)를 프레임 비트 2~14로 비교](/images/study-isobus/05-cbff-ceff-arbitration-dark.png)
 
 그림의 예는 Priority 6, SA `0x00`인 CBFF 메시지와 Priority 6인 Engine Temperature(`0x18FEEE00`)의 대결이다. 프레임 비트 2~6은 같고, 비트 7에서 CBFF는 SA6 = 0을, CEFF는 PF8 = 1을 보낸다. 같은 Priority의 표준 메시지가 제조사 독점 메시지에 진다.
 
@@ -561,20 +532,17 @@ def cbff_stream(p, sa):
     s += [0, 0]                                     # 13 RTR(d), 14 IDE(d)
     return s
 
-
 def ceff_stream(can_id):
     b = lambda n: (can_id >> n) & 1
     s = [b(n) for n in range(28, 17, -1)]           # 2~12 = P3..P1, EDP, DP, PF8..PF3
     s += [1, 1]                                     # 13 SRR(r), 14 IDE(r)
     return s
 
-
 def cbff_vs_ceff(p, sa, can_id):
     for i, (u, v) in enumerate(zip(cbff_stream(p, sa), ceff_stream(can_id))):
         if u != v:
             return ("CBFF" if u < v else "CEFF"), i + 2   # 0(dominant)을 보낸 쪽이 이긴다
     raise AssertionError("14비트 안에서 갈리지 않음")
-
 
 assert cbff_vs_ceff(6, 0x00, 0x18FEEE00) == ("CBFF", 7)
 assert cbff_vs_ceff(6, 0x00, 0x0CF00400) == ("CEFF", 2)
@@ -584,33 +552,6 @@ assert cbff_vs_ceff(6, 0x00, 0x18000000) == ("CBFF", 13)
 ```
 
 다섯 `assert`가 모두 통과하면 표의 승자와 갈린 프레임 비트가 맞다는 뜻이다.
-:::
-
-정리하면, CBFF와 CEFF가 맞붙으면 CBFF의 SA가 CEFF의 EDP·DP·PF와 비교되고, 끝까지 비기면 CBFF가 이긴다. 설계자가 조절할 수 있는 것은 CBFF의 Priority와 서브넷 분리다.
-
-::: details 원문을 가진 독자를 위한 메모
-6절 "표준 문장으로 다시 읽는 중재 규칙" 표를 ISO 11783-3:2018의 절 번호와 함께 적으면 다음과 같다. 할당 지침은 5.9다.
-
-| 절 | 내용 |
-|---|---|
-| 5.5 메시지 우선순위 | 우선순위는 ISO 11898-1을 따른다. CAN 식별자 값이 낮을수록(29비트 전부 0이 최고) 우선순위가 높고, 클수록(전부 1이 최저) 낮다. 할당은 응용 계층이 5.9의 지침에 따라 정한다 |
-| 5.6 버스 접근 | 버스가 비어 있으면 어느 컨트롤러든 송신을 시작할 수 있다. 동시에 시작하면 식별자로 경합 중재(contention-based arbitration)를 하므로 정보도 시간도 잃지 않는다 |
-| 5.7 경합 중재 | 보낸 비트와 버스에서 읽은 비트가 같으면 계속 보낸다. recessive를 보냈는데 dominant를 읽으면 중재에서 진 것이고, 비트를 하나도 더 보내지 않고 물러나야 한다(shall). dominant를 보냈는데 recessive를 읽으면 비트 에러다 |
-
-6절 기본 Priority 표의 근거 조항은 다음과 같다.
-
-| 메시지 성격 | 기본 Priority | 근거 |
-|---|---|---|
-| 제어 지향(control oriented) 메시지 | 3 (`011`) | 5.2.2 |
-| 그 밖의 정보성·제조사 독점·요청·NACK 메시지 | 6 (`110`) | 5.2.2 |
-| Request(59904), Acknowledgement(59392), Proprietary A·A2·B | 6 | 5.4.3, 5.4.5, 5.4.6 |
-| TP.CM(60416)·ETP.CM(51200) 연결 관리 | 7 | 5.10.4.1, 5.11.5.2 |
-| TP.DT(60160)·ETP.DT(50944) 데이터 전송 | 7 (운반하는 PGN과 무관) | 5.10.5, 5.11.6 |
-
-- Priority 재설정 권고(should)는 5.2.2와 5.9.1, 수신 측 마스킹 권고는 5.2.2, 전형적 수신 루틴은 Annex A다.
-- 7절 권고표는 Annex D(참고 부속서)의 Table D.1이다. TP.CM 기본값의 엇갈림은 5.10.4.1·5.11.5.2의 PG 정의(7)와 Table D.1(E/TP.CM을 6에 둠) 사이의 차이다.
-- 차속 메시지의 기본 Priority 3과 100 ms 주기는 ISO 11783-7:2015 B.3, DM1은 ISO 11783-12 Annex B에 있다.
-- 8절의 CBFF 규칙과 경고 문장은 5.1.4, 프레임 비트 대응은 Table 1, 서브넷 분리 권고는 Annex D다.
 :::
 
 <small>근거: ISO 11783-3 5.1.4, Table 1, Annex D</small>

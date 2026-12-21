@@ -22,18 +22,18 @@ def draw(d):
     d.arrow(13, 18, 27, 18)
     d.text(20, 21.6, "Request2\nTransfer = Yes", size=8.2)
     node(27, 14, 16, 8, "작업기 ECU\nSA 0x80", P["green"])
-    node(27, 1.5, 16, 7, "맡은 CF", P["gray"], size=8.6)
+    node(27, 1.5, 16, 7, "하위 장치", P["gray"], size=8.6)
     d.ax.plot([35, 35], [8.5, 14], color=P["edge"], lw=1.2, ls=(0, (2, 2)))
     d.arrow(43, 18, 51, 18)
 
     segs = [  # (폭, 라벨, 색)
         (8, "PGN\n65242", "purple"),
-        (4, "길이\n11", "brown"),
-        (9.5, "신원\nECU", "blue"),
-        (7, "SW1.0*", "green"),
-        (4, "길이\n11", "brown"),
-        (9.5, "신원\n맡은 CF", "blue"),
-        (7, "SW2.3*", "green"),
+        (4, "길이\n12", "brown"),
+        (9.5, "신원\n작업기 ECU", "blue"),
+        (7, "버전\nSW1.0*", "green"),
+        (4, "길이\n12", "brown"),
+        (9.5, "신원\n하위 장치", "blue"),
+        (7, "버전\nSW2.3*", "green"),
     ]
     x = 51
     edges = [x]
@@ -44,8 +44,8 @@ def draw(d):
         edges.append(x)
     d.text((51 + x) / 2, 24.4, "Transfer (PGN 51712)", size=8.6, color=P["dim"])
 
-    for a, b, s in ((edges[1], edges[4], "세트 1 (ECU 자신)"),
-                    (edges[4], edges[7], "세트 2 (맡은 CF)")):
+    for a, b, s in ((edges[1], edges[4], "데이터 세트 1"),
+                    (edges[4], edges[7], "데이터 세트 2")):
         d.ax.plot([a + 0.4, a + 0.4, b - 0.4, b - 0.4], [12.2, 11.2, 11.2, 12.2],
                   color=P["accent"], lw=1.3)
         d.text((a + b) / 2, 8.8, s, size=8.2, color=P["accent"])

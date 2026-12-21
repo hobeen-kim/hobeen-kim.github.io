@@ -25,8 +25,8 @@ def draw(d):
     split = IMPLEMENT_UPPER_SPLIT_X
     d.ax.plot([split, split], [y0 + 0.3, y0 + h - 0.3], color=P["edge"],
               lw=1.0, ls=(0, (3, 2)), zorder=6)
-    for a, b, label in ((38.4, split - 0.3, "128~237: 작업기 CF"),
-                        (split + 0.3, 73.6, "238~247\n윗부분")):
+    for a, b, label in ((38.4, split - 0.3, "128~235: 스스로 고름"),
+                        (split + 0.3, 73.6, "236~247\n기능 배정")):
         d.ax.plot([a, a, b, b], [y0 - 1.0, y0 - 2.0, y0 - 2.0, y0 - 1.0],
                   color=P["accent"], lw=1.3, zorder=3)
         d.text((a + b) / 2, y0 - 5.4, label, size=8.2, color=P["accent"])

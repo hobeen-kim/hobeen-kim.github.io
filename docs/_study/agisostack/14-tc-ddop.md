@@ -105,7 +105,7 @@ DDOP 안의 DPD와 DPT 오브젝트는 <strong>DDI(Data Dictionary Identifier)</
 
 기본적으로 DDI는 TC에게 "이 데이터가 무엇이고, 어떻게 해석해야 하는지"를 알려준다.
 
-전체 DDI 목록은 AEF가 관리하며 [isobus.net](https://www.isobus.net/isobus/dDEntity)에서 볼 수 있다. AgIsoStack도 편의를 위해 [포괄적인 DDI 목록](https://github.com/Open-Agriculture/AgIsoStack-plus-plus/blob/main/isobus/include/isobus/isobus/isobus_standard_data_description_indices.hpp)을 제공한다.
+전체 DDI 목록은 VDMA가 관리하며 [isobus.net](https://www.isobus.net/isobus/dDEntity)에서 볼 수 있다. AgIsoStack도 편의를 위해 [포괄적인 DDI 목록](https://github.com/Open-Agriculture/AgIsoStack-plus-plus/blob/main/isobus/include/isobus/isobus/isobus_standard_data_description_indices.hpp)을 제공한다.
 
 DDI 134를 예로 들어 그 의미를 보자. isobus.net의 ISOBUS 데이터베이스에는 이렇게 정의돼 있다.
 

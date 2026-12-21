@@ -597,3 +597,4 @@ CBFF 메시지에는 PGN이 없다. 11비트 ID로 알 수 있는 것은 "누가
 ## 다음 챕터
 
 - 다음: [5장 CAN 중재와 우선순위](/study/isobus/05-can-arbitration)
+- 더 깊이: CAN 스터디의 [Classical CAN 프레임](/study/can/06-classical-frame-deep)

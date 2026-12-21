@@ -32,7 +32,12 @@ ISOBUS의 표준은 열네 개 파트로 나뉜 유료 문서이고, [ISO 사이
 | [Part 13](/study/isobus/appendix-iso-part13) File server | 버스에 있는 파일 저장소 |
 | [Part 14](/study/isobus/appendix-iso-part14) Sequence control | 조작 순서의 기록과 재생 |
 
-표준은 몇 년마다 새 판이 나온다. 파트마다 어느 판이 최신인지, 이 스터디가 어느 판을 보았는지는 Part 1 정리의 첫머리에 적었다. Part 2는 구하지 못해 정리하지 않았다. 파트들이 어떻게 묶이는지는 [18장](/study/isobus/18-isobus-overview) 4절을 먼저 보면 쉽다.
+통신을 일곱 층으로 나눠 보면 파트마다 맡은 자리가 보인다. Part 2부터 4까지가 아래 세 층을 하나씩 맡고, Part 6부터는 모두 맨 위의 응용 계층에 있다.
+
+![OSI 7계층과 ISO 11783 파트의 대응](/images/study-isobus/19-osi-part-map-light.png)
+![OSI 7계층과 ISO 11783 파트의 대응](/images/study-isobus/19-osi-part-map-dark.png)
+
+표준은 몇 년마다 새 판이 나온다. 파트마다 어느 판이 최신인지, 이 스터디가 어느 판을 보았는지는 Part 1 정리의 첫머리에 적었다. Part 2는 [공개된 앞부분](https://standards.iteh.ai/catalog/standards/iso/232984b5-af03-4f11-8211-8b23175191a4/iso-11783-2-2019)만 보아서 따로 정리하지 않았고, 전선과 커넥터는 [3장](/study/isobus/03-can-physical)과 [20장](/study/isobus/20-isobus-network-topology)에서 다룬다. 파트들이 어떻게 묶이는지는 [18장](/study/isobus/18-isobus-overview) 4절을 먼저 보면 쉽다.
 
 ## 2. SAE J1939 문서
 
@@ -91,7 +96,7 @@ PGN, DDI, 주소, NAME에 쓰는 번호는 문서에 없거나 문서보다 온�
 
 처음이라면 PCAN-USB에 PCAN-View를 쓰거나, 리눅스에서 can-utils를 쓰는 것이 시작하기 쉽다. DBC는 메시지 안의 값이 어디에 있고 단위가 무엇인지 적어 두는 파일이라, 이것을 읽는 프로그램은 숫자 대신 "엔진 회전수 1,500 rpm"처럼 보여 준다. BUSMASTER는 2023년 7월 뒤로 새 변경이 없다.
 
-리눅스의 커널에는 CAN 어댑터를 네트워크 장치처럼 다루는 [SocketCAN](https://docs.kernel.org/networking/can.html)이 들어 있다. [J1939 소켓](https://docs.kernel.org/networking/j1939.html)을 쓰면 긴 데이터를 나눠 보내는 일도 커널이 대신해 준다. 다만 주소를 클레임하는 메시지는 프로그램이 직접 보내야 하며, can-utils의 j1939acd가 이 일을 해 준다.
+리눅스의 커널에는 CAN 어댑터를 네트워크 장치처럼 다루는 [SocketCAN](https://docs.kernel.org/networking/can.html)이 들어 있다. [J1939 소켓](https://docs.kernel.org/networking/j1939.html)을 쓰면 긴 데이터를 나눠 보내는 일도 커널이 대신해 준다. 다만 주소를 클레임하는 메시지는 프로그램이 직접 보내야 하며, can-utils의 j1939acd가 이 일을 해 준다. 어댑터를 고르는 기준은 CAN 스터디의 [하드웨어 도구 장](/study/can/15-hardware-tools)에, SocketCAN의 사용법은 [SocketCAN 기초](/study/can/13-socketcan-basics)에 자세히 적었다.
 
 ## 5. 오픈소스 ISOBUS
 

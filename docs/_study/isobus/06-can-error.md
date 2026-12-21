@@ -488,3 +488,4 @@ Part 3은 이를 컨트롤러의 의무로 정한다. 데이터 링크가 100% �
 ## 다음 챕터
 
 - 다음: [7장 CAN FD](/study/isobus/07-can-fd)
+- 더 깊이: CAN 스터디의 [오류 감지와 격리](/study/can/09-error-handling)

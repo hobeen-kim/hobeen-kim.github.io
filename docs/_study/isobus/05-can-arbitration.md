@@ -585,3 +585,4 @@ assert cbff_vs_ceff(6, 0x00, 0x18000000) == ("CBFF", 13)
 ## 다음 챕터
 
 - 다음: [6장 CAN 에러 처리](/study/isobus/06-can-error)
+- 더 깊이: CAN 스터디의 [버스 부하와 응답 시간](/study/can/10-busload-response-time)

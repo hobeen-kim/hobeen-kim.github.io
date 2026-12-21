@@ -11,7 +11,7 @@ next: /study/isobus/21-niu-network-layer
 
 ::: info 학습 목표
 - ISOBUS 네트워크가 트랙터 버스와 작업기 버스로 나뉘는 이유와, 두 버스를 TECU가 잇는 구조를 설명할 수 있다.
-- IBBC(작업기를 꽂는 9핀 커넥터)와 TBC(버스 끝을 맺는 종단 회로)의 역할을 구분할 수 있다.
+- IBBC(작업기를 꽂는 9핀 커넥터)와 TBC(버스 끝을 맺는 종단 회로)의 역할을 구분하고, IBBC의 핀에서 CAN과 전원을 찾을 수 있다.
 - VT, TC, TECU, Working Set Master 같은 주요 ECU의 역할과 소속 버스를 말할 수 있다.
 - 시동 뒤 ISOBUS 통신이 자리 잡기까지의 메시지 흐름을 순서대로 설명할 수 있다.
 :::
@@ -68,22 +68,38 @@ ISO 11783-4(네트워크 계층을 정하는 문서)는 세그먼트를 연결�
 
 <strong>TBC(Terminating Bias Circuit)</strong>는 커넥터가 아니라 <strong>종단 바이어스 회로</strong>다. 네트워크 세그먼트 양 끝단에 두어 CAN_H·CAN_L에 바이어스 전압과 공통 모드 임피던스 종단을 제공하는 능동 종단으로, 단순 120Ω 저항 종단(J1939-11)과 구별된다.
 
-[3장](/study/isobus/03-can-physical)에서 CAN 버스 양 끝에 120 Ω 저항을 달아 신호가 끝에서 되튀지 않게 한다고 했다. TBC는 그 종단 역할에 더해, 전원을 받아 CAN_H와 CAN_L을 정해진 전압 쪽으로 잡아 준다(바이어스). 전원을 받아 스스로 동작하는 회로라서 "능동" 종단이라고 부른다.
+[3장](/study/isobus/03-can-physical)에서 CAN 버스 양 끝에 120 Ω 저항을 달아 신호가 끝에서 되튀지 않게 한다고 했다. TBC는 그 종단 역할에 더해, 전원을 받아 CAN_H와 CAN_L을 정해진 전압 쪽으로 잡아 준다(바이어스). 전원을 받아 스스로 동작하는 회로라서 "능동" 종단이라고 부른다. 2019년부터는 TBC 없이 120 Ω 저항으로 끝을 맺는 두 가닥 방식(TPPL)도 쓸 수 있게 되었다. 두 방식의 차이는 3장 8절에 있고, 이 절은 먼저 나온 네 가닥 방식을 기준으로 설명한다.
 
-### 9핀 커넥터 신호 구성
+### 9핀의 신호와 번호
 
-IBBC의 9개 신호는 세 그룹으로 나뉜다. CAN 그룹은 데이터, 전원 그룹은 작업기가 쓸 전기, 종단 제어 그룹은 TBC를 위한 선이다.
+IBBC의 아홉 핀은 하는 일에 따라 세 그룹으로 나뉜다. CAN 그룹은 데이터, 전원 그룹은 작업기가 쓸 전기, 종단 제어 그룹은 TBC를 위한 선이다. 괄호 안의 숫자가 핀 번호다.
 
-| 그룹 | 신호 | 설명 |
+| 그룹 | 신호(핀) | 설명 |
 |------|------|------|
-| CAN | CAN_H, CAN_L | 작업기 버스 신호선 1쌍 (트랙터 내부 버스는 커넥터를 지나지 않는다) |
-| 전원 | PWR, GND, ECU_PWR, ECU_GND | 액추에이터용 전원(PWR)과 ECU 전자회로용 전원(ECU_PWR), 각각의 접지 |
-| 종단 제어 | TBC_PWR, TBC_RTN, TBC_DIS | 종단 바이어스 회로(TBC)의 전원·리턴·비활성화 신호 |
-
-액추에이터는 전기 신호를 받아 실제로 움직이는 부품(밸브, 모터)이고, 접지(GND)는 전류가 돌아오는 기준선이다. 핀 번호와 커넥터 모양은 Part 2가 정하는데, 이 스터디의 근거 자료에 Part 2가 없어 싣지 않는다.
+| CAN | CAN_H(8), CAN_L(9) | 작업기 버스의 신호선 한 쌍 |
+| 전원 | PWR(3), GND(1) | 액추에이터용 전원과 접지 |
+| 전원 | ECU_PWR(4), ECU_GND(2) | ECU의 전자회로용 전원과 접지 |
+| 종단 제어 | TBC_PWR(6), TBC_RTN(7) | TBC의 전원과 돌아오는 선 |
+| 종단 제어 | TBC_DIS(5) | TBC를 떼는 신호 |
 
 ![IBBC 9핀이 나르는 세 묶음](/images/study-isobus/20-ibbc-signal-groups-light.png)
 ![IBBC 9핀이 나르는 세 묶음](/images/study-isobus/20-ibbc-signal-groups-dark.png)
+
+아래는 트랙터 뒤에 달린 소켓의 실물이다. 사진의 숫자가 핀 번호다.
+
+![핀 번호를 적은 트랙터 쪽 IBBC 소켓. 가운데에 굵은 3번과 1번이, 아래쪽에 가는 5번부터 9번까지가 있다](/images/study-isobus/photo-ibbc-tractor.jpg)
+
+<small>사진: Pátek Tomáš, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:ISOBUS_konektor_-_traktor.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.ko). 크기를 줄였다.</small>
+
+가운데에 위아래로 놓인 굵은 3번과 1번이 PWR과 GND이고, 그 양옆의 2번과 4번이 ECU 전원이다. 아래쪽에 부채꼴로 늘어선 가는 핀 다섯 개가 종단 제어(5~7번)와 CAN(8, 9번)이다. 작업기 쪽의 플러그는 이 소켓에 맞물려 돌려서 잠근다.
+
+![작업기에서 나온 케이블 끝의 IBBC 플러그를 손으로 들고 있고, 옆에 마개가 매달려 있다](/images/study-isobus/photo-ibbc-implement.jpg)
+
+<small>사진: Pátek Tomáš, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:ISOBUS_konektor.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.ko). 크기를 줄였다.</small>
+
+액추에이터는 전기 신호를 받아 실제로 움직이는 부품(밸브, 모터)이고, 접지(GND)는 전류가 돌아오는 기준선이다. CAN 신호선은 작업기 버스의 한 쌍뿐이다. 트랙터 안쪽의 버스는 이 커넥터로 나오지 않는다. 핀에 물리는 전선의 굵기를 보면 쓰임이 드러난다. 한 커넥터 회사의 자료에서는 큰 전류가 흐르는 PWR과 GND가 6~16 mm², ECU 전원이 2.5 mm², 나머지 신호선이 0.5 mm²다.
+
+TBC_DIS는 이름만으로는 쓰임을 알기 어렵다. 작업기를 꽂으면 버스가 작업기 쪽으로 길어지므로, 트랙터 소켓에 있던 종단은 빠지고 작업기 쪽의 종단이 그 일을 이어받아야 한다. TBC_DIS는 이때 종단을 떼었다 붙였다 하는 핀이다. 작업기 쪽 플러그 안에는 5번과 4번(ECU_PWR)이 이어져 있다. 그래서 플러그를 꽂으면 5번에 전압이 들어오고, 소켓은 이것으로 작업기가 붙은 것을 알아차리는 것으로 보인다(추론).
 
 ### 전원 공급 구조
 
@@ -94,9 +110,43 @@ IBBC의 9개 신호는 세 그룹으로 나뉜다. CAN 그룹은 데이터, 전�
 
 두 전원의 분배 제어와 상태 메시지 송수신은 TECU(function instance 0)가 책임진다. function instance는 같은 기능의 장치가 여럿일 때 붙이는 순번이고, TECU가 여럿이면 0번인 첫째 TECU가 이 일을 맡는다. TBC_PWR은 ECU_PWR 또는 TECU 자체에서 급전되어, ECU 전원이 제어되는 상황에서도 버스 종단이 살아 있도록 한다. 작업기 자체 전원(배터리)이 없어도 트랙터에 연결하면 즉시 동작 가능하다.
 
-두 계열을 나눈 덕분에 전원을 따로 다룰 수 있다. 예를 들어 키를 끈 뒤 작업기가 설정이나 기록 파일을 저장해야 하면 ECU_PWR만 유지해 달라고 요청할 수 있고, 밸브를 안전한 위치로 돌려놓아야 하면 PWR과 ECU_PWR을 함께 유지해 달라고 요청할 수 있다. 이 절차는 [22장](/study/isobus/22-tractor-ecu)에서 본다.
+TBC에 전원을 대는 소켓은 트랙터 한 대에 하나만 둔다. 보통은 트랙터 뒤의 소켓이 안에서 ECU_PWR과 TBC_PWR을 이어 이 일을 맡는다. 이런 소켓을 active라고 하고, 앞에 소켓을 하나 더 단다면 전원을 대지 않는 passive를 쓴다.
 
-<small>근거: ISO 11783-1 3.63, 6.2, Figure 2, ISO 11783-9 4.4.2.1, 4.6.1, 4.6.2, 4.6.4</small>
+전원을 PWR과 ECU_PWR로 나눈 덕분에 따로 다룰 수 있다. 예를 들어 키를 끈 뒤 작업기가 설정이나 기록 파일을 저장해야 하면 ECU_PWR만 유지해 달라고 요청할 수 있고, 밸브를 안전한 위치로 돌려놓아야 하면 PWR과 ECU_PWR을 함께 유지해 달라고 요청할 수 있다. 이 절차는 [22장](/study/isobus/22-tractor-ecu)에서 본다.
+
+### 운전실 안의 커넥터
+
+운전실 안에도 작업기 버스에 장치를 더하는 커넥터가 있다. 진단 커넥터의 핀은 [3장](/study/isobus/03-can-physical) 7절에서 보았으니, 나머지 둘을 본다.
+
+| 핀 | 버스 연장 커넥터(4핀) | 실내 커넥터(9핀) |
+|---:|---|---|
+| 1 | TBC_PWR | 버스 전환(ECU_PWR) |
+| 2 | CAN_H | CAN_L 들어옴 |
+| 3 | TBC_RTN | CAN_L 나감 |
+| 4 | CAN_L | CAN_H 들어옴 |
+| 5 | - | CAN_H 나감 |
+| 6 | - | TBC_PWR |
+| 7 | - | ECU_PWR |
+| 8 | - | TBC_RTN |
+| 9 | - | ECU_GND |
+
+버스 연장 커넥터는 네 가닥 케이블의 선을 그대로 이어 준다. 두 커넥터와 IBBC는 모두 핀의 순서가 다르다. 번호만 보고 이으면 CAN 선에 전원이 들어갈 수 있으니, 케이블을 만들 때는 신호 이름으로 맞춘다.
+
+실내 커넥터에 CAN이 두 쌍 있는 까닭은 버스가 꽂은 장치를 거쳐 지나갈 수 있게 하려는 것이다. 들어온 CAN이 장치를 지나 다시 나가면, 스텁을 길게 빼지 않고도 장치를 더할 수 있다. 다만 기계마다 선을 이어 둔 방법이 다르며, 어느 핀이 비어 있는지 보면 알 수 있다.
+
+![운전실 벽에 달린 9핀 실내 커넥터. 1번 자리에만 핀이 없다](/images/study-isobus/photo-in-cab-connector.jpg)
+
+<small>사진: Pátek Tomáš, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:ISOBUS_InCab_konektor.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.ko). 크기를 줄였다.</small>
+
+| 비어 있는 핀 | 버스가 가는 길 | 지킬 것 |
+|---|---|---|
+| 1, 3, 5번 | 본선에서 가지만 빼 둠 | 장치를 1 m 안에 둔다 |
+| 1번 | 꽂은 장치를 지나감 | 안 쓸 때는 마개를 끼운다 |
+| 없음 | 장치가 1번에 전원을 넣을 때만 장치를 지나감 | 비워 두어도 된다 |
+
+사진의 소켓은 1번만 비어 있으니 두 번째 방식이다. 이 방식은 장치를 빼면 버스가 그 자리에서 끊어지므로, 들어온 선과 나가는 선을 이어 주는 마개(loop plug)를 끼워야 한다. 운전실의 장치를 떼어 낸 뒤로 통신이 안 된다면 이 마개부터 확인한다.
+
+<small>근거: ISO 11783-1 3.63, 6.2, Figure 2, ISO 11783-9 4.4.2.1, 4.6.1, 4.6.2, 4.6.4, [Kramp의 ISOBUS 핀 표](https://documents.kramp.com/Connection_ISOBUS_FR.pdf), [Erich Jaeger의 ISOBUS 커넥터 설명](https://www.erich-jaeger.com/en/products/standards/isobus-connectors-for-agricultural-machinery), [CSS Electronics의 ISOBUS 입문](https://www.csselectronics.com/pages/isobus-introduction-tutorial-iso-11783), [실내 커넥터의 배선 방식](https://commons.wikimedia.org/wiki/File:ISOBUS_inCab_switchable.png)</small>
 
 ## 3. ISOBUS 위의 ECU들
 
@@ -164,9 +214,9 @@ ISO 11783-9(TECU를 정하는 문서)는 TECU가 작업기 버스에 제공해�
 <small>근거: ISO 11783-5 4.5.2, ISO 11783-6 4.6.6.2, 4.6.9, C.2.2, ISO 11783-7 B.23.2, B.23.3</small>
 
 ::: tip 핵심 정리
-- ISOBUS 네트워크는 트랙터 버스와 작업기 버스로 분리되며, 두 버스는 TECU(게이트웨이 NIU)가 연결한다. 외부 작업기는 IBBC 9핀 커넥터로 작업기 버스에 접속하고, 각 세그먼트 양 끝단은 TBC(종단 바이어스 회로)로 종단한다.
+- ISOBUS 네트워크는 트랙터 버스와 작업기 버스로 분리되며, 두 버스는 TECU(게이트웨이 NIU)가 연결한다. 외부 작업기는 IBBC 9핀 커넥터로 작업기 버스에 접속하고, 각 세그먼트의 양 끝은 TBC(종단 바이어스 회로)로 맺는다. 두 가닥 방식이라면 120 Ω 저항으로 맺는다.
 - VT와 TC는 운전석에 달려 있어도 작업기 버스에 속한다. 두 버스를 나누는 목적은 트랙터 버스의 격리·보호다.
-- IBBC는 CAN 신호선 한 쌍, 두 계열의 전원(PWR 최소 50 A, ECU_PWR 최소 15 A), TBC용 선을 함께 넘긴다. 전원 분배는 TECU가 책임진다.
+- IBBC는 CAN 신호선 한 쌍(8, 9번), 두 계열의 전원(PWR 최소 50 A, ECU_PWR 최소 15 A), TBC용 선을 함께 넘긴다. 전원 분배는 TECU가 책임진다.
 - VT는 화면, TC는 작업 관리, TECU는 버스 연결과 트랙터 정보 제공, WSM은 작업기 대표 역할을 한다. 작업기가 트랙터를 명령하려면 TECU 클래스를 확인한다.
 - 시동 후 주소 클레임 → VT Status 확인 → Working Set 구성 → Working Set Maintenance → 오브젝트 풀 전송 순으로 통신이 확립된다. 오브젝트 풀은 작업기 UI를 정의하는 데이터로, WSM이 VT에 전송하여 화면을 구성한다.
 :::
@@ -177,6 +227,7 @@ ISO 11783-9(TECU를 정하는 문서)는 TECU가 작업기 버스에 제공해�
 3. (적용) 작업기의 유압 밸브와 작업기 ECU는 각각 IBBC의 어느 전원을 쓰는가? 각 전원이 12 V에서 내야 하는 최소 전류는 얼마인가?
 4. (순서) 다음을 시동 뒤 일어나는 순서로 놓아라: Working Set Maintenance 송신 시작, 주소 클레임, 오브젝트 풀 전송, VT Status 확인, Working Set Master·Member 메시지. VT Status는 WSM의 요청에 대한 응답인가?
 5. (판단) TECU가 자기를 class 2G라고 알린다. 작업기는 이 트랙터에 리어 히치 위치 명령을 보낼 수 있는가? 조향 명령은 어떤가?
+6. (현장) 작업기를 꽂았는데 작업기 ECU가 켜지지 않는다. 트랙터 쪽 IBBC에서 ECU 전원이 나오는지 보려면 어느 핀 사이의 전압을 재야 하는가?
 
 **답 가이드**
 1. VT는 작업기와 화면을 주고받는 장치라 작업기 버스에 붙는다. Part 1도 VT를 작업기 네트워크에 둔다. 두 버스를 나누는 이유는 트랙터 버스의 격리·보호다. TECU가 전기적 격리와 메시지 격리를 맡아, 외부 작업기의 전기적 문제나 과도한 트래픽이 트랙터 구동계 버스에 번지지 않게 한다.
@@ -184,6 +235,7 @@ ISO 11783-9(TECU를 정하는 문서)는 TECU가 작업기 버스에 제공해�
 3. 유압 밸브 같은 액추에이터는 PWR(GND와 짝)을 쓰고, 12 V에서 최소 50 A를 낼 수 있어야 한다. 작업기 ECU는 ECU_PWR(ECU_GND와 짝)을 쓰고, 12 V에서 최소 15 A다.
 4. 주소 클레임 → VT Status 확인 → Working Set Master·Member 메시지 → Working Set Maintenance 송신 시작 → 오브젝트 풀 전송 순서다. VT Status는 VT가 1초마다 스스로 브로드캐스트하는 메시지라 요청에 대한 응답이 아니다. WSM은 이 메시지가 나타날 때까지 기다린다.
 5. 리어 히치 위치 명령은 Class 3이 있어야 받아들여지므로 class 2G 트랙터에는 보낼 수 없다. G(조향)는 기본 클래스와 무관하게 붙는 addendum이므로 조향 명령은 보낼 수 있다.
+6. 4번(ECU_PWR)과 2번(ECU_GND) 사이를 잰다. 12 V 안팎이 나와야 한다. 밸브나 모터가 쓰는 전원은 3번(PWR)과 1번(GND) 사이에서 잰다.
 :::
 
 ## 다음 챕터

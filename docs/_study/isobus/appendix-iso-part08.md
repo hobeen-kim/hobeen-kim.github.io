@@ -47,6 +47,9 @@ J1939의 정의를 그대로 가져올 수 있는 것은 두 표준이 처음부
 
 예외는 하나다. J1939/71에 정의된 파라미터나 파라미터 그룹이 ISO 11783-7에도 있으면 ISO 11783-7의 정의를 따라야 한다. 농기계에 맞춰 다시 정한 것이 있으면 그쪽이 앞선다는 뜻이다. 그러니 찾는 순서는 언제나 Part 7이 먼저이고, 거기에 없을 때만 J1939로 간다.
 
+![엔진과 변속기의 값은 ISO 11783-7에 정의가 있으면 그대로, 없으면 SAE J1939대로 읽는 순서](/images/study-isobus/appendix-part08-order-light.png)
+![엔진과 변속기의 값은 ISO 11783-7에 정의가 있으면 그대로, 없으면 SAE J1939대로 읽는 순서](/images/study-isobus/appendix-part08-order-dark.png)
+
 속도와 엔진 회전수를 견주면 차이가 분명하다. 바퀴의 회전으로 잰 속도를 알리는 Wheel-based speed and distance(PGN 65096)는 Part 7에 정의가 있으므로 Part 7대로 읽는다([Part 7 메시지 정리](/study/isobus/appendix-iso-part07-messages)의 B.3). 엔진 회전수를 담는 EEC1(Electronic Engine Controller 1, PGN 61444)은 Part 7에 없으니 J1939의 정의로 읽는다. EEC1을 바이트로 풀어 보는 예는 [55장](/study/isobus/55-practice-log-vt-tc)에 있다.
 
 순서를 파라미터와 파라미터 그룹에 따로 정한 데도 뜻이 있다. 메시지는 J1939/71에만 있는데 그 안의 값 하나는 Part 7에도 정의되어 있을 수 있다. 이럴 때 메시지의 배치는 J1939/71을, 그 값의 해석은 Part 7을 따라야 한다.

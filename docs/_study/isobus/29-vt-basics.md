@@ -97,6 +97,14 @@ VT 화면은 <strong>Data Mask 영역</strong>(작업기 UI가 표시되는 정�
 
 소프트키(soft key)는 화면 옆이나 아래에 붙은 버튼인데, 무슨 일을 하는지는 버튼 옆 화면에 뜬 라벨이 정한다. 작업기가 바뀌면 같은 버튼의 뜻도 바뀐다. 두 영역의 크기와 배치 규칙은 [30장](/study/isobus/30-vt-display-technical-data)에서 자세히 본다.
 
+실제 터미널은 이렇게 생겼다.
+
+![가운데에 화면이 있고 양옆에 F1부터 F12까지 버튼이 늘어선 ISOBUS 터미널](/images/study-isobus/photo-vt-terminal.jpg)
+
+<small>사진: Competence Center ISOBUS e.V., [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:CCI200_Terminal.jpg), [CC BY-SA 3.0 DE](https://creativecommons.org/licenses/by-sa/3.0/de/deed.en). 크기를 줄였다.</small>
+
+화면 양옆에 늘어선 F1부터 F12까지가 소프트키이고, 버튼 바로 옆의 네모 칸이 라벨이 뜨는 자리다. 작업기를 연결하면 가운데의 넓은 자리에 작업기의 화면이 나타난다. 터미널마다 생김새와 버튼 수가 다르므로, 작업기는 화면을 보내기 전에 VT에게 크기와 버튼 수를 물어보고 거기에 맞춘다.
+
 ### 웹 브라우저 비유: 맞는 점과 틀어지는 점
 
 VT는 웹 브라우저와 웹 페이지의 관계에 빗대면 쉽게 그려진다.

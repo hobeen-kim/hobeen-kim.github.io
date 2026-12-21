@@ -14,7 +14,7 @@ next: /study/isobus/08-j1939-intro
 - FDF, BRS, ESI 비트가 각각 무엇을 알리는지 설명할 수 있다.
 - 한 프레임 안에서 속도가 바뀌는 듀얼 비트레이트 동작을 설명하고, 같은 데이터를 보낼 때 몇 배 빨라지는지 계산할 수 있다.
 - Classic CAN 노드와 CAN FD 노드가 한 버스에 있을 때 생기는 문제를 설명할 수 있다.
-- ISOBUS가 CAN FD를 금지한다는 것과, 8바이트보다 긴 데이터를 대신 어떻게 보내는지 말할 수 있다.
+- ISOBUS가 CAN FD를 금지한다는 것과 긴 데이터를 대신 어떻게 보내는지 말하고, 더 빠른 ISOBUS로 이더넷을 고른 까닭을 설명할 수 있다.
 :::
 
 ::: tip 시작하기 전에
@@ -177,28 +177,23 @@ Classic CAN 노드가 같은 버스에 존재하면 CAN FD 프레임 전송 시 
 
 ### ISOBUS와 CAN FD
 
-현재 <strong>ISOBUS(ISO 11783)는 CAN 2.0B(29비트 확장 ID) 기반</strong>이다. 250 kbps의 비트레이트를 사용하며, CAN FD를 공식 채택하지 않았다. 아래는 ISOBUS 표준이 계층별로 어떻게 나뉘는지와 CAN FD를 둘러싼 업계 동향을 적은 것이다.
+현재 <strong>ISOBUS(ISO 11783)는 CAN 2.0B(29비트 확장 ID) 기반</strong>이다. 250 kbps의 비트레이트를 사용하며, CAN FD 프레임은 쓰지 않는다. 표준을 계층별로 나눠 보면 다음과 같다.
 
 ```
 현재 ISOBUS 스택
   물리 계층: ISO 11783-2 (버스 전기 특성 등), 250 kbps
   데이터 링크: ISO 11783-3 (CAN 2.0B = Classical Extended Frame Format)
   상위 계층: ISO 11783-4~14
-
-CAN FD 채택 동향
-  - 농기계 데이터량 증가(정밀농업, 자율주행)로 수요 증가
-  - ISO TC23/SC19 WG1에서 CAN FD 확장 검토 중
-  - 일부 제조사는 자체 게이트웨이로 내부 CAN FD 망 구성
 ```
 
-ISO TC23/SC19는 ISO 11783을 만든 곳(농업·임업 기계 기술위원회 TC23 아래의 농업 전자 분과위원회 SC19)이고, WG1은 그 아래 작업반이다. 다만 위 동향은 이 스터디의 원문으로 확인한 내용이 아니다(6절 참고). 6절에서 보듯 현재 판의 ISO 11783은 CAN FD를 채택하지 않은 정도가 아니라 쓰지 말라고 정한다.
+농기계가 주고받는 데이터는 해마다 늘고 있으니, 더 빠른 CAN FD로 옮겨 가면 될 것 같다. 그런데 표준은 CAN FD를 쓰지 말라고 정해 두었고, 업계가 다음 단계로 고른 것도 CAN FD가 아니다. 그 조항과 까닭은 6절에서 본다.
 
 ::: tip 여기까지 정리 (1~4절)
 - CAN FD는 2012년 Bosch가 발표, <strong>64바이트 페이로드</strong>와 <strong>최대 8 Mbps Data phase</strong>가 핵심 개선점이다.
 - <strong>FDF</strong> 비트로 CAN FD 프레임임을 표시하고, <strong>BRS</strong> 비트로 Data phase 고속 전환, <strong>ESI</strong> 비트로 에러 상태를 나타낸다.
 - Arbitration phase는 기존 속도(Nominal), Data phase만 고속(Data Bit Rate)으로 동작한다.
 - Classic CAN 노드가 혼재하면 CAN FD 프레임을 에러로 처리하므로 혼합 네트워크는 격리가 필요하다.
-- ISOBUS는 CAN 2.0B 기반이다. 업계에서 CAN FD 채택을 검토한다는 이야기가 있지만, 현재 판의 ISO 11783은 CAN FD를 쓰지 말라고 정한다(6절).
+- ISOBUS는 CAN 2.0B 기반이고, 현재 판의 ISO 11783은 CAN FD를 쓰지 말라고 정한다(6절).
 :::
 
 ## 5. 실제로 얼마나 빨라지나
@@ -394,7 +389,7 @@ print(same_bit_stuff_bits(arb_bits), same_bit_stuff_bits(data_phase_bits))      
 
 ## 6. ISOBUS는 CAN FD를 쓰지 않는다
 
-4절의 "ISOBUS와 CAN FD"는 ISOBUS가 CAN FD를 "공식 채택하지 않았다"고 적었다. 원문은 이보다 강하다. 채택하지 않은 정도가 아니라 <strong>쓰지 말라고 명시</strong>한다.
+4절에서 ISOBUS는 CAN FD를 쓰지 않는다고 했다. 아직 받아들이지 않은 정도가 아니라, 표준이 <strong>쓰지 말라고 못 박아</strong> 두었다. 먼저 그 조항을 보고, 더 빠른 ISOBUS가 어디로 가고 있는지 이어서 본다.
 
 ### 표준이 정한 내용
 
@@ -409,9 +404,15 @@ CAN Classical Extended Frame Format(CEFF)은 29비트 ID를 쓰는 고전(Classi
 
 표준은 이유를 직접 적지 않는다. 다만 정황은 있다. ISOBUS가 따르는 CAN 규격(ISO 11898-1)의 최신판에는 고전 형식과 FD 형식이 함께 들어 있다. 그래서 "ISO 11898-1을 따른다"는 문장만으로는 FD 형식이 빠지지 않는다. ISOBUS 표준이 "FD 형식은 쓰지 않는다"를 따로 적은 것은 이 틈을 막으려는 것으로 보인다(추론). 판마다 달라진 문구는 이 절 끝의 메모에 적었다.
 
-::: info 4절의 "CAN FD 채택 동향"에 대해
-4절 코드 블록의 "ISO TC23/SC19 WG1에서 CAN FD 확장 검토 중" 같은 동향은 이 스터디의 원문 묶음(ISO 11783 각 파트)으로는 확인하지 못했다. 이 원문들이 말하는 것은 "현재 판의 ISO 11783 네트워크에서는 FD 형식을 쓰지 않는다"까지다.
-:::
+### 더 빠른 ISOBUS는 이더넷으로 간다
+
+250 kbit/s의 버스는 1초에 메시지를 1,800개쯤 나른다. 크고 복잡한 농기계에서는 이 한도의 절반을 훌쩍 넘기고, 거의 가득 차기도 한다. 버스가 붐비면 메시지가 늦어지고, 늦어진 만큼 살포량이나 파종 간격이 어긋난다. 카메라 영상처럼 큰 데이터는 처음부터 실을 수 없다.
+
+그래서 ISOBUS 업계 단체인 AEF는 고속 ISOBUS(HSI, High Speed ISOBUS)를 따로 만들고 있다. CAN FD도 후보에 올랐지만 고르지 않았다. ISOBUS의 버스는 길이가 40 m나 되는데, 이만한 길이에서 속도를 올리려면 중간에 버스를 이어 주는 ECU를 더 둬야 한다. 그렇게 해도 필요한 속도에는 미치지 못한다고 보았다.
+
+대신 고른 것이 자동차용 이더넷인 1000BASE-T1이다. 꼰 전선 한 쌍으로 1초에 10억 비트(1 Gbit/s)를 보낸다. HSI는 지금의 ISOBUS를 갈아 치우는 것이 아니라 그 옆에 나란히 놓이는 네트워크로 설계하고 있다. AEF도 CAN 기반의 ISOBUS가 앞으로 여러 해 동안 잘 쓰일 것으로 본다.
+
+<small>근거: [AEF의 고속 ISOBUS 소개](https://www.aef-online.org/about-us/activities/high-speed-isobus.html)</small>
 
 ### 구현할 때 확인할 것 (심화)
 
@@ -428,6 +429,7 @@ CAN Classical Extended Frame Format(CEFF)은 29비트 ID를 쓰는 고전(Classi
 - 같은 64바이트를 보낼 때 CAN FD는 Classic CAN보다 약 5.67배 빠르다(500 kbps와 2 Mbps 기준). 페이로드가 클수록 오버헤드가 희석되어 이득이 커진다.
 - Classic CAN 노드는 CAN FD 프레임을 오류로 처리하므로, 섞어 쓰려면 CAN FD를 쓰지 않거나 버스를 나눠야 한다.
 - ISOBUS(ISO 11783)는 CAN FD를 쓰지 말라고 정한다. FD 지원 컨트롤러도 고전 모드로 두고, 8바이트를 넘는 데이터는 TP와 ETP로 나눠 보낸다.
+- 더 빠른 ISOBUS(HSI)는 CAN FD가 아니라 자동차용 이더넷으로 만들고 있으며, 지금의 ISOBUS와 나란히 쓰는 것을 전제로 한다.
 :::
 
 ::: details 확인 문제
@@ -448,3 +450,4 @@ CAN Classical Extended Frame Format(CEFF)은 29비트 ID를 쓰는 고전(Classi
 ## 다음 챕터
 
 - 다음: [8장 SAE J1939 입문](/study/isobus/08-j1939-intro)
+- 더 깊이: CAN 스터디의 [CAN FD 심화](/study/can/07-can-fd-deep)

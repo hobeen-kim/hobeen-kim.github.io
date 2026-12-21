@@ -1,12 +1,12 @@
-"""20장 2절: IBBC 9핀이 나르는 세 묶음(CAN, 전원 두 계열, TBC용 선) (light/dark PNG)."""
+"""20장 2절: IBBC 9핀이 나르는 세 묶음(CAN, 전원 두 계열, TBC용 선)과 핀 번호 (light/dark PNG)."""
 from _common import diagram
 
 LANES = [
     # (y, 그룹, 신호, 트랙터 쪽, 작업기 쪽, 색 키, 화살표 모양)
-    (38, "CAN", "CAN_H · CAN_L", "작업기 버스", "작업기 버스 연장", "blue", "<|-|>"),
-    (28, "전원", "PWR · GND", None, "밸브·모터 (액추에이터)\n12 V에서 최소 50 A", "brown", "-|>"),
-    (19, "전원", "ECU_PWR · ECU_GND", None, "작업기 ECU·센서\n12 V에서 최소 15 A", "brown", "-|>"),
-    (9, "종단 제어", "TBC_PWR · TBC_RTN · TBC_DIS", "TBC 전원\n(ECU_PWR 또는 TECU)",
+    (38, "CAN", "CAN_H(8) · CAN_L(9)", "작업기 버스", "작업기 버스 연장", "blue", "<|-|>"),
+    (28, "전원", "PWR(3) · GND(1)", None, "밸브·모터 (액추에이터)\n12 V에서 최소 50 A", "brown", "-|>"),
+    (19, "전원", "ECU_PWR(4) · ECU_GND(2)", None, "작업기 ECU·센서\n12 V에서 최소 15 A", "brown", "-|>"),
+    (9, "종단 제어", "TBC_PWR(6) · TBC_RTN(7) · TBC_DIS(5)", "TBC 전원\n(ECU_PWR 또는 TECU)",
      "종단 바이어스 회로(TBC)용", "purple", "-"),
 ]
 CH = 7
@@ -27,7 +27,7 @@ def draw(d):
     for y, group, signals, src, dst, key, style in LANES:
         d.box(36, y - CH / 2, 28, CH, P[key])
         d.text(50, y + 1.4, group, size=8.5, color=P["dim"])
-        d.text(50, y - 1.3, signals, size=9.5, weight="bold")
+        d.text(50, y - 1.3, signals, size=9.2, weight="bold")
         if src:
             d.box(4, y - CH / 2, 21, CH, P["chip"])
             d.text(14.5, y, src, size=9)

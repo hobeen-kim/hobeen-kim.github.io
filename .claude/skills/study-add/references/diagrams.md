@@ -40,6 +40,21 @@
 
 테마 전환은 `docs/.vuepress/styles/index.scss`가 맡는다. 다크 모드(`html[data-theme="dark"]`)에서는 `-light.png`를, 라이트 모드에서는 `-dark.png`를 숨긴다. 경로가 `/images/study-`로 시작해야 이 규칙에 걸린다. 전환이 실제로 되는지는 빌드한 뒤 `check_render.mjs`가 두 모드에서 확인한다.
 
+## 실물 사진
+
+커넥터나 기계처럼 실제로 어떻게 생겼는지가 중요한 것은 그림보다 사진이 낫다. 처음 배우는 사람은 말과 도식만으로 현장의 물건을 알아보지 못한다. 구조나 흐름을 보일 때는 그대로 matplotlib 그림을 쓴다.
+
+- 다시 쓸 수 있는 라이선스(CC BY, CC BY-SA, CC0, 퍼블릭 도메인)인 것만 쓴다. [Wikimedia Commons](https://commons.wikimedia.org)에서 찾으면 라이선스와 만든 사람이 함께 나온다. 제품 홍보 사진이나 출처를 모르는 사진은 쓰지 않는다.
+- 눈으로 확인하고 쓴다. 사람 얼굴이나 차량 번호가 보이는 사진은 피한다.
+- 폭 560px 안팎으로 줄여 `docs/.vuepress/public/images/study-{slug}/photo-{이름}.jpg`에 둔다. 위치 같은 정보가 남지 않도록 EXIF는 넣지 않는다. 테마별로 두 장을 만들지 않는다.
+- 사진 바로 아래 줄에 만든 사람, 원본 링크, 라이선스 링크, 바꾼 점을 적는다.
+
+```md
+![핀 번호를 적은 트랙터 쪽 IBBC 소켓](/images/study-isobus/photo-ibbc-tractor.jpg)
+
+<small>사진: 만든 사람, [Wikimedia Commons](원본 주소), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.ko). 크기를 줄였다.</small>
+```
+
 ## 색과 글꼴
 
 - 색은 팔레트 키로만 쓴다: `bg, text, dim, accent, edge, blue, green, brown, purple, gray, chip, orange, violet`. 색 코드를 직접 쓰면 한쪽 테마에서 깨진다.

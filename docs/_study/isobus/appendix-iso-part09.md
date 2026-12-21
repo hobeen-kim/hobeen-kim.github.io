@@ -119,6 +119,11 @@ TECU는 전달만 하는 장치가 아니다. 작업기 버스의 다른 CF처�
 
 숫자는 쌓인다. Class 2는 Class 1의 메시지에, Class 3은 Class 2의 메시지에 새 메시지를 더한 것이다. 문자는 숫자 뒤에 붙이며 여러 개를 함께 붙일 수 있다. 예를 들어 class 3GP는 조향과 속도 제어를 모두 받는 class 3 트랙터다.
 
+![TECU 클래스 표기 읽기](/images/study-isobus/22-tecu-class-notation-light.png)
+![TECU 클래스 표기 읽기](/images/study-isobus/22-tecu-class-notation-dark.png)
+
+그림은 class 2GP를 읽은 것이다. 숫자 2에서 왼쪽의 Class 2로, 문자 G와 P에서 오른쪽의 기능 묶음으로 선을 따라가면 이 트랙터가 무엇을 제공하는지 나온다.
+
 표에 나온 히치는 작업기를 들어 올리고 내리는 연결 장치이고, PTO는 엔진의 힘을 작업기로 넘기는 회전축이다.
 
 ### 클래스를 매기는 규칙 (4.4.2.1)

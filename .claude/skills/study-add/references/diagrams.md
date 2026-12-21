@@ -1,73 +1,79 @@
-# 다이어그램 규칙 (matplotlib → 라이트/다크 PNG 2벌)
+# 그림 규칙 (matplotlib으로 그린 라이트, 다크 PNG 두 장)
 
-Mermaid 대신 matplotlib으로 그려 PNG로 저장하고 마크다운에서 이미지로 참조한다. 테마 전환 시 그림도 함께 바뀌도록 light/dark 두 장을 만든다.
+그림은 Mermaid가 아니라 matplotlib으로 그려 PNG로 저장하고 마크다운에서 이미지로 넣는다. 테마를 바꾸면 그림도 함께 바뀌도록 light와 dark 두 장을 만든다.
 
-## 스타일 — 가벼운 보조 그림
+## 그림에 담을 것
 
-- 그림에는 구조만 담는다: 노드 이름(+괄호 1줄), 그룹 라벨, 화살표 + 짧은 라벨. 설명은 본문의 몫이다.
-- 대제목·부제·하단 요약 문장·본문을 반복하는 박스 안 서브텍스트는 넣지 않는다 — 절 제목과 본문이 그 역할을 한다.
-- 범례는 색이 실제로 정보를 구분할 때만 최소로.
-- figsize는 내용에 맞춘다(기본 12×6, 복잡하면 14×8 정도까지).
-- 챕터당 2개 이상(복잡한 챕터는 3~4개). 시퀀스(시간 흐름), 구조(구성요소 관계), 비교(선택지), 상태 머신이 특히 효과적이다.
+- 구조만 담는다. 노드 이름(괄호로 한 줄 덧붙일 수 있다), 묶음 이름, 화살표와 짧은 라벨까지다. 설명은 본문이 맡는다.
+- 큰 제목, 부제, 아래쪽 요약 문장, 본문을 되풀이하는 상자 속 설명은 넣지 않는다. 절 제목과 본문이 그 일을 한다.
+- 범례는 색이 실제로 정보를 가를 때만 작게 둔다.
+- 크기는 내용에 맞춘다. 기본은 12×6이고 복잡하면 14×8까지 쓴다.
+- 장마다 2개 이상 넣는다. 복잡한 장은 3~4개다. 시간 흐름, 구성 요소의 관계, 선택지 비교, 상태 변화를 그릴 때 효과가 크다.
 
 ## 파일과 경로
 
 | 대상 | 경로 |
 |------|------|
-| 헬퍼 | `docs/_study/{slug}/_diagrams/_common.py` (`scripts/setup_study.sh`가 복사) |
-| 스크립트 | `docs/_study/{slug}/_diagrams/{챕터번호}-{이름}.py` — 커밋해서 재생성 가능하게 |
-| 출력 | `docs/.vuepress/public/images/study-{slug}/{챕터번호}-{이름}-light.png` / `-dark.png` |
+| 헬퍼 | `docs/_study/{slug}/_diagrams/_common.py` |
+| 스크립트 | `docs/_study/{slug}/_diagrams/{장 번호}-{이름}.py` |
+| 출력 | `docs/.vuepress/public/images/study-{slug}/{장 번호}-{이름}-light.png`, `-dark.png` |
 
-파일명 접두사를 챕터 번호로 두는 이유: 병렬 집필 에이전트끼리 이름이 겹치지 않고, 어느 챕터 그림인지 바로 보인다. README용은 `readme-` 접두사.
+헬퍼는 `bash .claude/skills/study-add/scripts/setup_study.sh {slug}`가 만든다. 이미 있으면 건드리지 않으므로, 헬퍼가 없는 옛 스터디에 그림을 추가할 때도 이 명령을 먼저 돌린다.
+
+스크립트는 커밋한다. 그래야 값을 고칠 때 다시 그릴 수 있다.
+
+파일 이름을 장 번호로 시작하는 까닭은 둘이다. 병렬로 쓰는 에이전트끼리 이름이 겹치지 않고, 어느 장의 그림인지 바로 보인다. 소개 페이지의 그림은 `readme-`로 시작한다.
 
 실행: `cd docs/_study/{slug}/_diagrams && python3 {파일}.py` (60초 이내)
 
-## 마크다운 참조
+## 마크다운에 넣기
 
-같은 alt 텍스트로 연속 두 줄. alt는 그림 내용을 문장으로 구체적으로 쓴다(검색·접근성).
+같은 alt로 두 줄을 연달아 쓴다. alt는 그림에 무엇이 있는지를 한 문장(100자 이내)으로 쓴다. 그림의 내용을 풀어 설명하는 일은 본문이 한다.
 
 ```md
-![후보 수집부터 nomination까지 — 양쪽 에이전트가 STUN Binding으로 후보 쌍을 점검하고 controlling 쪽이 USE-CANDIDATE로 지명하는 흐름](/images/study-{slug}/06-connectivity-check-light.png)
-![후보 수집부터 nomination까지 — 양쪽 에이전트가 STUN Binding으로 후보 쌍을 점검하고 controlling 쪽이 USE-CANDIDATE로 지명하는 흐름](/images/study-{slug}/06-connectivity-check-dark.png)
+![양쪽 단말이 후보 쌍을 점검하고 한쪽이 쓸 쌍을 지명하는 흐름](/images/study-{slug}/06-connectivity-check-light.png)
+![양쪽 단말이 후보 쌍을 점검하고 한쪽이 쓸 쌍을 지명하는 흐름](/images/study-{slug}/06-connectivity-check-dark.png)
 ```
 
-테마 전환은 `docs/.vuepress/styles/index.scss`가 처리한다(`html.dark`에서 `-light.png` 숨김, 반대도 마찬가지). 경로가 `/images/study-`로 시작해야 이 규칙에 걸린다.
+그림 바로 뒤 문단에서 그림을 읽는 법을 한두 문장으로 쓴다.
+
+테마 전환은 `docs/.vuepress/styles/index.scss`가 맡는다. 다크 모드(`html[data-theme="dark"]`)에서는 `-light.png`를, 라이트 모드에서는 `-dark.png`를 숨긴다. 경로가 `/images/study-`로 시작해야 이 규칙에 걸린다. 전환이 실제로 되는지는 빌드한 뒤 `check_render.mjs`가 두 모드에서 확인한다.
 
 ## 색과 글꼴
 
-- 색은 팔레트 키로만: `bg, text, dim, accent, edge, blue, green, brown, purple, gray, chip, orange, violet`. hex를 하드코딩하면 한쪽 테마에서 깨진다.
-- 한글 글꼴(AppleSDGothicNeo 등)에 없는 글리프는 네모로 깨진다. 실제로 깨졌던 것: `✕`, `✓`, `−`(U+2212 마이너스), 이모지. ASCII(`x`, `O`, `-`)나 한글로 대체한다.
+- 색은 팔레트 키로만 쓴다: `bg, text, dim, accent, edge, blue, green, brown, purple, gray, chip, orange, violet`. 색 코드를 직접 쓰면 한쪽 테마에서 깨진다.
+- 한글 글꼴(AppleSDGothicNeo 등)에 없는 글리프는 네모로 나온다. 실제로 깨졌던 것은 `✕`, `✓`, `−`(U+2212 마이너스), 이모지다. ASCII(`x`, `O`, `-`)나 한글로 바꾼다.
 
 ## 골격
 
 ```python
-"""CH{N} §{절} {다이어그램 이름} (light/dark PNG)."""
+"""CH{N} {절} {그림 이름} (light/dark PNG)."""
 from _common import diagram
 
 
 def draw(d):
     P = d.P
-    # 그룹 박스: d.box(x, y, w, h, P["gray"], ec=P["accent"])
-    # 노드:     d.box(...) + d.text(cx, cy, "이름\n(부가 1줄)", size=10)
-    # 외부 요소: P["chip"], 색 박스: P["blue"|"green"|"brown"|"purple"]
+    # 묶음 상자: d.box(x, y, w, h, P["gray"], ec=P["accent"])
+    # 노드:     d.box(...) + d.text(cx, cy, "이름\n(한 줄)", size=10)
+    # 바깥 요소: P["chip"], 색 상자: P["blue"|"green"|"brown"|"purple"]
     # 화살표:   d.arrow(x1, y1, x2, y2)            # 기본 accent
-    #           d.arrow(..., color=P["orange"], ls="--")  # 보조·대체 경로
+    #           d.arrow(..., color=P["orange"], ls="--")  # 보조 경로, 대체 경로
     # 라벨:     d.text(x, y, "라벨", size=8, color=P["dim"])
 
 
-diagram("{챕터번호}-{이름}", draw, w=12, h=6, ymax=48)
+diagram("{장 번호}-{이름}", draw, w=12, h=6, ymax=48)
 ```
 
-예시: `docs/_study/observability/_diagrams/05-core-components.py`(구조), `05-data-flow.py`(시퀀스), `docs/_study/webrtc/_diagrams/25-architecture.py`(복잡한 아키텍처), `readme-roadmap.py`(로드맵).
+참고할 스크립트: `docs/_study/observability/_diagrams/05-core-components.py`(구조), `05-data-flow.py`(시간 흐름), `docs/_study/webrtc/_diagrams/25-architecture.py`(복잡한 구조), `readme-roadmap.py`(로드맵).
 
-## 시각 검증
+## 눈으로 확인
 
-렌더 후 Read 도구로 light/dark PNG를 둘 다 열어 본다. 흔히 나오는 문제와 고치는 법:
+그린 뒤 Read 도구로 light와 dark PNG를 둘 다 열어 본다. 자주 나오는 문제와 고치는 법은 다음과 같다.
 
-| 증상 | 처방 |
-|------|------|
-| 라벨이 화살표·선과 겹침 | 라벨 y를 1~2 단위 띄우거나 화살표 시작점을 옮긴다 |
-| 박스 밖으로 글자 넘침·잘림 | 박스 폭을 키우거나 줄바꿈 `\n` |
-| 점선이 박스를 관통 | 경로를 꺾어(두 개의 arrow) 우회 |
-| 다크에서 글자가 안 보임 | 색 박스 위 텍스트는 기본 `text` 색 유지, `dim`은 배경 위 라벨에만 |
-| 네모 글리프 | 위 "색과 글꼴" 참고 |
+| 증상 | 고치는 법 |
+|------|----------|
+| 라벨이 화살표나 선과 겹친다 | 라벨의 y를 1~2 띄우거나 화살표 시작점을 옮긴다 |
+| 글자가 상자 밖으로 넘치거나 잘린다 | 상자 폭을 키우거나 `\n`으로 줄을 나눈다 |
+| 점선이 상자를 뚫고 지나간다 | 화살표 두 개로 꺾어 돌아가게 한다 |
+| 다크에서 글자가 안 보인다 | 색 상자 위 글자는 `text` 색, `dim`은 배경 위 라벨에만 |
+| 네모 글리프 | 위 "색과 글꼴" |

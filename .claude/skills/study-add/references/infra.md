@@ -1,10 +1,10 @@
-# 인프라 상세 (sidebar · knowledge-graph · README)
+# 인프라 상세
 
-navbar, client.js, studies.js, 컴포넌트는 새 스터디를 자동으로 인식하므로 손대지 않는다. 고칠 곳은 아래 세 군데다.
+navbar, client.js, studies.js, 컴포넌트는 새 스터디를 알아서 인식하므로 손대지 않는다. 새 스터디에서 고칠 곳은 sidebar, knowledge-graph, 소개 페이지, 용어 사전이다. 기존 스터디의 장 번호나 파일 이름을 바꿀 때는 리다이렉트도 고친다.
 
 ## 1. config.mjs sidebar
 
-`docs/.vuepress/config.mjs`의 `sidebar` 객체 마지막 스터디 블록 뒤에 추가한다. 소스 디렉토리는 `docs/_study/`(언더스코어)지만 URL과 sidebar 키는 `/study/`(언더스코어 없음)다 — 섞으면 `missing sidebar config` 경고가 난다.
+`docs/.vuepress/config.mjs`의 `sidebar` 객체에서 마지막 스터디 블록 뒤에 추가한다. 소스 디렉토리는 `docs/_study/`(밑줄 있음)이지만 URL과 sidebar 키는 `/study/`(밑줄 없음)다. 둘을 섞으면 `missing sidebar config` 경고가 난다.
 
 ```js
 '/study/{slug}/': [
@@ -13,70 +13,166 @@ navbar, client.js, studies.js, 컴포넌트는 새 스터디를 자동으로 인
     collapsible: false,
     children: [
       { text: '소개', link: '/study/{slug}/' },
-      { text: 'CH1. 챕터 제목', link: '/study/{slug}/01-xxx' },
+      { text: 'CH1. 장 제목', link: '/study/{slug}/01-xxx' },
     ],
   },
-  // … 섹션 반복
+  // 섹션마다 되풀이한다
   {
     text: '부록',
     collapsible: false,
     children: [
-      { text: '용어집', link: '/study/{slug}/appendix-glossary' },
+      { text: '용어 사전', link: '/study/{slug}/appendix-glossary' },
       { text: '참고 자료', link: '/study/{slug}/appendix-references' },
     ],
   },
 ],
 ```
 
-검증: `node --check docs/.vuepress/config.mjs`
+확인: `node --check docs/.vuepress/config.mjs`
 
 ## 2. knowledge-graph.js
 
-`docs/.vuepress/data/knowledge-graph.js`의 `nodes`·`edges`에 추가한다.
+`docs/.vuepress/data/knowledge-graph.js`의 `nodes`와 `edges`에 추가한다.
 
 ```js
-{ id: '{slug}', label: '표시명\n(부가)', size: 26, status: 'active', link: '/study/{slug}/', x: 0.00, y: 0.00 },
+{ id: '{slug}', label: '표시 이름\n(덧붙임)', size: 26, status: 'active', link: '/study/{slug}/', x: 0.00, y: 0.00 },
 { source: '{부모 id}', target: '{slug}' },
 ```
 
 - size: 대분류 36, 스터디 26, 하위 20~24
-- status: `'active'`(링크 있음) / `'planned'`(점선 원). 이미 `planned`로 있는 노드가 이 스터디라면 새로 만들지 말고 그 노드를 `active`로 바꾸고 link를 단다.
-- 대분류: `smart-agriculture`(좌측), `software`(우측), `ai`(중앙 하단). 부모로 쓸 만한 기존 노드(`network`, `aws`, `backend`, `infra`, `auth` 등)는 파일을 열어 확인한다.
-- 좌표: 노드 원과 라벨이 겹치지 않도록 기존 노드와 거리 0.06 이상. 손으로 계산하지 말고 스크립트를 쓴다.
+- status: `'active'`(링크 있음), `'planned'`(점선 원). 이 스터디가 이미 `planned` 노드로 있으면 새로 만들지 말고 그 노드를 `active`로 바꾸고 link를 단다.
+- 대분류: `smart-agriculture`(왼쪽), `software`(오른쪽), `ai`(가운데 아래). 부모로 쓸 만한 기존 노드(`network`, `aws`, `backend`, `infra`, `auth` 등)는 파일을 열어 확인한다.
+- 좌표: 노드의 원과 라벨이 겹치지 않도록 기존 노드와 0.06 이상 떨어뜨린다. 손으로 계산하지 말고 스크립트를 쓴다.
   ```bash
   python3 .claude/skills/study-add/scripts/kg_spot.py 0.79 0.47 --suggest
   ```
 
-검증: `node --check docs/.vuepress/data/knowledge-graph.js`
+확인: `node --check docs/.vuepress/data/knowledge-graph.js`
 
 ## 3. README.md (소개 페이지)
 
-`docs/_study/{slug}/README.md`. frontmatter의 title·description·tags가 스터디 카드(StudyCard)와 목록에 그대로 쓰인다.
+`docs/_study/{slug}/README.md`. 머리말의 title, description, tags가 스터디 카드와 목록에 그대로 쓰인다.
 
 ```yaml
 ---
 title: "스터디 제목"
-description: "한두 문장 — 무엇을 어디까지 다루는지"
+description: "무엇을 어디까지 다루는지 한두 문장"
 date: YYYY-MM-DD
-tags: [태그1, 태그2, …]
+tags: [태그1, 태그2]
 ---
 ```
 
-본문 구성(골든 샘플: `docs/_study/webrtc/README.md`):
-1. `# 제목` + 도입 문단(무엇이고, 어떤 관점으로, 누구를 위해)
-2. "이 스터디에서 배우는 것" — 섹션별 불릿
-3. "전체 구조" — 주제의 핵심 구성요소 개관 다이어그램(`readme-overview`)
-4. "학습 로드맵" — 섹션 단계 체인 다이어그램(`readme-roadmap`, `docs/_study/webrtc/_diagrams/readme-roadmap.py`를 섹션 수에 맞게 고쳐 쓴다)
-5. "전체 목차" — 섹션별 표 `| 챕터 | 제목 | 한줄 설명 |`, 링크 `/study/{slug}/{파일명}`
-6. "관련 글" — 블로그 포스트·다른 스터디 링크
+본문은 다음 순서로 짠다. 짜임새의 예는 `docs/_study/database/README.md`다.
 
-## 흔한 빌드 에러
+1. `# 제목`과 여는 문단: 무엇을, 어떤 관점으로, 누구를 위해 다루는가
+2. "이 스터디를 읽는 법": 장마다 되풀이하지 않고 여기에 한 번만 쓰는 안내다. 점선 밑줄 낱말을 누르면 풀이가 뜬다는 것, 제목 끝 (심화)의 뜻, 면접 질문을 쓰는 법, 예제를 실제로 실행한 환경
+3. "학습 로드맵": 섹션의 흐름을 보여 주는 그림(`readme-roadmap`)
+4. "목차": 섹션별로 장 링크와 한 줄 설명
+5. "관련 글": 블로그 포스트와 다른 스터디 링크
 
-마크다운 원인 에러(`<br/>`, 본문 `{{`, `<태그>` 텍스트 등)는 `references/chapter-format.md`의 "마크다운 함정" 표를 본다. 인프라 쪽 에러는 다음과 같다.
+## 4. 용어 사전
 
-| 에러 | 원인 | 해결 |
-|------|------|------|
-| `missing sidebar config` (해당 스터디 페이지) | sidebar 키가 `/_study/` 이거나 경로 오타 | `/study/{slug}/` |
-| `localStorage.getItem is not a function` | @vue/devtools-kit SSR 버그 | `ssr-polyfill.cjs`로 해결됨(조치 불필요) |
+본문의 용어에 점선 밑줄이 생기고, 누르면 그 자리에 풀이가 뜬다. 처음 배우는 독자가 낱말 하나 때문에 멈추지 않게 하는 장치다. 새 스터디는 모두 만든다.
 
-기존 포스트들의 `missing sidebar config` 경고는 원래 있던 것이라 무시한다. 새 스터디 관련 경고만 본다: `grep -i "{slug}" <build.log>`.
+구성은 셋이다.
+
+- 사전 데이터: `docs/.vuepress/data/glossary/{slug}.js`
+- 등록: `docs/.vuepress/data/glossary/index.js`
+- 전체 목록 쪽: `docs/_study/{slug}/appendix-glossary.md`
+
+사전 데이터는 항목 배열을 내보낸다.
+
+```js
+export default [
+  {
+    id: 'full-table-scan',            // 영문 소문자와 붙임표. 사전 안에서 겹치지 않게
+    term: '풀 테이블 스캔',            // 사전에 보이는 이름
+    full: 'Full Table Scan',          // 원어(없으면 뺀다)
+    ko: '테이블 전체 읽기',            // 우리말 이름(없으면 뺀다)
+    cat: 'query',                     // 분야. 부록 쪽의 구분과 맞춘다
+    short: '인덱스를 쓰지 않고 테이블의 모든 행을 처음부터 끝까지 읽는 방법이다.',
+    detail: '조건에 맞는 행이 많으면 인덱스보다 빠를 수도 있다.',  // 더 알아 둘 내용(없으면 뺀다)
+    see: '/study/{slug}/13-index-structure',  // 가장 자세히 다루는 장
+    once: 'page',                     // 어느 쪽에나 나오는 기초 용어만. 쪽마다 한 번 표시
+    match: ['풀 테이블 스캔', 'Full Table Scan', '풀 스캔'],  // 본문에서 찾을 표기
+  },
+]
+```
+
+표시 규칙을 알아야 match를 제대로 고른다.
+
+- 한 용어는 `##` 절마다 처음 한 번만 표시된다. `once: 'page'`이거나 cat이 `basic`이면 쪽마다 한 번이다.
+- 접힌 블록(`::: details`) 안은 블록마다 따로 센다.
+- 제목, 표의 머리칸, 링크, 코드 안에서는 표시하지 않는다.
+- 긴 표기가 먼저 맞는다. 한글 표기는 앞 글자가 한글이면 맞지 않는다("인덱스"는 "인덱스를"에는 맞고 "클러스터드인덱스"에는 맞지 않는다). 영문 표기는 낱말 경계에서만 맞는다.
+- 흔한 낱말과 같은 짧은 표기를 match에 넣으면 상관없는 자리에 점선이 생긴다. 그런 표기는 빼거나 더 긴 표기만 넣는다.
+
+등록은 `index.js`의 세 곳이다.
+
+```js
+import {slug} from './{slug}.js'
+export const glossaries = { isobus, db, {slug} }
+export const glossaryScopes = [
+  // …
+  { id: '{slug}', prefix: '_study/{slug}/', page: '/study/{slug}/appendix-glossary' },
+]
+```
+
+두 스터디가 사전 하나를 함께 쓰려면 scope를 두 줄 두고 id를 같게 한다(`db` 사전을 `database`와 `db-optimization`이 함께 쓴다). 이때 `STUDY_NAMES`에 스터디 이름을 넣으면 다른 스터디의 장으로 가는 링크에 이름이 붙는다.
+
+전체 목록 쪽은 머리말에 `glossary: false`를 넣어 그 쪽 자체에는 점선이 생기지 않게 하고, 분야별 제목 아래에 컴포넌트를 둔다.
+
+```markdown
+## 저장 구조와 인덱스
+
+<GlossaryList g="{slug}" cat="storage" />
+```
+
+확인: `node --check`로 두 js 파일을 보고, `lint_study.py {slug}`의 glossary 항목이 없어야 한다. 린트는 등록 여부와 see 경로가 실제 장을 가리키는지 본다.
+
+## 5. 옛 주소 리다이렉트 (기존 스터디의 장을 옮길 때)
+
+장을 나누거나 번호를 바꾸면 옛 주소로 들어오는 링크가 끊긴다. `docs/.vuepress/data/redirects.js`에 옛 경로와 새 경로를 적으면, 빌드할 때 옛 경로에 새 경로로 넘기는 쪽이 만들어진다.
+
+```js
+export default {
+  '/study/{slug}/05-join-subquery': '/study/{slug}/05-join',
+}
+```
+
+장 하나를 여럿으로 나눴으면 첫 장으로 보낸다. 새 경로에는 장 경로를 쓴다. 끝이 `/`인 소개 페이지 경로는 넘기는 쪽이 `.html`을 붙이므로 쓸 수 없다. 함께 고칠 곳이 더 있다.
+
+- sidebar, 각 장의 prev와 next, 소개 페이지의 목차
+- 다른 스터디와 포스트에서 이 스터디로 들어오는 링크: `grep -rn "/study/{slug}/" docs/_posts docs/_study --include=*.md`
+- 용어 사전 항목의 see 경로
+
+확인: 빌드한 뒤 `ls docs/.vuepress/dist/study/{slug}/`에 옛 파일 이름의 html이 생겼는지 본다.
+
+## 빌드와 배포 확인
+
+```bash
+npm run docs:build > {임시 폴더}/build.log 2>&1      # 30초쯤 걸린다
+grep -i "{slug}" {임시 폴더}/build.log                # 새 스터디에 관한 경고만 본다
+node .claude/skills/study-add/scripts/check_render.mjs {slug}
+```
+
+push한 뒤에는 워크플로 두 개가 차례로 돈다. 첫째가 끝나야 둘째가 시작한다.
+
+```bash
+gh run list --limit 4
+# "Deploy to GitHub Pages" (master, push) 다음에 "pages build and deployment" (gh-pages)가 success여야 한다
+curl -s -o /dev/null -w "%{http_code}\n" https://hobeen-kim.github.io/study/{slug}/
+```
+
+push가 거절되면 원격에 새 커밋이 있는 것이다. `git pull --rebase origin master` 뒤에 다시 push한다.
+
+## 자주 만나는 빌드 에러
+
+마크다운에서 생기는 에러(`<br/>`, 본문의 여는 중괄호 두 개, `<태그>` 꼴 글자)는 `chapter-format.md`의 "마크다운 함정"에 있다. 인프라 쪽 에러는 다음과 같다.
+
+| 에러 | 원인 | 고치는 법 |
+|------|------|----------|
+| `missing sidebar config` (새 스터디의 쪽) | sidebar 키가 `/_study/`이거나 경로 오타 | `/study/{slug}/`로 쓴다 |
+| `localStorage.getItem is not a function` | @vue/devtools-kit의 SSR 버그 | `ssr-polyfill.cjs`가 이미 막는다 |
+
+기존 포스트의 `missing sidebar config` 경고는 전부터 있던 것이라 넘어간다.

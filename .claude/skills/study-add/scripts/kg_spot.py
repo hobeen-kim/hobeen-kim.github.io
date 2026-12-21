@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""knowledge-graph.js 노드 좌표 겹침 점검·빈자리 추천.
+"""knowledge-graph.js 노드 좌표가 겹치는지 보고 빈자리를 고른다.
 
 사용법:
     python3 .claude/skills/study-add/scripts/kg_spot.py 0.79 0.47          # 후보 좌표 점검
     python3 .claude/skills/study-add/scripts/kg_spot.py 0.79 0.47 --suggest  # 근처 빈자리 추천
 
-좌표는 화면 비율(0~1). 기본 최소 거리 0.06 (노드 원·라벨이 겹치지 않는 경험치).
+좌표는 화면 비율(0~1). 기본 최소 거리 0.06 (노드의 원과 라벨이 겹치지 않는 경험치).
 """
 import argparse
 import math

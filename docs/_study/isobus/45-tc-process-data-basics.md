@@ -51,7 +51,7 @@ next: /study/isobus/46-tc-commands-pdack
 ![작업기를 표로 본 그림: 행은 Element(펌프, 섹션 2, 섹션 3), 열은 DDI(1 목표 살포량, 2 실제 살포량, 37 실제 유량), 칸은 값이다](/images/study-isobus/45-process-data-table-light.png)
 ![작업기를 표로 본 그림: 행은 Element(펌프, 섹션 2, 섹션 3), 열은 DDI(1 목표 살포량, 2 실제 살포량, 37 실제 유량), 칸은 값이다](/images/study-isobus/45-process-data-table-dark.png)
 
-비유가 맞지 않는 곳도 있다. 실제 작업기의 표는 모든 칸이 차 있지 않다. 그림에서 펌프 행의 살포량 칸이 비어 있듯이, 부분마다 다룰 수 있는 값의 종류가 정해져 있다. 어느 부분이 어떤 DDI를 다루는지는 작업기가 연결할 때 TC에 올리는 DDOP(Device Descriptor Object Pool, 작업기가 자기 구조와 다룰 수 있는 값을 적어 보내는 데이터 묶음)에 적혀 있다([48장](/study/isobus/48-ddop-basics)). 없는 칸을 가리키는 메시지는 거절된다([46장](/study/isobus/46-tc-commands-pdack)의 PDACK).
+다만 표의 모든 칸이 차 있는 것은 아니다. 그림에서 펌프 행의 살포량 칸이 비어 있듯이, 부분마다 다룰 수 있는 값의 종류가 정해져 있다. 어느 부분이 어떤 DDI를 다루는지는 작업기가 연결할 때 TC에 올리는 DDOP(Device Descriptor Object Pool, 작업기가 자기 구조와 다룰 수 있는 값을 적어 보내는 데이터 묶음)에 적혀 있다([48장](/study/isobus/48-ddop-basics)). 없는 칸을 가리키는 메시지는 거절된다([46장](/study/isobus/46-tc-commands-pdack)의 PDACK).
 
 ### 정확한 정의
 

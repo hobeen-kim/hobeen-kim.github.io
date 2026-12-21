@@ -25,7 +25,7 @@
 - 빌드와 렌더링: <br/>, 본문의 여는 중괄호 두 개, GitHub callout, 체크박스, mermaid, 깨지는 굵게(bold-break),
   깨진 내부 링크, 없는 이미지, 한글 앵커(ko-anchor), 겹치거나 짝이 안 맞는 컨테이너(container-nest)
 - 문체: 줄표(dash), 경어체(honorific), 학습 목표 개수와 동사(objective-*), 같은 예고 문장 틀(frame-opener),
-  되풀이되는 문장(repeat-sentence), 가운뎃점, 굵게, 화살표 밀도와 굵은 머리말 목록, 긴 문장
+  비유의 한계를 알리는 문장(analogy-limit), 되풀이되는 문장(repeat-sentence), 가운뎃점, 굵게, 화살표 밀도와 굵은 머리말 목록, 긴 문장
 - 분량: 장 길이(chapter-long), alt와 description 길이
 - 표: 열 수, 긴 칸, 2열 풀이 표, 머리칸 이름, 숫자 열 정렬, 표 앞 문장, 행 수 (table-*)
 - 용어 사전: 등록 여부와 사전 항목의 see 경로(glossary)
@@ -80,6 +80,8 @@ RE_TABLE_ROW = re.compile(r"^\s*\|.*\|\s*$")
 RE_TABLE_DELIM = re.compile(r"^\s*\|?\s*:?-{2,}")
 RE_LIST = re.compile(r"^(\s*)([-*+]|\d+\.)\s+(.*)$")
 RE_FRAME = re.compile(r"^이 (절|장)(에서는|에서|은)\s")
+# "비유가 맞지 않는 곳도 있다", "비유와 다른 점도 있다", "이 비유는 여기까지만 맞다" 같은 안내 문장
+RE_ANALOGY_LIMIT = re.compile(r"비유(가|와|는|도|의)?\s?[^.\n]{0,12}(맞지 않|다른 점|어긋|틀어지|까지만 맞)")
 RE_OBJECTIVE_VERB = re.compile(
     r"(안다|이해한다|이해할 수 있다|알 수 있다|파악한다|익힌다|배운다|학습한다|살펴본다|알아본다)\.?$")
 RE_NUMERIC = re.compile(r"^[-+~]?\d[\d,._]*\s*(%|[A-Za-z/]{1,8})?$")
@@ -369,6 +371,9 @@ def lint_file(fname, lines, ctx):
         if prev_blank and RE_FRAME.match(stripped):
             frames += 1
             add("WARN", ln, "frame-opener", "'이 절에서는 …'으로 시작하는 예고 문장이다. 절은 내용으로 바로 시작한다")
+        if RE_ANALOGY_LIMIT.search(text):
+            add("WARN", ln, "analogy-limit", "비유의 한계를 알리는 문장이다. 비유를 평가하지 말고 지운다. 비유만 믿으면 "
+                                             "잘못 짐작할 실제 동작이 있을 때만 그 동작을 바로 쓴다")
         prev_blank = not stripped or stripped.startswith("#")
 
         for m in RE_IMG.finditer(raw):

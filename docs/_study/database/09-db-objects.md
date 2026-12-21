@@ -170,7 +170,7 @@ PostgreSQL과 Oracle은 Materialized View를 지원하고 MySQL은 지원하지 
 ![뷰를 조회하면 저장된 SELECT가 그때 원래 테이블에서 실행되어 결과가 돌아온다](/images/study-database/09-view-virtual-table-light.png)
 ![뷰를 조회하면 저장된 SELECT가 그때 원래 테이블에서 실행되어 결과가 돌아온다](/images/study-database/09-view-virtual-table-dark.png)
 
-쇼핑몰의 "저장한 검색 조건"과 비슷하다. "10만 원 이하, 무료 배송" 조건을 저장해 두면 누를 때마다 그 순간의 상품으로 다시 검색한다. 뷰도 결과가 아니라 검색 조건(쿼리)을 저장하므로, 원래 테이블이 바뀌면 다음 조회부터 바뀐 결과가 나온다. 비유가 맞지 않는 점도 있다. 결과 자체를 저장해 두는 뷰도 있는데, 3절의 Materialized View가 그것이다.
+쇼핑몰의 "저장한 검색 조건"과 비슷하다. "10만 원 이하, 무료 배송" 조건을 저장해 두면 누를 때마다 그 순간의 상품으로 다시 검색한다. 뷰도 결과가 아니라 검색 조건(쿼리)을 저장하므로, 원래 테이블이 바뀌면 다음 조회부터 바뀐 결과가 나온다. 결과 자체를 저장해 두는 뷰도 따로 있다. 3절의 Materialized View가 그것이다.
 
 ### CREATE VIEW 문법
 

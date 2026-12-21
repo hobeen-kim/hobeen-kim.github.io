@@ -47,7 +47,7 @@ Alarm Mask 오브젝트에는 경보 판단에 쓰는 속성이 두 개 있다.
 - 경보 때문에 끊긴 운전자 입력은 모든 Alarm Mask가 확인된 뒤 이어서 할 수 있게 보존해도 된다.
 - Alarm Mask에는 속성으로 Soft Key Mask가 연결되고, 경보가 보이는 동안 함께 표시된다.
 
-응급실 비유와 다른 점도 있다. 응급실은 의사가 진료를 마치면 다음 환자로 넘어가지만, VT는 경보를 스스로 내리지 않는다. 경보를 띄운 Working Set이 Change Active Mask로 화면을 바꿔야 다음 경보로 넘어간다(2절).
+VT는 경보를 스스로 내리지 않는다. 경보를 띄운 Working Set이 Change Active Mask로 화면을 바꿔야 다음 경보로 넘어간다(2절).
 
 <small>근거: ISO 11783-6 4.3, 4.6.14, B.3</small>
 

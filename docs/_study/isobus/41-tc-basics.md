@@ -48,8 +48,6 @@ TC가 하는 일은 현장 감독의 하루와 닮았다.
 ![FMIS의 처방 맵이 TC로 가고, TC가 작업기에 목표값을 주고 측정값을 받아 작업 로그로 돌려주는 흐름](/images/study-isobus/41-tc-role-flow-light.png)
 ![FMIS의 처방 맵이 TC로 가고, TC가 작업기에 목표값을 주고 측정값을 받아 작업 로그로 돌려주는 흐름](/images/study-isobus/41-tc-role-flow-dark.png)
 
-비유가 맞지 않는 곳도 있다. 현장 감독은 사람이지만 TC는 트랙터 단말기 같은 장치 안에서 도는 소프트웨어 기능이다. 작업 지시서도 종이가 아니라 XML 파일 묶음이다(파일 모양은 [56장](/study/isobus/56-practice-isoxml)에서 본다). 그리고 TC와 작업기는 말 대신 CAN 버스 메시지로 대화한다.
-
 ### TC의 두 가지 핵심 기능
 
 TC는 두 가지 핵심 기능을 수행한다.

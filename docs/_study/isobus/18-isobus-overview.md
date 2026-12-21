@@ -105,7 +105,7 @@ ISOBUS 작업기는 자기 화면 대신 트랙터 운전석의 VT(Virtual Termi
 
 어떤 제조사 조합이든 이 절차를 따르면 화면이 표시된다. Kverneland 파종기를 John Deere 트랙터에 꽂아도, Fendt 트랙터에 꽂아도 같은 절차로 화면이 표시된다. 반면 자체 프로토콜을 사용하면 같은 제조사 디스플레이에서만 동작한다.
 
-실제 연결에는 작업기가 자기 멤버를 알리는 메시지와 1초마다 보내는 유지 메시지가 더 끼어든다. 전체 순서는 [20장](/study/isobus/20-isobus-network-topology)에서, 세부 규칙은 [31장](/study/isobus/31-vt-connection)에서 본다. 웹 비유와 다른 점도 있다. 작업기는 풀을 한 번 보낸 뒤에는 화면 전체를 다시 보내지 않고, 명령을 보내 필요한 값만 바꾼다([32장](/study/isobus/32-vt-object-pool-basics)).
+실제 연결에는 작업기가 자기 멤버를 알리는 메시지와 1초마다 보내는 유지 메시지가 더 끼어든다. 전체 순서는 [20장](/study/isobus/20-isobus-network-topology)에서, 세부 규칙은 [31장](/study/isobus/31-vt-connection)에서 본다. 화면이 뜬 뒤에는 작업기가 풀을 다시 보내지 않는다. 명령을 보내 필요한 값만 바꾼다([32장](/study/isobus/32-vt-object-pool-basics)).
 
 ### 사례 3: TC 가변 살포 제어
 

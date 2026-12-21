@@ -94,12 +94,12 @@ JWT 기반 토큰에는 추적에 특화된 클레임이 정의되어 있다. `i
 ```mermaid
 timeline
     title 한 Access Token의 라이프사이클 (jti=tkn-93a1)
-    09:12:33 : token.issued<br>client=spa, sub=u-482910
-    09:15:11 : token.used<br>aud=orders-api, path=/orders
-    09:17:42 : token.used<br>aud=payments-api, path=/pay
-    09:20:19 : introspection.called<br>active=true
-    09:52:33 : token.expired<br>natural expiry (40min)
-    09:52:34 : refresh.rotated<br>old jti=tkn-93a1, new jti=tkn-c7f4
+    09시 12분 33초 : token.issued<br>client=spa, sub=u-482910
+    09시 15분 11초 : token.used<br>aud=orders-api, path=/orders
+    09시 17분 42초 : token.used<br>aud=payments-api, path=/pay
+    09시 20분 19초 : introspection.called<br>active=true
+    09시 52분 33초 : token.expired<br>natural expiry (40min)
+    09시 52분 34초 : refresh.rotated<br>old jti=tkn-93a1, new jti=tkn-c7f4
 ```
 
 이 타임라인 한 장만 있으면 "이 토큰이 언제 어디에 쓰였는지"를 사고 조사 시 즉시 재구성할 수 있다. OpenTelemetry 트레이스에 `jti`를 `span attribute`로 붙여 두면 Jaeger나 Tempo 같은 도구에서 같은 질의가 가능하다.

@@ -52,7 +52,7 @@ Access Token은 은행 금고 열쇠에 비유할 수 있다. 열쇠를 가지�
 ```mermaid
 flowchart LR
     A[공격자가 탈취한<br>Access Token] --> B[공격 대상 서버]
-    B --> C[/me 호출]
+    B --> C["/me 호출"]
     C --> D[user_id 획득]
     D --> E[세션 생성<br>로그인 성공]
     style E fill:#ffd2d2,stroke:#b00

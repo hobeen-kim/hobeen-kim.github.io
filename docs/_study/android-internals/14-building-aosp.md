@@ -517,7 +517,7 @@ AgIsoStack++처럼 "서드파티지만 우리가 상당히 커스텀하는" 라�
 1. <strong>external/agisostack/</strong> — 순수 오픈소스로 취급해 external에 두고, `Android.bp`만 우리가 덧붙인다. 상류를 거의 안 고칠 때 적합하다.
 2. <strong>vendor/agmo/external/agisostack/</strong> — 자사 vendor 트리 밑에 external 하위 디렉토리를 두는 관례다. 상류를 포크해 사내 패치를 적극적으로 얹거나, 회사 소유로 관리하고 싶을 때 쓴다.
 
-어느 쪽이든 [Android.bp 문법](#android-bp-문법) 절에서 본 대로 `cc_library_static`으로 감싸 데몬의 `static_libs`에 넣는 것은 동일하다. 배치 위치가 달라질 뿐 빌드 방식은 같다.
+어느 쪽이든 "Android.bp 문법" 절에서 본 대로 `cc_library_static`으로 감싸 데몬의 `static_libs`에 넣는 것은 동일하다. 배치 위치가 달라질 뿐 빌드 방식은 같다.
 
 ## NDK와 크로스 컴파일
 

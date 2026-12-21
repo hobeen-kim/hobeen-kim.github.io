@@ -173,9 +173,9 @@ stateDiagram-v2
     state "Group Role<br>사용자가 속한 Group의 Role" as Group
     Group --> ParentGroup: 상위 Group
     state "Parent Group Role<br>부모 Group의 Role 상속" as ParentGroup
-    ParentGroup --> Default: Default Roles
-    state "Default Composite<br>default-roles-{realm}" as Default
-    Default --> Composite: Composite 전개
+    ParentGroup --> DefaultRoles: Default Roles
+    state "Default Composite<br>default-roles-{realm}" as DefaultRoles
+    DefaultRoles --> Composite: Composite 전개
     state "Composite Expansion<br>포함된 하위 Role 모두" as Composite
     Composite --> [*]: Effective Set
 ```

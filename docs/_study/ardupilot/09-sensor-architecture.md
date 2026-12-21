@@ -107,7 +107,7 @@ class AP_InertialSensor_Backend
 ```
 (libraries/AP_InertialSensor/AP_InertialSensor_Backend.h:39)
 
-이 클래스는 모든 IMU 칩 드라이버가 따라야 하는 **계약(contract)**을 순수 가상함수로 정의한다. 계약이란 "이 함수들을 반드시 구현하라"는 약속이다. Frontend는 구체적인 칩이 뭔지 몰라도, 이 계약만 믿고 백엔드를 호출할 수 있다.
+이 클래스는 모든 IMU 칩 드라이버가 따라야 하는 <strong>계약(contract)</strong>을 순수 가상함수로 정의한다. 계약이란 "이 함수들을 반드시 구현하라"는 약속이다. Frontend는 구체적인 칩이 뭔지 몰라도, 이 계약만 믿고 백엔드를 호출할 수 있다.
 
 ### update() — 순수 가상함수
 
@@ -184,7 +184,7 @@ classDiagram
 
 ## 5. 백엔드 → 프론트엔드 데이터 전달
 
-이제 핵심 질문이다. 백엔드가 칩에서 읽은 숫자가 어떻게 `get_gyro()`로 나오는가. 두 단계로 나뉜다. **(1) 원시 샘플 통지**와 **(2) 확정(publish)**이다.
+이제 핵심 질문이다. 백엔드가 칩에서 읽은 숫자가 어떻게 `get_gyro()`로 나오는가. 두 단계로 나뉜다. <strong>(1) 원시 샘플 통지</strong>와 <strong>(2) 확정(publish)</strong>이다.
 
 ### (1) 원시 샘플 통지
 
@@ -240,9 +240,9 @@ flowchart LR
     B --> C["_notify_new_gyro<br>_raw_sample()"]
     C --> D["apply_gyro_filters()<br>(노이즈 제거)"]
     D --> E["인터럽트 누적 버퍼"]
-    E -->|메인 루프 update()| F["_publish_gyro()"]
+    E -->|"메인 루프 update()"| F["_publish_gyro()"]
     F --> G["Frontend 출력 버퍼"]
-    G -->|get_gyro()| H["비행 제어<br>(자세 추정·PID)"]
+    G -->|"get_gyro()"| H["비행 제어<br>(자세 추정·PID)"]
 ```
 
 이 흐름을 한 문장으로 요약하면 이렇다. **칩이 SPI/I2C로 원시 샘플을 내보내면, 백엔드가 인터럽트에서 받아 필터링해 누적하고, 메인 루프의 `update()`가 그것을 publish해 Frontend 버퍼에 확정하며, 상위 코드는 `get_gyro()`로 그 확정값을 꺼내 비행 제어에 쓴다.**
@@ -257,7 +257,7 @@ flowchart LR
 세 센서 모두 "Frontend 싱글턴 + Backend 추상 계약 + 칩별 구현"이라는 같은 골격을 공유한다. 이 일관성 덕분에 ArduPilot은 수십 종의 센서 칩을 지원하면서도 상위 코드를 깨끗하게 유지한다. 한 패턴을 이해하면 나머지 센서 코드도 같은 눈으로 읽을 수 있다.
 
 ::: tip 핵심 정리
-- 센서 드라이버는 **Frontend(추상 API)**와 **Backend(칩 구현)**로 분리된다. 상위 코드는 Frontend만 호출하고 칩 종류를 모른다.
+- 센서 드라이버는 <strong>Frontend(추상 API)</strong>와 <strong>Backend(칩 구현)</strong>로 분리된다. 상위 코드는 Frontend만 호출하고 칩 종류를 모른다.
 - `AP_InertialSensor`는 싱글턴 Frontend로, `get_gyro()`/`get_accel()`로 확정된 센서 값을 참조 반환한다. 내부에 `_backends[]` 배열로 멀티 인스턴스를 관리한다.
 - `AP_InertialSensor_Backend`는 `update()`(순수 가상, 필수)와 `accumulate()`(빈 기본 구현, 선택)로 칩 드라이버 계약을 정의한다.
 - 칩별 드라이버(`AP_InertialSensor_Invensensev3`, `AP_InertialSensor_BMI088` 등)가 이 백엔드를 상속해 `update()`를 구현한다.

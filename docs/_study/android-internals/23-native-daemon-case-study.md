@@ -41,7 +41,7 @@ tags: [android, aosp, vendor, daemon, aidl, sepolicy, vintf, can]
 | ③ 실행 | 부팅 때 프로세스 기동 | `init.rc` (`Android.bp`의 `init_rc`로 배포) | 파일은 있는데 <strong>`ps`에 프로세스가 없다</strong> | init rc |
 | ④ 허가 | 자원 접근 권한 | SELinux `.te` | 프로세스는 떠 있는데 <strong>소켓·Binder 접근이 거부</strong>된다 | sepolicy |
 
-즉 "빌드 실패 → ①, 파일 없음 → ②, ps에 없음 → ③, 자원 거부 → ④"로 증상과 단계가 일대일 대응한다. 뒤의 [트러블슈팅 모음](#트러블슈팅-모음)이 정확히 이 대응을 진단 플로로 확장한 것이다. 여기에 서비스 등록 계약을 알리는 <strong>VINTF</strong>가 얹혀 다섯 조각이 완성된다. 이제 각 단계를 순서대로 만든다.
+즉 "빌드 실패 → ①, 파일 없음 → ②, ps에 없음 → ③, 자원 거부 → ④"로 증상과 단계가 일대일 대응한다. 뒤의 "트러블슈팅 모음" 절이 정확히 이 대응을 진단 플로로 확장한 것이다. 여기에 서비스 등록 계약을 알리는 <strong>VINTF</strong>가 얹혀 다섯 조각이 완성된다. 이제 각 단계를 순서대로 만든다.
 
 ## 프로젝트 배치
 
@@ -518,7 +518,7 @@ svc.subscribe(new ICanCallback.Stub() {            // 콜백 등록
 });
 ```
 
-`aidl_interface`에 `java: { enabled: true }`를 켜뒀으므로(위 [AIDL 절](#aidl-인터페이스-정의)) 데몬(ndk)과 앱(java)이 같은 `.aidl`에서 나온 짝을 쓴다.
+`aidl_interface`에 `java: { enabled: true }`를 켜뒀으므로(위 "AIDL 인터페이스 정의" 절) 데몬(ndk)과 앱(java)이 같은 `.aidl`에서 나온 짝을 쓴다.
 
 <strong>호출자 쪽 sepolicy를 잊지 마라.</strong> 통합 4단계의 ④는 데몬만이 아니라 클라이언트에도 적용된다. 빠지면 "데몬은 떠 있는데 클라이언트가 못 찾는" 증상이 난다.
 

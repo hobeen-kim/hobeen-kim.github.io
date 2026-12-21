@@ -19,13 +19,13 @@ next: /study/ardupilot/24-rc-telemetry
 
 ## 1. 모터 믹싱이란 무엇인가
 
-22장에서 위치 제어가 출력한 것은 roll_target, pitch_target, yaw_target, throttle이다. 이것을 모터 1~4의 PWM 신호로 변환하는 것이 **모터 믹싱(motor mixing)**이다.
+22장에서 위치 제어가 출력한 것은 roll_target, pitch_target, yaw_target, throttle이다. 이것을 모터 1~4의 PWM 신호로 변환하는 것이 <strong>모터 믹싱(motor mixing)</strong>이다.
 
 직관적으로 생각해보자. 드론이 오른쪽으로 롤해야 한다면, 왼쪽 모터를 더 세게 돌리고 오른쪽 모터를 더 약하게 돌리면 된다. yaw는 어떻게 만드는가? 이것이 훨씬 흥미롭다.
 
 ### 1.1 yaw를 만드는 방법: 반작용 토크
 
-프로펠러가 회전하면 공기에 토크를 가한다. 뉴턴 제3법칙에 의해 공기는 프로펠러에 반대 방향 토크를 가한다. 이것이 **반작용 토크(reaction torque)**다.
+프로펠러가 회전하면 공기에 토크를 가한다. 뉴턴 제3법칙에 의해 공기는 프로펠러에 반대 방향 토크를 가한다. 이것이 <strong>반작용 토크(reaction torque)</strong>다.
 
 - CCW(반시계)로 도는 모터: 기체를 CW(시계) 방향으로 밀어낸다
 - CW(시계)로 도는 모터: 기체를 CCW(반시계) 방향으로 밀어낸다

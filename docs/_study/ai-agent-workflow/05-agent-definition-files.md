@@ -23,7 +23,7 @@ tags: [AI, Agent, CLAUDE.md, 정의파일]
 ```mermaid
 flowchart TD
     A[새 세션 시작] --> B[SessionStart 훅 트리거]
-    B --> C[agents/{name}.md 읽기]
+    B --> C["agents/{name}.md 읽기"]
     C --> D[역할 인식<br>원칙 내장]
     D --> E[오케스트레이터 지시 수신]
     E --> F[작업 시작]

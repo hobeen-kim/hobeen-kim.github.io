@@ -145,8 +145,8 @@ flowchart LR
         USET[Userset<br>object#relation]
     end
     OBJ -->|# 연결| REL
-    REL -->|@ 연결| USR
-    REL -->|@ 연결| USET
+    REL -->|"@ 연결"| USR
+    REL -->|"@ 연결"| USET
     USET -.tuple 그래프 탐색.-> OBJ
     style OBJ fill:#e3f2fd
     style REL fill:#fff3e0

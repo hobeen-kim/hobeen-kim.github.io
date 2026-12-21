@@ -96,7 +96,7 @@ flowchart LR
     KC -. 주기적 reconcile .-> Recon[Reconciler]
     Recon --> S
 
-    S -.->|organization#member@user:sub| App[App Service<br>CheckPermission]
+    S -.->|"organization#member@user:sub"| App[App Service<br>CheckPermission]
     App -->|JWT sub| S
 ```
 

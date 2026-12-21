@@ -20,7 +20,7 @@ next: /study/ardupilot/17-ekf3-structure
 
 ## 1. AHRS란
 
-**AHRS(Attitude and Heading Reference System)**는 드론의 자세(Attitude), 방위(Heading), 그리고 위치·속도 추정 결과를 통합해서 제공하는 시스템이다.
+<strong>AHRS(Attitude and Heading Reference System)</strong>는 드론의 자세(Attitude), 방위(Heading), 그리고 위치·속도 추정 결과를 통합해서 제공하는 시스템이다.
 
 ArduPilot에서 AHRS는 두 가지 역할을 한다.
 
@@ -181,7 +181,7 @@ flowchart TD
 
 ## 4. DCM: 칼만 이전의 상보필터
 
-**DCM(Direction Cosine Matrix)**은 EKF3가 등장하기 전 ArduPilot이 사용하던 자세 추정 알고리즘이다. 현재도 EKF 폴백 및 일부 고정익에서 사용된다.
+<strong>DCM(Direction Cosine Matrix)</strong>은 EKF3가 등장하기 전 ArduPilot이 사용하던 자세 추정 알고리즘이다. 현재도 EKF 폴백 및 일부 고정익에서 사용된다.
 
 DCM의 핵심 아이디어는 간단하다.
 

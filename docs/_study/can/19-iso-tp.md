@@ -17,9 +17,9 @@ tags: [CAN, ISO-TP, ISO15765, UDS]
 
 ## 왜 필요한가
 
-UDS(ISO 14229)는 진단 서비스 표준인데, 플래시 프로그래밍이나 긴 DID(Data Identifier) 읽기 같은 요청은 수 KB 단위 페이로드를 주고받아야 한다. 하지만 Classical CAN 프레임은 최대 8바이트, CAN FD도 최대 64바이트밖에 안 된다. 이 간극을 메우기 위해 **ISO 15765-2(ISO-TP)**가 정의되었다.
+UDS(ISO 14229)는 진단 서비스 표준인데, 플래시 프로그래밍이나 긴 DID(Data Identifier) 읽기 같은 요청은 수 KB 단위 페이로드를 주고받아야 한다. 하지만 Classical CAN 프레임은 최대 8바이트, CAN FD도 최대 64바이트밖에 안 된다. 이 간극을 메우기 위해 <strong>ISO 15765-2(ISO-TP)</strong>가 정의되었다.
 
-ISO-TP는 CAN 데이터 링크 계층 위에서 **분할(segmentation), 재조립(reassembly), 흐름 제어(flow control)**를 수행한다. 상위에는 UDS(ISO 14229-1), OBD-II(ISO 15031-5), DoCAN 등이 올라간다.
+ISO-TP는 CAN 데이터 링크 계층 위에서 <strong>분할(segmentation), 재조립(reassembly), 흐름 제어(flow control)</strong>를 수행한다. 상위에는 UDS(ISO 14229-1), OBD-II(ISO 15031-5), DoCAN 등이 올라간다.
 
 ```
 +--------------------------+

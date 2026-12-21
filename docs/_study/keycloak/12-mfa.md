@@ -191,7 +191,7 @@ flowchart TD
     SCOPE -->|전사 일괄| RA[Required Actions<br>모두에게 부여]
     SCOPE -->|Role · Group| CA[Conditional Authenticator]
     SCOPE -->|앱·화면별| ACR[ACR 기반 Step-up]
-    RA --> GRAD[단계적 전환 시<br>"신규 가입자 Default Action"]
+    RA --> GRAD["단계적 전환 시<br>#quot;신규 가입자 Default Action#quot;"]
     CA --> MIX[기존 Browser Flow 복제 편집]
     ACR --> API[앱에서 acr_values 전달]
 ```

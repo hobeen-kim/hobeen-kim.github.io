@@ -42,8 +42,8 @@ flowchart LR
     end
     KC --> DB
     DB -.pg_dump.-> Dump[(전체 DB 덤프)]
-    RA -.kc.sh export.-> J1[acme-realm.json]
-    RM -.kc.sh export.-> J2[master-realm.json]
+    RA -.->|"kc.sh export"| J1[acme-realm.json]
+    RM -.->|"kc.sh export"| J2[master-realm.json]
 ```
 
 ### 각각의 용도

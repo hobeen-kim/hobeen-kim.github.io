@@ -188,7 +188,7 @@ Git에 schema를 두면 코드 리뷰 문화를 그대로 적용할 수 있다. 
 
 ## 관측성과 롤백
 
-Schema 배포 직후에 반드시 봐야 하는 지표가 있다. **Check 성공률(allowed 비율)**과 **Check latency**다. 성공률이 갑자기 떨어지면 새 permission 식이 기존 tuple과 맞지 않아 거부가 늘어난 것이고, latency가 튀면 새로운 arrow가 깊이를 키웠다는 신호다. 둘 중 하나라도 이상하면 즉시 롤백.
+Schema 배포 직후에 반드시 봐야 하는 지표가 있다. <strong>Check 성공률(allowed 비율)</strong>과 <strong>Check latency</strong>다. 성공률이 갑자기 떨어지면 새 permission 식이 기존 tuple과 맞지 않아 거부가 늘어난 것이고, latency가 튀면 새로운 arrow가 깊이를 키웠다는 신호다. 둘 중 하나라도 이상하면 즉시 롤백.
 
 롤백은 "이전 schema를 다시 write"하는 것만으로 끝나지 않는다. Migrate 단계에서 신규 relation에 tuple이 쌓였다면 그걸 정리해야 한다. 그래서 Expand-Migrate-Contract 중 Migrate 이전에 문제를 잡는 것이 최선이다. Expand 단계는 부담이 거의 없으므로 일찍 배포하고 충분히 관찰한다.
 

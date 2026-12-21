@@ -146,12 +146,13 @@ ECU 내부에 미리 정의된 루틴(예: 플래시 섹터 지우기, 자동 �
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Default
-    Default --> Extended: 10 03
-    Extended --> Default: S3 timeout<br>or 10 01
+    state "Default" as DefaultSession
+    [*] --> DefaultSession
+    DefaultSession --> Extended: 10 03
+    Extended --> DefaultSession: S3 timeout<br>or 10 01
     Extended --> Programming: 10 02<br>+ SecurityAccess
-    Programming --> Default: 11 ECUReset<br>or S3 timeout
-    Default --> Programming: 10 02<br>(보안 통과 후)
+    Programming --> DefaultSession: 11 ECUReset<br>or S3 timeout
+    DefaultSession --> Programming: 10 02<br>(보안 통과 후)
 ```
 
 핵심 규칙은 세 가지다. 첫째, 전원 인가 시 항상 <strong>Default</strong>다. 둘째, `0x3E TesterPresent`가 일정 시간 오지 않으면 ECU가 자동으로 Default로 돌아간다. 셋째, Programming 세션은 플래시 쓰기를 허용하는 가장 강한 상태라 반드시 Security Access를 선행한다.

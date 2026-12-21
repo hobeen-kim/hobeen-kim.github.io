@@ -34,8 +34,8 @@ packet-beta
   3: "SYSID"
   4: "COMPID"
   5: "MSGID"
-  6-N: "PAYLOAD"
-  N+1-N+2: "CHECKSUM"
+  6-13: "PAYLOAD (0~255바이트)"
+  14-15: "CHECKSUM"
 ```
 
 핵심 필드만 짚어보자.

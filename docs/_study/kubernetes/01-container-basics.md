@@ -180,10 +180,10 @@ cat lower/file.txt   # 원본은 "from image" 그대로
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Default
-    Default --> Hardened: 보안 강화 적용
+    [*] --> Basic
+    Basic --> Hardened: 보안 강화 적용
     Hardened --> Sandboxed: 더 강한 격리
-    Default: 기본 컨테이너<br>(root, 모든 capability)
+    Basic: 기본 컨테이너<br>(root, 모든 capability)
     Hardened: 강화 컨테이너<br>non-root + capability drop<br>seccomp + read-only rootfs
     Sandboxed: 샌드박스 런타임<br>gVisor / Kata<br>커널 경계 추가
     Sandboxed --> [*]

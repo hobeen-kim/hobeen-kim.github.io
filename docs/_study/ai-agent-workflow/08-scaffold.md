@@ -410,7 +410,7 @@ main().catch((err) => {
 
 :::
 
-::: details .claude/settings.json
+:::: details .claude/settings.json
 
 ```json
 {
@@ -445,7 +445,7 @@ main().catch((err) => {
 `/absolute/path/to/hooks/` 부분을 실제 절대경로로 교체해야 한다. 상대경로를 사용하면 훅이 실행되지 않는다.
 :::
 
-:::
+::::
 
 ::: details package.json
 

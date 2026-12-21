@@ -245,7 +245,7 @@ flowchart TD
 
 ### run() 분석
 
-AltHold는 Stabilize와 비슷하지만 스로틀 부분이 다르다. 조종사의 스로틀 스틱은 **목표 상승/하강 속도(climb rate)**로 해석된다:
+AltHold는 Stabilize와 비슷하지만 스로틀 부분이 다르다. 조종사의 스로틀 스틱은 <strong>목표 상승/하강 속도(climb rate)</strong>로 해석된다:
 
 ```cpp
 void ModeAltHold::run()

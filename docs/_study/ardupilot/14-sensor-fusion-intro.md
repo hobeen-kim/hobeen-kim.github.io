@@ -25,7 +25,7 @@ next: /study/ardupilot/15-kalman-filter
 
 드론의 상황도 똑같다. IMU(가속도계 + 자이로)는 매우 빠르게 운동을 감지하지만 오차가 누적된다. GPS는 절대 위치를 알려주지만 느리고 신호가 없으면 쓸 수 없다. 기압계는 고도를 알려주지만 기압 변화 노이즈가 크다. 나침반은 북쪽 방향(yaw)을 알려주지만 근처 금속이나 모터 전류에 쉽게 간섭받는다.
 
-**상태 추정(state estimation)**이란 이처럼 불완전한 여러 센서의 정보를 조합해 드론의 "진짜 상태"(자세·속도·위치)를 최대한 정확히 추측하는 것이다.
+<strong>상태 추정(state estimation)</strong>이란 이처럼 불완전한 여러 센서의 정보를 조합해 드론의 "진짜 상태"(자세·속도·위치)를 최대한 정확히 추측하는 것이다.
 
 ### 상태(state)란 무엇인가
 
@@ -161,7 +161,7 @@ const Matrix3f &get_rotation_body_to_ned(void) const { return state.dcm_matrix; 
 
 오일러각은 roll(X축 회전), pitch(Y축 회전), yaw(Z축 회전) 세 값으로 자세를 표현한다. 직관적이다. roll=0, pitch=10°, yaw=270°처럼 읽기 쉽다.
 
-문제는 **짐벌락(gimbal lock)**이다.
+문제는 <strong>짐벌락(gimbal lock)</strong>이다.
 
 짐벌락은 pitch가 ±90°에 근접했을 때 발생한다. pitch가 90°가 되면 roll 회전과 yaw 회전이 수학적으로 같은 축을 가리키게 되어, 두 자유도가 하나로 겹친다. 즉 원래 3자유도인 자세 표현이 2자유도로 줄어들어, 특정 방향으로의 회전이 표현 불가능해진다.
 

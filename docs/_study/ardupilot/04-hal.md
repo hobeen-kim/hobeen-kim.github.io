@@ -35,7 +35,7 @@ int fd = open("/sys/class/gpio/gpio4/value", O_WRONLY);
 write(fd, "1", 1);         // 가상 파일에 문자 쓰기
 ```
 
-같은 "핀 HIGH" 동작이지만 코드 구조가 완전히 다르다. ArduPilot은 STM32 기반 Pixhawk, 라즈베리파이(Linux), 소프트웨어 시뮬레이터(SITL), ESP32까지 동일한 비행 제어 코드로 동작해야 한다. 이 차이를 상위 코드에서 완전히 숨기는 것이 **HAL(Hardware Abstraction Layer)**의 역할이다.
+같은 "핀 HIGH" 동작이지만 코드 구조가 완전히 다르다. ArduPilot은 STM32 기반 Pixhawk, 라즈베리파이(Linux), 소프트웨어 시뮬레이터(SITL), ESP32까지 동일한 비행 제어 코드로 동작해야 한다. 이 차이를 상위 코드에서 완전히 숨기는 것이 <strong>HAL(Hardware Abstraction Layer)</strong>의 역할이다.
 
 ```mermaid
 flowchart TD

@@ -195,7 +195,7 @@ Code를 받을 클라이언트의 URL. <strong>AS에 사전 등록된 URI와 정
 
 ```mermaid
 flowchart TD
-    A[AS 등록 URI<br>https://app.example.com/callback] --> C[/authorize 요청<br>redirect_uri 파라미터]
+    A[AS 등록 URI<br>https://app.example.com/callback] --> C["/authorize 요청<br>redirect_uri 파라미터"]
     C -->|일치| OK[허용·Code 발급]
     C -->|불일치| FAIL[400 error - invalid_redirect_uri]
     style OK fill:#efe

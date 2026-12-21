@@ -33,7 +33,7 @@ flowchart LR
         U2[사용자] -->|AS에서 동의| AS[Authorization Server]
         AS -->|Scope 제한 토큰| APP2[제3자 앱]
         APP2 -->|Bearer Token| G2[Gmail API]
-        G2 -.contacts.readonly 만.-> APP2
+        G2 -.->|"contacts.readonly 만"| APP2
     end
     style APP1 fill:#fee
     style APP2 fill:#efe

@@ -25,7 +25,7 @@ ECU 내부에는 수많은 **맵(matp), 파라미터, 상수**가 있다. 예를
 
 - 1990년대 초반 ASAP(ASAM Automation Standard Application Protocol) 작업반에서 정의
 - CAN 전용 프로토콜
-- **CRO(Command Receive Object)**와 **DTO(Data Transmission Object)** 두 개의 CAN ID를 사용해 툴 → ECU / ECU → 툴 방향 통신
+- <strong>CRO(Command Receive Object)</strong>와 <strong>DTO(Data Transmission Object)</strong> 두 개의 CAN ID를 사용해 툴 → ECU / ECU → 툴 방향 통신
 - 명령어 코드가 1바이트, counter가 1바이트 등 고정 구조
 
 지금은 레거시로 간주되고 신규 개발은 XCP로 한다. 다만 10~20년 된 양산 차량 플랫폼에서는 여전히 유지보수를 위해 CCP를 지원해야 하는 경우가 있다.

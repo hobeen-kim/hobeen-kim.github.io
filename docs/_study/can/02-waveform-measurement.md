@@ -53,7 +53,7 @@ flowchart LR
     CANH --> RCV[차동 수신]
     CANL --> RCV
     MATH --> EYE[Eye Diagram 분석]
-    CH1 --> CM[공통 모드: (CH1+CH2)/2]
+    CH1 --> CM["공통 모드: (CH1+CH2)/2"]
 ```
 
 ::: warning 프로브 연결 주의

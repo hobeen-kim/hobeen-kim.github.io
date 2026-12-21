@@ -98,7 +98,7 @@ AS는 RT마다 <strong>세대(generation)</strong>를 추적한다. 한 "패밀�
 
 ```mermaid
 flowchart TD
-    Start[/token with RT 수신] --> Find[DB에서 RT 조회]
+    Start["/token with RT 수신"] --> Find[DB에서 RT 조회]
     Find --> NotFound{RT 존재?}
     NotFound -->|No| Reject1[invalid_grant]
     NotFound -->|Yes| Status{status}

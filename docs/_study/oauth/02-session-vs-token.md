@@ -30,7 +30,7 @@ sequenceDiagram
     B->>S: POST /login (id, pw)
     S->>S: 비밀번호 검증
     S->>ST: 세션 생성 (SESSIONID=abc123 → user=42)
-    S-->>B: Set-Cookie: SESSIONID=abc123; HttpOnly; Secure
+    S-->>B: Set-Cookie: SESSIONID=abc123#59; HttpOnly#59; Secure
     Note over B: 이후 모든 요청에 쿠키 자동 포함
     B->>S: GET /me (Cookie: SESSIONID=abc123)
     S->>ST: SESSIONID=abc123 조회

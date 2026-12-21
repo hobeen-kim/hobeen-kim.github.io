@@ -1,0 +1,1 @@
+const s="/images/study-isobus/16-coordinates-overlay-light.png",o="/images/study-isobus/16-coordinates-overlay-dark.png",i="/images/study-isobus/16-colour-pipeline-light.png",t="/images/study-isobus/16-colour-pipeline-dark.png";export{s as _,o as a,i as b,t as c};

@@ -16,7 +16,7 @@ def draw(d):
     node(d, 4, 20, "Planned (1)", "FMIS 또는 MICS가 준비", "gray")
     node(d, 40, 20, "Running (2)", "TC당 동시에 1개", "green")
     node(d, 76, 20, "Paused (3)", "미완료 · TC 쪽 최종 상태 가능", "brown")
-    node(d, 58, 2, "Completed (4)", "오퍼레이터만 설정 · 선택 지원", "blue")
+    node(d, 58, 2, "Completed (4)", "운전자만 설정 · 선택 지원", "blue")
     node(d, 4, 2, "Canceled (6)", "버전 4부터", "purple")
 
     d.arrow(26, 24.5, 40, 24.5)

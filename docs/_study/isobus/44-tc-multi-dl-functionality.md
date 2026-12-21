@@ -19,7 +19,7 @@ next: /study/isobus/45-tc-process-data-basics
 ::: tip 시작하기 전에
 - 먼저 읽을 장: [41장 TC 기초](/study/isobus/41-tc-basics)(6절 기능성), [43장 TC 연결 관리와 메시지 바이트](/study/isobus/43-tc-connection)(Version 메시지), [12장 주소와 NAME](/study/isobus/12-j1939-address-name)
 - 이 장에서 처음 나오는 말
-  - TC 번호(TC number): 오퍼레이터에게 보이는 TC의 번호. 1~32
+  - TC 번호(TC number): 운전자에게 보이는 TC의 번호. 1~32
   - function instance: 같은 기능을 하는 장치가 여럿일 때 NAME 안에 넣는 0부터의 번호
   - primary TC: function instance가 0인 기본 TC
   - DL(Data Logger): 작업기를 제어하지 않고 기록만 하는 장치 기능
@@ -31,11 +31,11 @@ next: /study/isobus/45-tc-process-data-basics
 
 ## 1. TC가 여러 대일 때: TC 번호
 
-TC가 둘 이상이면 오퍼레이터와 클라이언트가 "몇 번 TC"라고 부를 수 있어야 한다. 그 번호는 어디서 나올까?
+TC가 둘 이상이면 운전자와 클라이언트가 "몇 번 TC"라고 부를 수 있어야 한다. 그 번호는 어디서 나올까?
 
 ### TC 번호는 NAME의 function instance에서 나온다
 
-TC 번호(TC number)는 TC의 function instance에서 유도한 식별 번호다. function instance는 NAME의 5비트 필드(NAME Byte 5 bits 8~4)라 0~31이고, 오퍼레이터에게는 <strong>TC 번호 = function instance + 1</strong>, 즉 1~32로 보인다. 0부터 세는 번호에 익숙하지 않은 오퍼레이터를 위한 오프셋이고, 모든 제조사의 TC가 같은 번호 체계를 보여 주게 하려는 것이다.
+TC 번호(TC number)는 TC의 function instance에서 유도한 식별 번호다. function instance는 NAME의 5비트 필드(NAME Byte 5 bits 8~4)라 0~31이고, 운전자에게는 <strong>TC 번호 = function instance + 1</strong>, 즉 1~32로 보인다. 0부터 세는 번호에 익숙하지 않은 운전자를 위한 오프셋이고, 모든 제조사의 TC가 같은 번호 체계를 보여 주게 하려는 것이다.
 
 NAME은 장치마다 고유한 8바이트 이름이고, 주소 클레임 때 Address Claimed 메시지에 실려 버스에 알려진다([12장](/study/isobus/12-j1939-address-name)). 그 다섯 번째 바이트(Byte 5)의 위쪽 5비트가 function instance, 아래쪽 3비트가 ECU instance다.
 
@@ -51,15 +51,15 @@ NAME은 장치마다 고유한 8바이트 이름이고, 주소 클레임 때 Add
 | 규칙 |
 |---|
 | 네트워크에 TC가 있으면 function instance 0인 TC가 <strong>항상</strong> 있어야 한다 |
-| TC는 공장 출하 때 function instance 0이고, 오퍼레이터가 설정한 값을 유지한다 |
+| TC는 공장 출하 때 function instance 0이고, 운전자가 설정한 값을 유지한다 |
 | function instance를 바꾸는 proprietary 수단은 TC가 제공하고, TC끼리 중복이 생기지 않게 해야 한다 |
 | 새로 설정한 값은 TC가 네트워크에 다시 접속한 뒤에야 쓴다 |
 | function instance 0인 TC가 primary TC다. 0이 아닌 TC도 같은 연결 절차를 따른다 |
-| 여러 CF를 품은 ECU 안의 TC라면 오퍼레이터가 TC CF를 켜고 끌 수 있게 하는 것이 권고다 |
+| 여러 CF를 품은 ECU 안의 TC라면 운전자가 TC CF를 켜고 끌 수 있게 하는 것이 권고다 |
 
 - proprietary 수단은 제조사가 정한 자체 방법(설정 화면 등)이다. 번호를 바꾸는 방법까지 표준이 정하지는 않는다.
 - 같은 연결 절차는 [41장 8절](/study/isobus/41-tc-basics)과 [43장](/study/isobus/43-tc-connection)에서 본 초기화·유지 절차를 말한다.
-- 한 ECU 안에 TC와 다른 기능(예: VT)이 함께 들어 있으면, TC 기능만 끄고 켤 수 있어야 한 트랙터에 TC가 둘 생기는 상황을 오퍼레이터가 정리할 수 있다.
+- 한 ECU 안에 TC와 다른 기능(예: VT)이 함께 들어 있으면, TC 기능만 끄고 켤 수 있어야 한 트랙터에 TC가 둘 생기는 상황을 운전자가 정리할 수 있다.
 
 <small>근거: ISO 11783-10 3.18, 6.7, B.5.4. ISO 11783-5 Table 1</small>
 
@@ -92,7 +92,7 @@ NAME은 장치마다 고유한 8바이트 이름이고, 주소 클레임 때 Add
 옮긴 뒤와 다음 기동 때의 규칙은 다음과 같다.
 
 - 새 TC는 다음 전원 사이클의 <strong>preferred TC</strong>로 저장한다. preferred TC는 "다음에 켤 때 먼저 찾을 TC"다.
-- 기동 후 일정 시간 안에 preferred TC가 나타나지 않으면 다른 TC에 붙어도 된다. 기다릴 최대 시간은 오퍼레이터가 설정하게 하거나, preferred TC가 Version 메시지 Byte 3에 보고한 boot time에서 얻는다. 기동 직후에는 그 TC와 아직 버전을 교환하지 않았으므로, 지난 연결 때 받아 둔 boot time을 저장해 쓰는 셈이다(추론).
+- 기동 후 일정 시간 안에 preferred TC가 나타나지 않으면 다른 TC에 붙어도 된다. 기다릴 최대 시간은 운전자가 설정하게 하거나, preferred TC가 Version 메시지 Byte 3에 보고한 boot time에서 얻는다. 기동 직후에는 그 TC와 아직 버전을 교환하지 않았으므로, 지난 연결 때 받아 둔 boot time을 저장해 쓰는 셈이다(추론).
 - 클라이언트는 동시에 TC 하나, DL 하나에만 연결할 수 있다. 여러 TC나 여러 DL에 동시에 붙는 것은 이 판에서 허용되지 않는다.
 
 ::: info 구현 관점: TC Status를 보낸 쪽이 누구인가

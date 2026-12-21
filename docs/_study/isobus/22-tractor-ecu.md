@@ -34,7 +34,7 @@ TECU는 트랙터의 대변인이다. 엔진, 변속기, 히치 컨트롤러가 
 
 [21장](/study/isobus/21-niu-network-layer)에서 TECU를 트랙터 버스와 작업기 버스를 잇는 특수 NIU(Network Interconnection Unit, 세그먼트를 잇는 장치)로 봤다. TECU는 두 버스 사이에서 메시지를 어떻게 옮기고, 포트는 어떻게 정해져 있을까?
 
-ISO 11783-9(TECU를 정하는 표준 문서, 2012년 2판)는 TECU를 트랙터 버스와 작업기 버스 사이의 게이트웨이이면서 다른 기능도 하는 CF로 정의하고, 작업기 버스에서 VT 같은 기능에 대해 <strong>트랙터를 대표하는 CF</strong>라고 덧붙인다. CF(Control Function)는 ECU 안에서 주소 하나를 갖고 통신하는 기능 단위이고, VT(Virtual Terminal)는 운전석의 작업기 화면 장치다. 2판에서 새로 생긴 요구는 버전 2 TECU와 Working Set(작업기 하나를 이루는 CF 묶음, [26장](/study/isobus/26-isobus-network-mgmt))의 요구로 표시된다. 이 장의 표에서 "v2"가 그 표시다.
+ISO 11783-9(TECU를 정하는 표준 문서, 2012년 2판)는 TECU를 트랙터 버스와 작업기 버스 사이의 게이트웨이이면서 다른 기능도 하는 CF로 정의하고, 작업기 버스에서 VT 같은 기능에 대해 <strong>트랙터를 대표하는 CF</strong>라고 덧붙인다. CF(Control Function)는 ECU 안에서 주소 하나를 갖고 통신하는 기능 단위이고, VT(Virtual Terminal)는 운전석의 작업기 화면 장치다. 2판에서 새로 생긴 요구는 버전 2 TECU와 Working Set(작업기 하나를 이루는 CF 묶음, [26장](/study/isobus/26-isobus-network-mgmt))의 요구로 표시된다. 이 장의 표에서 "버전 2"가 그 표시다.
 
 ### 포트
 

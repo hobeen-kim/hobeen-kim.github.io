@@ -107,14 +107,14 @@ ISOBUS에서 TC는 역할에 따라 두 가지로 구분된다.
 - 클라이언트는 address claim 완료 후 <strong>6초 대기</strong> → TC의 Status 메시지 수신 확인 → Working Set Master 메시지로 자신을 식별하며 연결 절차를 시작한다.
 - TC는 Status 메시지를 <strong>2초 주기</strong>로 송신한다(담긴 값이 하나라도 바뀌면 즉시 보내야 하며, 단 메시지 간 최소 200 ms).
 - 타임아웃은 양방향 모두 <strong>6초</strong>다. 클라이언트가 TC Status를 6초간 못 받으면 TC의 비정상 종료로 간주하고, TC가 클라이언트의 Task 메시지를 6초간 못 받으면 클라이언트의 비정상 종료로 간주한다.
-- 네트워크에는 TC가 여러 대 있을 수 있다. function instance 0인 TC가 <strong>primary TC</strong>이고, 오퍼레이터에게는 <strong>TC number</strong> = function instance + 1(1~32)로 표시한다. 클라이언트는 동시에 TC 1개·DL 1개에만 연결할 수 있다.
+- 네트워크에는 TC가 여러 대 있을 수 있다. function instance 0인 TC가 <strong>primary TC</strong>이고, 운전자에게는 <strong>TC number</strong> = function instance + 1(1~32)로 표시한다. 클라이언트는 동시에 TC 1개·DL 1개에만 연결할 수 있다.
 
 용어를 풀면 다음과 같다.
 
 - address claim(주소 클레임): 버스에 처음 들어온 장치가 자기 주소를 정하고 알리는 절차다([13장](/study/isobus/13-j1939-address-claim)).
 - Working Set Master: 여러 ECU가 한 기계를 이룰 때 그 묶음(Working Set)을 대표하는 ECU다([26장](/study/isobus/26-isobus-network-mgmt)).
 - function instance: 같은 기능을 하는 장치가 여럿일 때 붙이는 0부터의 번호로, 장치 이름(NAME) 안에 들어 있다([12장](/study/isobus/12-j1939-address-name)).
-- 오퍼레이터: 트랙터를 운전하며 단말기를 조작하는 사람이다.
+- 운전자: 트랙터를 운전하며 단말기를 조작하는 사람이다.
 - DL(Data Logger): 기록만 하는 TC의 사촌이다. 1개 TC와 1개 DL에 동시에 붙을 수 있다는 규칙과 함께 [44장](/study/isobus/44-tc-multi-dl-functionality)에서 다룬다.
 
 연결 절차의 전체 순서는 아래 8절 "클라이언트 초기화와 연결 유지"에서 단계별로 본다.
@@ -306,7 +306,6 @@ ISO 11783-10이 정의하는 순서다. 단계마다 왜 그 자리에 있는지
 여기 나온 말 가운데 처음 보는 것을 풀면 다음과 같다.
 
 - Request Version: 상대에게 "몇 버전이냐"고 묻는 메시지다. 답은 Version 메시지로 온다. 바이트는 [43장](/study/isobus/43-tc-connection)에서 본다.
-- 로캘: 언어, 날짜 형식, 단위(미터법인지 야드파운드법인지) 같은 지역 설정이다.
 - 활성화(activate): TC에 올라간 DDOP를 "이제부터 이 설명서를 쓴다"고 확정하는 일이다.
 - TP/ETP: 8바이트보다 긴 데이터를 나눠 보내는 방법이다. DDOP는 보통 길어서 이 방법으로 보낸다([15장](/study/isobus/15-tp-bam-cmdt), [17장](/study/isobus/17-etp)).
 

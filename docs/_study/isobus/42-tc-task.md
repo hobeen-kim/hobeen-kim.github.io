@@ -108,7 +108,7 @@ TC 서버를 에뮬레이션해 클라이언트를 검증할 때도 맞춰야 �
 
 계획 단계에서 "이 태스크는 어떤 장치로 할지"를 정해 두면 현장에서 고를 일이 줄어든다. 그러려면 FMIS가 장치를 가리킬 방법이 있어야 한다.
 
-FMIS는 계획 단계에서 "어떤 장치로 일할지"를 정할 수 있어야 한다. 그런데 이동 시스템의 클라이언트 장치를 유일하게 가리키는 수단은 <strong>CF NAME</strong>(Part 5의 8바이트 이름)뿐이다. Part 5는 주소 클레임과 NAME을 정하는 표준 문서(ISO 11783-5)다. 그래서 FMIS 관점에서 NAME은 전 세계에서 유일해야 하고, Identity Number와 NAME의 나머지 필드 조합이 유일하도록 보장할 책임은 장치 제조사에 있다. NAME 필드 구성은 [12장 주소와 NAME](/study/isobus/12-j1939-address-name)에서 다룬다.
+이동 시스템의 클라이언트 장치를 유일하게 가리키는 수단은 <strong>CF NAME</strong>(Part 5의 8바이트 이름)뿐이다. Part 5는 주소 클레임과 NAME을 정하는 표준 문서(ISO 11783-5)다. 그래서 FMIS 관점에서 NAME은 전 세계에서 유일해야 하고, Identity Number와 NAME의 나머지 필드 조합이 유일하도록 보장할 책임은 장치 제조사에 있다. NAME 필드 구성은 [12장 주소와 NAME](/study/isobus/12-j1939-address-name)에서 다룬다.
 
 주소(SA)는 전원을 켤 때마다 바뀔 수 있어서 장치를 가리키는 데 쓸 수 없다. 반면 NAME은 제조사 코드, 기능, 일련번호(Identity Number) 등을 묶은 고정된 이름이라 주민등록번호처럼 장치를 하나로 가리킨다.
 
@@ -128,9 +128,9 @@ FMIS는 계획 단계에서 "어떤 장치로 일할지"를 정할 수 있어야
 
 ## 4. TC 사용자 인터페이스
 
-태스크를 고르고 시작하고 멈추는 일은 오퍼레이터(트랙터를 운전하며 단말기를 조작하는 사람)가 한다. 표준은 그 화면을 어디까지 정할까?
+태스크를 고르고 시작하고 멈추는 일은 운전자가 한다. 표준은 그 화면을 어디까지 정할까?
 
-TC는 VT나 다른 인터페이스로 오퍼레이터와 상호작용할 수 있다. 태스크 하나를 자동으로 돌리는 단순한 TC는 UI가 없어도 되고, 고급 TC는 태스크 목록 선택, start/stop/resume/complete, 태스크 수정·생성, coding data 추가 같은 기능을 제공한다. 표준이 강제하는 것은 "태스크 <strong>실행</strong> 메커니즘은 반드시 있어야 한다(shall)"는 것뿐이고, 선택 메커니즘은 있어도 되는(can) 기능이다. 선택·시작·정지 방법 자체는 TC 설계자에게 맡긴다.
+TC는 VT나 다른 인터페이스로 운전자와 상호작용할 수 있다. 태스크 하나를 자동으로 돌리는 단순한 TC는 UI가 없어도 되고, 고급 TC는 태스크 목록 선택, start/stop/resume/complete, 태스크 수정·생성, coding data 추가 같은 기능을 제공한다. 표준이 강제하는 것은 "태스크 <strong>실행</strong> 메커니즘은 반드시 있어야 한다(shall)"는 것뿐이고, 선택 메커니즘은 있어도 되는(can) 기능이다. 선택·시작·정지 방법 자체는 TC 설계자에게 맡긴다.
 
 - VT(Virtual Terminal)는 트랙터 안의 공용 화면이다([29장](/study/isobus/29-vt-basics)).
 - 표준 문서에서 shall은 "반드시 해야 한다", can은 "해도 된다"는 뜻이다. 그래서 같은 TC라도 제품마다 화면과 조작 방법이 크게 다를 수 있다.
@@ -174,7 +174,7 @@ TC가 태스크를 시작하고 멈추고 끝낼 때마다 태스크의 상태�
 첫 항목의 "Byte 5 bit 1"은 TC Status 메시지 8바이트 중 다섯 번째 바이트의 가장 낮은 비트를 말한다. 이 비트는 태스크가 돌고 있는지(Running)를 작업기에 알리는 스위치와 같다. 작업기는 이 스위치가 켜지는 순간 "이번 작업"의 총계를 0부터 다시 세고, 꺼지면 세기를 멈춘다. 메시지 전체 구성은 [43장](/study/isobus/43-tc-connection)에서 본다. Request Value는 TC가 작업기에 "이 값을 알려 달라"고 묻는 명령이다.
 
 ::: warning 상태 머신 구현 함정
-- Completed를 "작업기 섹션이 모두 꺼졌다" 같은 조건으로 자동 설정하면 안 된다. 오퍼레이터만 설정할 수 있는 상태다.
+- Completed를 "작업기 섹션이 모두 꺼졌다" 같은 조건으로 자동 설정하면 안 된다. 운전자만 설정할 수 있는 상태다.
 - 새 태스크를 Running으로 올리기 전에 기존 Running 태스크를 내려야 한다. TC 하나가 동시에 실행하는 태스크는 하나뿐이다.
 - Template 태스크 자체를 Running으로 바꾸면 안 된다. 복사본을 만들어 그 복사본을 시작한다.
 - FMIS는 MICS에서 온 Paused 태스크도 처리해야 한다. FMIS 쪽 구현이 Completed만 집계하면 Paused로 끝난 작업 기록이 빠진다(추론).
@@ -200,7 +200,7 @@ TC가 태스크를 시작하고 멈추고 끝낼 때마다 태스크의 상태�
 
 - AllocationStamp: 할당(누가, 무엇을 붙였나)에 찍는 시간·위치 도장이다.
 - UTC("Z"): 세계 표준시다. 시각 끝에 Z를 붙여 표시한다. 시간대가 다른 곳의 기록을 합칠 때 헷갈리지 않는다.
-- DataLogValue: 기록한 값 하나다. 여기서 "단일 인스턴스 값"은 한 번만 기록하는 값을 말한다.
+- DataLogValue: 기록한 값 하나다.
 - WorkerAllocation, DeviceAllocation, ProductAllocation: 각각 작업자, 장치, 자재(비료·약제 등)를 태스크에 붙인 기록이다. CommentAllocation은 코멘트, GuidanceAllocation은 자동 조향 경로, ControlAssignment는 제어 대상 연결을 붙인 기록이다.
 
 "기록은 덧붙이기만 한다"가 이 규칙들을 관통하는 원칙이다. 태스크 파일은 실행 이력을 쌓는 로그처럼 다뤄야 하고, Time이나 할당을 고쳐 쓰는 구현은 FMIS가 받는 이력을 실제 실행과 어긋나게 만든다(추론). 회계 장부가 틀린 줄을 지우지 않고 정정하는 줄을 새로 적는 것과 같은 이치다. XML 요소 자체의 속성은 [56장 ISOXML 태스크 파일](/study/isobus/56-practice-isoxml)과 [Part 10 부록](/study/isobus/appendix-iso-part10-xml)에 있고, TimeLog 바이너리는 [57장](/study/isobus/57-practice-binary-files)에서 직접 만들어 본다.
@@ -306,7 +306,7 @@ VT가 쓰는 언어·형식·단위와 TC/DL의 로캘 설정은 다를 수 있�
 | 주체 | 요구사항 | 도입 |
 |---|---|---|
 | TC(VT가 있는 네트워크) | standard setup을 송신하고, 주 연결 VT(클라이언트 값을 표시할 VT)의 설정을 따른다. VT와 연결된 적 없는 공장 출하 상태면 제조사 기본값을 쓴다 | |
-| TC | 클라이언트 초기화 때와 설정이 바뀔 때마다 standard setup을 보고한다. 오퍼레이터가 VT 설정을 바꾸거나 TC가 다른 VT에 붙은 경우가 해당한다 | |
+| TC | 클라이언트 초기화 때와 설정이 바뀔 때마다 standard setup을 보고한다. 운전자가 VT 설정을 바꾸거나 TC가 다른 VT에 붙은 경우가 해당한다 | |
 | TC | standard setup을 비휘발성 메모리에 저장했다가 VT 연결 전 초기화 때 복원한다. VT와 연결되면 그 VT를 따른다 | |
 | TC | 전역 주소로 온 Language Command 요청에 응답한다 | 버전 4 |
 | TC | TC에 직접 온 Language Command 요청에 응답한다 | 버전 4 |
@@ -417,7 +417,7 @@ DDI 119는 TC-BAS 클라이언트가 조건 없이 제공해야 하는 최소 DD
 ::: tip 핵심 정리
 - 태스크는 한 고객의 한 필지에서 하는 작업 하나다. FMIS와 MICS 어느 쪽에서도 만들 수 있고, 표준은 XML 파일 세트와 버스 통신 두 경계만 정한다.
 - FMIS는 NAME과 마스크로 장치를 미리 고를 수 있고, 실제로 쓴 장치는 따로 기록한다.
-- 태스크 상태는 Planned(1)·Running(2)·Paused(3)·Completed(4)·Template(5)·Canceled(6)다. Running은 TC당 하나, Completed는 오퍼레이터만 정한다.
+- 태스크 상태는 Planned(1)·Running(2)·Paused(3)·Completed(4)·Template(5)·Canceled(6)다. Running은 TC당 하나, Completed는 운전자만 정한다.
 - 기록은 덧붙이기만 한다. 상태나 자원이 바뀔 때 Time과 할당을 새로 추가하고, 지난 기록은 고치지 않는다.
 - 작업 시간은 Time 유형(Planned, Preliminary, Effective, Ineffective, Repair, Clearing, Powered Down)으로 나눈다. Minimal은 Effective 하나만, Intermediate는 세부 유형까지 기록하므로 둘의 Effective 합계를 그대로 비교하면 안 된다.
 :::
@@ -432,7 +432,7 @@ DDI 119는 TC-BAS 클라이언트가 조건 없이 제공해야 하는 최소 DD
 **답 가이드**
 1. 표준은 XML 파일 세트의 형식과 TC와 작업기 사이의 버스 통신을 정한다. FMIS 안의 계획·평가 방법과 파일을 TC로 옮기는 방법은 정하지 않는다. 그래서 USB 메모리로 옮기든 무선으로 옮기든 파일 형식만 맞으면 둘 다 표준에 맞는다.
 2. 버스: TC Status Byte 5 bit 1(Task totals active)이 1에서 0으로 바뀌고, 클라이언트는 task total 세기를 멈춘다. 파일: 상태가 바뀌었으므로 Task에 Time 요소가 새로 추가된다. 이미 기록한 Time은 고치지 않는다.
-3. Completed는 오퍼레이터만 설정할 수 있고 MICS가 자동으로 설정하지 못한다. 섹션이 꺼진 것은 잠시 멈춘 것일 수도 있으므로 상태를 자동으로 끝내면 안 된다.
+3. Completed는 운전자만 설정할 수 있고 MICS가 자동으로 설정하지 못한다. 섹션이 꺼진 것은 잠시 멈춘 것일 수도 있으므로 상태를 자동으로 끝내면 안 된다.
 4. Byte 7 bit 1은 (7 - 1) × 8 + (1 - 1) = 48, bit 8은 (7 - 1) × 8 + (8 - 1) = 55다. 따라서 StartBit 48, StopBit 55다. `0A`는 10이고 단위가 1 min/bit이므로, 트랙터가 지금 부하로 전기를 최대 10분 더 공급할 수 있다는 뜻이다.
 5. 어느 쪽도 틀리지 않았다. Minimal은 태스크 시작부터 정지까지 전체를 Effective로 적고, Intermediate는 주 작업 구간만 Effective로 적는다. 서로 다른 수준의 Effective 합계는 그대로 비교하면 안 된다.
 :::

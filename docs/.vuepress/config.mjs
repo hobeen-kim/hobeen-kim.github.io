@@ -8,6 +8,7 @@ import {getCategories} from "./utils/categories.js";
 import {getLogs} from "./utils/logs.js";
 import {getBooks} from "./utils/books.js";
 import {getStudies} from "./utils/studies.js";
+import { withDeepCounts } from "./utils/deepSections.js";
 import { glossaryPlugin } from './plugins/markdown-glossary.js'
 import { glossaries, glossaryScopes } from './data/glossary/index.js'
 import redirects from './data/redirects.js'
@@ -104,7 +105,7 @@ const theme = {
       ['link', { rel: 'icon', href: '/images/favicon.ico' }]
     ],
     sidebarDepth: 0,
-    sidebar: {
+    sidebar: withDeepCounts({
       '/study/agisostack/': [
         {
           text: 'AgIsoStack++ 시작하기',
@@ -1341,7 +1342,7 @@ const theme = {
           ],
         },
       ],
-    },
+    }),
     lastUpdated: false,
     contributors: false,
   }),
@@ -1356,6 +1357,10 @@ export default defineUserConfig({
   title: '앤디 블로그',
   description: '안녕하세요! 소프트웨어 엔지니어 앤디입니다.',
   theme:theme,
+  // 네비 항목을 심화 배지가 붙는 것으로 바꿔 끼운다
+  alias: {
+    '@theme/VPSidebarItem.vue': path.resolve(__dirname, './theme/VPSidebarItem.vue'),
+  },
   markdown: {
     headers: {
       level: [1, 2, 3]  // h1부터 포함

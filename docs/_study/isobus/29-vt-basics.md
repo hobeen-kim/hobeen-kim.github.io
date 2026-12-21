@@ -79,7 +79,7 @@ VT 시스템은 두 주체로 구성된다.
 
 Server와 Client는 컴퓨터 네트워크에서 흔히 쓰는 말이다. 서비스를 내주는 쪽이 Server, 받아 쓰는 쪽이 Client다. 여기서는 화면을 내주는 VT가 Server이고, 그 화면을 빌려 쓰는 작업기 ECU가 Client다.
 
-즉, <strong>디스플레이 하드웨어는 트랙터가 제공</strong>하고, <strong>화면에 무엇을 보여줄지는 작업기 ECU가 결정</strong>한다. 트랙터와 작업기의 역할이 명확히 분리되어 있는 것이 핵심이다.
+즉, <strong>디스플레이 하드웨어는 트랙터가 제공</strong>하고, <strong>화면에 무엇을 보여줄지는 작업기 ECU가 결정</strong>한다.
 
 ![작업기 ECU가 오브젝트 풀을 보내고, 화면을 맡은 VT가 운전자의 입력을 돌려주는 구조](/images/study-isobus/29-vt-server-client-light.png)
 ![작업기 ECU가 오브젝트 풀을 보내고, 화면을 맡은 VT가 운전자의 입력을 돌려주는 구조](/images/study-isobus/29-vt-server-client-dark.png)

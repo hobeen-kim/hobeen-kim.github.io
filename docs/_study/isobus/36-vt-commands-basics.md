@@ -376,7 +376,7 @@ Change Active Mask 명령은 Byte 2~3에 Working Set 오브젝트 ID, Byte 4~5�
 | t=190 ms | ECU→VT | E700h | `AD 00 00 02 00 FF FF FF` | Change Active Mask 명령, WS ID=0x0000, 새 Active Mask=0x0002 |
 | t=195 ms | VT→ECU | E600h | `AD 02 00 00 FF FF FF FF` | 응답: 새 Active Mask 반향(Byte 2,3), Error Code=0(Byte 4) |
 
-여기서 방향이 뒤집힌다는 점이 핵심이다. 1단계는 VT가 먼저 보내는 활성화 메시지(message)라 E600h를 쓰지만, 2단계는 작업기가 먼저 보내는 명령(command)이라 E700h를 쓴다. 같은 function code(`0xAD`, 173)가 명령(E700h)과 응답(E600h)에 함께 쓰이므로, 명령인지 응답인지는 어느 PGN(방향)에 실렸는지로 갈린다. PGN은 메시지 종류가 아니라 방향(VT→ECU, ECU→VT)에 따라 정해진다.
+여기서 방향이 뒤집힌다. 1단계는 VT가 먼저 보내는 활성화 메시지(message)라 E600h를 쓰지만, 2단계는 작업기가 먼저 보내는 명령(command)이라 E700h를 쓴다. 같은 function code(`0xAD`, 173)가 명령(E700h)과 응답(E600h)에 함께 쓰이므로, 명령인지 응답인지는 어느 PGN(방향)에 실렸는지로 갈린다. PGN은 메시지 종류가 아니라 방향(VT→ECU, ECU→VT)에 따라 정해진다.
 
 ### 3단계: 운전자가 입력 필드에 숫자를 입력한다
 

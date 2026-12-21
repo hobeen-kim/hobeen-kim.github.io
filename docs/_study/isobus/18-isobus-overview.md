@@ -231,7 +231,7 @@ ISO 11783-1:2017(이하 Part 1)은 시리즈 전체의 총론이다. 시리즈�
 
 결론부터 말하면, 네트워크 주소와 NAME은 ECU가 아니라 CF마다 하나씩 붙는다. ECU(Electronic Control Unit)는 케이스 하나에 담긴 전자 장치이고, CF(Control Function)는 그 안에서 특정 일을 맡아 주소 하나로 통신하는 기능이다. NAME은 CF마다 붙는 64비트 신분증이다([12장](/study/isobus/12-j1939-address-name)).
 
-건물과 입주 회사에 비유할 수 있다. ECU는 건물, CF는 그 건물에 입주한 회사다. 우편물이 건물이 아니라 회사 앞으로 오듯, 네트워크 주소도 CF마다 하나씩 붙는다. node는 건물이 도로(버스)에 닿는 출입구다. 다만 우편 주소와 달리 CF의 주소는 전원을 켤 때마다 주소 클레임으로 다시 정해질 수 있다([13장](/study/isobus/13-j1939-address-claim)).
+건물과 입주 회사에 비유할 수 있다. ECU는 건물, CF는 그 건물에 입주한 회사다. 우편물이 건물이 아니라 회사 앞으로 오듯, 네트워크 주소도 CF마다 하나씩 붙는다. node는 건물이 도로(버스)에 닿는 출입구다. 이 주소는 고정이 아니어서, 전원을 켤 때마다 주소 클레임으로 다시 정해질 수 있다([13장](/study/isobus/13-j1939-address-claim)).
 
 ![ECU 한 대 안에 CF가 여럿 있고 버스에는 노드 하나로 붙는 관계](/images/study-isobus/18-ecu-cf-node-light.png)
 ![ECU 한 대 안에 CF가 여럿 있고 버스에는 노드 하나로 붙는 관계](/images/study-isobus/18-ecu-cf-node-dark.png)

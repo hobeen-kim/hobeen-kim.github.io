@@ -161,7 +161,7 @@ DELETE FROM orders WHERE id = 42;
 UPDATE orders SET is_deleted = true, deleted_at = NOW() WHERE id = 42;
 ```
 
-`DELETE` 대신 `UPDATE`를 쓴다는 점이 핵심이다. `is_deleted`를 true로 바꾸고, `deleted_at`에 지금 시각(`NOW()`)을 적는다. 실행 결과는 다음과 같다.
+`DELETE` 대신 `UPDATE`를 쓴다. `is_deleted`를 true로 바꾸고, `deleted_at`에 지금 시각(`NOW()`)을 적는다. 실행 결과는 다음과 같다.
 
 | id | user_id | amount | is_deleted | deleted_at |
 |---|---|---|---|---|
@@ -172,7 +172,7 @@ UPDATE orders SET is_deleted = true, deleted_at = NOW() WHERE id = 42;
 
 42번 행은 그대로 있고 표시만 바뀌었다. 휴지통에 들어간 파일과 같다. 되살리려면 `is_deleted`를 다시 false로 바꾸면 된다.
 
-다만 컴퓨터의 휴지통은 운영체제가 알아서 파일 목록에서 숨겨 주지만, DB의 Soft Delete는 그렇지 않다. 조회할 때마다 "삭제 표시가 없는 행만" 달라고 직접 조건을 써야 한다. 이 차이가 2절의 버그를 만든다.
+휴지통에 든 파일은 운영체제가 알아서 목록에서 숨겨 주지만, DB는 그러지 않는다. 조회할 때마다 "삭제 표시가 없는 행만" 달라고 직접 조건을 써야 한다. 2절의 버그가 여기서 나온다.
 
 실무에서는 `is_deleted`와 `deleted_at`을 함께 두기도 하고, `deleted_at` 하나만 두고 "NULL이면 살아 있는 행"으로 쓰기도 한다. 이 장의 주문 예제는 둘 다 쓰고, 4절의 회원 예제는 `deleted_at`만 쓴다.
 

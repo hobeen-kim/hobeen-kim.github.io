@@ -609,7 +609,7 @@ ORDER BY ordinal_position;
 | phone | character varying | YES |
 | address | character varying | NO |
 
-`VARCHAR`는 PostgreSQL 카탈로그에서 `character varying`이라는 정식 이름으로 보인다. `is_nullable`이 `NO`인 컬럼은 `NOT NULL`이거나 기본 키라서 비워 둘 수 없다는 뜻이다. 카탈로그도 일반 테이블처럼 SELECT로 읽을 수 있다는 점이 핵심이다.
+`VARCHAR`는 PostgreSQL 카탈로그에서 `character varying`이라는 정식 이름으로 보인다. `is_nullable`이 `NO`인 컬럼은 `NOT NULL`이거나 기본 키라서 비워 둘 수 없다는 뜻이다. 이렇게 카탈로그도 일반 테이블처럼 SELECT로 읽을 수 있다.
 
 ## 8. 데이터 독립성
 

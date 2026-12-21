@@ -27,7 +27,7 @@ next: /study/isobus/29-vt-basics
   - generation: 같은 functionality의 세대 번호. 숫자가 클수록 나중 세대다.
 :::
 
-[27장](/study/isobus/27-diagnostics-identification)에서 고장 코드가 SPN(어디가)과 FMI(어떻게)의 조합이라는 것을 봤다. 이 장은 계기판 경고등에 빗대면 경고등이 언제 켜지고 꺼지는지(DM1 송신 규칙), 경고등 옆에 찍히는 코드가 바이트로 어떻게 생겼는지(DTC), 그 코드가 무슨 뜻인지(FMI)를 차례로 본다. 끝으로 장치가 "나는 이런 기능을 지원한다"고 알리는 functionalities 메시지를 본다.
+[27장](/study/isobus/27-diagnostics-identification)에서 고장 코드가 SPN(어디가)과 FMI(어떻게)의 조합이라는 것을 봤다. 계기판 경고등으로 치면 이 장은 경고등이 언제 켜지고 꺼지는지(DM1 송신 규칙), 옆에 찍히는 코드가 바이트로 어떻게 생겼는지(DTC), 그 코드가 무슨 뜻인지(FMI)를 차례로 본다. 끝으로 장치가 "나는 이런 기능을 지원한다"고 알리는 functionalities 메시지를 본다.
 
 ## 1. DM1·DM2·DM3 바이트와 송신 규칙
 
@@ -396,7 +396,7 @@ CF가 어떤 functionality(UT, AUX-N, TC-GEO처럼 AEF가 정의한 기능 단�
 - 8 byte를 넘으면 TP로 보내고, 8 byte보다 짧으면 남는 바이트를 `FF`로 채운다(shall).
 - option byte 뒤쪽의 0 바이트(trailing zero)는 모두 빼고 개수에도 세지 않는다. option이 없으면 k = 0이다.
 
-Byte 3부터는 "코드, generation, option byte 수 k, option byte k개"라는 묶음이 N번 이어진다. 묶음마다 길이가 3 + k라 고정되어 있지 않다는 점이 중요하다.
+Byte 3부터는 "코드, generation, option byte 수 k, option byte k개"라는 묶음이 N번 이어진다. 묶음의 길이가 3 + k로 저마다 다르므로, k를 읽어야 다음 묶음이 어디서 시작하는지 안다.
 
 예시 메시지 `FF 02 00 01 00 01 02 00`(아래 코드의 예시 1)을 읽어 보자.
 

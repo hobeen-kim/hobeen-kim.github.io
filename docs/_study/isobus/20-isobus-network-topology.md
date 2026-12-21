@@ -195,7 +195,7 @@ ISO 11783-9(TECU를 정하는 문서)는 TECU가 작업기 버스에 제공해�
 
 트랙터에 작업기를 연결하고 시동을 켠 후, ISOBUS 통신이 확립되기까지 일련의 단계가 순서대로 진행된다.
 
-회의에 들어가는 순서와 비슷하다. 명찰을 달고(주소 클레임), 사회자가 자리에 있는지 확인하고(VT Status), 우리 팀이 누구누구인지 알리고(Working Set), 출석을 이어서 확인받으며(Working Set Maintenance), 발표 자료를 넘긴다(오브젝트 풀). 다만 회의와 달리 주소 클레임은 모든 ECU가 거의 동시에 한다.
+회의에 들어가는 순서와 비슷하다. 명찰을 달고(주소 클레임), 사회자가 자리에 있는지 확인하고(VT Status), 우리 팀이 누구누구인지 알리고(Working Set), 출석을 이어서 확인받으며(Working Set Maintenance), 발표 자료를 넘긴다(오브젝트 풀). 이 가운데 주소 클레임은 모든 ECU가 거의 동시에 한다.
 
 ![전원을 켠 뒤 주소 클레임, Working Set 구성, 오브젝트 풀 전송을 거쳐 정상 동작에 이르는 메시지 흐름](/images/study-isobus/20-startup-sequence-light.png)
 ![전원을 켠 뒤 주소 클레임, Working Set 구성, 오브젝트 풀 전송을 거쳐 정상 동작에 이르는 메시지 흐름](/images/study-isobus/20-startup-sequence-dark.png)

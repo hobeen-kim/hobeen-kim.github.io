@@ -225,7 +225,7 @@ ISO 11783-10은 TC 기능을 네 가지 <strong>TC functionality</strong>(TC 기
 - 작업 총계(task total)는 태스크 하나 동안 쌓인 합계다. 예를 들면 "이번 작업에서 뿌린 총량 1,200 L, 작업한 면적 8 ha" 같은 값이다.
 - 로깅은 값을 시간이나 위치와 함께 기록해 두는 일이다.
 
-운전면허에 종류가 있어 면허증만 보면 어떤 차를 몰 수 있는지 알 수 있듯이, 기능성 이름을 보면 그 제품이 TC 일 중 무엇을 할 수 있는지 알 수 있다. 다만 면허와 달리 한 제품이 여러 기능성을 함께 가질 수 있다.
+운전면허에 종류가 있어 면허증만 보면 어떤 차를 몰 수 있는지 알 수 있듯이, 기능성 이름을 보면 그 제품이 TC 일 중 무엇을 할 수 있는지 알 수 있다. 한 제품이 여러 기능성을 함께 가질 수도 있다.
 
 TC 외의 기능(UT, AUX-N, TIM 등)까지 포함한 AEF 기능 단위 전체 구도는 [AEF 기능 단위](/study/isobus/appendix-aef-functionalities)에서 다룬다. AEF(Agricultural Industry Electronics Foundation)는 ISOBUS 제품의 호환성 시험을 운영하는 업계 단체다.
 

@@ -51,7 +51,7 @@ VT 메시지의 Byte 1은 항상 <strong>VT function</strong> 코드다. 표준 
 
 표의 말을 풀면 이렇다. activation 메시지는 운전자 조작을 알리는 활성화 메시지([36장](/study/isobus/36-vt-commands-basics))다. Auxiliary control은 조이스틱 같은 보조 입력 장치를 다루는 메시지다. 비휘발성 메모리는 전원을 꺼도 지워지지 않는 저장소로, VT가 오브젝트 풀을 저장해 두는 곳이다.
 
-같은 function 코드가 명령과 응답에 함께 쓰인다는 점이 중요하다. 아래의 ECU→VT, VT→ECU는 두 PGN의 표준 이름(ECU to VT, VT to ECU)을 딴 방향 표기이고, ECU는 Working Set 쪽을 뜻한다([36장](/study/isobus/36-vt-commands-basics)). `0xAD`는 Change Active Mask 명령(ECU→VT, PGN 59136(0xE700))이면서 그 응답(VT→ECU, PGN 58880(0xE600))이기도 하다. 그래서 수신 측은 Byte 1만 보고 분기하면 안 되고, <strong>PGN(방향)과 Byte 1을 함께</strong> 봐야 한다.
+같은 function 코드가 명령과 응답에 함께 쓰인다. 아래의 ECU→VT, VT→ECU는 두 PGN의 표준 이름(ECU to VT, VT to ECU)을 딴 방향 표기이고, ECU는 Working Set 쪽을 뜻한다([36장](/study/isobus/36-vt-commands-basics)). `0xAD`는 Change Active Mask 명령(ECU→VT, PGN 59136(0xE700))이면서 그 응답(VT→ECU, PGN 58880(0xE600))이기도 하다. 그래서 수신 측은 Byte 1만 보고 분기하면 안 되고, <strong>PGN(방향)과 Byte 1을 함께</strong> 봐야 한다.
 
 두 PGN은 Group Function 메시지다. Group Function은 PGN 하나에 여러 기능을 담고, 첫 데이터 바이트로 기능을 고르는 형식이다([10장](/study/isobus/10-j1939-request-ack)). 첫 바이트에 모르는 코드나 예약 코드가 오면, 버전 5부터는 받은 쪽이 Unsupported VT Function 메시지(Working Set→VT)나 VT Unsupported VT Function 메시지(VT→Working Set)로 알려야 한다. 버전 4 이하에서는 이 동작이 정의되지 않았다.
 
@@ -265,7 +265,7 @@ Byte 5~8 값 크기는 대상 타입에 따라 다르다. 리틀 엔디언이고
 
 ### 값 바꾸기: Change String Value
 
-<strong>Change String Value(`B3`)</strong>는 길이 규칙이 핵심이다. 명령의 바이트 배치는 다음과 같다. 여기서 대상 `0x0014`(20)는 문자열 오브젝트(예: Output String)라고 가정한다. 36장 5절의 버튼 ID와는 별개의 예시다.
+<strong>Change String Value(`B3`)</strong>는 보내는 문자열의 길이가 그때그때 달라서 길이 규칙이 따로 있다. 명령의 바이트 배치는 다음과 같다. 여기서 대상 `0x0014`(20)는 문자열 오브젝트(예: Output String)라고 가정한다. 36장 5절의 버튼 ID와는 별개의 예시다.
 
 | 바이트 | 내용 | "OK"를 보낼 때 |
 |---|---|---|
@@ -359,7 +359,7 @@ Input Number `0x0028`을 열려면 `A2 28 00 00 FF FF FF FF`를 보낸다. 성�
 
 Data Mask `0x0001`을 500 ms 타임아웃으로 잠그려면 `BD 01 01 00 F4 01 FF FF`를 보낸다. Byte 2 `01`이 Lock, Byte 3~4 `01 00`이 Data Mask `0x0001`, Byte 5~6 `F4 01`이 `0x01F4`, 곧 500 ms다. 표준이 권하는 쓰임은 "잠금 → 변경 명령들 → 잠금 해제 → 응답 대기"다. 잠금 시간은 밀리초 단위로 짧게 유지하라고 권고한다. Output Polygon의 점을 여러 개 바꿀 때 매번 다시 그려지지 않게 하는 데도 쓴다.
 
-응답 시점이 비대칭이라는 점이 핵심이다. Lock에는 VT가 최대한 빨리 응답한다. Unlock에는 마스크가 보이는 경우 <strong>잠금 중 변경이 화면에 모두 반영된 뒤에야</strong> 응답한다. 그래서 Unlock 응답은 "화면 반영 완료" 확인으로 쓸 수 있다. 마스크가 숨겨진 상태(홈 화면·설정 화면 표시 중)면 즉시 Bit 0을 세워 응답한다.
+Lock과 Unlock은 응답하는 시점이 다르다. Lock에는 VT가 최대한 빨리 응답한다. Unlock에는 마스크가 보이는 경우 <strong>잠금 중 변경이 화면에 모두 반영된 뒤에야</strong> 응답한다. 그래서 Unlock 응답은 "화면 반영 완료" 확인으로 쓸 수 있다. 마스크가 숨겨진 상태(홈 화면·설정 화면 표시 중)면 즉시 Bit 0을 세워 응답한다.
 
 잠금은 다음 경우에 자동으로 풀린다. 타임아웃, 그 마스크의 입력 오브젝트나 Button으로 이동하거나 활성화, 마스크가 숨겨짐, 풀 삭제, VT 고유 사유(입력 다이얼로그가 닫힘 등)다. 타임아웃이나 숨김으로 풀리면 VT는 요청받지 않은(unsolicited) Lock/Unlock Mask response를 보낸다. 따라서 Working Set은 자기가 보내지 않은 응답도 받을 준비를 해야 한다. 잠금 중에도 CAN 명령, 키·버튼 입력, 이벤트, 매크로는 정상 처리된다. Soft Key Mask와 Alarm Mask는 잠금과 무관하게 항상 표시된다. Lock을 받는 시점에 어느 Working Set이든 같은 표시 영역에 Alarm Mask가 활성이면 Lock은 거부된다.
 

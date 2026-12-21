@@ -440,7 +440,7 @@ Button `0x0014`(Data Mask `0x0001` 위, key code 1)를 520 ms 동안 눌렀다 �
 ![버튼을 520 ms 동안 누르고 떼는 동안 메시지가 200 ms마다 나가고, 응답을 잃으면 다시 보내는 시간 축](/images/study-isobus/38-button-hold-timeline-light.png)
 ![버튼을 520 ms 동안 누르고 떼는 동안 메시지가 200 ms마다 나가고, 응답을 잃으면 다시 보내는 시간 축](/images/study-isobus/38-button-hold-timeline-dark.png)
 
-held 메시지는 매번 새 TAN을 받는다. 반면 응답이 없어 다시 보내는 released는 이전 TAN 4를 유지한다. 이 차이가 Working Set에 중요하다. 같은 TAN의 메시지가 또 오면 그것은 새 이벤트가 아니라 재시도다. 응답은 다시 보내되 "뗐을 때의 동작"을 두 번 실행하면 안 된다(추론). Part 6은 TAN을 VT가 메시지-응답 쌍을 맞추는 용도로 설명하지만, Working Set 쪽 중복 제거에도 같은 값을 쓸 수 있다.
+held 메시지는 매번 새 TAN을 받는다. 반면 응답이 없어 다시 보내는 released는 이전 TAN 4를 유지한다. Working Set은 이 차이로 재시도를 가려낸다. 같은 TAN의 메시지가 또 오면 그것은 새 이벤트가 아니라 재시도다. 응답은 다시 보내되 "뗐을 때의 동작"을 두 번 실행하면 안 된다(추론). Part 6은 TAN을 VT가 메시지-응답 쌍을 맞추는 용도로 설명하지만, Working Set 쪽 중복 제거에도 같은 값을 쓸 수 있다.
 
 <small>근거: ISO 11783-6 4.6.18, 4.6.27, H.1~H.6, J.7.9</small>
 

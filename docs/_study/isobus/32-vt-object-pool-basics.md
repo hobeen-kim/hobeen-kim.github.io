@@ -359,9 +359,7 @@ ISO 11783-6 표준 문서에는 "IOP"라는 표기가 없다. 표준은 이것�
 
 ### 런타임 데이터 갱신
 
-화면이 뜬 뒤에는 풀을 다시 보내지 않고 바뀐 값만 보낸다.
-
-화면이 표시된 후, ECU는 실측 온도가 바뀔 때마다 `Change Numeric Value` 명령으로 Output Number의 값을 갱신한다. VT 명령은 ECU→VT 방향 PGN 0xE700(59136)으로 보내고, VT의 응답은 VT→ECU 방향 PGN 0xE600(58880)으로 돌아온다. VT는 별도의 오브젝트 풀 재전송 없이 해당 오브젝트만 업데이트하여 화면에 반영한다. PGN(Parameter Group Number)은 메시지 종류를 가리키는 번호다([9장](/study/isobus/09-j1939-message)).
+화면이 뜬 뒤에는 풀을 다시 보내지 않고 바뀐 값만 보낸다. ECU는 실측 온도가 바뀔 때마다 `Change Numeric Value` 명령으로 Output Number의 값을 갱신한다. VT 명령은 ECU→VT 방향 PGN 0xE700(59136)으로 보내고, VT의 응답은 VT→ECU 방향 PGN 0xE600(58880)으로 돌아온다. VT는 그 오브젝트만 고쳐 다시 그린다. PGN(Parameter Group Number)은 메시지 종류를 가리키는 번호다([9장](/study/isobus/09-j1939-message)).
 
 ```
 ECU → VT: Change Numeric Value

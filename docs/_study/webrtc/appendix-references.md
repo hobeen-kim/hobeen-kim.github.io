@@ -22,42 +22,42 @@ next: false
 
 ### 개요와 연결 수립
 
-- [RFC 8825 - WebRTC Overview](https://www.rfc-editor.org/rfc/rfc8825) — WebRTC 프로토콜 묶음(RFC 8825~8835)의 개요
-- [RFC 9429 - JSEP](https://www.rfc-editor.org/rfc/rfc9429) — Offer/Answer 기반 세션 수립 모델. 기존 RFC 8829를 대체한다.
-- [RFC 8866 - SDP: Session Description Protocol](https://www.rfc-editor.org/rfc/rfc8866) — 세션 기술 형식인 SDP의 문법과 필드 ([04장장](/study/webrtc/04-sdp-jsep))
-- [RFC 9143 - Negotiating Media Multiplexing Using the Session Description Protocol (SDP)](https://www.rfc-editor.org/rfc/rfc9143) — BUNDLE로 여러 미디어를 하나의 전송에 다중화하는 협상 ([04장장](/study/webrtc/04-sdp-jsep))
-- [RFC 4787 - Network Address Translation (NAT) Behavioral Requirements for Unicast UDP](https://www.rfc-editor.org/rfc/rfc4787) — NAT 매핑·필터링 동작 분류 ([05장장](/study/webrtc/05-nat-stun))
-- [RFC 8489 - STUN](https://www.rfc-editor.org/rfc/rfc8489) — Binding 요청과 XOR-MAPPED-ADDRESS
-- [RFC 8656 - TURN](https://www.rfc-editor.org/rfc/rfc8656) — 릴레이 할당·퍼미션·채널 바인딩
-- [RFC 8445 - ICE](https://www.rfc-editor.org/rfc/rfc8445) — 후보 수집·우선순위·연결 확인 절차
-- [RFC 8838 - Trickle ICE](https://www.rfc-editor.org/rfc/rfc8838) — 후보를 점진적으로 교환하는 방식
-- [RFC 7675 - Session Traversal Utilities for NAT (STUN) Usage for Consent Freshness](https://www.rfc-editor.org/rfc/rfc7675) — 연결 후 주기적으로 송신 동의를 확인하는 Consent Freshness ([06장장](/study/webrtc/06-ice))
-- [RFC 9725 - WHIP](https://www.rfc-editor.org/rfc/rfc9725) — HTTP 기반 WebRTC 인제스트 프로토콜
+- [RFC 8825 - WebRTC Overview](https://www.rfc-editor.org/rfc/rfc8825.html) — WebRTC 프로토콜 묶음(RFC 8825~8835)의 개요
+- [RFC 9429 - JSEP](https://www.rfc-editor.org/rfc/rfc9429.html) — Offer/Answer 기반 세션 수립 모델. 기존 RFC 8829를 대체한다.
+- [RFC 8866 - SDP: Session Description Protocol](https://www.rfc-editor.org/rfc/rfc8866.html) — 세션 기술 형식인 SDP의 문법과 필드 ([04장장](/study/webrtc/04-sdp-jsep))
+- [RFC 9143 - Negotiating Media Multiplexing Using the Session Description Protocol (SDP)](https://www.rfc-editor.org/rfc/rfc9143.html) — BUNDLE로 여러 미디어를 하나의 전송에 다중화하는 협상 ([04장장](/study/webrtc/04-sdp-jsep))
+- [RFC 4787 - Network Address Translation (NAT) Behavioral Requirements for Unicast UDP](https://www.rfc-editor.org/rfc/rfc4787.html) — NAT 매핑·필터링 동작 분류 ([05장장](/study/webrtc/05-nat-stun))
+- [RFC 8489 - STUN](https://www.rfc-editor.org/rfc/rfc8489.html) — Binding 요청과 XOR-MAPPED-ADDRESS
+- [RFC 8656 - TURN](https://www.rfc-editor.org/rfc/rfc8656.html) — 릴레이 할당·퍼미션·채널 바인딩
+- [RFC 8445 - ICE](https://www.rfc-editor.org/rfc/rfc8445.html) — 후보 수집·우선순위·연결 확인 절차
+- [RFC 8838 - Trickle ICE](https://www.rfc-editor.org/rfc/rfc8838.html) — 후보를 점진적으로 교환하는 방식
+- [RFC 7675 - Session Traversal Utilities for NAT (STUN) Usage for Consent Freshness](https://www.rfc-editor.org/rfc/rfc7675.html) — 연결 후 주기적으로 송신 동의를 확인하는 Consent Freshness ([06장장](/study/webrtc/06-ice))
+- [RFC 9725 - WHIP](https://www.rfc-editor.org/rfc/rfc9725.html) — HTTP 기반 WebRTC 인제스트 프로토콜
 - [draft-ietf-wish-whep](https://datatracker.ietf.org/doc/draft-ietf-wish-whep/) — WHEP 드래프트. 작성 시점 기준 아직 draft 단계다.
 
 ### 미디어
 
-- [RFC 3550 - RTP: A Transport Protocol for Real-Time Applications](https://www.rfc-editor.org/rfc/rfc3550) — RTP·RTCP의 기본 정의 ([08장장](/study/webrtc/08-rtp-codecs))
-- [RFC 4585 - Extended RTP Profile for Real-time Transport Control Protocol (RTCP)-Based Feedback (RTP/AVPF)](https://www.rfc-editor.org/rfc/rfc4585) — NACK·PLI 같은 RTCP 피드백 메시지 ([09장장](/study/webrtc/09-quality-latency))
-- [RFC 8888 - RTP Control Protocol (RTCP) Feedback for Congestion Control](https://www.rfc-editor.org/rfc/rfc8888) — 혼잡 제어용 RTCP 피드백 형식 ([09장장](/study/webrtc/09-quality-latency))
-- [RFC 6184 - RTP Payload Format for H.264 Video](https://www.rfc-editor.org/rfc/rfc6184) — H.264 영상의 RTP 패킷화 방식 ([08장장](/study/webrtc/08-rtp-codecs))
-- [RFC 7742 - WebRTC Video Processing and Codec Requirements](https://www.rfc-editor.org/rfc/rfc7742) — WebRTC 필수 비디오 코덱 요구 사항 ([08장장](/study/webrtc/08-rtp-codecs))
-- [RFC 7874 - WebRTC Audio Codec and Processing Requirements](https://www.rfc-editor.org/rfc/rfc7874) — WebRTC 필수 오디오 코덱 요구 사항 ([08장장](/study/webrtc/08-rtp-codecs))
+- [RFC 3550 - RTP: A Transport Protocol for Real-Time Applications](https://www.rfc-editor.org/rfc/rfc3550.html) — RTP·RTCP의 기본 정의 ([08장장](/study/webrtc/08-rtp-codecs))
+- [RFC 4585 - Extended RTP Profile for Real-time Transport Control Protocol (RTCP)-Based Feedback (RTP/AVPF)](https://www.rfc-editor.org/rfc/rfc4585.html) — NACK·PLI 같은 RTCP 피드백 메시지 ([09장장](/study/webrtc/09-quality-latency))
+- [RFC 8888 - RTP Control Protocol (RTCP) Feedback for Congestion Control](https://www.rfc-editor.org/rfc/rfc8888.html) — 혼잡 제어용 RTCP 피드백 형식 ([09장장](/study/webrtc/09-quality-latency))
+- [RFC 6184 - RTP Payload Format for H.264 Video](https://www.rfc-editor.org/rfc/rfc6184.html) — H.264 영상의 RTP 패킷화 방식 ([08장장](/study/webrtc/08-rtp-codecs))
+- [RFC 7742 - WebRTC Video Processing and Codec Requirements](https://www.rfc-editor.org/rfc/rfc7742.html) — WebRTC 필수 비디오 코덱 요구 사항 ([08장장](/study/webrtc/08-rtp-codecs))
+- [RFC 7874 - WebRTC Audio Codec and Processing Requirements](https://www.rfc-editor.org/rfc/rfc7874.html) — WebRTC 필수 오디오 코덱 요구 사항 ([08장장](/study/webrtc/08-rtp-codecs))
 - [draft-holmer-rmcat-transport-wide-cc-extensions-01](http://www.ietf.org/id/draft-holmer-rmcat-transport-wide-cc-extensions-01) — transport-wide-cc RTP 헤더 확장(TWCC) 드래프트
 
 ### 보안
 
-- [RFC 8827 - WebRTC Security Architecture](https://www.rfc-editor.org/rfc/rfc8827) — WebRTC 보안 모델과 위협 분석 ([10장장](/study/webrtc/10-dtls-srtp))
-- [RFC 3711 - The Secure Real-time Transport Protocol (SRTP)](https://www.rfc-editor.org/rfc/rfc3711) — RTP 미디어 암호화·인증 ([10장장](/study/webrtc/10-dtls-srtp))
-- [RFC 5764 - Datagram Transport Layer Security (DTLS) Extension to Establish Keys for the Secure Real-time Transport Protocol (SRTP)](https://www.rfc-editor.org/rfc/rfc5764) — DTLS 핸드셰이크로 SRTP 키를 교환하는 DTLS-SRTP ([10장장](/study/webrtc/10-dtls-srtp))
-- [RFC 7983 - Multiplexing Scheme Updates for Secure Real-time Transport Protocol (SRTP) Extension for Datagram Transport Layer Security (DTLS)](https://www.rfc-editor.org/rfc/rfc7983) — 한 포트에서 STUN·DTLS·SRTP를 구분하는 다중화 규칙 ([10장장](/study/webrtc/10-dtls-srtp))
-- [RFC 9605 - Secure Frame (SFrame): Lightweight Authenticated Encryption for Real-Time Media](https://www.rfc-editor.org/rfc/rfc9605) — SFU 구간에서도 유지되는 프레임 단위 종단간 암호화 ([12장장](/study/webrtc/12-topology-sfu))
+- [RFC 8827 - WebRTC Security Architecture](https://www.rfc-editor.org/rfc/rfc8827.html) — WebRTC 보안 모델과 위협 분석 ([10장장](/study/webrtc/10-dtls-srtp))
+- [RFC 3711 - The Secure Real-time Transport Protocol (SRTP)](https://www.rfc-editor.org/rfc/rfc3711.html) — RTP 미디어 암호화·인증 ([10장장](/study/webrtc/10-dtls-srtp))
+- [RFC 5764 - Datagram Transport Layer Security (DTLS) Extension to Establish Keys for the Secure Real-time Transport Protocol (SRTP)](https://www.rfc-editor.org/rfc/rfc5764.html) — DTLS 핸드셰이크로 SRTP 키를 교환하는 DTLS-SRTP ([10장장](/study/webrtc/10-dtls-srtp))
+- [RFC 7983 - Multiplexing Scheme Updates for Secure Real-time Transport Protocol (SRTP) Extension for Datagram Transport Layer Security (DTLS)](https://www.rfc-editor.org/rfc/rfc7983.html) — 한 포트에서 STUN·DTLS·SRTP를 구분하는 다중화 규칙 ([10장장](/study/webrtc/10-dtls-srtp))
+- [RFC 9605 - Secure Frame (SFrame): Lightweight Authenticated Encryption for Real-Time Media](https://www.rfc-editor.org/rfc/rfc9605.html) — SFU 구간에서도 유지되는 프레임 단위 종단간 암호화 ([12장장](/study/webrtc/12-topology-sfu))
 
 ### 데이터 채널
 
-- [RFC 8831 - WebRTC Data Channels](https://www.rfc-editor.org/rfc/rfc8831) — 데이터 채널 전송 모델 ([11장장](/study/webrtc/11-datachannel))
-- [RFC 8832 - WebRTC Data Channel Establishment Protocol](https://www.rfc-editor.org/rfc/rfc8832) — DCEP로 채널을 여는 절차 ([11장장](/study/webrtc/11-datachannel))
-- [RFC 8261 - Datagram Transport Layer Security (DTLS) Encapsulation of SCTP Packets](https://www.rfc-editor.org/rfc/rfc8261) — DTLS 위에 SCTP를 싣는 방식 ([11장장](/study/webrtc/11-datachannel))
+- [RFC 8831 - WebRTC Data Channels](https://www.rfc-editor.org/rfc/rfc8831.html) — 데이터 채널 전송 모델 ([11장장](/study/webrtc/11-datachannel))
+- [RFC 8832 - WebRTC Data Channel Establishment Protocol](https://www.rfc-editor.org/rfc/rfc8832.html) — DCEP로 채널을 여는 절차 ([11장장](/study/webrtc/11-datachannel))
+- [RFC 8261 - Datagram Transport Layer Security (DTLS) Encapsulation of SCTP Packets](https://www.rfc-editor.org/rfc/rfc8261.html) — DTLS 위에 SCTP를 싣는 방식 ([11장장](/study/webrtc/11-datachannel))
 
 ## webrtc.org RTP 헤더 확장
 

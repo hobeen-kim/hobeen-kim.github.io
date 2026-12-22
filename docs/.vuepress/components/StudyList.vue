@@ -1,7 +1,6 @@
 <template>
   <div class="study-index">
     <h1 class="index-title">공부하기</h1>
-    <p class="lead">스터디 {{ total }}개를 {{ areas.length }}개 분야로 묶었다. 모두 {{ chapters }}장이다.</p>
 
     <nav class="jump" aria-label="분야 바로가기">
       <a v-for="area in areas" :key="area.id" :href="`#${area.id}`" :style="{ '--hue': area.hue }" class="tone">
@@ -70,9 +69,6 @@ const areas = [
   .filter((area) => area.studies.length)
   .map((area) => ({ ...area, spans: spansFor(area.studies.length) }))
 
-const total = areas.reduce((sum, a) => sum + a.studies.length, 0)
-const chapters = areas.reduce((sum, a) => sum + a.studies.reduce((n, s) => n + s.chapters, 0), 0)
-
 onMounted(() => document.body.classList.remove('page-has-title'))
 </script>
 
@@ -113,12 +109,6 @@ html[data-theme='dark'] .tone {
   line-height: 1.2;
   font-weight: 800;
   letter-spacing: -0.02em;
-}
-
-.study-index .index-title + .lead {
-  margin: 0.75rem 0 0;
-  font-size: 1.05rem;
-  color: var(--vp-c-text-mute);
 }
 
 .jump {

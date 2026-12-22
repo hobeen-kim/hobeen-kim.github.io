@@ -20,7 +20,7 @@ next: /study/observability/31-grafana-datasources-dashboards
 
 ## 1. 두 도구의 관계와 역사
 
-<strong>OpenTelemetry Collector</strong>는 CNCF OpenTelemetry 프로젝트가 만든 벤더 중립 수집·가공·전달 파이프라인이다. 리시버(receiver)·프로세서(processor)·익스포터(exporter)를 YAML로 조합해 어떤 벤더의 백엔드로도 텔레메트리를 보낼 수 있게 설계됐다. <strong>Alloy</strong>는 Grafana Labs가 이 Collector 코드베이스를 임베드해 만든 배포판이다 — [1장](/study/observability/28-alloy-overview)에서 다뤘듯 `otelcol.*` 컴포넌트는 Collector의 리시버/프로세서/익스포터를 그대로 감싼 것이다.
+<strong>OpenTelemetry Collector</strong>는 CNCF OpenTelemetry 프로젝트가 만든 벤더 중립 수집·가공·전달 파이프라인이다. 리시버(receiver)·프로세서(processor)·익스포터(exporter)를 YAML로 조합해 어떤 벤더의 백엔드로도 텔레메트리를 보낼 수 있게 설계됐다. <strong>Alloy</strong>는 Grafana Labs가 이 Collector 코드베이스를 임베드해 만든 배포판이다 — [28장](/study/observability/28-alloy-overview)에서 다뤘듯 `otelcol.*` 컴포넌트는 Collector의 리시버/프로세서/익스포터를 그대로 감싼 것이다.
 
 역사적으로는 Prometheus Agent 모드와 Promtail을 통합한 Grafana Agent가 먼저 있었고, 이후 Grafana Agent Flow가 컴포넌트 그래프 모델을 도입했으며, 이 Flow 모델이 OTel Collector 엔진과 결합해 Alloy로 재탄생했다. 따라서 "Collector vs Alloy"는 상호 배타적인 두 제품을 고르는 문제가 아니라, <strong>순수 Collector를 쓸지, Collector를 감싼 Grafana 배포판을 쓸지</strong>를 고르는 문제에 가깝다.
 

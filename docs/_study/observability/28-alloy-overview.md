@@ -87,7 +87,7 @@ Alloy 컴포넌트는 이름의 접두사로 소속 생태계를 알 수 있다.
 ![Alloy 프로세스 내부 구조 — Alloy 구문(구 River, 컴포넌트 그래프)이 실행 엔진의 OpenTelemetry Collector 코드베이스(otelcol.*)·Prometheus 클라이언트(prometheus.*)·Loki 클라이언트(loki.*)·Pyroscope 클라이언트(pyroscope.*)를 한 프로세스에 묶은 구성](/images/study-observability/28-alloy-process-light.png)
 ![Alloy 프로세스 내부 구조 — Alloy 구문(구 River, 컴포넌트 그래프)이 실행 엔진의 OpenTelemetry Collector 코드베이스(otelcol.*)·Prometheus 클라이언트(prometheus.*)·Loki 클라이언트(loki.*)·Pyroscope 클라이언트(pyroscope.*)를 한 프로세스에 묶은 구성](/images/study-observability/28-alloy-process-dark.png)
 
-실무적으로는 "OTLP를 받아서 처리하는 표준 파이프라인이 필요하다"면 `otelcol.*`를, "Prometheus 생태계와의 호환성(relabel_configs, ServiceMonitor 스타일 스크레이핑)이 중요하다"면 `prometheus.*`를 고르는 식으로 두 계열을 섞어 쓴다. 이 선택 기준은 [Collector vs Alloy 4장](/study/observability/30-collector-vs-alloy)에서 더 구체적으로 다룬다.
+실무적으로는 "OTLP를 받아서 처리하는 표준 파이프라인이 필요하다"면 `otelcol.*`를, "Prometheus 생태계와의 호환성(relabel_configs, ServiceMonitor 스타일 스크레이핑)이 중요하다"면 `prometheus.*`를 고르는 식으로 두 계열을 섞어 쓴다. 이 선택 기준은 [30장](/study/observability/30-collector-vs-alloy) 5절에서 더 구체적으로 다룬다.
 
 ## 6. 배포 모드 — DaemonSet, StatefulSet, clustering
 

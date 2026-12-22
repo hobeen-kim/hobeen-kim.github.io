@@ -1,408 +1,242 @@
 ---
-title: "4가지 역할과 용어"
-description: "OAuth 2.0의 네 가지 역할(Resource Owner, Client, AS, RS)과 엔드포인트·토큰 용어를 정리한다."
-date: 2026-04-17
-tags: [OAuth, 역할, 용어, RFC6749]
+title: "네 역할과 두 엔드포인트"
+description: "민지, 수확일지, 인가 서버, 새싹농장 API가 저마다 무엇을 알고 무엇을 모르는지 따라가며 OAuth의 네 역할과 두 엔드포인트를 익힌다."
+date: 2026-12-22
+tags: [OAuth, 클라이언트, 인가서버, 엔드포인트]
 prev: /study/oauth/04-what-oauth-solves
 next: /study/oauth/06-authorization-code-flow
 ---
 
-# 4가지 역할과 용어
+# 네 역할과 두 엔드포인트
 
-::: info 학습 목표
-- OAuth의 4가지 역할(Resource Owner, Client, Authorization Server, Resource Server)과 각자의 책임을 설명할 수 있다.
-- 인가 서버의 두 핵심 엔드포인트(`/authorize`, `/token`)의 용도를 구분한다.
-- Public Client와 Confidential Client의 차이, 왜 Native·SPA가 Public으로 분류되는지 안다.
-- Client ID와 Client Secret의 의미와 보관 위치의 원칙을 이해한다.
+## 면접 질문
+
+::: details Q1. (기본) OAuth의 네 역할을 예를 들어 설명해 보라.
+농장 관리 서비스에 쌓인 작업 기록을 다른 회사의 일지 앱이 읽어 가는 경우를 들어 보자. 기록의 주인인 농장주가 자원 소유자, 기록을 읽으려는 일지 앱이 클라이언트다. 농장주가 맞는지 확인하고 허락을 받아 앱에 토큰을 내주는 서버가 인가 서버, 토큰을 확인하고 기록을 내주는 API가 자원 서버다.
+
+저마다 모르는 것이 있다는 점까지 말하면 좋다. 앱과 API는 농장주의 비밀번호를 모르고, 인가 서버는 기록의 내용을 모른다.
 :::
 
-## 1. Resource Owner — 자원의 주인
+::: details Q2. (기본) OAuth에서 말하는 클라이언트는 브라우저인가?
+아니다. 허락을 받아 토큰을 쓰는 앱이 클라이언트다. 서버가 있는 웹 앱이라면 화면이 떠 있는 브라우저가 아니라 그 뒤의 앱 서버가 클라이언트다. 앱 서버는 브라우저에게는 서버지만, 인가 서버와 API에게는 요청을 보내는 쪽이라 클라이언트라고 부른다. 휴대폰 앱이나 브라우저에서만 도는 앱이 토큰을 직접 받는다면 그 앱이 클라이언트다.
+:::
 
-Resource Owner는 <strong>자원의 주인</strong>이다. OAuth가 "누구의 권한을 위임하는가"라고 물으면, 바로 이 Resource Owner의 권한이다. 대부분의 경우 <strong>사용자(End User)</strong>가 곧 Resource Owner다.
+::: details Q3. (기본) 프론트채널과 백채널은 무엇이 다른가?
+값을 브라우저의 이동에 실어 전하면 프론트채널이고, 앱이 인가 서버에 직접 요청하면 백채널이다. 프론트채널로 보낸 값은 주소에 드러나고, 브라우저를 쥔 사람이 고칠 수도 있다. 백채널로 오간 값은 둘만 알고, 앱이 누구인지도 함께 증명할 수 있다. 그래서 사람이 있어야 하는 로그인과 허락은 프론트채널로, 토큰은 백채널로 오간다.
+:::
 
-### 정의와 책임
+::: details Q4. (기본) 기밀 클라이언트와 공개 클라이언트를 나누는 기준은 무엇인가?
+자기 비밀을 지킬 수 있느냐다. 회사의 서버에서 도는 앱은 시크릿을 서버 안에 둘 수 있으므로 기밀 클라이언트다. 휴대폰 앱, 브라우저에서만 도는 앱, 내려받아 쓰는 명령줄 도구는 시크릿을 넣어도 프로그램과 함께 사용자의 손에 넘어가므로 공개 클라이언트다. 우리 회사가 만든 앱인지는 상관이 없다.
+:::
 
-> Resource Owner — 보호된 자원에 대한 접근을 승인할 수 있는 엔티티. 사람인 경우 End User라고도 한다. (RFC 6749 §1.1)
+::: details Q5. (응용) 휴대폰 앱에 클라이언트 시크릿을 난독화해서 넣으면 안 되는가?
+찾는 데 시간이 더 걸릴 뿐 비밀이 되지는 않는다. 같은 값이 모든 사용자의 휴대폰에 들어 있으므로 한 사람만 찾아내도 모두에게 알려진 값이 된다. 앱이 시크릿을 쓰려면 결국 원래 값으로 되돌려 보내야 하니 통신을 들여다봐도 나온다. 그래서 규격은 이런 시크릿을 앱의 신원을 증명하는 값으로 받아들이지 말라고 한다.
+:::
 
-책임은 단순하다.
+::: details Q6. (응용) 소스 코드가 공개되면서 client_id가 함께 드러났다. 사고인가?
+아니다. `client_id`는 앱의 이름이라서 사용자가 로그인할 때마다 브라우저의 주소에 그대로 나온다. 사고가 되는 것은 `client_secret`이 함께 드러났을 때다. 그때는 누구나 그 앱인 척 토큰을 요청할 수 있으므로, 새 시크릿으로 바꾸고 옛 시크릿을 못 쓰게 만든다.
+:::
 
-- AS에서 자신의 신원을 인증한다(로그인).
-- Consent 화면에서 클라이언트의 접근 요청을 승인하거나 거부한다.
-- 언제든 발급된 토큰을 취소할 수 있다.
+::: details Q7. (응용) 로그인을 인가 서버 하나에 모으면 무엇이 좋아지고, 그 대신 API는 무엇을 해야 하는가?
+비밀번호를 다루는 곳이 한 곳으로 준다. API가 늘어나도 로그인 코드는 늘지 않고, 다중 인증을 붙이는 날에도 API는 고칠 것이 없다. 그 대신 API는 로그인을 직접 보지 못했으므로 들어온 토큰을 스스로 확인해야 한다. 믿는 인가 서버가 만든 것인지, 이 API에 쓰라고 만든 것인지, 만료되지 않았는지, 이 일이 허락된 스코프인지를 보고, 마지막으로 이 사용자의 자료인지 본다.
+:::
 
-### Resource Owner가 사람이 아닌 경우
+::: info 학습 목표
+- 네 역할이 저마다 무엇을 알고 무엇을 모르는지 예를 들어 설명할 수 있다.
+- 서비스의 구조를 보고 어느 프로그램이 클라이언트인지 짚을 수 있다.
+- 인가 엔드포인트와 토큰 엔드포인트를 누가, 어느 길로 부르는지 구분할 수 있다.
+- 앱이 도는 곳을 보고 기밀 클라이언트인지 공개 클라이언트인지 고를 수 있다.
+:::
 
-반드시 사람일 필요는 없다. <strong>M2M(Machine-to-Machine)</strong> 시나리오에서는 조직(organization) 또는 서비스 계정 자체가 Resource Owner가 된다. 이 경우 Client Credentials Grant(CH7)가 쓰이고, 사용자 개입 없이 클라이언트가 AS에서 직접 토큰을 받는다.
+::: tip 시작하기 전에
+[4장](/study/oauth/04-what-oauth-solves)에서 스코프와 동의 화면을 먼저 읽는다.
+:::
 
-| 유형 | Resource Owner | 예시 |
-|----|----------------|------|
-| 사용자 위임 | 개인 사용자 | 내 Gmail에 접근하는 Notion |
-| M2M | 조직·서비스 계정 | 배치 서버가 API 호출 |
-| 제3자 사용자 | 다른 사람 사용자 | 고객이 사용하는 SaaS 기능 |
+4장의 심부름에는 넷이 나왔다. 일을 맡긴 민지, 일을 맡은 수확일지, 위임장을 써 준 인가 서버, 위임장을 보고 작업 기록을 내준 새싹농장 API다. 그런데 넷은 저마다 모르는 것이 있다. 인가 서버는 민지의 비밀번호를 확인하면서도 작업 기록은 본 적이 없다. API는 작업 기록을 갖고 있으면서도 민지의 비밀번호는 본 적이 없다.
 
-### Resource Owner vs End User
+OAuth 규격은 이 넷에 이름을 붙였고, 뒤의 장들은 모두 그 이름으로 이야기한다. 이름부터 외울 필요는 없다. 저마다 무엇을 알고 무엇을 모르는지 따라가면 이름은 저절로 남는다.
 
-RFC는 두 용어를 미묘하게 구분한다. 대부분 문맥에서는 혼용해도 되지만, M2M 시나리오를 다룰 때는 <strong>Resource Owner = 조직</strong>, <strong>End User = 실사용자</strong>처럼 달라질 수 있다는 점을 의식해 둔다.
+## 1. 민지, 수확일지, 새싹농장
 
-## 2. Client — 접근하려는 앱
+민지는 작업 기록의 주인이다. 기록을 누구에게 보여 줄지는 민지가 정한다. OAuth는 작업 기록처럼 지켜야 할 데이터를 자원이라 하고, 자원을 내줘도 된다고 허락할 수 있는 사람을 **자원 소유자**(Resource Owner)라고 부른다. 말이 딱딱해서 이 글에서는 "사용자"나 그냥 "민지"라고 쓸 때가 많다. 민지는 새싹농장의 비밀번호를 안다. 그러나 허락한 뒤에 토큰이 오간다는 사실은 모르고, 몰라도 된다.
 
-Client는 <strong>자원에 접근하려는 애플리케이션</strong>이다. 웹 백엔드, 모바일 앱, SPA, CLI 도구, 서버 데몬까지 모두 클라이언트에 해당한다. 사용자를 대신해서 자원 서버를 호출하는 주체다.
+수확일지는 민지 대신 작업 기록을 읽어 와 일지를 만든다. 이렇게 사용자의 허락을 받아 자원을 가져다 쓰는 앱을 **클라이언트**(Client)라고 한다. 수확일지가 쥔 것은 허락의 증거인 액세스 토큰이고, 기록이 필요할 때마다 이 토큰을 내민다. 민지의 비밀번호는 처음부터 끝까지 모른다. 1장에서 비밀번호를 받아 가던 수확일지와 갈라지는 자리가 여기다.
 
-### 정의와 책임
+수확일지에 토큰을 내준 곳은 인가 서버다. 4장에서 부르던 이름이 규격의 이름 그대로다. 인가 서버는 민지가 맞는지 비밀번호로 확인하고, 수확일지에 무엇을 맡길지 묻고, 허락한 만큼의 토큰을 만들어 준다. 누가 어느 앱에 무엇을 허락했는지도 여기에 적혀 있다. 그런데 정작 작업 기록은 갖고 있지 않다. 민지가 어제 어느 밭에 물을 줬는지 인가 서버는 모른다.
 
-> Client — Resource Owner의 승인을 받아 보호된 자원에 접근 요청을 하는 애플리케이션. (RFC 6749 §1.1)
+작업 기록을 가진 쪽은 새싹농장 API다. 자원을 갖고 있다가 토큰을 확인하고 내주는 서버를 **자원 서버**(Resource Server)라고 한다. 이 서버에는 로그인 화면이 없고, 민지의 비밀번호를 받은 적도 없다. 요청에 붙은 토큰을 보고, 인가 서버가 이 일을 허락하며 내준 것이 맞는지 확인할 뿐이다.
 
-책임은 다음과 같다.
+넷 사이에 오가는 것을 그리면 다음과 같다.
 
-- AS에 자신을 등록하고 Client ID를 받는다.
-- 사용자를 AS로 리다이렉트해 인증·동의를 받는다.
-- 받아낸 토큰을 안전하게 보관한다.
-- 자원 서버 호출 시 `Authorization: Bearer <token>` 헤더를 첨부한다.
-- 토큰이 만료되면 Refresh Token으로 갱신하거나 사용자를 다시 인증시킨다.
+![민지, 수확일지, 인가 서버, 새싹농장 API 사이에 비밀번호와 토큰과 작업 기록이 오가는 길](/images/study-oauth/05-roles-light.png)
+![민지, 수확일지, 인가 서버, 새싹농장 API 사이에 비밀번호와 토큰과 작업 기록이 오가는 길](/images/study-oauth/05-roles-dark.png)
 
-### 클라이언트의 유형
+비밀번호가 지나가는 화살표는 민지에게서 인가 서버로 가는 하나뿐이다. 수확일지에도 새싹농장 API에도 비밀번호는 닿지 않는다. 그 대신 API는 인가 서버가 낸 토큰을 믿는다. 오른쪽의 회색 점선이 그 믿음이다.
 
-```mermaid
-flowchart TB
-    CL[OAuth Client] --> W[Web Server App]
-    CL --> N[Native App<br>iOS/Android/Desktop]
-    CL --> S[Single Page App<br>브라우저 JS]
-    CL --> M[Machine-to-Machine<br>서버 데몬·CLI]
-    W -.-> C1[Confidential]
-    N -.-> C2[Public]
-    S -.-> C2
-    M -.-> C1
-    style C1 fill:#efe
-    style C2 fill:#ffe
-```
+가진 것과 모르는 것을 나란히 적으면 역할이 더 또렷해진다.
 
-각 유형별로 권장되는 Grant Type이 다르다. 이는 CH6·CH7에서 다룬다.
+| 누구 | 가진 것 | 모르는 것 |
+|---|---|---|
+| 민지(자원 소유자) | 비밀번호 | 토큰 |
+| 수확일지(클라이언트) | 액세스 토큰 | 비밀번호 |
+| 인가 서버 | 계정, 앱 목록, 허락 내역 | 작업 기록 |
+| 새싹농장 API(자원 서버) | 작업 기록 | 비밀번호 |
 
-## 3. Authorization Server (AS) — 권한을 승인하고 토큰을 발급
+어느 줄에나 모르는 것이 있다. 그래서 수확일지가 통째로 털려도 거기에서 민지의 비밀번호가 나오지는 않는다. 새싹농장 API가 털려도 마찬가지다. 비밀번호를 아는 곳이 줄어든 만큼 지켜야 할 곳도 줄었다.
 
-AS는 OAuth 생태계의 심장이다. 사용자를 인증하고, Consent를 받고, 토큰을 발급한다. 실무에서는 Google·Kakao 같은 IdP의 AS를 쓰거나 Keycloak·Auth0·Okta 같은 솔루션을 자체 구축한다.
+## 2. 클라이언트는 앱이다
 
-### 정의와 책임
+웹 개발에서 클라이언트라고 하면 보통 브라우저나 프론트엔드를 떠올린다. OAuth에서는 뜻이 다르다. 토큰을 받아서 쓰는 앱이 클라이언트다. 민지가 보는 수확일지의 화면은 브라우저에 떠 있지만, 토큰을 받아 보관하고 새싹농장 API를 부르는 것은 수확일지의 서버다. 그러니 클라이언트는 수확일지의 서버고, 브라우저는 민지가 쓰는 도구일 뿐이다.
 
-> Authorization Server — 사용자 인증과 권한 승인 후 클라이언트에게 Access Token을 발급하는 서버. (RFC 6749 §1.1)
+서버인데 클라이언트라니 이상하게 들린다. 하지만 HTTP에서도 [요청을 보내는 쪽이 클라이언트](https://www.rfc-editor.org/rfc/rfc9110.html#section-3.3)이고, 같은 프로그램이 상대에 따라 다르게 불린다. 수확일지의 서버는 민지의 브라우저 앞에서는 요청을 받는 서버지만, 인가 서버와 새싹농장 API 앞에서는 요청을 보내는 클라이언트다. OAuth는 뒤쪽의 일을 정한 규격이라 수확일지를 클라이언트라고 부른다.
 
-책임은 넓다.
+누가 만든 앱인지는 상관이 없다. 새싹농장이 직접 만든 웹의 서버도, 휴대폰의 새싹농장 앱도, 새벽에 도는 밭 통계 배치도 토큰을 받아 API를 부르면 모두 클라이언트다. 서버 없이 브라우저에서만 도는 앱도 있다. 그런 앱이 토큰을 직접 받는다면, 클라이언트는 브라우저가 아니라 그 안에서 도는 앱이다.
 
-- 사용자 인증 (비밀번호·MFA·생체 등)
-- 클라이언트 등록 관리 (Client ID·Secret·redirect_uri)
-- Consent 화면 제공 및 승인 기록 보존
-- Authorization Code 발급 (Authorization Code Flow)
-- Access Token·Refresh Token 발급 및 서명
-- 토큰 검증 엔드포인트 제공 (Introspection)
-- 토큰 취소 엔드포인트 제공 (Revocation)
-- 세션·로그아웃 관리
+### 앱을 등록하면 정해지는 것
 
-### AS의 두 핵심 엔드포인트
-
-OAuth 2.0에서 AS는 최소 두 개의 HTTP 엔드포인트를 제공한다.
-
-```mermaid
-flowchart LR
-    U[사용자 브라우저] -->|프론트채널| AU[/authorize 엔드포인트/]
-    AU -->|인증·동의 UI| U
-    AU -->|Authorization Code| U
-    U -->|redirect_uri| CL[클라이언트]
-    CL -->|백채널| TK[/token 엔드포인트/]
-    TK -->|Access Token| CL
-    style AU fill:#eef
-    style TK fill:#efe
-```
-
-| 엔드포인트 | 대상 | 용도 |
-|---------|-----|-----|
-| `/authorize` | 사용자 브라우저 | 로그인·동의 UI 표시, Authorization Code 발급 |
-| `/token` | 클라이언트 백엔드 | Code·Refresh Token 교환으로 Access Token 발급 |
-
-프론트채널과 백채널의 구분은 중요하다. `/authorize`는 <strong>사용자가 직접 보는 URL</strong>이고, `/token`은 <strong>클라이언트 서버가 직접 호출하는 API</strong>다. 보안 특성이 다르다.
-
-### /authorize 엔드포인트 요청 예시
-
-```http
-GET /authorize?
-    response_type=code
-    &client_id=abc123
-    &redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
-    &scope=openid%20profile%20email
-    &state=xyzRandom
-    &code_challenge=E9Melhoa...
-    &code_challenge_method=S256 HTTP/1.1
-Host: auth.example.com
-```
-
-사용자의 브라우저가 이 URL로 접근하면 AS는 로그인 페이지와 Consent 화면을 보여준다. 승인이 끝나면 `redirect_uri`로 Authorization Code를 싣고 리다이렉트한다.
-
-### /token 엔드포인트 요청 예시
-
-```http
-POST /token HTTP/1.1
-Host: auth.example.com
-Content-Type: application/x-www-form-urlencoded
-Authorization: Basic YWJjMTIzOnNlY3JldA==
-
-grant_type=authorization_code
-&code=SplxlOBeZQQYbYS6WxSbIA
-&redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
-&code_verifier=dBjftJeZ...
-```
-
-응답은 다음과 같다.
+인가 서버는 모르는 앱에 토큰을 내주지 않는다. 그래서 수확일지를 만든 회사는 먼저 새싹농장에 앱을 등록한다. 카카오나 구글 로그인을 붙여 봤다면, 개발자 사이트에서 앱을 만들고 돌아올 주소를 적어 넣던 그 일이다. 등록된 수확일지는 어떤 모습일까? [실습 환경](/study/oauth/appendix-lab)의 인가 서버인 Keycloak에서 꺼내, 이야기에 필요한 줄과 값만 남겼다.
 
 ```json
 {
-  "access_token": "2YotnFZFEjr1zCsicMWpAA",
-  "token_type": "Bearer",
-  "expires_in": 3600,
-  "refresh_token": "tGzv3JOkF0XG5Qx2TlKWIA",
-  "scope": "openid profile email"
+  "clientId": "harvest-diary",
+  "name": "수확일지",
+  "secret": "harvest-diary-secret",
+  "redirectUris": ["http://localhost:8091/callback"],
+  "optionalClientScopes": ["fields.read", "worklog.read"]
 }
 ```
 
-### 확장 엔드포인트
+이름이 둘 보인다. `name`은 4장의 동의 화면에 나오던, 사람이 읽는 이름이다. `clientId`는 인가 서버가 알아보는 앱의 이름이고, 요청에는 `client_id`라는 파라미터로 실린다. 민지를 로그인 화면으로 보낼 때 주소에 그대로 적히므로, 주소창을 보면 누구나 읽을 수 있다. 비밀이 아니라는 뜻이다. 그래서 `client_id`만 댄 요청은 "나는 수확일지다"라고 말한 것일 뿐, 증명한 것은 아니다.
 
-RFC 6749가 정의한 두 엔드포인트 외에도 표준화된 확장 엔드포인트가 있다.
+증명은 `secret`이 맡는다. 이 값을 **클라이언트 시크릿**(`client_secret`)이라고 하며, 앱의 비밀번호라고 보면 된다. 민지의 비밀번호는 로그인하는 사람이 누구인지를 증명하고, 클라이언트 시크릿은 요청을 보낸 앱이 누구인지를 증명한다. 토큰을 달라고 할 때 이렇게 자기가 수확일지임을 보이는 일을 클라이언트 인증이라고 한다. 시크릿을 보내지 않고 서명이나 인증서로 증명하는 방법도 있는데, 8장에서 만난다.
 
-| 엔드포인트 | RFC | 용도 |
-|---------|-----|-----|
-| `/introspect` | 7662 | opaque 토큰 유효성 실시간 조회 |
-| `/revoke` | 7009 | 토큰 폐기 |
-| `/userinfo` | OIDC Core | 사용자 Claim 조회 |
-| `/.well-known/openid-configuration` | OIDC Discovery | AS 메타데이터 공개 |
-| `/jwks` | RFC 7517 | JWT 서명 검증용 공개키 |
-| `/device_authorization` | RFC 8628 | Device Flow |
+`redirectUris`에는 로그인이 끝난 브라우저를 돌려보낼 수확일지의 주소를 적어 둔다. 이 주소를 redirect URI라고 하고, 요청에 실을 때의 파라미터 이름은 `redirect_uri`다. 인가 서버는 여기에 적힌 주소로만 브라우저를 돌려보낸다. 다른 주소를 받아 주면 무슨 일이 생기는지는 6장에서 본다. 마지막 줄은 이 앱이 요청해도 되는 스코프다. 밭 정보를 고치는 `fields.write`가 없으니, 수확일지는 요청해도 받지 못한다.
 
-이 엔드포인트들은 CH8, CH11에서 각각 다룬다.
+## 3. 인가 서버와 자원 서버를 나누는 까닭
 
-## 4. Resource Server (RS) — 보호 자원을 가진 API 서버
+역할이 둘이라고 해서 서버도 둘이어야 하는 것은 아니다. 새싹농장이 처음 문을 열었을 때라면, 로그인을 받는 코드와 작업 기록을 내주는 코드가 한 프로그램에 있어도 아무 문제가 없다. OAuth 2.0 규격인 [RFC 6749](https://www.rfc-editor.org/rfc/rfc6749.html#section-1.1)도 둘이 같은 서버여도 된다고 적는다.
 
-Resource Server는 <strong>실제 자원을 가지고 있고, 토큰을 검증해서 자원을 내주는 서버</strong>다. API 게이트웨이 뒤의 마이크로서비스들, Google Drive API, Gmail API처럼 외부에 노출된 보호 자원 서버가 모두 이에 해당한다.
+나누고 싶어지는 때는 API가 늘어날 때다. 작업 기록 API 옆에 알림을 보내는 API가 생기고, 밭 통계를 내는 API가 생겼다고 하자. 저마다 로그인을 받으면 비밀번호를 다루는 코드가 세 벌이 되고, 다중 인증을 붙이는 날에는 세 곳을 고쳐야 한다. 셋 가운데 가장 허술한 곳이 뚫리면 같은 비밀번호로 나머지도 열린다. 로그인을 인가 서버 하나에 모으면 비밀번호를 다루는 곳이 한 곳으로 준다. 로그인하는 방법이 바뀌어도 API는 고칠 것이 없다.
 
-### 정의와 책임
+실제 서비스의 주소에서도 이 구조가 보인다. 카카오 로그인을 붙이면 로그인 화면과 토큰은 `kauth.kakao.com`에서, 사용자 정보는 `kapi.kakao.com`에서 받는다([카카오 문서](https://developers.kakao.com/docs/ko/kakaologin/rest-api), 2026-12-22 확인). 앞이 인가 서버, 뒤가 자원 서버다.
 
-> Resource Server — 보호된 자원을 호스트하는 서버. Access Token을 사용해 인증된 요청을 받는다. (RFC 6749 §1.1)
+나눈 만큼 API에는 할 일이 생긴다. 로그인을 직접 보지 못했으니, 들어온 토큰을 믿어도 되는지 스스로 확인해야 한다. 믿는 인가 서버가 만든 토큰인지, 이 API에 쓰라고 만든 것인지, 만료되지는 않았는지, 이 일이 허락된 스코프인지를 본다. 모두 맞으면 마지막으로, 달라고 한 기록이 이 사용자의 것인지 본다.
 
-책임은 생각보다 단순하다.
+하나라도 빠뜨리면 틈이 생긴다. 이를테면 이 API에 쓰라고 만든 것인지 보지 않으면, 같은 인가 서버가 알림 API에 쓰라고 내준 토큰까지 받아들이게 된다. 하나하나를 어떻게 확인하는지는 [9장](/study/oauth/09-token-lifecycle)에서 본다.
 
-- 요청의 `Authorization: Bearer <token>` 헤더를 확인한다.
-- 토큰을 검증한다 (서명 검증 또는 Introspection).
-- 토큰의 Scope가 요청된 동작에 충분한지 확인한다.
-- 허용되면 자원을 반환, 거부되면 `401`/`403`을 반환한다.
+## 4. 사람이 가는 곳과 앱이 부르는 곳
 
-### RS는 사용자를 인증하지 않는다
+인가 서버가 맞이하는 손님은 둘이다. 민지가 오면 로그인 화면을 보여 주고 허락을 받는다. 수확일지가 오면 어느 앱인지 확인하고 토큰을 내준다. 사람에게는 눈으로 볼 화면이 필요하고, 프로그램에는 정해진 형식의 응답이 필요하다. 그래서 인가 서버는 두 손님을 서로 다른 주소에서 맞이한다.
 
-RS는 <strong>토큰만 본다</strong>. 사용자가 누군지 직접 인증하지 않고, AS가 서명해 준 토큰의 `sub` 필드를 믿는다. 이 신뢰 관계가 OAuth의 작동 전제다.
+이렇게 요청을 받는 주소를 엔드포인트(endpoint)라고 한다. 민지의 브라우저가 여는 주소가 **인가 엔드포인트**고, 앱이 토큰을 달라고 부르는 주소가 **토큰 엔드포인트**다. 실습에서는 인가 서버가 `localhost:8180`에 있고, 두 주소는 다음과 같다.
 
-```mermaid
-sequenceDiagram
-    participant C as 클라이언트
-    participant RS as Resource Server
-    participant AS as Authorization Server
-    C->>RS: GET /drive/files<br>Authorization: Bearer abc...
-    alt JWT일 경우
-        RS->>RS: JWKS로 서명 검증
-        RS->>RS: scope에 drive.readonly 포함 확인
-    else opaque일 경우
-        RS->>AS: POST /introspect (token=abc)
-        AS-->>RS: {active:true, scope:"drive.readonly", sub:42}
-    end
-    RS-->>C: 200 OK (files)
+```text
+인가 엔드포인트  http://localhost:8180/realms/saessak/protocol/openid-connect/auth
+토큰 엔드포인트  http://localhost:8180/realms/saessak/protocol/openid-connect/token
 ```
 
-### RS와 AS의 분리
+글에서는 흔히 `/authorize`와 `/token`으로 줄여 적지만, 규격은 경로를 정하지 않아서 인가 서버마다 다르다. 누구를 위한 주소인지는 브라우저로 열어 보면 바로 드러난다. 인가 엔드포인트를 필요한 값과 함께 열면 로그인 화면이 나온다. 토큰 엔드포인트를 열면 `405 Method Not Allowed`가 나온다. 주소를 열 때 브라우저는 `GET`으로 요청하는데, 토큰 요청은 `POST`로만 받기 때문이다.
 
-RS와 AS가 <strong>같은 서비스</strong>일 수도, <strong>별개의 서비스</strong>일 수도 있다.
+### 프론트채널과 백채널
 
-| 구성 | 예시 |
-|----|-----|
-| AS = RS (통합형) | 단일 API 서비스가 토큰 발급도 자원 제공도 한다 |
-| AS ≠ RS (분리형) | 인증 플랫폼(Keycloak)과 비즈니스 API 서버가 분리 |
-| 다중 RS | 하나의 AS가 발급한 토큰이 여러 RS에서 수용됨 |
+두 엔드포인트는 가는 길도 다르다. 수확일지는 인가 엔드포인트를 직접 부르지 않는다. 민지의 브라우저에게 "이 주소로 가라"고 하면서 전할 말을 주소 뒤에 붙여 둔다. 인가 서버도 수확일지에 직접 답하지 않는다. 민지가 허락하면 인가 코드라는 짧은 값을 만들어, 돌아갈 주소 뒤에 붙여 브라우저에게 준다. 이렇게 브라우저의 이동에 값을 실어 전하는 길을 **프론트채널**(front channel)이라고 한다.
 
-대규모 조직은 보통 <strong>분리형</strong>을 택한다. 인증·인가 로직을 한곳(AS)에 집중시키고, 비즈니스 API(RS)는 토큰 검증만 하도록 책임을 나눈다.
+토큰 엔드포인트는 앱이 직접 부른다. 수확일지의 서버가 코드와 시크릿을 인가 서버에 보내고, 그 응답으로 토큰을 받는다. 브라우저의 이동을 거치지 않는 이 길이 **백채널**(back channel)이다.
 
-### 4가지 역할 사이의 요청 방향
+![수확일지와 인가 서버 사이에 브라우저를 거치는 프론트채널과 직접 요청하는 백채널](/images/study-oauth/05-channels-light.png)
+![수확일지와 인가 서버 사이에 브라우저를 거치는 프론트채널과 직접 요청하는 백채널](/images/study-oauth/05-channels-dark.png)
 
-```mermaid
-flowchart TD
-    RO[Resource Owner<br>사용자] -.인증·동의.-> AS[Authorization Server]
-    CL[Client] -.리다이렉트.-> RO
-    RO -.redirect 복귀.-> CL
-    CL -->|code 교환| AS
-    AS -->|Access Token| CL
-    CL -->|Bearer Token| RS[Resource Server]
-    RS -.토큰 검증.-> AS
-    RS -->|Protected Resource| CL
-    CL --> RO
-    style RO fill:#eef
-    style CL fill:#ffe
-    style AS fill:#efe
-    style RS fill:#fef
+위쪽 화살표는 모두 브라우저를 지나고, 아래쪽 화살표는 수확일지와 인가 서버를 곧장 잇는다. 프론트채널은 민지의 손에 쪽지를 들려 보내는 것과 같다. 민지는 쪽지를 읽을 수도, 고쳐 쓸 수도 있고, 가는 길에 남이 들여다볼 수도 있다. 백채널은 둘이 직접 통화하는 것과 같다. 오간 말은 둘만 알고, 전화를 건 쪽이 누구인지도 확인할 수 있다.
+
+그래서 사람이 있어야 하는 로그인과 허락은 프론트채널로, 새면 안 되는 토큰은 백채널로 오간다. 인가 서버가 토큰을 곧장 주지 않고 코드를 한 번 거치게 하는 것도 이 때문이다. 6장이 그 이야기로 시작한다.
+
+백채널을 서버끼리의 통신이라고 풀어 놓은 글이 많다. 수확일지처럼 서버가 있는 앱이라면 맞는 말이다. 그런데 휴대폰 앱이나 브라우저에서만 도는 앱은 서버를 두지 않고 토큰 엔드포인트를 직접 부른다. 브라우저의 이동을 거치지 않으니 이것도 백채널이다. 다만 이때 받은 토큰은 회사의 서버가 아니라 사용자의 휴대폰이나 브라우저 안에 남는다.
+
+로그인할 사람이 없는 일에는 프론트채널이 아예 필요 없다. 새벽에 혼자 도는 밭 통계 배치는 토큰 엔드포인트만 부른다. 이 흐름은 [8장](/study/oauth/08-client-credentials-device-flow)에서 본다.
+
+## 5. 비밀을 지킬 수 있는 앱과 없는 앱
+
+수확일지는 시크릿을 자기 서버에 둔다. 그 값을 보려면 서버에 들어가야 하고, 들어갈 수 있는 사람은 수확일지 회사의 운영자 몇 명뿐이다. 그래서 인가 서버는 시크릿이 맞으면 수확일지가 보낸 요청이라고 믿는다.
+
+새싹농장의 휴대폰 앱에도 시크릿을 넣으면 어떨까? 앱에 넣은 값은 앱을 설치한 모든 사람의 휴대폰에 똑같이 복사된다. 그 가운데 한 명만 앱 파일을 풀어 봐도 시크릿은 더 이상 비밀이 아니다. 어려운 일도 아니다. 시크릿을 상수로 적은 Kotlin 프로그램을 컴파일한 다음, 나온 파일에서 글자만 뽑아 봤다.
+
+```bash
+$ kotlinc FarmApp.kt -d farm-app.jar
+$ unzip -p farm-app.jar FarmAppKt.class | strings | grep secret
+farm-app-secret-do-not-share
 ```
 
-이 그림은 Authorization Code Flow의 모든 요청 방향을 축약한다. 다음 챕터에서 각 단계를 시간 순으로 분해한다.
+컴파일을 해도 글자는 그대로 남는다. 난독화로 감추면 찾는 데 시간이 더 걸릴 뿐이다. 앱이 시크릿을 쓰려면 결국 원래 값으로 되돌려 보내야 하고, 자기 휴대폰에서 나가는 통신은 주인이 마음먹으면 들여다볼 수 있다. 브라우저에서만 도는 앱은 더 쉽다. 개발자 도구를 열면 내려받은 자바스크립트가 그대로 보인다. 모두에게 나눠 준 값은 이름이 시크릿이어도 비밀이 아니다.
 
-## 5. 엔드포인트 — /authorize와 /token
+OAuth는 이 차이로 앱을 둘로 나눈다. 비밀을 지킬 수 있어서 자기가 누구인지 증명할 수 있는 앱이 **기밀 클라이언트**(confidential client)고, 그럴 수 없는 앱이 **공개 클라이언트**(public client)다. 가르는 기준은 만든 회사나 언어가 아니라 코드가 도는 곳이다.
 
-이미 3절에서 엔드포인트를 소개했지만, <strong>왜 두 개로 나뉘는가</strong>가 핵심이라 한 번 더 정리한다.
+| 앱 | 코드가 도는 곳 | 종류 |
+|---|---|---|
+| 수확일지, 새싹농장 웹 | 회사의 서버 | 기밀 클라이언트 |
+| 밭 통계 배치 | 회사의 서버 | 기밀 클라이언트 |
+| 새싹농장 앱 | 사용자의 휴대폰 | 공개 클라이언트 |
+| 브라우저에서만 도는 앱 | 사용자의 브라우저 | 공개 클라이언트 |
+| 내려받아 쓰는 명령줄 도구 | 사용자의 컴퓨터 | 공개 클라이언트 |
+| 트랙터 단말기 | 농장의 트랙터 | 공개 클라이언트 |
 
-### 왜 엔드포인트가 둘로 나뉘는가
+헷갈리기 쉬운 것은 명령줄 도구다. 화면이 없어서 서버 프로그램처럼 보이지만, 여러 사람이 내려받아 쓰는 순간 휴대폰 앱과 처지가 같아진다. 규격도 이렇게 나눠 준 프로그램에 든 시크릿은 [앱의 신원을 증명하는 값으로 받아들이지 말라](https://www.rfc-editor.org/rfc/rfc8252.html#section-8.5)고 한다.
 
-핵심은 <strong>보안 특성이 다른 두 채널</strong>을 분리하는 것이다.
+같은 값을 모두에게 나눠 주는 것이 문제이니, 한 대마다 다른 값을 심을 수 있으면 사정이 달라진다. 표의 트랙터 단말기도 공장에서 내보낼 때 저마다 다른 열쇠를 심어 두면 기밀 클라이언트가 될 수 있다. [8장](/study/oauth/08-client-credentials-device-flow)에서 실제로 그렇게 바꿔 본다.
 
-| 특성 | /authorize (프론트채널) | /token (백채널) |
-|----|----------------------|---------------|
-| 호출 주체 | 사용자 브라우저 | 클라이언트 서버 |
-| 전송 방법 | HTTP 리다이렉트 | HTTPS POST |
-| URL 노출 | 브라우저 히스토리·Referer에 남음 | 서버 간 통신이라 노출 없음 |
-| 인증 | 사용자가 AS에서 로그인 | Client Secret 또는 PKCE |
-| 민감 정보 | Code (단기간 1회용) | Access Token·Refresh Token |
+공개 클라이언트는 토큰을 요청할 때 시크릿 없이 이름만 댄다. 기밀 클라이언트가 그렇게 요청하면 통하지 않는다. 실습 서버에 수확일지의 `client_id`만 적어 토큰을 요청했더니 이렇게 답했다.
 
-Access Token이 프론트채널로 흘러다니면 브라우저 히스토리·로그·Referer 헤더로 유출될 위험이 있다. 그래서 Authorization Code Flow는 <strong>프론트채널로는 Code만</strong>, <strong>실제 Token은 백채널로만</strong> 주고받도록 설계됐다.
+```http
+HTTP/1.1 401 Unauthorized
+Content-Type: application/json
 
-### 프론트채널 vs 백채널
-
-```mermaid
-sequenceDiagram
-    participant U as 사용자 브라우저
-    participant AS as Authorization Server
-    participant C as 클라이언트 서버
-    rect rgb(238, 238, 255)
-    Note over U,AS: 프론트채널
-    U->>AS: GET /authorize
-    AS-->>U: 로그인·동의 UI
-    U->>AS: 자격 증명 제출
-    AS-->>U: 302 redirect_uri?code=xxx
-    U->>C: GET /callback?code=xxx
-    end
-    rect rgb(238, 255, 238)
-    Note over C,AS: 백채널
-    C->>AS: POST /token (code, client_secret)
-    AS-->>C: {access_token, refresh_token}
-    end
+{"error":"unauthorized_client","error_description":"Invalid client or Invalid client credentials"}
 ```
 
-- <strong>프론트채널</strong>: 사용자가 직접 보는 URL과 리다이렉트 체인. 보안 경계가 약하다.
-- <strong>백채널</strong>: 서버 간 HTTPS 직통 호출. 클라이언트 시크릿으로 인증할 수 있고 토큰이 URL에 노출되지 않는다.
+공개 클라이언트로 등록된 새싹농장 앱은 이름만 대도 이 문을 지나간다. 그렇다고 인가 서버가 진짜 새싹농장 앱의 요청이라고 믿는 것은 아니다. `client_id`는 누구나 적을 수 있기 때문이다. 앱을 확인할 수 없으니 그 대신 코드를 단단히 지킨다. 코드는 등록된 redirect URI로만 보내고, 코드를 요청한 쪽만 토큰으로 바꿀 수 있게 묶어 둔다. 앞의 것은 6장에서, 뒤의 것은 [7장](/study/oauth/07-pkce)에서 본다. 둘 다 코드가 남의 손에서 쓰이는 것을 막을 뿐, 앱이 진짜라는 증명이 되지는 않는다.
 
-### Authorization Code Flow의 이점
+한 서비스에 성격이 다른 앱이 섞여 있으면 따로 등록한다. 새싹농장도 웹은 `farm-web`, 휴대폰 앱은 `farm-app`으로 나눠 등록했다. 하나의 `client_id`로 묶으면, 시크릿을 지킬 수 없는 휴대폰 앱에 맞추느라 지킬 수 있는 웹 서버까지 증명 없이 토큰을 받게 된다.
 
-```mermaid
-flowchart LR
-    subgraph 프론트[브라우저에 남음]
-        CODE[code=xxx<br>1회용, 단기간]
-    end
-    subgraph 백채널[서버 간 통신]
-        AT[Access Token<br>장기간]
-        RT[Refresh Token<br>더 장기간]
-    end
-    CODE -->|/token 교환| 백채널
-    style CODE fill:#ffe
-    style AT fill:#efe
-    style RT fill:#efe
+## 6. 그 밖의 주소
+
+토큰을 받는 데는 두 엔드포인트면 충분하다. 그런데 4장에서 보았듯 토큰이 아직 쓸 만한지 인가 서버에 물을 때도 있고, 앱이 토큰을 스스로 내려놓을 때도 있다. 이런 요청을 받을 곳도 있어야 하므로 실제 인가 서버에는 주소가 몇 개 더 있다.
+
+외울 필요는 없다. 인가 서버는 자기 주소를 모두 적은 설정 문서를 내놓는다. 실습 서버의 것을 받아 몇 줄만 남겼고, 앞부분이 모두 같아서 둘째 줄부터는 `…`로 줄였다.
+
+```bash
+curl http://localhost:8180/realms/saessak/.well-known/openid-configuration
 ```
 
-Authorization Code라는 <strong>중간 단계</strong>를 둔 덕분에, 민감한 토큰은 브라우저 이력에 남지 않는다. CH6에서 이 보안 이점을 더 자세히 다룬다.
-
-## 6. Public vs Confidential Client
-
-OAuth가 클라이언트를 두 유형으로 나누는 이유는 <strong>"Client Secret을 안전하게 보관할 수 있는가"</strong>라는 단순한 질문 때문이다.
-
-### 정의
-
-> Confidential Client — Client Secret을 안전하게 보관할 수 있는 클라이언트. (RFC 6749 §2.1)
-> Public Client — Client Secret을 안전하게 보관할 수 없는 클라이언트.
-
-### 유형별 분류
-
-| 유형 | 분류 | 이유 |
-|----|-----|-----|
-| 웹 서버 앱 (Spring, Django 등) | Confidential | 서버 디스크에 Secret 저장 가능 |
-| Native 앱 (iOS, Android, 데스크톱) | Public | 앱 바이너리를 디컴파일하면 Secret 노출 |
-| SPA (React, Vue 등) | Public | JS 소스가 브라우저에 그대로 노출 |
-| 서버 데몬·CLI | Confidential | 서버 측 설정 파일에 Secret 저장 |
-| IoT·Device | Public (또는 DCR) | 기기마다 고유 Secret 관리 어려움 |
-
-### 왜 Native·SPA는 Public인가
-
-모바일 앱을 생각해 보자. 앱 설치 파일(`.apk`, `.ipa`)에 Client Secret을 박아두면, 누구든 파일을 디컴파일해서 Secret을 추출할 수 있다. SPA도 마찬가지로, JS 번들에 Secret이 들어가면 브라우저 개발자 도구로 바로 보인다.
-
-```mermaid
-flowchart LR
-    subgraph 안전[Confidential - 서버 디스크]
-        S1[Client Secret<br>환경변수·Vault]
-    end
-    subgraph 위험[Public - 배포물 안]
-        S2[Client Secret<br>APK·JS 번들]
-    end
-    S2 -.디컴파일·DevTools.-> X[노출]
-    style S1 fill:#efe
-    style S2 fill:#fee
+```json
+{
+  "authorization_endpoint": "http://localhost:8180/realms/saessak/protocol/openid-connect/auth",
+  "token_endpoint": "…/token",
+  "introspection_endpoint": "…/token/introspect",
+  "revocation_endpoint": "…/revoke",
+  "userinfo_endpoint": "…/userinfo",
+  "jwks_uri": "…/certs"
+}
 ```
 
-이런 환경에서는 Secret 자체를 없애고, 대신 <strong>PKCE(Proof Key for Code Exchange)</strong>라는 대체 메커니즘을 쓴다. PKCE는 CH12에서 상세히 다룬다.
+앞의 두 줄이 방금 본 두 엔드포인트다. 나머지는 쓸 일이 생기는 장에서 하나씩 만난다.
 
-### Confidential vs Public 비교
+| 주소 | 하는 일 | 다루는 장 |
+|---|---|---|
+| 인트로스펙션(introspection) | 토큰이 아직 쓸 만한지 답한다 | [9장](/study/oauth/09-token-lifecycle) |
+| 폐기(revocation) | 토큰을 못 쓰게 만든다 | [9장](/study/oauth/09-token-lifecycle) |
+| 공개 키 목록(JWKS) | 토큰이 진짜인지 확인할 키를 준다 | [12장](/study/oauth/12-jwt) |
+| 사용자 정보(UserInfo) | 로그인한 사람의 정보를 준다 | [14장](/study/oauth/14-discovery-jwks-userinfo) |
+| 설정 문서(Discovery) | 이 주소들을 알려 준다 | [14장](/study/oauth/14-discovery-jwks-userinfo) |
 
-| 구분 | Confidential | Public |
-|----|-----|-----|
-| Client Secret | 있음·안전 보관 | 없거나·있어도 신뢰 안 함 |
-| 대표 Grant | Authorization Code + Secret | Authorization Code + PKCE |
-| /token 호출 인증 | Basic Auth (id:secret) | client_id만, PKCE 검증 |
-| 적합 Flow | Authorization Code, Client Credentials | Authorization Code + PKCE, Device Flow |
-| Refresh Token | 발급 가능 | Rotation과 함께 조건부 발급 |
-
-### Client ID와 Client Secret의 의미
-
-- <strong>Client ID</strong> — 공개되어도 괜찮은 클라이언트 식별자. URL에 노출된다.
-- <strong>Client Secret</strong> — 클라이언트를 <strong>증명</strong>하는 비밀. 유출되면 공격자가 그 클라이언트를 사칭할 수 있다.
-
-Confidential Client에서는 Secret이 사실상 클라이언트의 <strong>비밀번호</strong> 역할을 한다. Public Client에서는 Secret이 의미를 잃으므로, PKCE가 "이 토큰 요청이 조금 전 Authorization 요청을 한 그 클라이언트가 맞다"는 증명 수단이 된다.
-
-### 용어 총정리
-
-```mermaid
-mindmap
-  root((OAuth 용어))
-    역할
-      Resource Owner
-      Client
-      Authorization Server
-      Resource Server
-    엔드포인트
-      /authorize
-      /token
-      /introspect
-      /revoke
-      /userinfo
-    토큰
-      Access Token
-      Refresh Token
-      ID Token OIDC
-      Authorization Code
-    클라이언트 유형
-      Confidential
-      Public
-    식별자
-      Client ID
-      Client Secret
-      redirect_uri
-      Scope
-```
-
-이 용어들이 자리잡히면 다음 챕터의 Authorization Code Flow가 훨씬 수월하게 읽힌다.
+인트로스펙션과 공개 키 목록은 주로 API가 쓰고, 폐기와 사용자 정보는 앱이 쓴다. 사용자 정보와 이 설정 문서는 OAuth가 아니라, 로그인을 위해 그 위에 얹은 OpenID Connect라는 규격에서 나왔다. 설정 문서의 주소에 `openid`라는 글자가 보이는 까닭이다.
 
 ::: tip 핵심 정리
-- OAuth는 4가지 역할을 정의한다. Resource Owner(자원 주인·사용자), Client(접근하려는 앱), Authorization Server(인증·토큰 발급), Resource Server(자원 제공 API 서버).
-- AS는 두 핵심 엔드포인트를 제공한다. `/authorize`는 사용자 브라우저가 호출하는 프론트채널, `/token`은 클라이언트 서버가 호출하는 백채널이다. 보안 특성이 달라 Code와 Token의 전달 경로를 분리한다.
-- Client Secret을 안전하게 보관할 수 있는 웹 서버 앱은 Confidential Client, Native·SPA처럼 Secret이 노출되는 환경은 Public Client다. Public은 PKCE로 Secret을 대체한다.
-- Introspection·Revocation·UserInfo·JWKS·Discovery는 확장 엔드포인트로 각각 별도 RFC로 표준화되어 있으며 CH8·CH11에서 다룬다.
+- 자원 소유자(민지)는 허락하고, 클라이언트(수확일지)는 토큰을 받아 쓴다. 인가 서버는 민지를 확인해 토큰을 내주고, 자원 서버(새싹농장 API)는 토큰을 확인해 자원을 내준다.
+- 클라이언트는 브라우저가 아니라 토큰을 받아 쓰는 앱이다. `client_id`는 앱의 이름일 뿐 비밀이 아니고, 앱의 신원은 클라이언트 시크릿 같은 것으로 증명한다.
+- 인가 엔드포인트는 브라우저가 열고 토큰 엔드포인트는 앱이 직접 부른다. 앞의 길이 프론트채널, 뒤의 길이 백채널이다.
+- 사용자에게 나눠 준 프로그램 속의 시크릿은 비밀이 아니다. 그래서 휴대폰 앱, 브라우저에서만 도는 앱, 명령줄 도구는 공개 클라이언트다.
+- API는 토큰을 만든 인가 서버, 쓸 곳, 만료, 스코프를 확인하고, 그다음에 이 사용자의 자료인지 본다.
 :::
 
 ## 다음 챕터
 
-- 이전 : [OAuth는 무엇을 해결했는가](/study/oauth/04-what-oauth-solves)
-- 다음 : [Authorization Code Flow](/study/oauth/06-authorization-code-flow)
+[6장](/study/oauth/06-authorization-code-flow)에서는 네 역할이 두 엔드포인트를 오가며 토큰을 주고받는 순서를 실제 요청과 응답으로 따라간다.

@@ -31,7 +31,7 @@ RBAC(Role-Based Access Control)은 가장 친숙한 모델이다. 사용자에�
 user → role → permission
 ```
 
-admin·editor·viewer 같은 역할 이름으로 권한을 관리하기 때문에 이해하기 쉽고, 관리자 UI도 단순하다. LDAP 그룹, 리눅스 유저 그룹, 대부분의 엔터프라이즈 시스템이 이 모델을 쓴다. [Keycloak 스터디 CH6. Role·Group과 Composite Role](/study/keycloak/06-role-group)에서 본 realm role/client role도 같은 계보다.
+admin·editor·viewer 같은 역할 이름으로 권한을 관리하기 때문에 이해하기 쉽고, 관리자 UI도 단순하다. LDAP 그룹, 리눅스 유저 그룹, 대부분의 엔터프라이즈 시스템이 이 모델을 쓴다. [Keycloak 스터디 CH8. 역할과 그룹](/study/keycloak/08-roles-groups)에서 본 Realm 역할과 클라이언트 역할도 같은 계보다.
 
 그러나 RBAC은 규모가 커지면 세 가지 문제에 부딪힌다.
 
@@ -90,7 +90,7 @@ Zanzibar는 이 아이디어를 "Access Control Lists as data"라는 슬로건�
 | 대표 구현 | LDAP, Keycloak realm role | AWS IAM Condition, OPA | Zanzibar, SpiceDB, OpenFGA |
 | 약점 | role explosion | 평가 비용, 역조회 | 속성 기반 조건은 보조 필요 |
 
-실무에서는 경계가 흐릿하다. Keycloak은 RBAC을 기본으로 쓰되 [Authorization Services](/study/keycloak/08-authz-uma)에서 ABAC 스타일 정책을 붙일 수 있고, ReBAC 엔진도 caveat/condition 같은 형태로 ABAC 요소를 수용한다. 중요한 건 "중심축이 어디냐"다.
+실무에서는 경계가 흐릿하다. Keycloak은 RBAC을 기본으로 쓰되 [Authorization Services](/study/keycloak/11-authorization-services)에서 ABAC 스타일 정책을 붙일 수 있고, ReBAC 엔진도 caveat/condition 같은 형태로 ABAC 요소를 수용한다. 중요한 건 "중심축이 어디냐"다.
 
 ```mermaid
 flowchart LR

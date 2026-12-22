@@ -1,423 +1,273 @@
 ---
-title: "Authorization Code Flow"
-description: "표준 OAuth 플로우인 Authorization Code 흐름을 단계별로 해부하고 Device Authorization Grant도 소개한다."
-date: 2026-04-17
-tags: [OAuth, AuthorizationCode, DeviceFlow]
+title: "인가 코드 흐름"
+description: "수확일지가 민지의 비밀번호를 모르는 채로 작업 기록을 받아 오기까지, 브라우저와 서버 사이에 오가는 요청을 처음부터 끝까지 따라간다."
+date: 2026-12-22
+tags: [OAuth, 인가코드흐름, 토큰]
 prev: /study/oauth/05-roles-and-terms
-next: /study/oauth/07-other-grant-types
+next: /study/oauth/07-pkce
 ---
 
-# Authorization Code Flow
+# 인가 코드 흐름
 
-::: info 학습 목표
-- Authorization Code Flow의 6단계를 순서와 함께 설명할 수 있다.
-- `response_type`, `state`, `redirect_uri`, `scope` 등 핵심 파라미터의 존재 이유를 안다.
-- 프론트채널과 백채널을 구분하고 왜 두 채널을 분리하는지 이해한다.
-- Device Authorization Grant(RFC 8628)가 언제 쓰이는지 두 기기 시나리오로 설명할 수 있다.
+## 면접 질문
+
+::: details Q1. (기본) 인가 코드 흐름을 처음부터 끝까지 설명해 보라.
+앱이 사용자의 브라우저를 인가 서버로 보내면, 인가 서버가 직접 로그인과 동의를 받는다. 허락이 떨어지면 인가 서버는 브라우저를 앱으로 되돌려 보내면서 주소에 인가 코드를 붙인다. 앱의 서버는 그 코드를 인가 서버에 직접 보내고, 자기가 누구인지 증명한 뒤 액세스 토큰을 받는다. 그다음부터는 토큰을 붙여 API를 부른다.
+
+비밀번호는 브라우저와 인가 서버 사이에만 있었고, 토큰은 서버끼리만 주고받았다는 점까지 말하면 좋다.
 :::
 
-## 1. 왜 코드(code)를 한 번 거치는가
+::: details Q2. (기본) 인가 서버는 왜 토큰을 바로 주지 않고 코드를 먼저 주는가?
+로그인 결과는 브라우저의 주소에 실려 돌아온다. 주소는 방문 기록과 서버의 접속 기록에 남기 때문에, 여기에 토큰을 실으면 그 기록을 본 사람이 바로 API를 부를 수 있다. 코드는 새더라도 수명이 짧고, 한 번만 쓸 수 있고, 그 코드를 받기로 한 앱이라는 증명이 있어야 토큰으로 바뀐다.
+:::
 
-Authorization Code Flow의 이름은 오해를 부른다. "Code"가 Access Token을 뜻하는 것처럼 들리지만, 실제로 Code는 <strong>Token을 받기 위한 1회용 교환 티켓</strong>이다. 이 한 단계가 추가된 이유는 보안 때문이다.
+::: details Q3. (기본) redirect URI를 미리 등록하고 글자 하나까지 비교하는 까닭은?
+코드가 그 주소로 배달되기 때문이다. 주소를 마음대로 바꿀 수 있으면 공격자는 자기 주소를 적은 링크를 사용자에게 보내고, 사용자는 진짜 로그인 화면에서 로그인했는데도 코드는 공격자에게 간다. 앞부분만 맞으면 통과시키는 식으로 느슨하게 비교해도 우회하는 주소를 만들 수 있어서 정확히 같은지 본다.
+:::
 
-### Token을 바로 받으면 생기는 문제
+::: details Q4. (기본) state는 무엇을 막는가?
+공격자가 자기 계정으로 받은 코드를 피해자의 브라우저에 밀어 넣는 공격을 막는다. 앱은 흐름을 시작할 때 짐작할 수 없는 값을 만들어 그 브라우저의 세션에 적어 두고, 돌아온 `state`가 같은지 비교한다. 다르면 이 브라우저가 시작한 흐름이 아니므로 버린다.
+:::
 
-만약 AS가 `/authorize` 응답으로 Access Token을 바로 돌려준다고 하자(이게 바로 곧 나올 Implicit Flow다).
+::: details Q5. (응용) 인가 요청의 오류 가운데는 앱으로 돌려보내지 않고 인가 서버 화면에서 멈추는 것이 있다. 왜 그런가?
+`client_id`나 `redirect_uri`가 틀렸을 때다. 등록되지 않은 주소로 오류를 돌려보내면, 공격자가 적어 넣은 주소로 사용자를 데려다주는 셈이 된다. 돌려보내도 되는 주소인지 확인되지 않았으므로 그 자리에서 멈추고 사용자에게 알린다. 나머지 오류는 앱이 처리할 수 있게 `error` 파라미터를 붙여 돌려보낸다.
+:::
 
-```
-302 Found
-Location: https://app.example.com/callback#access_token=abc123&...
-```
+::: details Q6. (응용) 토큰 요청에서 invalid_grant가 가끔 난다. 무엇을 의심하는가?
+먼저 같은 코드를 두 번 보내는지 본다. 콜백 화면을 새로고침하거나 재시도 로직이 토큰 요청을 되풀이하면 두 번째는 반드시 실패한다. 다음으로 코드의 수명이 지났는지, 인가 요청과 토큰 요청의 `redirect_uri`가 글자까지 같은지, 앱 서버가 여러 대일 때 `code_verifier`를 다른 서버에서 찾고 있지는 않은지 확인한다.
 
-이 응답의 문제는 다음과 같다.
+코드를 두 번 쓰면 이미 받은 토큰까지 폐기될 수 있어서, 로그인하자마자 풀리는 증상으로 나타나기도 한다.
+:::
 
-- 토큰이 <strong>브라우저 URL</strong>에 찍힌다. 히스토리, Referer 헤더, 브라우저 로그로 흐를 수 있다.
-- 프록시·CDN·네트워크 감시 장비가 URL을 기록한다.
-- 사용자가 URL을 실수로 공유하면 토큰 그대로 유출된다.
-- 프래그먼트(`#`)로 회피해도 JS가 `window.location`을 읽을 수 있다.
+::: info 학습 목표
+- 인가 코드 흐름의 단계를 그림 없이 순서대로 설명할 수 있다.
+- 실제 요청과 응답을 보고 지금 어느 단계인지 짚을 수 있다.
+- 인가 요청의 값들이 저마다 무엇을 막는지 설명할 수 있다.
+- 실패한 응답을 보고 인가 요청과 토큰 요청 가운데 어느 쪽의 문제인지 구분할 수 있다.
+:::
 
-### Code 교환이 주는 이점
+::: tip 시작하기 전에
+[5장](/study/oauth/05-roles-and-terms)에서 클라이언트, 인가 서버, 자원 서버의 역할과 프론트채널, 백채널을 먼저 읽는다.
+:::
 
-Authorization Code Flow는 이 문제를 <strong>두 단계로 분리</strong>해 해결한다.
+민지가 수확일지에서 "새싹농장 연결"을 누른다. 새싹농장의 로그인 화면이 뜨고, 비밀번호를 넣고, 작업 기록을 보여 줘도 되느냐는 물음에 "예"를 누른다. 화면은 다시 수확일지로 돌아오고, 이번 달 작업 기록이 이미 채워져 있다.
 
-```mermaid
-flowchart LR
-    AS[Authorization<br>Server] -->|프론트채널| Q[code=xxx<br>1회용·단기간]
-    Q --> U[브라우저 URL에 남음]
-    U -->|Code 제시| CL[클라이언트 서버]
-    CL -->|백채널 /token| AS
-    AS -->|Access Token<br>Refresh Token| CL
-    style Q fill:#ffe
-    style U fill:#fee
-    style CL fill:#efe
-```
+수확일지는 민지의 비밀번호를 한 번도 보지 못했다. 그런데도 민지의 기록을 가져왔다. 이 몇 초 사이에 오간 요청을 하나씩 펼쳐 보면 OAuth가 어떻게 그 일을 해내는지 보인다.
 
-브라우저에는 단기간·1회용 Code만 남는다. 실제 토큰은 <strong>클라이언트 서버와 AS 사이의 HTTPS 백채널</strong>로만 전달된다. Code가 URL에서 유출돼도 이미 교환되어 무효화됐거나, 공격자가 Client Secret을 가지지 못하면 토큰으로 바꿀 수 없다.
+## 1. 왜 코드를 거치나
 
-### Code의 제약
+인가 서버는 민지가 허락했다는 사실을 수확일지에 알려야 한다. 그런데 로그인은 민지의 브라우저에서 일어났다. 인가 서버와 이어져 있는 것은 그 브라우저뿐이고, 수확일지의 서버와는 아직 아무 연결이 없다. 그래서 인가 서버는 브라우저에게 "이 주소로 가라"고 말하면서, 전할 값을 그 주소 뒤에 붙인다.
 
-Code를 안전하게 만들기 위한 몇 가지 제약이 있다.
+가장 단순한 방법은 주소에 액세스 토큰을 바로 붙이는 것이다. 문제는 주소가 여러 곳에 남는다는 데 있다. 브라우저의 방문 기록에 남고, 수확일지 앞에 놓인 웹 서버와 프록시의 접속 기록에도 요청 주소가 통째로 적힌다. 그 페이지에 붙은 광고나 분석 스크립트도 지금 주소를 읽을 수 있다. 액세스 토큰은 가진 사람이 누구든 쓸 수 있는 값이라, 이 가운데 한 곳만 새도 민지의 작업 기록이 열린다.
 
-| 제약 | 이유 |
-|----|-----|
-| 단기간 만료 (10분 이하 권장) | 유출돼도 짧은 시간만 유효 |
-| 1회만 사용 가능 | 두 번째 교환 시도는 AS가 전체 토큰을 무효화 |
-| redirect_uri 정확 일치 | 공격자가 임의 URI로 Code 탈취 방지 |
-| client_id 결합 | 발급받은 클라이언트만 교환 가능 |
+그래서 주소에는 토큰 대신 **인가 코드**(authorization code)를 붙인다. 인가 코드는 영화관의 예매 번호와 비슷하다. 번호를 안다고 입장할 수 있는 것은 아니고, 창구에서 예매한 사람임을 확인해야 표로 바꿔 준다. 여기서 표가 액세스 토큰이고, 창구가 인가 서버다.
 
-이 제약 조합이 "Code는 새어도 비교적 안전하다"는 특성을 만든다.
+![주소에 토큰을 실을 때와 코드를 실을 때, 주소를 엿본 사람이 할 수 있는 일의 차이](/images/study-oauth/06-why-code-light.png)
+![주소에 토큰을 실을 때와 코드를 실을 때, 주소를 엿본 사람이 할 수 있는 일의 차이](/images/study-oauth/06-why-code-dark.png)
 
-## 2. 6단계 시퀀스
+주소가 새는 곳은 양쪽이 같다. 달라지는 것은 새어 나간 값의 쓸모다. 코드는 한 번 쓰면 끝나고 수명도 짧다. 규격은 [길어도 10분](https://www.rfc-editor.org/rfc/rfc6749.html#section-4.1.2)을 권하고, 이 글의 실습에 쓰는 Keycloak은 60초로 잡아 두었다. 게다가 코드만 들고 가서는 토큰을 받지 못한다. 인가 서버는 코드를 요청한 쪽과 찾으러 온 쪽이 같은지 한 번 더 확인한다. 수확일지처럼 서버가 있는 앱은 서버에 숨겨 둔 시크릿을 함께 낸다. 시크릿을 둘 곳이 없는 휴대폰 앱에는 다른 방법이 필요한데, 그 이야기는 [7장](/study/oauth/07-pkce)에서 한다. 이 교환은 수확일지의 서버가 인가 서버에 직접 요청하므로, 토큰은 브라우저의 주소에 한 번도 나타나지 않는다.
 
-Authorization Code Flow는 총 6단계로 구성된다. 사용자 브라우저, 클라이언트 서버, AS, RS 네 주체가 등장한다.
+토큰을 정말로 주소에 실어 보내던 흐름도 있었다. 그 흐름이 왜 생겼고 왜 사라졌는지는 [10장](/study/oauth/10-oauth21)에서 본다.
 
-### 전체 시퀀스
+## 2. 처음부터 끝까지
 
-```mermaid
-sequenceDiagram
-    participant U as 사용자 브라우저
-    participant C as 클라이언트 서버
-    participant AS as Authorization Server
-    participant RS as Resource Server
-    Note over U,C: 1. 사용자가 로그인 버튼 클릭
-    U->>C: GET /login
-    C-->>U: 302 redirect to AS /authorize
-    Note over U,AS: 2. 프론트채널 - 인증·동의
-    U->>AS: GET /authorize?response_type=code&...
-    AS-->>U: 로그인 폼
-    U->>AS: 자격 증명 제출
-    AS-->>U: Consent 화면
-    U->>AS: 승인
-    Note over AS,U: 3. Code 발급
-    AS-->>U: 302 redirect_uri?code=xxx&state=yyy
-    U->>C: GET /callback?code=xxx&state=yyy
-    Note over C,AS: 4. 백채널 - Code를 Token으로 교환
-    C->>C: state 검증
-    C->>AS: POST /token (code, client_secret)
-    AS-->>C: {access_token, refresh_token, expires_in}
-    Note over C,RS: 5. 자원 요청
-    C->>RS: GET /api/me<br>Authorization: Bearer abc...
-    RS->>RS: 토큰 검증
-    RS-->>C: 200 OK (user data)
-    Note over C,U: 6. 응답
-    C-->>U: 로그인 완료 페이지
-```
+민지가 단추를 누른 순간부터 작업 기록이 나타날 때까지를 차례로 따라가 보자. 괄호 안의 번호는 아래 그림의 번호와 같다.
 
-### 각 단계 설명
+민지가 수확일지에서 "새싹농장 연결"을 누른다(1). 수확일지의 서버는 민지의 브라우저를 새싹농장의 인가 서버로 보낸다(2). 이때 만들어 준 주소에는 "나는 수확일지이고, 작업 기록을 보고 싶고, 끝나면 이 주소로 돌려보내 달라"는 뜻이 담겨 있다. 브라우저는 그 주소를 그대로 연다(3).
 
-1. <strong>사용자가 로그인 시작</strong> — "Google로 로그인" 버튼 등을 클릭. 클라이언트 서버가 사용자를 AS `/authorize`로 리다이렉트한다.
-2. <strong>사용자가 AS에서 인증·동의</strong> — AS 도메인에서 사용자가 직접 로그인하고 Consent 화면을 승인한다. 이 구간은 클라이언트 서버가 관여하지 않는다.
-3. <strong>Code 발급과 리다이렉트</strong> — AS가 사전 등록된 `redirect_uri`로 브라우저를 302 리다이렉트하면서 쿼리에 `code`를 싣는다.
-4. <strong>Code를 Token으로 교환(백채널)</strong> — 클라이언트 서버가 AS `/token`에 POST하여 Code와 Client Secret을 제시하고 Access Token을 받는다.
-5. <strong>자원 요청</strong> — 받은 Access Token을 `Authorization: Bearer` 헤더에 실어 RS를 호출한다.
-6. <strong>사용자에게 응답</strong> — 클라이언트는 자원 데이터를 바탕으로 UI를 구성해 사용자에게 보여준다.
+이제 화면은 새싹농장의 것이다. 인가 서버는 민지에게 로그인을 받고, 수확일지가 무엇을 보려고 하는지 알려 주며 허락을 구한다(4). 수확일지는 이 화면에 끼어들 수 없으므로 민지가 넣은 비밀번호도 알 수 없다.
 
-### 실제 HTTP 예제
+민지가 허락하면 인가 서버는 코드를 만들고, 아까 적혀 있던 주소로 브라우저를 돌려보낸다(5). 브라우저는 코드를 들고 수확일지의 주소를 연다(6). 브라우저가 할 일은 여기까지다.
 
-1단계 — 클라이언트가 사용자를 리다이렉트.
+코드를 받은 수확일지의 서버는 인가 서버에 직접 요청을 보내 토큰으로 바꿔 달라고 한다(7). 자기가 수확일지라는 증거도 함께 낸다. 인가 서버는 코드가 진짜인지, 이 코드를 받아 갈 앱이 맞는지 확인하고 액세스 토큰을 내준다(8). 그 뒤로 수확일지는 작업 기록이 필요할 때마다 토큰을 붙여 새싹농장 API를 부른다(9, 10).
+
+![브라우저, 수확일지, 인가 서버, 새싹농장 API 사이에서 코드와 토큰이 오가는 순서](/images/study-oauth/06-code-flow-light.png)
+![브라우저, 수확일지, 인가 서버, 새싹농장 API 사이에서 코드와 토큰이 오가는 순서](/images/study-oauth/06-code-flow-dark.png)
+
+그림에서 민감한 값이 지나간 자리를 짚어 보면 이 흐름의 짜임새가 드러난다. 비밀번호는 4번에서 브라우저와 인가 서버 사이에만 있었다. 토큰은 8번에서 서버끼리 주고받았다. 브라우저를 지나간 것은 5번과 6번의 코드뿐이다. 코드 옆에 적힌 `state`는 흐름을 시작한 브라우저와 돌아온 브라우저가 같은지 확인하는 값으로, 4절에서 본다.
+
+## 3. 실제로 오간 HTTP
+
+같은 흐름을 [실습 환경](/study/oauth/appendix-lab)에서 돌려 얻은 요청과 응답이다. 인가 서버는 `localhost:8180`, 수확일지는 `localhost:8091`에 있다. 이야기에 필요한 줄만 남겼고, 긴 주소와 본문은 파라미터마다 줄을 나눴다.
+
+### 브라우저를 인가 서버로 보낸다
+
+2번에서 수확일지의 서버가 브라우저에게 준 응답이다. 302는 `Location`에 적힌 주소로 다시 가라는 뜻이다.
 
 ```http
 HTTP/1.1 302 Found
-Location: https://auth.example.com/authorize?
-    response_type=code
-    &client_id=abc123
-    &redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
-    &scope=openid%20profile%20email
-    &state=n-0S6_WzA2Mj
+Location: http://localhost:8180/realms/saessak/protocol/openid-connect/auth
+  ?response_type=code
+  &client_id=harvest-diary
+  &redirect_uri=http%3A%2F%2Flocalhost%3A8091%2Fcallback
+  &scope=worklog.read
+  &state=YkQkUg07ISnpi72Yjkf67Q
+  &code_challenge=KOQUfhkCcx3EBjB2BY4W9lvNdtoiTJez6_1IQAUEfhc
+  &code_challenge_method=S256
 ```
 
-3단계 — AS가 사용자를 redirect_uri로 복귀.
+`response_type=code`는 토큰이 아니라 코드를 달라는 뜻이다. `client_id`는 새싹농장이 수확일지를 등록할 때 붙여 준 이름이고, `scope`는 보고 싶은 것의 범위다. 나머지 값은 4절에서 하나씩 본다.
+
+요청이 도착하는 `/auth`가 5장에서 본 인가 엔드포인트다.
+
+### 코드를 들고 돌아온다
+
+민지가 로그인하고 허락하자 인가 서버가 브라우저를 되돌려 보냈다. 5번의 응답이다.
 
 ```http
 HTTP/1.1 302 Found
-Location: https://app.example.com/callback?
-    code=SplxlOBeZQQYbYS6WxSbIA
-    &state=n-0S6_WzA2Mj
+Location: http://localhost:8091/callback
+  ?code=df08f8cc-c246-45d7-84e2-f5f8e00171ee.4Vks0eQT…
+  &state=YkQkUg07ISnpi72Yjkf67Q
+  &iss=http%3A%2F%2Flocalhost%3A8180%2Frealms%2Fsaessak
 ```
 
-4단계 — 클라이언트 서버의 Token 교환 요청.
+`state`는 보냈던 값 그대로 돌아왔다. `iss`에는 이 응답을 보낸 인가 서버가 적혀 있다. 앱이 인가 서버를 여럿 쓸 때 어느 쪽의 응답인지 가리는 값으로, [15장](/study/oauth/15-attacks)에서 쓰임을 본다.
+
+### 코드를 토큰으로 바꾼다
+
+이제 수확일지의 서버가 인가 서버에 직접 요청한다. 7번이다.
 
 ```http
-POST /token HTTP/1.1
-Host: auth.example.com
+POST /realms/saessak/protocol/openid-connect/token HTTP/1.1
+Host: localhost:8180
+Authorization: Basic aGFydmVzdC1kaWFyeTpoYXJ2ZXN0LWRpYXJ5LXNlY3JldA==
 Content-Type: application/x-www-form-urlencoded
-Authorization: Basic YWJjMTIzOnNlY3JldA==
 
 grant_type=authorization_code
-&code=SplxlOBeZQQYbYS6WxSbIA
-&redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
+&code=df08f8cc-c246-45d7-84e2-f5f8e00171ee.4Vks0eQT…
+&redirect_uri=http%3A%2F%2Flocalhost%3A8091%2Fcallback
+&code_verifier=J25etmWF-jsRYwug4NDUPchgEDYB-dDXbdzsHuC8yek
 ```
 
-Token 응답.
+`grant_type`은 무엇을 내고 토큰을 받으려는지 적는 칸이다. 지금은 인가 코드를 냈다. 다른 것을 내고 토큰을 받는 흐름도 있어서, [8장](/study/oauth/08-client-credentials-device-flow)부터는 이 칸에 다른 값이 들어간다. 흐름마다 이 값이 다르다 보니 흐름의 종류를 그랜트 유형(grant type)이라고 부르는 문서도 많다.
 
-```json
+`Authorization` 헤더가 클라이언트 인증이다. `Basic` 뒤의 글자는 `harvest-diary:harvest-diary-secret`을 Base64로 적은 것이라, 누구나 되돌려 읽을 수 있다. 그래서 이 요청은 반드시 HTTPS로 보내야 한다. 실습에서만 편의상 HTTP를 쓴다.
+
+인가 서버가 확인을 마치고 토큰을 준다.
+
+```http
+HTTP/1.1 200 OK
+Cache-Control: no-store
+Content-Type: application/json
+
 {
-  "access_token": "2YotnFZFEjr1zCsicMWpAA",
+  "access_token": "eyJhbGciOiJSUzI1NiIs…",
   "token_type": "Bearer",
-  "expires_in": 3600,
-  "refresh_token": "tGzv3JOkF0XG5Qx2TlKWIA",
-  "scope": "openid profile email"
+  "expires_in": 300,
+  "refresh_token": "eyJhbGciOiJIUzUxMiIs…",
+  "refresh_expires_in": 1800,
+  "scope": "profile worklog.read"
 }
 ```
 
-5단계 — RS 호출.
+`expires_in`은 액세스 토큰을 쓸 수 있는 시간을 초로 적은 값이라, 이 토큰은 5분 뒤에 만료된다. `refresh_token`은 만료된 뒤에 새 토큰을 받을 때 내는 값이다. `refresh_expires_in`처럼 규격에 없는 항목은 인가 서버가 덧붙인 것이므로, 앱이 이런 값에 기대면 다른 인가 서버로 옮길 때 곤란해진다.
+
+`scope`에는 요청하지 않은 `profile`이 끼어 있다. 새싹농장이 수확일지를 등록할 때 기본으로 붙여 둔 스코프다. 반대로 요청한 것보다 적게 받을 수도 있다. 무엇을 허락받았는지는 요청이 아니라 응답의 `scope`를 보고 판단해야 한다.
+
+### API를 부른다
+
+토큰을 받은 뒤로는 평범한 API 호출이다. 아래는 모양을 보이려고 적은 예시 값이다.
 
 ```http
-GET /api/me HTTP/1.1
-Host: api.example.com
-Authorization: Bearer 2YotnFZFEjr1zCsicMWpAA
+GET /worklogs?month=2026-12 HTTP/1.1
+Host: api.saessak.example
+Authorization: Bearer eyJhbGciOiJSUzI1NiIs…
 ```
 
-## 3. 핵심 파라미터
+API는 토큰이 진짜인지, 아직 살아 있는지, 자기에게 쓰라고 나온 것인지, `worklog.read`가 들어 있는지를 확인한 다음 토큰의 주인인 민지의 기록을 내준다. 그러나 지금 토큰을 내민 쪽이 정말 수확일지인지는 묻지 않는다. `Bearer`는 "가진 사람"이라는 뜻이고, 말 그대로 가진 사람이면 통한다. 토큰이 새면 곤란한 까닭이 여기에 있다. API가 확인할 것은 [9장](/study/oauth/09-token-lifecycle)에서 하나씩 본다.
 
-Authorization Code Flow 요청에 등장하는 파라미터 하나하나가 보안 장치다. 각 파라미터가 왜 필요한지 이해하는 것이 이 플로우를 제대로 이해하는 것이다.
+## 4. 인가 요청의 값이 막아 주는 것
 
-### response_type=code
+인가 요청에 붙은 값들은 저마다 막는 사고가 있다. 값 하나를 빼먹거나 느슨하게 확인하면 어떤 일이 생기는지 보면 왜 있는지가 분명해진다.
 
-AS에게 "Authorization Code를 달라"고 요청하는 플래그. 가능한 값은 다음과 같다.
+### redirect_uri: 코드를 받을 주소
 
-| 값 | 플로우 |
-|---|-----|
-| `code` | Authorization Code Flow (권장) |
-| `token` | Implicit Flow (deprecated) |
-| `id_token` | OIDC Implicit |
-| `code id_token` | OIDC Hybrid Flow |
+코드는 `redirect_uri`에 적힌 주소로 배달된다. 이 값이 주소창에 그대로 보이니 누구나 바꿔 적을 수 있다. 공격자가 자기 주소를 적은 링크를 민지에게 보냈다고 하자. 민지가 누르면 진짜 새싹농장의 로그인 화면이 뜨고, 이상한 점을 느끼지 못한 민지는 로그인한다. 그리고 코드는 공격자의 서버로 간다.
 
-OAuth 2.1에서는 `code`만 실질적으로 허용된다.
+그래서 새싹농장은 수확일지를 등록할 때 돌려보낼 주소를 미리 받아 두고, 요청에 적힌 값이 등록한 주소와 글자까지 같은지 비교한다. 앞부분만 같으면 통과시키거나 별표로 열어 두면 `https://diary.example.attacker.example`처럼 비슷하게 생긴 주소로 빠져나갈 틈이 생긴다.
 
-### client_id
+토큰 요청에도 같은 `redirect_uri`를 다시 적는다. 인가 서버는 코드를 내줄 때의 주소와 견줘, 다른 주소로 새어 나간 코드를 누가 들고 온 것은 아닌지 확인한다. 지금은 아래의 `code_challenge`가 같은 일을 더 확실하게 해 주므로, 다음 판인 OAuth 2.1 초안은 토큰 요청에서 이 값을 뺐다.
 
-AS에 등록된 클라이언트 식별자. 공개되어도 무방하다. URL에 노출된다.
+### state: 시작한 브라우저와 돌아온 브라우저
 
-### redirect_uri
+이번에는 공격자가 자기 새싹농장 계정으로 흐름을 시작하고, 코드가 붙은 돌아오는 주소를 받아 놓은 채 멈춘다. 그 주소를 민지에게 보내 누르게 하면 어떻게 될까? 민지의 브라우저가 공격자의 코드를 들고 수확일지를 연다. 수확일지는 민지의 수확일지 계정에 공격자의 새싹농장 계정을 연결해 버린다. 그 뒤로 민지가 수확일지에서 보는 작업 기록은 남의 것이다. 앱이 새싹농장에 기록을 올리기도 한다면, 민지가 적은 내용은 공격자의 계정에 쌓인다.
 
-Code를 받을 클라이언트의 URL. <strong>AS에 사전 등록된 URI와 정확히 일치</strong>해야 한다. 이 검증은 "공격자가 임의로 redirect_uri를 바꿔서 Code를 자기 도메인으로 빼돌리는" 공격을 막는다.
+막으려면 이 브라우저가 정말 흐름을 시작했는지 확인하면 된다. 수확일지는 흐름을 시작할 때 아무도 짐작할 수 없는 값을 하나 만들어 그 브라우저의 세션에 적어 두고, 같은 값을 `state`로 보낸다. 돌아온 `state`가 세션에 적힌 값과 다르면 거기서 멈춘다. 민지의 브라우저는 흐름을 시작한 적이 없으니 비교할 값이 없고, 공격은 실패한다.
 
-```mermaid
-flowchart TD
-    A[AS 등록 URI<br>https://app.example.com/callback] --> C["/authorize 요청<br>redirect_uri 파라미터"]
-    C -->|일치| OK[허용·Code 발급]
-    C -->|불일치| FAIL[400 error - invalid_redirect_uri]
-    style OK fill:#efe
-    style FAIL fill:#fee
-```
+### code_challenge: 코드를 맡긴 앱과 찾으러 온 앱
 
-유효성 검증 규칙.
+`code_challenge`는 코드를 훔쳐도 쓸 수 없게 하는 장치다. 인가 요청에 자물쇠를 걸어 두고 토큰 요청에서 열쇠를 내미는 식이라, 중간에서 코드만 가로챈 사람은 열지 못한다. 토큰 요청에 있던 `code_verifier`가 그 열쇠다. PKCE라고 부르는 이 장치는 [7장](/study/oauth/07-pkce)에서 따로 다룬다.
 
-- <strong>정확 일치(exact match)</strong>가 권장된다. 부분 일치·와일드카드는 공격 벡터가 된다.
-- 여러 URI를 등록할 수 있지만 요청 시에는 그중 하나와 정확히 같아야 한다.
-- `localhost`는 개발용으로 특별 허용되는 경우가 많다.
+세 값이 막는 자리를 나란히 놓으면 다음과 같다.
 
-### scope
+| 값 | 확인하는 쪽 | 빠지면 생기는 일 |
+|---|---|---|
+| `redirect_uri` | 인가 서버 | 코드가 공격자의 주소로 간다 |
+| `state` | 앱 | 공격자의 계정이 내 계정에 연결된다 |
+| `code_challenge` | 인가 서버 | 가로챈 코드로 토큰을 받아 간다 |
 
-요청할 권한의 범위. 공백으로 구분된 문자열. AS는 사용자에게 Consent 화면으로 표시하고 승인받은 Scope만 토큰에 포함시킨다.
+이 값을 앱 개발자가 손으로 만들 일은 거의 없다. Spring Security 같은 라이브러리가 만들고 비교까지 한다. 다만 직접 만든 로그인 코드나 오래된 예제에는 `state`를 고정된 글자로 적어 두거나 비교를 빼먹은 것이 많다. 그런 코드를 만났을 때 무엇이 위험한지 알아보려면 이 표를 떠올리면 된다.
 
-```
-scope=openid profile email drive.readonly
-```
+## 5. 토큰을 받은 다음
 
-### state — CSRF 방어 필수
+토큰을 받았다고 일이 끝나지는 않는다. 수확일지에는 민지 말고도 사용자가 많으므로, 어느 토큰이 누구의 것인지 함께 저장해야 한다. 이 저장은 서버에서 한다. 브라우저에는 평소처럼 세션 쿠키만 주고, 토큰은 보내지 않는다.
 
-`state`는 클라이언트가 생성한 <strong>랜덤 값</strong>이다. AS는 이 값을 그대로 redirect_uri에 돌려준다. 클라이언트는 받은 `state`가 자신이 보낸 값인지 확인한다.
+5분 뒤 액세스 토큰이 만료되면 민지를 다시 로그인 화면으로 보내야 할까? 그럴 필요는 없다. 함께 받은 리프레시 토큰을 인가 서버에 내면 새 액세스 토큰을 준다. 이 과정과 토큰의 수명을 정하는 법은 [9장](/study/oauth/09-token-lifecycle)에서 다룬다.
 
-```mermaid
-sequenceDiagram
-    participant C as 클라이언트
-    participant S as 세션
-    participant AS as AS
-    C->>S: state = randomUUID()
-    C->>AS: /authorize?state=abc-123
-    AS-->>C: /callback?state=abc-123 &code=xxx
-    C->>S: state 일치 확인
-    alt 일치
-        C->>AS: /token 교환
-    else 불일치
-        C-->>C: 공격 의심 → 400
-    end
-```
+토큰을 받은 앱이 하기 쉬운 실수가 둘 있다. 하나는 액세스 토큰을 풀어서 안에 적힌 값을 쓰는 것이다. 실습의 토큰은 JWT라서 풀어 보면 사용자 이름까지 읽힌다. 그러나 액세스 토큰은 API가 읽으라고 만든 것이고, 앱에게 약속된 형식이 아니다. 인가 서버가 형식을 바꾸면 앱은 하루아침에 멈춘다.
 
-이 검증이 없으면 <strong>CSRF 공격</strong>이 가능하다. 공격자가 자신의 Code를 피해자 브라우저로 리다이렉트시켜서, 피해자가 공격자 계정으로 로그인하게 만드는 시나리오다.
+다른 하나는 토큰을 받았으니 로그인이 됐다고 여기는 것이다. 지금까지 수확일지가 확인한 것은 "작업 기록을 봐도 된다"는 허락뿐이다. 이 사람이 누구인지는 아무도 알려 주지 않았다. 그 답을 주는 것이 OpenID Connect이고, [11장](/study/oauth/11-why-oidc)에서 이어진다.
 
-`state`는 다음 용도를 겸할 수도 있다.
+## 6. 잘못됐을 때의 응답
 
-- CSRF 방어 (필수)
-- 원래 요청 경로 복원 (예: 사용자가 보려던 페이지 URL)
-- 멀티스텝 폼 상태 전달
+오류는 두 갈래로 온다. 인가 요청이 잘못되면 브라우저를 거쳐 오고, 토큰 요청이 잘못되면 서버가 바로 받는다. 어느 쪽인지 알면 볼 곳이 절반으로 준다.
 
-### code_challenge / code_challenge_method — PKCE
+### 브라우저를 거쳐 오는 오류
 
-PKCE(Proof Key for Code Exchange)는 Public Client가 Client Secret 없이도 "이 토큰 요청이 그 Authorization 요청과 같은 클라이언트에서 왔다"를 증명하는 메커니즘이다.
-
-```
-code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM
-code_challenge_method=S256
-```
-
-PKCE는 CH12에서 자세히 다룬다. 여기서는 Public Client에 필수이며, OAuth 2.1에서는 Confidential Client도 포함해 <strong>모든 클라이언트에 필수화</strong>된다는 점만 기억한다.
-
-### nonce — OIDC
-
-OIDC에서 `id_token` 응답을 받을 때 리플레이 공격을 방지한다. CH10에서 다룬다.
-
-## 4. Front-channel vs Back-channel
-
-플로우 중간에 프론트채널과 백채널이 번갈아 나온다. 각각의 보안 특성이 다른 점을 이해해야 한다.
-
-### 프론트채널
-
-```mermaid
-flowchart LR
-    U[사용자 브라우저] -->|GET /authorize| AS[AS]
-    AS -->|302 redirect| U
-    U -->|/callback?code=xxx| CL[클라이언트]
-```
-
-- HTTP 리다이렉트 체인으로 구성된다.
-- 사용자가 직접 볼 수 있고, URL 바에 모두 찍힌다.
-- 브라우저 히스토리·Referer 헤더·프록시 로그에 남을 수 있다.
-- <strong>통과시키면 안 되는 정보</strong>: Access Token, Refresh Token, Client Secret.
-- <strong>통과시켜도 되는 정보</strong>: Authorization Code(1회용·단기간), state, scope.
-
-### 백채널
-
-```mermaid
-flowchart LR
-    CL[클라이언트 서버] -->|POST /token<br>HTTPS| AS[AS]
-    AS -->|200 OK<br>tokens JSON| CL
-```
-
-- 서버 간 HTTPS 직통 호출.
-- URL에 민감 정보가 노출되지 않는다(요청 바디에 들어감).
-- Client Secret으로 클라이언트 인증이 가능하다.
-- 브라우저 이력에 남지 않는다.
-- <strong>여기로 Access Token·Refresh Token을 주고받는다.</strong>
-
-### 채널 분리의 보안 이점
-
-| 시나리오 | 프론트채널 노출 | 실제 피해 |
-|-------|-------------|--------|
-| 브라우저 히스토리에 Code가 남음 | 유출됨 | 1회 사용됐으면 무효·Client Secret 없으면 교환 불가 |
-| Access Token이 URL에 있었다면 | 유출됨 | 공격자가 그대로 API 호출 가능 |
-| Refresh Token이 URL에 있었다면 | 유출됨 | 장기간 API 호출 가능 |
-
-Authorization Code Flow의 설계 의도가 이 표에 요약된다. <strong>유출돼도 피해가 작은 것만 프론트채널로 보내고, 피해가 큰 것은 백채널로만 보낸다.</strong>
-
-### Public Client는 Client Secret이 없는데?
-
-Native·SPA는 Client Secret이 없기 때문에 "이 토큰 요청이 정말 그 클라이언트에서 왔다"를 증명할 수단이 없다. 이 공백을 <strong>PKCE</strong>가 메운다. `/authorize` 요청에 `code_challenge`를 포함하고, `/token` 요청에 `code_verifier`를 포함한다. AS는 challenge와 verifier의 해시 관계를 검증한다. 이 메커니즘 덕분에 Public Client도 Authorization Code Flow를 안전하게 쓸 수 있다.
-
-## 5. Device Authorization Grant (RFC 8628)
-
-TV·셋톱박스·CLI·IoT 기기에는 <strong>키보드가 없거나 브라우저를 띄우기 어렵다</strong>. 이런 환경에서 사용자를 AS로 리다이렉트하는 전통적 플로우는 작동하지 않는다. Device Authorization Grant는 이 문제를 "두 기기를 쓰자"로 해결한다.
-
-### 두 기기 시나리오
-
-```mermaid
-sequenceDiagram
-    participant D as 디바이스<br>(TV·CLI)
-    participant AS as Authorization Server
-    participant P as 사용자 휴대폰
-    D->>AS: POST /device_authorization<br>(client_id, scope)
-    AS-->>D: device_code, user_code<br>verification_uri
-    D->>D: 화면에 user_code 표시
-    Note over P: 사용자는 폰으로 URL 방문
-    P->>AS: GET verification_uri
-    AS-->>P: 로그인·동의 화면
-    P->>AS: user_code 입력, 승인
-    loop 폴링 (5초 간격)
-        D->>AS: POST /token<br>grant_type=device_code
-        alt 아직 승인 전
-            AS-->>D: authorization_pending
-        else 승인 완료
-            AS-->>D: access_token + refresh_token
-        end
-    end
-```
-
-### 핵심 아이디어
-
-디바이스는 AS에게 "코드 두 개를 달라"고 요청한다.
-
-- `device_code` — 디바이스만 아는 긴 값. 토큰 교환에 사용.
-- `user_code` — 사람이 타이핑할 수 있는 짧은 값 (예: `WDJB-MJHT`).
-
-디바이스는 화면에 `user_code`와 `verification_uri`를 표시한다. 사용자는 본인 휴대폰으로 그 URL에 방문해 `user_code`를 입력하고 동의한다. 그 사이 디바이스는 `/token`을 주기적으로 폴링하다가 승인이 완료되면 토큰을 받는다.
-
-### 실제 응답 예시
-
-`/device_authorization` 응답.
-
-```json
-{
-  "device_code": "GmRhmhcxhwAzkoEqiMEg_DnyEysNkuNhszIySk9eS",
-  "user_code": "WDJB-MJHT",
-  "verification_uri": "https://example.com/device",
-  "verification_uri_complete": "https://example.com/device?user_code=WDJB-MJHT",
-  "expires_in": 1800,
-  "interval": 5
-}
-```
-
-디바이스는 `interval`만큼 기다린 뒤 `/token`을 폴링한다.
+민지가 동의 화면에서 "아니오"를 누르면 코드 대신 `error`가 붙어 돌아온다.
 
 ```http
-POST /token HTTP/1.1
-Host: auth.example.com
-Content-Type: application/x-www-form-urlencoded
-
-grant_type=urn:ietf:params:oauth:grant-type:device_code
-&device_code=GmRhmhcxhwAzkoEqiMEg_DnyEysNkuNhszIySk9eS
-&client_id=abc123
+HTTP/1.1 302 Found
+Location: http://localhost:8091/callback
+  ?error=access_denied
+  &state=YkQkUg07ISnpi72Yjkf67Q
+  &iss=http%3A%2F%2Flocalhost%3A8180%2Frealms%2Fsaessak
 ```
 
-### 활용 예
+사용자가 거절한 것은 고장이 아니다. 앱은 오류 화면을 띄우는 대신 연결하지 않은 상태로 돌아가면 된다. 허락되지 않은 스코프를 요청했을 때도 같은 모양으로 `error=invalid_scope`가 온다. 수확일지가 밭 정보를 고치는 `fields.write`를 요청하면 이 응답을 받는다.
 
-- Apple TV·Android TV에서 Netflix·YouTube 로그인
-- AWS CLI, GitHub CLI의 `gh auth login`
-- IoT 기기 초기 설정 (스마트 스피커 등)
-- 개발자 도구 (kubectl, gcloud)
+그런데 돌아오지 않는 오류가 있다. 등록하지 않은 `redirect_uri`를 적으면 인가 서버는 400을 내고 자기 화면에 "잘못된 매개변수: redirect_uri"라고만 보여 준다. 등록되지 않은 주소로 돌려보내는 것이야말로 공격자가 바라는 일이기 때문이다. 모르는 `client_id`일 때도 마찬가지다. 개발하다가 이 화면을 만나면 앱의 로그를 뒤질 것이 아니라, 인가 서버에 등록한 주소와 요청의 주소를 나란히 놓고 비교한다.
 
-### Authorization Code Flow와의 비교
+### 서버가 바로 받는 오류
 
-| 관점 | Authorization Code | Device Authorization |
-|----|----------------|-------------------|
-| 브라우저 필요 | 디바이스 자체 | 다른 기기 |
-| redirect_uri | 사용 | 미사용 |
-| 사용자 동선 | 한 기기에서 완결 | 두 기기 협조 |
-| 적합 환경 | 웹·모바일 | TV·CLI·IoT |
-| 토큰 수령 | redirect 콜백 | 폴링 |
+토큰 요청의 오류는 JSON으로 온다. 실습에서 하나씩 일부러 틀려 보니 다음과 같았다.
 
-## 6. 블로그 포스트와의 차이
+| 일부러 틀린 것 | 응답 |
+|---|---|
+| 클라이언트 시크릿 | 401, `unauthorized_client` |
+| 이미 쓴 코드 | 400, `invalid_grant` (Code not valid) |
+| 다른 `redirect_uri` | 400, `invalid_grant` (Incorrect redirect_uri) |
+| 맞지 않는 `code_verifier` | 400, `invalid_grant` (PKCE verification failed) |
 
-이 스터디의 [OIDC 블로그 포스트](/posts/tech/2025-08-29-oidc)에도 Authorization Code Flow의 실제 플로우 이미지가 있다. 블로그 포스트와 이 챕터의 차이는 초점에 있다.
+규격은 클라이언트 인증에 실패하면 `invalid_client`를 쓰라고 정했지만 Keycloak은 `unauthorized_client`를 준다. 이렇게 인가 서버마다 다른 부분이 있으므로 오류 이름 하나에 앱의 동작을 묶어 두지 않는 편이 안전하다.
 
-### 블로그 포스트 — "무엇이 일어나는가"
+실무에서 가장 자주 만나는 것은 `invalid_grant`다. 이름만으로는 원인을 알 수 없지만 의심할 곳은 정해져 있다. 콜백 화면을 새로고침해 코드를 두 번 보냈거나, 코드의 수명이 지났거나, 두 요청의 `redirect_uri`가 끝의 빗금 하나까지 같지 않은 경우다. 앱 서버가 여러 대라면 `code_verifier`를 만든 서버와 콜백을 받은 서버가 다르지는 않은지도 본다.
 
-블로그 포스트는 플로우의 <strong>전체 그림</strong>을 빠르게 보여준다. 실제 화면 캡처와 시퀀스 이미지를 통해 "브라우저가 이런 순서로 움직인다"는 감을 얻게 한다.
+### 같은 코드를 두 번 쓰면
 
-### 이 챕터 — "왜 그렇게 설계됐는가"
+이미 쓴 코드가 다시 왔다는 것은 그 코드를 가진 사람이 둘이라는 뜻일 수 있다. 어느 쪽이 진짜인지 인가 서버는 알 길이 없다. 그래서 규격은 두 번째 요청을 거절할 뿐 아니라, 그 코드로 이미 내준 토큰도 되도록 폐기하라고 권한다.
 
-이 챕터는 각 단계의 <strong>존재 이유</strong>에 집중했다.
-
-- <strong>Code 교환이 왜 필요한가</strong> — Token이 URL에 찍히면 안 되기 때문
-- <strong>state가 왜 필수인가</strong> — CSRF를 막기 위해
-- <strong>redirect_uri 정확 일치가 왜 중요한가</strong> — Code 탈취를 막기 위해
-- <strong>프론트채널/백채널이 왜 나뉘는가</strong> — 유출 피해 분리를 위해
-- <strong>Device Flow가 왜 존재하는가</strong> — 브라우저 없는 환경의 요구 때문
-
-### 어느 걸 먼저 봐도 괜찮다
-
-- 처음이라면 <strong>블로그 포스트</strong> → 이 챕터 순서가 좋다. 큰 그림을 먼저 잡고 세부 이유를 이해한다.
-- 이미 플로우를 아는 상태라면 이 챕터만으로 충분하다. PKCE(CH12), 토큰 관리(CH13), BFF(CH14) 같은 심화 주제로 이어진다.
+실습에서도 그렇게 됐다. 코드로 토큰을 받은 직후에는 살아 있던 액세스 토큰이, 같은 코드를 한 번 더 보낸 뒤에는 쓸 수 없는 토큰이 되었다. 함께 받은 리프레시 토큰도 거절됐다. 콜백을 두 번 처리하는 버그가 있으면 사용자에게는 "로그인하자마자 풀린다"로 보이는 까닭이 이것이다.
 
 ::: tip 핵심 정리
-- Authorization Code Flow는 프론트채널로 단기간·1회용 Code만 흘리고 실제 토큰은 백채널로만 주고받아, URL 노출로 인한 토큰 유출을 구조적으로 막는다.
-- 6단계는 (1) 리다이렉트 시작, (2) AS에서 인증·동의, (3) Code 발급, (4) 백채널 Token 교환, (5) RS 자원 요청, (6) 클라이언트 UI 응답이다. 각 파라미터는 보안 장치다.
-- `state`는 CSRF 방어에 필수이며, `redirect_uri`의 정확 일치 검증은 Code 탈취를 막는다. Public Client는 Client Secret 대신 PKCE로 클라이언트 증명을 대체한다.
-- Device Authorization Grant(RFC 8628)는 TV·CLI·IoT처럼 브라우저가 없는 기기에서 다른 기기(휴대폰)와 협조해 토큰을 발급받는 전용 플로우다.
+- 인가 서버는 브라우저의 주소에 토큰 대신 코드를 실어 보낸다. 주소는 여러 곳에 남지만, 코드는 짧은 시간 안에 한 번만, 그 코드를 받기로 한 앱만 쓸 수 있다.
+- 비밀번호는 브라우저와 인가 서버 사이에만, 토큰은 앱 서버와 인가 서버 사이에만 있다.
+- `redirect_uri`는 코드가 갈 곳을, `state`는 흐름을 시작한 브라우저를, `code_challenge`는 코드를 요청한 쪽과 찾으러 온 쪽이 같은지를 확인한다.
+- 무엇을 허락받았는지는 응답의 `scope`로 판단하고, 액세스 토큰의 속은 앱이 들여다보지 않는다.
+- 브라우저를 거쳐 온 오류는 인가 요청을, 서버가 받은 오류는 토큰 요청을 고친다. 인가 서버 화면에서 멈췄으면 등록한 주소부터 본다.
 :::
 
 ## 다음 챕터
 
-- 이전 : [4가지 역할과 용어](/study/oauth/05-roles-and-terms)
-- 다음 : [나머지 Grant Type과 그 한계](/study/oauth/07-other-grant-types)
+[7장](/study/oauth/07-pkce)에서는 코드를 가로챈 사람이 토큰을 받지 못하게 하는 PKCE를 직접 만들어 본다.

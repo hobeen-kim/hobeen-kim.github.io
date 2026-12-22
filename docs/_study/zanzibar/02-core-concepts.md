@@ -92,7 +92,7 @@ Zanzibar 논문의 가장 인상적인 표현 중 하나가 "ACLs as data"다. �
 - **Audit·백업·리플리케이션이 표준적**으로 따라온다. DB가 잘하는 일을 Zanzibar가 다시 만들 필요가 없다.
 
 ::: info 대조 — 정책 엔진형 시스템
-OPA/Rego, XACML 같은 정책 엔진은 권한 규칙을 코드로 표현한다. 유연하지만 평가 비용이 높고, 역방향 조회가 어렵다. Keycloak의 [Authorization Services](/study/keycloak/08-authz-uma)도 이 계열이다. Zanzibar는 반대 방향의 극단을 택했다 — "규칙을 데이터로 환원한다".
+OPA/Rego, XACML 같은 정책 엔진은 권한 규칙을 코드로 표현한다. 유연하지만 평가 비용이 높고, 역방향 조회가 어렵다. Keycloak의 [Authorization Services](/study/keycloak/11-authorization-services)도 이 계열이다. Zanzibar는 반대 방향의 극단을 택했다 — "규칙을 데이터로 환원한다".
 :::
 
 ## 4. Relation Tuple — 모든 것의 기본 단위

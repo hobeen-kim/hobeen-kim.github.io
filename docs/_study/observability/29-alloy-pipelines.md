@@ -157,7 +157,7 @@ otelcol.exporter.otlp "tempo" {
 }
 ```
 
-`otelcol.receiver.otlp`가 gRPC(4317)와 HTTP(4318) 두 프로토콜을 동시에 열어두는 것은 OTel Collector와 동일한 관례다. `output` 블록으로 다음 컴포넌트의 `input`을 직접 참조하는 것이 [1장](/study/observability/28-alloy-overview)에서 본 컴포넌트 그래프 방식이다.
+`otelcol.receiver.otlp`가 gRPC(4317)와 HTTP(4318) 두 프로토콜을 동시에 열어두는 것은 OTel Collector와 동일한 관례다. `output` 블록으로 다음 컴포넌트의 `input`을 직접 참조하는 것이 [28장](/study/observability/28-alloy-overview)에서 본 컴포넌트 그래프 방식이다.
 
 ## 4. Alloy에서의 tail sampling — otelcol.processor.tail_sampling
 

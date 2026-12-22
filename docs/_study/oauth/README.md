@@ -1,81 +1,113 @@
 ---
-title: "OAuth 2.0 + OpenID Connect"
-description: "비밀번호 공유의 시대부터 현대 권한 위임 표준까지, OAuth 2.0과 OIDC를 개념·보안·실전 세 축으로 깊게 학습한다."
+title: "OAuth 2.0과 OIDC"
+description: "로그인 버튼 뒤에서 오가는 요청을 처음부터 풀어 쓰고, 장마다 면접 질문과 답을 둔 스터디다. 흐름 고르기, 토큰 지키기, Spring 구현, 로그아웃, AI 에이전트의 권한까지 29장으로 다룬다."
 date: 2026-04-17
-tags: [OAuth, OIDC, 인증, 인가, 보안, JWT, PKCE, Keycloak]
+tags: [OAuth, OIDC, 인증, 인가, JWT, PKCE, Spring, 면접]
+glossary: false
 ---
 
-# OAuth 2.0 + OpenID Connect
+# OAuth 2.0과 OIDC
 
-"이 앱이 당신의 구글 캘린더에 접근해도 될까요?" 모든 로그인 버튼 뒤에는 OAuth가 있다. 이 스터디는 비밀번호를 공유하던 시절의 불편함에서 출발해, OAuth 2.0이 어떻게 권한 위임 문제를 풀었는지, OpenID Connect가 왜 추가로 필요했는지, 그리고 실제 서비스에서 부딪히는 보안·운영 이슈까지 체계적으로 학습한다.
+"카카오로 시작하기"를 누르면 낯익은 화면이 떴다가 사라지고, 어느새 로그인이 되어 있다. 비밀번호를 넣은 곳은 카카오인데 로그인된 곳은 처음 가 본 쇼핑몰이다. 그 몇 초 사이에 무엇이 오갔고, 왜 그렇게 여러 번 왔다 갔다 해야 하는지를 처음부터 풀어 쓴 스터디다.
 
-비개발자가 "로그인이 어떻게 동작하는가"를 이해하는 수준부터, 시니어 백엔드가 PKCE·RTR·BFF 패턴을 설계하는 수준까지 한 권으로 커버한다.
+개발 경험은 있지만 인증과 인가를 따로 배운 적이 없는 사람을 위해 썼다. 새 용어는 처음 나올 때 쉬운 말로 풀고, 1장부터 순서대로 읽으면 앞 장에서 배운 것만으로 다음 장을 따라올 수 있게 짰다. 다 읽고 나면 다음을 할 수 있다.
+
+- 로그인할 때 오가는 요청을 순서대로 설명하고, 실패한 응답에서 원인을 찾는다
+- 웹, 휴대폰 앱, 배치, 키보드 없는 기기에 저마다 맞는 흐름을 고른다
+- ID 토큰과 액세스 토큰을 구별해 쓰고, 받은 토큰에서 무엇을 확인할지 안다
+- 토큰을 어디에 두고 얼마나 살려 둘지 정하고, 알려진 공격을 막는다
+- Spring Security로 로그인과 API 보호를 만들고, 카카오와 네이버 로그인을 붙인다
+- 여러 서비스를 한 번에 로그인하고 로그아웃하는 구조를 설계한다
+- 사람 대신 일하는 AI 에이전트에게 권한을 얼마나, 어떻게 빌려줄지 정한다
+
+## 이 스터디를 읽는 법
+
+모든 장이 가상의 서비스 하나로 이어진다. "새싹농장"은 밭과 작업 기록을 관리하는 서비스이고, "수확일지"는 다른 회사가 만든 앱으로 새싹농장의 작업 기록을 읽어 일지를 만든다. 농장주 민지, 작업자 준호, 운영 담당 소라가 번갈아 나온다.
+
+- 장마다 맨 위에 면접 질문이 있다. 먼저 스스로 답해 본 뒤 눌러서 확인한다. 답에 나온 개념은 바로 아래 본문에서 모두 풀어 설명한다. (기본)은 자주 나오는 질문이고, (응용)은 꼬리 질문이나 실무 경험을 묻는 질문이다.
+- 본문에서 점선 밑줄이 그어진 낱말을 누르면 용어 풀이가 뜬다. 전체 목록은 [용어 사전](/study/oauth/appendix-glossary)에 있다.
+- 요청과 응답은 실제로 돌려 얻은 것이다. 모양만 보이려고 적은 것은 예시 값이라고 밝혔다. 인가 서버로는 Keycloak 26.8을, 예제 코드는 Kotlin과 Spring Boot 4.2를 썼다. [실습 환경](/study/oauth/appendix-lab)에서 파일 세 개를 내려받으면 내 컴퓨터에서 같은 결과를 볼 수 있다.
+- 규격과 제품의 상태는 2026년 12월 22일에 확인한 것이다. "(추론)"이라고 적은 문장은 자료에 적힌 사실이 아니라 글쓴이의 해석이고, "(확인 필요)"는 끝내 확인하지 못한 것이다.
 
 ## 학습 로드맵
 
-```mermaid
-flowchart TD
-    CH1[CH1. 비밀번호를 공유하던 시절] --> CH2[CH2. 세션·쿠키 vs 토큰]
-    CH2 --> CH3[CH3. 인증과 인가는 어떻게 다른가]
-    CH3 --> CH4[CH4. OAuth는 무엇을 해결했는가]
-    CH4 --> CH5[CH5. 4가지 역할과 용어]
-    CH5 --> CH6[CH6. Authorization Code Flow]
-    CH6 --> CH7[CH7. 나머지 Grant Type]
-    CH6 --> CH8[CH8. Token 수명 주기]
-    CH4 --> CH9[CH9. OIDC는 왜 태어났나]
-    CH9 --> CH10[CH10. ID Token과 JWT]
-    CH10 --> CH11[CH11. Discovery · JWKS · UserInfo]
-    CH6 --> CH12[CH12. PKCE]
-    CH8 --> CH13[CH13. 토큰 수명 관리 전략]
-    CH8 --> CH14[CH14. 저장·전송과 BFF]
-    CH12 --> CH15[CH15. OAuth를 노리는 공격]
-    CH11 --> CH16[CH16. Spring Security 실전]
-    CH15 --> CH16
-    CH14 --> CH16
-    CH16 --> CH17[CH17. Keycloak]
-    CH17 --> CH18[CH18. SSO와 Federation]
-    CH16 --> CH19[CH19. 관찰성과 감사]
-    CH18 --> CH20[CH20. OAuth의 미래]
-    CH19 --> CH20
-```
+왜 이런 규격이 필요했는지부터 시작해 OAuth의 흐름을 익히고, 그 위에 로그인을 얹은 OpenID Connect로 넘어간다. 여기까지가 바탕이다. 그다음 보안에서 무엇이 위험한지 배운 뒤, Spring으로 직접 만들고, 여러 서비스를 묶어 운영한다. 마지막에는 비밀번호 없는 로그인과 AI 에이전트처럼 지금 막 자리 잡는 이야기를 본 다음, 배운 것을 모두 모아 서비스 하나의 로그인을 설계한다.
+
+![OAuth 스터디 학습 로드맵: 일곱 부와 29장의 흐름](/images/study-oauth/readme-roadmap-light.png)
+![OAuth 스터디 학습 로드맵: 일곱 부와 29장의 흐름](/images/study-oauth/readme-roadmap-dark.png)
 
 ## 목차
 
-### 왜 OAuth가 필요한가
-1. [비밀번호를 공유하던 시절](/study/oauth/01-password-sharing-era) — 로그인의 진화와 제3자 접근의 위험
-2. [세션·쿠키 vs 토큰](/study/oauth/02-session-vs-token) — 상태 관리의 두 갈래, stateful과 stateless
-3. [인증과 인가는 어떻게 다른가](/study/oauth/03-authn-vs-authz) — Authentication과 Authorization의 분리
-4. [OAuth는 무엇을 해결했는가](/study/oauth/04-what-oauth-solves) — "대신 접근" 권한 위임 모델
+### 왜 필요한가 (1~4장)
 
-### OAuth 2.0 핵심
-5. [4가지 역할과 용어](/study/oauth/05-roles-and-terms) — Resource Owner / Client / AS / RS
-6. [Authorization Code Flow](/study/oauth/06-authorization-code-flow) — 표준 플로우와 Device Authorization Grant
-7. [나머지 Grant Type과 한계](/study/oauth/07-other-grant-types) — Implicit / ROPC / Client Credentials
-8. [Access·Refresh Token 수명 주기](/study/oauth/08-token-lifecycle) — 발급·검증·Introspection·Revocation
+- [1장 비밀번호를 빌려주던 시절](/study/oauth/01-password-sharing-era): 다른 앱에 내 자료를 보여 주려고 비밀번호를 넘기면 무슨 일이 생기는지 이야기로 따라가고, 비밀번호 대신 토큰을 주는 OAuth가 나오기까지를 본다.
+- [2장 세션과 토큰](/study/oauth/02-session-vs-token): 로그인한 사람을 다음 요청에서도 알아보는 방법을 상태를 어디에 두는가로 갈라 보고, 쿠키로 보내느냐 헤더로 보내느냐가 CSRF와 XSS로 이어지는 까닭을 따라간다.
+- [3장 인증과 인가](/study/oauth/03-authn-vs-authz): 누구인지 확인하는 일과 무엇을 해도 되는지 정하는 일을 공항의 신분증과 탑승권에 빗대어 나누고, OAuth가 둘 가운데 어느 쪽을 맡는지 짚는다.
+- [4장 권한을 빌려준다는 것](/study/oauth/04-what-oauth-solves): 맡길 일만 적은 토큰을 앱에 건네는 OAuth의 방식을 위임장에 빗대어 풀고, 스코프와 동의 화면과 연결 끊기가 어디까지 지켜 주는지 본다.
 
-### OpenID Connect
-9. [OIDC는 왜 태어났나](/study/oauth/09-why-oidc) — OAuth 인증 오남용과 표준화
-10. [ID Token과 JWT 구조](/study/oauth/10-id-token-jwt) — 헤더·페이로드·서명과 검증 절차
-11. [Discovery · JWKS · UserInfo](/study/oauth/11-discovery-jwks-userinfo) — 표준 스코프와 키 로테이션
+### OAuth 2.0의 흐름 (5~10장)
 
-### 보안 심화
-12. [PKCE](/study/oauth/12-pkce) — 공개 클라이언트 코드 가로채기 방어
-13. [토큰 수명 관리 전략](/study/oauth/13-token-strategy) — Refresh Token Rotation · DPoP · mTLS
-14. [토큰 저장·전송과 BFF 패턴](/study/oauth/14-token-storage-bff) — SPA 권장 아키텍처
-15. [OAuth를 노리는 공격들](/study/oauth/15-attacks) — Open Redirect · State CSRF · Mix-up
+- [5장 네 역할과 두 엔드포인트](/study/oauth/05-roles-and-terms): 민지, 수확일지, 인가 서버, 새싹농장 API가 저마다 무엇을 알고 무엇을 모르는지 따라가며 OAuth의 네 역할과 두 엔드포인트를 익힌다.
+- [6장 인가 코드 흐름](/study/oauth/06-authorization-code-flow): 수확일지가 민지의 비밀번호를 모르는 채로 작업 기록을 받아 오기까지, 브라우저와 서버 사이에 오가는 요청을 처음부터 끝까지 따라간다.
+- [7장 PKCE: 가로챈 코드를 쓸모없게](/study/oauth/07-pkce): 휴대폰에서 인가 코드가 다른 앱으로 넘어가는 사고에서 출발해, 코드를 요청한 쪽만 토큰을 받게 하는 PKCE를 직접 만들고 실습 서버에서 확인한다.
+- [8장 사람이 없는 요청, 키보드가 없는 기기](/study/oauth/08-client-credentials-device-flow): 새벽에 혼자 도는 배치는 자기 이름으로 토큰을 받고, 키보드가 없는 트랙터 단말기는 휴대폰의 도움을 받는다. 두 흐름을 쓰는 법과 조심할 자리를 따라간다.
+- [9장 토큰의 한살이](/study/oauth/09-token-lifecycle): 토큰이 쓰이고, 새것으로 바뀌고, 폐기되기까지를 따라가며 앱이 챙길 것과 API가 토큰에서 확인할 것을 하나씩 본다.
+- [10장 사라진 흐름과 OAuth 2.1](/study/oauth/10-oauth21): 토큰을 주소에 싣던 Implicit과 비밀번호를 앱에 넣던 ROPC가 왜 생겼고 왜 사라졌는지 따라간 다음, 지금 남은 흐름 가운데 앱에 맞는 것을 고른다.
 
-### 실전 구현·운영
-16. [Spring Security OAuth2 Client](/study/oauth/16-spring-security) — 소셜 로그인 함정들
-17. [Keycloak으로 AS 구축](/study/oauth/17-keycloak) — Dynamic Client Registration 포함
-18. [SSO와 Federation](/study/oauth/18-sso-federation) — SAML 비교와 IdP 연동
-19. [관찰성과 감사](/study/oauth/19-observability) — 토큰 라이프사이클 로깅과 이상 탐지
-20. [OAuth의 미래](/study/oauth/20-future) — GNAP · Passkey · WebAuthn
+### OpenID Connect (11~14장)
 
-## 관련 자료
+- [11장 OIDC가 필요한 까닭](/study/oauth/11-why-oidc): 액세스 토큰으로 로그인을 만들면 남의 토큰으로 들어오는 길이 열린다. 그 과정을 따라가 보고, OpenID Connect가 OAuth 위에 무엇을 더했는지 본다.
+- [12장 JWT와 서명](/study/oauth/12-jwt): 점 두 개로 나뉜 긴 글자를 직접 잘라 읽고, 한 글자만 고쳐도 왜 들통나는지 공개 키로 서명을 풀어 보며 확인한다.
+- [13장 ID 토큰 읽고 검증하기](/study/oauth/13-id-token): 로그인의 결과로 받은 ID 토큰을 펼쳐 읽고, 무엇과 견줘야 믿을 수 있는지 하나씩 빠뜨려 보며 확인한 다음 Kotlin과 JavaScript로 검증한다.
+- [14장 Discovery, 키 교체, UserInfo](/study/oauth/14-discovery-jwks-userinfo): 앱이 인가 서버의 주소 하나로 나머지 설정을 채우는 과정을 따라가고, 서명 키를 바꿔도 로그인이 끊기지 않는 순서와 이름, 이메일을 받는 두 길을 본다.
 
-::: info 블로그 포스트와 함께 읽기
-- [OAuth와 비교한 OIDC 개념](/posts/tech/2025-08-29-oidc) — CH5, CH6, CH9의 실제 플로우 이미지
-- [Keycloak 개념 및 간단 사용](/posts/tech/2025-10-01-keycloak) — CH17의 실습 레퍼런스
-- [카카오 OAuth API 스펙 문제](/posts/spring/2025-02-13-security) — CH16의 소셜 로그인 함정 사례
-- [Refresh 토큰과 RTR](/posts/spring/2023-04-18-rtr) — CH13의 RTR 실제 구현
-:::
+### 보안 (15~18장)
+
+- [15장 OAuth를 노리는 공격](/study/oauth/15-attacks): 코드를 엉뚱한 곳으로 보내게 하고, 남의 계정을 떠안기고, 인가 서버를 헷갈리게 만드는 공격을 순서대로 따라가며 무엇이 어디서 막는지 본다. 끝에는 내 서비스를 살피는 점검표가 있다.
+- [16장 훔친 토큰을 못 쓰게 하기](/study/oauth/16-token-protection): 토큰이 새는 자리를 살펴보고, 쓸 곳을 정해 두기, 쓸 때마다 바꾸기, 열쇠에 묶기로 훔친 토큰의 쓸모를 줄이는 방법을 실습 서버에서 확인한다.
+- [17장 브라우저 앱의 토큰 보관과 BFF](/study/oauth/17-token-storage-bff): 브라우저에서 도는 앱에 남의 스크립트가 끼어들면 무엇을 할 수 있는지부터 보고, 쿠키의 빈틈을 메운 다음, 토큰을 서버에 맡기는 BFF의 구조와 로그인 순서를 따라간다.
+- [18장 휴대폰 앱의 로그인](/study/oauth/18-mobile-app): 로그인 화면을 앱 안에 띄우면 안 되는 까닭에서 시작해, 앱으로 돌아오는 길, 휴대폰에 토큰을 두는 법, 앱이 보내온 토큰을 서버가 확인하는 법을 차례로 본다.
+
+### Spring으로 구현하기 (19~22장)
+
+- [19장 Spring Security로 로그인 붙이기](/study/oauth/19-spring-login): 설정 네 줄로 로그인이 되는 까닭을 필터를 따라가며 보고, 로그인한 사람을 우리 회원과 잇고, 토큰을 서버에 둔 채 API를 부르는 웹 앱을 Spring Boot로 만든다.
+- [20장 Spring으로 API 지키기](/study/oauth/20-spring-resource-server): 토큰을 받은 API에서 Spring이 확인해 주는 것과 우리가 적어야 하는 것을 실제 응답으로 가려내고, 스코프와 역할과 밭의 주인을 확인한 다음, 다른 API를 부를 토큰으로 바꾼다.
+- [21장 카카오와 네이버 로그인](/study/oauth/21-kakao-naver-login): 구글 로그인은 설정 네 줄로 붙는데 카카오와 네이버는 왜 손이 더 가는지, 표준과 다른 곳을 하나씩 만나며 세 로그인을 한 회원 표에 잇는다.
+- [22장 Keycloak으로 인가 서버 세우기](/study/oauth/22-keycloak): 명령 한 줄로 만들어 쓰던 인가 서버를 빈 자리에서 손으로 만들고, 새싹농장 웹과 API를 붙여 요청 하나가 끝까지 가는 길을 따라간다.
+
+### 여러 서비스와 운영 (23~25장)
+
+- [23장 SSO와 로그아웃](/study/oauth/23-sso-logout): 한 번 로그인으로 여러 앱에 들어가지는 까닭을 인가 서버의 쿠키로 풀고, 로그아웃을 눌러도 다른 앱이 그대로인 까닭과 함께 내보내는 방법을 실제 요청으로 본다.
+- [24장 SAML과 계정 연동](/study/oauth/24-saml-federation): 회사의 로그인 서버가 SAML로 말을 걸어올 때 무엇이 같고 다른지 OIDC에 대 보고, 계정 중개와 LDAP과 SCIM이 저마다 무엇을 대신해 주는지 본다.
+- [25장 기록과 이상 징후](/study/oauth/25-observability): 새벽에 지워진 작업 기록 하나를 따라가며, 어느 앱의 어느 로그인이었는지 답하려면 무엇을 남기고 무엇을 남기지 않아야 하는지, 수상한 기록을 만나면 무엇부터 보는지 정한다.
+
+### 새로운 길과 종합 (26~29장)
+
+- [26장 Passkey](/study/oauth/26-passkey): 비밀번호도 문자로 받은 번호도 옮겨 적을 수 있어서 속으면 넘어간다. 옮겨 적을 것이 없는 로그인인 Passkey를 따라가 보고, 앱을 고치지 않고 들여오는 순서를 정한다.
+- [27장 더 단단한 요청과 허락](/study/oauth/27-par-rar-fapi): 주소에 드러나던 인가 요청을 인가 서버에 먼저 맡기는 PAR, 어느 밭의 무엇까지 맡길지 적는 RAR, 고를 여지를 없앤 규칙 묶음 FAPI 2.0을 차례로 본다.
+- [28장 AI 에이전트에게 권한 빌려주기](/study/oauth/28-ai-agents): AI 비서에게 키를 통째로 넘기면 1장의 네 문제가 되살아난다. MCP가 OAuth로 이것을 푸는 방법과, 누가 누구를 대신하는지 남기며 덜 맡기는 방법을 본다.
+- [29장 종합: 농장 플랫폼의 로그인 설계하기](/study/oauth/29-capstone): 웹과 휴대폰 앱, 트랙터 단말기, 배치, 수확일지, 조합의 회사 계정, AI 비서까지. 앞 장에서 배운 결정을 설계 하나로 엮고, 요청 하나를 끝까지 따라가 본다.
+
+### 부록
+
+- [실습 환경](/study/oauth/appendix-lab): 본문의 요청과 응답을 직접 돌려 볼 수 있는 Keycloak 환경을 내려받아 띄운다.
+- [용어 사전](/study/oauth/appendix-glossary): 본문에 나온 용어를 분야별로 모아 쉬운 말로 풀었다.
+- [참고 자료](/study/oauth/appendix-references): 본문에 인용한 규격과 공식 문서의 주소를 모았다.
+
+## 면접 준비로 읽는다면
+
+면접이 얼마 남지 않았다면 아래 장부터 읽는다.
+
+1. [2장 세션과 토큰](/study/oauth/02-session-vs-token): 세션과 JWT의 차이는 로그인 질문의 출발점이다.
+2. [6장 인가 코드 흐름](/study/oauth/06-authorization-code-flow): "OAuth 흐름을 설명해 보라"에 답하는 장이다.
+3. [12장 JWT와 서명](/study/oauth/12-jwt): JWT의 구조와 서명, 대칭키와 비대칭키를 묻는 꼬리 질문이 이어진다.
+4. [9장 토큰의 한살이](/study/oauth/09-token-lifecycle): 액세스 토큰과 리프레시 토큰을 왜 나누는지, 로그아웃하면 토큰은 어떻게 되는지 묻는다.
+5. [11장 OIDC가 필요한 까닭](/study/oauth/11-why-oidc): 인증과 인가의 차이를 OAuth로 설명하게 한다.
+6. [17장 브라우저 앱의 토큰 보관과 BFF](/study/oauth/17-token-storage-bff): "토큰을 어디에 저장하는가"는 실무형 질문으로 자주 나온다.
+7. [16장 훔친 토큰을 못 쓰게 하기](/study/oauth/16-token-protection): 리프레시 토큰이 탈취되면 어떻게 하는지 묻는다.
+
+## 관련 스터디와 글
+
+- [Keycloak](/study/keycloak/) 스터디는 이 스터디에서 인가 서버로 쓴 Keycloak을 직접 세우고 운영하는 법을 다룬다. 이 스터디를 14장까지 읽고 넘어가면 좋다.
+- [Zanzibar](/study/zanzibar/)와 [SpiceDB](/study/spicedb/) 스터디는 "이 밭의 주인인가"처럼 자원 하나하나의 권한을 다룬다. 토큰으로 풀 수 없는 문제의 다음 이야기다.
+- 포스트: [OAuth 와 비교한 OIDC 개념 알아보기](/posts/tech/2025-08-29-oidc), [refresh 토큰과 RTR 기술](/posts/spring/2023-04-18-rtr), [kakao 는 왜 OAuth API 스펙이 다를까](/posts/spring/2025-02-13-security)

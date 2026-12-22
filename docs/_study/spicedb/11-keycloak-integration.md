@@ -30,7 +30,7 @@ Keycloak과 SpiceDB를 함께 쓰는 이유는 둘이 서로 다른 질문에 �
 경계가 흐려지면 시스템 전체가 망가진다. Keycloak의 ClientRole이나 Group을 권한 판정에 직접 쓰기 시작하면 조금씩 인가 정책이 토큰에 박히게 되고, 어느 순간 "권한 변경을 위해 토큰을 재발급해야 하는" 구조가 된다. 반대로 SpiceDB에 사용자 비밀번호나 세션 토큰을 넣으려고 하면 감사·보안 책임이 뒤섞인다.
 
 ::: info Keycloak의 Authorization Services는?
-Keycloak도 자체 인가 기능(Authorization Services·UMA)을 제공한다. 하지만 이는 정책 기반(Policy-based, RBAC/ABAC)이라 관점이 다르다. 수천만 리소스·수억 relationship 규모의 ReBAC에는 맞지 않는다. 자세한 비교는 [Keycloak CH8. Authorization Services와 UMA](/study/keycloak/08-authz-uma)를 참고하라. 이 스터디에서는 인가를 전적으로 SpiceDB에 맡긴다.
+Keycloak도 자체 인가 기능(Authorization Services·UMA)을 제공한다. 하지만 이는 정책 기반(Policy-based, RBAC/ABAC)이라 관점이 다르다. 수천만 리소스·수억 relationship 규모의 ReBAC에는 맞지 않는다. 자세한 비교는 [Keycloak CH11. Authorization Services](/study/keycloak/11-authorization-services)를 참고하라. 이 스터디에서는 인가를 전적으로 SpiceDB에 맡긴다.
 :::
 
 ## 전체 요청 플로우
@@ -177,7 +177,7 @@ Alice가 프로젝트에서 제거됐다고 하자. SpiceDB `project:x#member@us
 
 해법은 단순하다. **권한 판정은 JWT 클레임이 아닌 SpiceDB에서**. JWT는 오직 `sub`만 신뢰한다. 그리고 revoke 같은 민감 변경 직후에는 ZedToken과 `at_least_as_fresh`로 읽어 변경이 실제로 보인 뒤 응답한다.
 
-토큰 수명은 짧게 간다. Access Token 5~15분, Refresh Token 1일~수일. 이 조합으로 대부분의 세션 취소 요구를 만족시킬 수 있다. 자세한 설계는 [OAuth CH8. Access·Refresh Token 수명 주기](/study/oauth/08-token-lifecycle)를 참고하라.
+토큰 수명은 짧게 간다. Access Token 5~15분, Refresh Token 1일~수일. 이 조합으로 대부분의 세션 취소 요구를 만족시킬 수 있다. 자세한 설계는 [OAuth CH9. 토큰의 한살이](/study/oauth/09-token-lifecycle)를 참고하라.
 
 애플리케이션 레벨 캐시(예: "이 사용자가 이 문서 보는지 10초 캐시")가 있다면 권한 변경 시 invalidation이 필요하다. SpiceDB Watch를 consumer로 붙여 해당 리소스 relation 변경을 감지하면 캐시를 비울 수 있다.
 

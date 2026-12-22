@@ -13,7 +13,7 @@ tags: [Zanzibar, ReBAC, Authorization, IAM, Google]
 
 ::: info 선행 지식
 - [OAuth 스터디 CH3. 인증과 인가](/study/oauth/03-authn-vs-authz)에서 인증(AuthN)과 인가(AuthZ)의 구분을 선행한다.
-- [Keycloak 스터디 CH8. Authorization Services와 UMA](/study/keycloak/08-authz-uma)가 대조군이다. Keycloak은 정책 엔진 기반, Zanzibar는 관계 그래프 기반.
+- [Keycloak 스터디 CH11. Authorization Services](/study/keycloak/11-authorization-services)가 대조군이다. Keycloak은 정책 엔진 기반, Zanzibar는 관계 그래프 기반.
 :::
 
 ## 학습 로드맵
@@ -53,6 +53,6 @@ Zanzibar의 개념을 실제 오픈소스 구현에 적용하려면 [SpiceDB 스
 ::: info 함께 보면 좋은 자료
 - [Zanzibar 논문 (USENIX ATC '19)](https://research.google/pubs/pub48190/) — 원문
 - [SpiceDB 스터디](/study/spicedb/) — Zanzibar 구현체로 실전 운영까지
-- [Keycloak 스터디 CH8. Authorization Services와 UMA](/study/keycloak/08-authz-uma) — 정책 기반 인가와의 대조
+- [Keycloak 스터디 CH11. Authorization Services](/study/keycloak/11-authorization-services) — 정책 기반 인가와의 대조
 - [OAuth 스터디](/study/oauth/) — 인증/인가 기본 개념
 :::

@@ -1,94 +1,114 @@
 ---
-title: "Keycloak 실전"
-description: "Keycloak을 처음 도입하는 개발자부터 IAM 아키텍트까지, 설치·운영·SPI 커스터마이징·K8s 배포·업그레이드를 한 권으로 다룬다."
+title: "Keycloak"
+description: "로그인과 권한을 맡아 주는 오픈소스 서버 Keycloak을 처음 쓰는 사람을 위해, 띄우기부터 앱 연결, 로그인 흐름, 확장, 운영과 업그레이드까지 26.8에서 직접 돌려 보며 31장으로 다룬다."
 date: 2026-04-17
-tags: [Keycloak, IAM, OAuth, OIDC, SAML, SSO, Quarkus, Kubernetes]
+tags: [Keycloak, 인증, 인가, OIDC, SAML, SSO, Kubernetes]
+glossary: false
 ---
 
-# Keycloak 실전
+# Keycloak
 
-OAuth 스터디에서 Keycloak을 "Authorization Server로 쓰는 방법"을 다뤘다면, 이 스터디는 Keycloak 그 자체를 깊이 운영·확장하는 관점으로 접근한다. Realm/Client 같은 기본 개념부터 Authorization Services·SPI 커스터마이징·Kubernetes Operator 배포·버전 업그레이드까지, 제공자(Provider)와 운영자(Operator)의 시선에서 체계적으로 학습한다.
+회원 가입과 로그인은 어느 서비스에나 있지만, 제대로 만들려면 끝이 없다. 비밀번호 찾기, 소셜 로그인, 다중 인증, 잠긴 계정 풀어 주기가 차례로 따라오고, 앱이 둘이 되는 순간 이 모두를 한 번 더 만들어야 한다. Keycloak은 이 일을 통째로 맡아 주는 오픈소스 서버다.
 
-::: info 선행 지식
-OAuth 2.0과 OpenID Connect의 기본 개념은 [OAuth 스터디](/study/oauth/)에서 전제된다. 특히 [CH17. Keycloak으로 AS 구축](/study/oauth/17-keycloak)은 "소비자 관점"의 요약이고, 이 스터디는 그 내용을 훨씬 깊게 풀어낸다.
+이 스터디는 Keycloak을 처음 띄우는 자리에서 시작해, 앱을 붙이고, 로그인 과정을 우리 서비스에 맞게 바꾸고, 여러 대로 안전하게 운영하는 데까지 간다. 설정 화면을 하나씩 훑는 대신 "무엇을 하려고 이 설정을 만지는가"에서 출발한다.
+
+::: tip 먼저 읽으면 좋은 것
+OAuth 2.0과 OpenID Connect의 기본을 안다고 보고 썼다. 인가 코드 흐름, 액세스 토큰, ID 토큰, 스코프가 낯설다면 [OAuth 2.0과 OIDC](/study/oauth/) 스터디를 14장까지 먼저 읽는다. 마지막 31장은 그 스터디 [29장](/study/oauth/29-capstone)의 설계를 이어받으므로, 31장을 펴기 전에는 29장까지 읽어 둔다.
+
+20장부터 22장까지는 Java로 코드를 쓰고, 25장은 쿠버네티스의 Pod와 Service를 안다고 본다. 둘 다 처음이라면 이 장들은 건너뛰어도 나머지를 읽는 데 막히지 않는다.
 :::
+
+다 읽고 나면 다음을 할 수 있다.
+
+- 앱의 종류에 맞게 클라이언트를 등록하고, 토큰에 필요한 값만 담는다
+- 로그인 흐름을 고쳐 역할이나 앱마다 다른 확인 단계를 넣는다
+- 회사의 LDAP, 카카오와 네이버, 고객사의 로그인 서버를 잇는다
+- 설정으로 안 되는 기능을 확장으로 만들어 넣는다
+- 두 대 이상으로 띄우고, 백업하고, 지켜보고, 안전하게 판을 올린다
+
+## 이 스터디를 읽는 법
+
+모든 장이 OAuth 스터디와 같은 가상의 서비스 "새싹농장"으로 이어진다. 농장주 민지, 작업자 준호, 운영 담당 소라가 나오고, 다른 회사의 앱 "수확일지"가 새싹농장의 자료를 읽어 간다.
+
+- 실습 환경은 [2장](/study/keycloak/02-quickstart)에서 띄우고, 나머지 장은 그 위에서 이어진다. 24장과 25장만 다르다. 서버 두 대와 쿠버네티스가 있어야 하므로 결과만 읽고 넘어가도 된다.
+- 예제는 Keycloak 26.8.4에서 돌려 본 것이다. 부하 시험처럼 실습 환경에서 해 볼 수 없는 것은 공식 문서의 예를 옮기고 그 문서를 링크했다. 긴 코드는 장마다 파일로 내려받을 수 있고, [31장](/study/keycloak/31-capstone)에는 완성한 설계를 한 줄씩 확인해 주는 스크립트가 있다.
+- 관리 콘솔의 메뉴 이름은 화면에 나오는 영어 그대로 적었다. 콘솔에서 하는 법을 먼저 보이고, 같은 일을 하는 명령이나 API를 이어서 적었다.
+- 장 끝의 확인 문제는 외운 것을 묻지 않고 상황을 준다. 답은 접혀 있다.
+- 본문에서 점선 밑줄이 그어진 낱말을 누르면 용어 풀이가 뜬다. 전체 목록은 [용어 사전](/study/keycloak/appendix-glossary)에 있다.
+- 기능의 상태와 기본값은 2026년 12월 22일에 확인한 것이다. "(추론)"이라고 적은 문장은 자료에 적힌 사실이 아니라 글쓴이의 해석이다.
+
+맡은 일에 따라 먼저 볼 장이 다르다. 앱에 로그인을 붙이는 사람은 13장까지 읽으면 충분하고, 서버를 운영하는 사람은 3장을 읽은 뒤 23장으로 건너뛰어도 된다.
 
 ## 학습 로드맵
 
-```mermaid
-flowchart TD
-    CH1[CH1. 개요] --> CH2[CH2. 핵심 개념과 용어]
-    CH2 --> CH3[CH3. Realm · Organizations]
-    CH3 --> CH4[CH4. Client · Service Account]
-    CH3 --> CH5[CH5. 사용자와 자격 증명]
-    CH4 --> CH6[CH6. Role · Group · Composite]
-    CH5 --> CH6
-    CH6 --> CH7[CH7. Scope · Protocol Mapper]
-    CH7 --> CH8[CH8. Authorization Services · UMA]
-    CH7 --> CH9[CH9. SAML · Token Exchange]
-    CH4 --> CH10[CH10. Authentication Flow]
-    CH10 --> CH11[CH11. Password Policy · Brute Force]
-    CH10 --> CH12[CH12. MFA]
-    CH5 --> CH13[CH13. User Federation]
-    CH13 --> CH14[CH14. Identity Brokering]
-    CH10 --> CH15[CH15. SPI 개요]
-    CH15 --> CH16[CH16. 커스텀 Authenticator]
-    CH15 --> CH17[CH17. 커스텀 User Storage]
-    CH15 --> CH18[CH18. Theme]
-    CH4 --> CH19[CH19. Infinispan HA]
-    CH19 --> CH20[CH20. K8s · Operator]
-    CH20 --> CH21[CH21. DB 성능]
-    CH3 --> CH22[CH22. Admin REST API]
-    CH20 --> CH22
-    CH22 --> CH23[CH23. Backup · Realm 이관]
-    CH20 --> CH24[CH24. 모니터링 · 업그레이드]
-    CH23 --> CH24
-```
+![Keycloak 스터디 학습 로드맵: 일곱 부와 31장의 흐름](/images/study-keycloak/readme-roadmap-light.png)
+![Keycloak 스터디 학습 로드맵: 일곱 부와 31장의 흐름](/images/study-keycloak/readme-roadmap-dark.png)
+
+화살표는 읽는 순서다. 바깥 계정을 이을 일이 없으면 17장과 18장은 건너뛰어도 되지만, 22장은 17장을 읽고 시작한다.
 
 ## 목차
 
-### Keycloak
-1. [Keycloak 개요](/study/keycloak/01-overview) — IAM 개요, 라이선스, OAuth 스터디와의 관계
-2. [핵심 개념과 용어](/study/keycloak/02-core-concepts) — Realm·User·Client 외 주요 객체·용어 사전
+### 시작하기 (1~3장)
 
-### 핵심 객체 모델
-3. [Realm과 Organizations](/study/keycloak/03-realm-organizations) — 멀티테넌시 설계, v26+ Organizations
-4. [Client와 Service Account](/study/keycloak/04-client-service-account) — Access Type, Client Authenticator, 시크릿 관리
-5. [사용자와 자격 증명](/study/keycloak/05-user-credentials) — 해싱(Argon2/PBKDF2), OTP, WebAuthn 등록
-6. [Role·Group과 Composite Role](/study/keycloak/06-role-group) — 권한 모델링 패턴
+- [1장 Keycloak이 맡는 일](/study/keycloak/01-overview): 직접 만든 로그인이 일 년 동안 불어나는 모습을 따라가며 Keycloak이 대신하는 일과 앱에 남는 일을 나누고, 직접 운영하는 부담까지 견줘 우리 서비스에 필요한지 판단한다.
+- [2장 띄우고 첫 로그인까지](/study/keycloak/02-quickstart): 명령 하나로 Keycloak을 띄우고 관리 콘솔에서 Realm, 앱, 사용자를 손으로 만든 뒤, 민지로 로그인해 받은 토큰을 펼쳐 본다. 나머지 장에서 쓸 실습 환경도 여기서 갖춘다.
+- [3장 로그인 한 번으로 보는 핵심 개념](/study/keycloak/03-core-concepts): 민지가 로그인해 토큰을 받기까지 Keycloak 안에서 일어나는 일을 따라가며 Realm, 클라이언트, 인증 흐름, 세션, 매퍼가 맡은 일을 익힌다.
 
-### 토큰·권한·프로토콜
-7. [Client Scope와 Protocol Mapper](/study/keycloak/07-protocol-mapper) — 토큰 클레임 커스터마이징, Consent
-8. [Authorization Services와 UMA 2.0](/study/keycloak/08-authz-uma) — Fine-grained 리소스 권한
-9. [SAML 2.0과 Token Exchange](/study/keycloak/09-saml-token-exchange) — SAML 지원, RFC 8693 임퍼소네이션
+### 사람과 앱 등록하기 (4~8장)
 
-### 인증 정책과 플로우
-10. [인증 플로우 커스터마이징](/study/keycloak/10-auth-flow) — Browser/Direct Grant/Reset 플로우 편집
-11. [Password Policy와 Brute Force](/study/keycloak/11-password-policy) — Required Actions, 계정 잠금
-12. [MFA — TOTP / WebAuthn](/study/keycloak/12-mfa) — 2단계 인증과 Recovery Codes
+- [4장 Realm과 Organizations](/study/keycloak/04-realm-organizations): Realm을 언제 하나로 두고 언제 나누는지, 도메인이 다른 앱에서 어떻게 한 번 로그인이 이어지는지, 고객사가 여럿일 때 Organizations를 어떻게 쓰는지 정한다.
+- [5장 클라이언트: 앱 등록하기](/study/keycloak/05-clients): 새싹농장 웹을 Keycloak에 등록하면서 비밀을 지킬 수 있는 앱인지, 어떤 흐름을 켤지, 어디로 돌려보낼지 정한다. 미리 만들어진 클라이언트와 자동 등록, 클라이언트 정책까지 이어진다.
+- [6장 서비스 계정과 클라이언트 인증](/study/keycloak/06-service-account): 새벽에 혼자 도는 배치에게 자기 계정을 주고, Admin API를 부를 권한을 필요한 만큼만 붙이고, 시크릿을 멈추지 않고 바꾸는 법을 익힌다.
+- [7장 사용자와 자격 증명](/study/keycloak/07-users-credentials): 사용자에게 새 속성을 더하고, 비밀번호가 저장되는 모습을 들여다보고, 옛 회원을 옮겨 오고, 사용자가 직접 할 일을 맡기는 법을 익힌다.
+- [8장 역할과 그룹](/study/keycloak/08-roles-groups): 민지, 준호, 소라와 농장 두 곳의 이야기로 역할과 그룹을 나눠 쓰는 법을 익힌다. 토큰에는 필요한 역할만 싣고, 운영 담당에게는 사용자 조회만 맡겨 본다.
 
-### 페더레이션
-13. [User Federation (LDAP/AD + SCIM)](/study/keycloak/13-user-federation) — 기업 내부 사용자 소스 연동
-14. [Identity Brokering](/study/keycloak/14-identity-brokering) — Google/GitHub/Kakao 외부 IdP 연결
+### 토큰과 세션 (9~13장)
 
-### 커스터마이징 (SPI)
-15. [SPI로 Keycloak 확장](/study/keycloak/15-spi-overview) — providers/ 디렉토리, Quarkus 클래스로더
-16. [커스텀 Authenticator](/study/keycloak/16-custom-authenticator) — 사내 사번 검증 같은 추가 단계
-17. [커스텀 User Storage](/study/keycloak/17-custom-user-storage) — 레거시 DB를 사용자 소스로
-18. [Theme 커스터마이징](/study/keycloak/18-theme) — 로그인 화면 브랜딩
+- [9장 토큰에 담을 값 정하기](/study/keycloak/09-client-scope-mapper): 클라이언트 스코프와 매퍼로 토큰에 담을 값을 고른다. 지역 코드를 토큰까지 싣고, 토큰을 받을 API를 aud에 적고, 쓰지 않는 이름과 이메일은 덜어 낸다.
+- [10장 세션과 토큰의 수명](/study/keycloak/10-sessions-tokens): 점심을 먹고 오면 로그인이 풀리는 까닭에서 시작해 수명 설정을 고르는 법, 로그인 유지와 오프라인 토큰, 로그아웃, 사고가 났을 때 모두 끊는 방법까지 실습 서버의 응답으로 본다.
+- [11장 자원 단위 권한: Authorization Services](/study/keycloak/11-authorization-services): 준호는 3번 밭만 고칠 수 있다는 요구 하나를 Keycloak에 옮겨 적고, API가 그 판단을 물어보게 만든다. 규칙끼리 답이 갈릴 때, 사용자가 직접 나눠 줄 때, 쓰지 않는 편이 나은 때까지 다룬다.
+- [12장 SAML 앱 연결하기](/study/keycloak/12-saml): SAML로만 로그인을 받는 회계 프로그램을 Keycloak에 붙인다. 서로 알려 줄 값, 실제로 오가는 응답, 속성과 역할을 넘기는 법, 막혔을 때 보는 순서를 차례로 다룬다.
+- [13장 토큰 교환과 대리 로그인](/study/keycloak/13-token-exchange): 새싹농장 API가 민지의 요청을 처리하다 알림 서비스를 부를 때 토큰을 바꿔 받는 법, 소라가 민지의 화면을 확인하는 대리 로그인, 둘이 남기는 흔적을 다룬다.
 
-### 운영과 확장
-19. [Infinispan HA 클러스터링](/study/keycloak/19-ha-clustering) — 분산 캐시, Multi-site
-20. [Kubernetes + Operator 배포](/study/keycloak/20-k8s-operator) — Keycloak Operator, Custom Resource
-21. [데이터베이스와 성능](/study/keycloak/21-database-performance) — PostgreSQL 튜닝, 오프라인 세션
-22. [Admin REST API와 자동화](/study/keycloak/22-admin-rest-api) — 운영 자동화, GitOps
-23. [Backup/Restore와 Realm 이관](/study/keycloak/23-backup-restore) — Realm Import/Export, 재해 복구
-24. [모니터링·감사와 업그레이드](/study/keycloak/24-monitoring-upgrade) — Event Listener, Metrics, 메이저 업그레이드
+### 로그인 흐름과 보안 (14~16장)
 
-## 관련 자료
+- [14장 로그인 흐름 바꾸기](/study/keycloak/14-auth-flow): 운영 담당에게만 OTP를 더 묻는다는 요구 하나를 끝까지 이루면서, 인증 흐름의 층마다 걸리는 규칙과 흐름을 복사하고 묶고 되돌리는 법을 익힌다.
+- [15장 비밀번호 정책과 계정 잠금](/study/keycloak/15-password-policy): 석 달마다 비밀번호를 바꾸게 해야 하는지부터 따져 정책을 고르고, 비밀번호를 끝없이 넣어 보는 공격을 막는 잠금이 언제 걸리고 어떻게 풀리는지 실제 응답으로 확인한다.
+- [16장 OTP, Passkey, 복구 코드](/study/keycloak/16-mfa-passkey): 비밀번호가 새는 사고와 속아서 넘기는 사고에 무엇이 버티는지 가른 다음, OTP와 Passkey와 복구 코드를 켜고 정말로 걸렸는지 로그인해서 확인한다. 중요한 화면에서만 한 번 더 묻는 법도 만든다.
 
-::: info 함께 보면 좋은 자료
-- [OAuth 2.0 + OpenID Connect 스터디](/study/oauth/) — OAuth/OIDC 개념 선행
-- [OAuth 스터디 CH17. Keycloak으로 AS 구축](/study/oauth/17-keycloak) — 소비자 관점 요약
-- [Keycloak 개념 및 간단 사용 포스트](/posts/tech/2025-10-01-keycloak) — Docker Compose 실습 레퍼런스
-:::
+### 바깥 계정 잇기 (17~18장)
+
+- [17장 LDAP과 SCIM: 회사 계정 들여오기](/study/keycloak/17-ldap): 회사의 직원 명부를 Keycloak에 잇고 비밀번호가 어디서 확인되는지 기록으로 본다. 그만둔 사람이 언제부터 들어오지 못하는지 재어 본 다음, 인사 시스템이 바로 알려 주는 SCIM까지 잇는다.
+- [18장 소셜 로그인과 기업 계정](/study/keycloak/18-identity-brokering): 구글 단추와 고객사의 로그인 서버를 Keycloak 뒤에 잇고, 처음 온 사람의 계정을 안전하게 합치는 법과 바깥에서 뺀 역할을 거둬들이는 법을 실습으로 확인한다.
+
+### 기능 넓히기 (19~22장)
+
+- [19장 로그인 화면 꾸미기](/study/keycloak/19-theme): 기본 로그인 화면을 새싹농장의 색과 말로 바꾸고 메일까지 다듬는다. 운영 서버에서 옛 화면이 남는 까닭과, 복사한 템플릿이 판이 오를 때 잃는 것도 실습으로 확인한다.
+- [20장 SPI로 확장하기](/study/keycloak/20-spi): 로그인 기록을 보안 시스템으로 곧장 보내는 이벤트 리스너를 만든다. 받는 쪽이 느리거나 죽었을 때 로그인이 어떻게 되는지 재 보고, 판이 오를 때 확장이 조용히 고장 나는 모습도 확인한다.
+- [21장 커스텀 Authenticator 만들기](/study/keycloak/21-custom-authenticator): 함께 쓰는 태블릿에서 남의 계정으로 들어가는 실수를 잡으려고, 로그인한 계정의 사번을 묻는 단계를 만들어 인증 흐름에 끼운다. 막혀야 할 사람이 정말 막히는지까지 시험한다.
+- [22장 기존 회원 DB 붙이기](/study/keycloak/22-custom-user-storage): 직접 만든 회원 DB의 회원을, 로그인하는 사람부터 비밀번호째로 Keycloak에 옮긴다. 옛 비밀번호가 계속 통하는 구멍을 막고, 남은 사람을 세어 옛 DB를 떼어 내고, 그 DB가 멈췄을 때 누가 막히는지 재 본다.
+
+### 운영하기 (23~31장)
+
+- [23장 운영 설정: 주소, 프록시, 인증서, 이미지](/study/keycloak/23-production-config): 개발 모드로 잘 되던 Keycloak을 운영 모드로 띄우며 만나는 오류를 하나씩 풀고, 밖에서 부르는 주소와 프록시, 이미지까지 정한다.
+- [24장 여러 대로 운영하기](/study/keycloak/24-clustering): Keycloak 두 대를 묶고 한 대를 일부러 죽여 보며, 무엇이 메모리에 있고 무엇이 DB에 있어서 로그인이 풀리지 않는지 확인한다.
+- [25장 쿠버네티스와 Operator](/study/keycloak/25-kubernetes-operator): Keycloak을 쿠버네티스에 올릴 때 사람이 챙겨야 할 일을 Operator에 맡기고, 들어오는 길과 Realm, 자원, 저장소 관리가 닿는 범위를 정한다.
+- [26장 데이터베이스와 성능](/study/keycloak/26-database-performance): 민지 한 사람의 정보를 DB에서 직접 찾아보고, 로그인과 토큰 갱신이 DB와 CPU를 얼마나 쓰는지 따져 연결 수와 서버 크기를 정한다.
+- [27장 Admin API와 자동화](/study/keycloak/27-admin-api): 콘솔에서 손으로 하던 일을 Admin API 스크립트와 Terraform 코드로 옮기고, 누가 콘솔에서 몰래 바꾼 설정까지 찾아낸다.
+- [28장 백업과 복구](/study/keycloak/28-backup-restore): DB를 백업해 되살리는 순서와, Realm을 파일로 들여오다가 사용자를 모두 지우는 사고를 피하는 법, 되살린 뒤 확인할 것을 다룬다.
+- [29장 이벤트, 지표, 로그](/study/keycloak/29-events-monitoring): 계정이 도용됐다는 신고를 받아 이벤트로 누가 무엇을 했는지 따라가고, 다음에는 신고보다 먼저 알 수 있게 지표와 로그, 알림을 준비한다.
+- [30장 업그레이드](/study/keycloak/30-upgrade): 판 번호와 업그레이드 안내를 읽어 우리 서버에 걸리는 것을 찾고, 멈추지 않고 올릴지 모두 멈추고 올릴지와 되돌릴 때를 정한다.
+- [31장 종합: 농장 플랫폼의 계정 서버 세우기](/study/keycloak/31-capstone): 앞 장의 결정을 Realm 하나에 모아 실제로 만든다. 앱마다 로그인해 보며 서로 부딪히는 설정을 찾아 고치고, 서버를 놓을 자리와 운영 달력과 여는 날의 점검표까지 정한다.
+
+### 부록
+
+- [자주 만나는 오류](/study/keycloak/appendix-troubleshooting): 증상과 오류 문구로 원인을 찾는다.
+- [용어 사전](/study/keycloak/appendix-glossary): 본문에 나온 용어를 분야별로 모아 쉬운 말로 풀었다.
+- [참고 자료](/study/keycloak/appendix-references): 본문에 인용한 공식 문서와 소스의 주소를 모았다.
+
+## 관련 스터디와 글
+
+- [OAuth 2.0과 OIDC](/study/oauth/): Keycloak이 따르는 규격을 배운다. 이 스터디의 바탕이다.
+- [쿠버네티스와 도커](/study/kubernetes/), [관측성과 Grafana](/study/observability/): 24장부터 29장까지의 배치와 지표 이야기를 더 깊이 다룬다.
+- [SpiceDB](/study/spicedb/): 자원 하나하나의 권한을 전용 시스템에 맡기고 Keycloak과 잇는 법을 다룬다.
+- 포스트: [Keycloak 개념 및 간단 사용](/posts/tech/2025-10-01-keycloak)

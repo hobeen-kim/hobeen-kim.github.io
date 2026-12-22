@@ -1,313 +1,316 @@
 ---
-title: "OAuth를 노리는 공격들"
-description: "Open Redirect, State CSRF, Mix-up Attack, Code Injection 등 실전 공격 패턴과 방어책을 정리한다."
-date: 2026-04-17
-tags: [OAuth, 공격, 취약점, 방어]
-prev: /study/oauth/14-token-storage-bff
-next: /study/oauth/16-spring-security
+title: "OAuth를 노리는 공격"
+description: "코드를 엉뚱한 곳으로 보내게 하고, 남의 계정을 떠안기고, 인가 서버를 헷갈리게 만드는 공격을 순서대로 따라가며 무엇이 어디서 막는지 본다. 끝에는 내 서비스를 살피는 점검표가 있다."
+date: 2026-12-22
+tags: [OAuth, 보안, CSRF, mix-up]
+prev: /study/oauth/14-discovery-jwks-userinfo
+next: /study/oauth/16-token-protection
 ---
 
-# OAuth를 노리는 공격들
+# OAuth를 노리는 공격
 
-::: info 학습 목표
-- Open Redirect, State CSRF, Mix-up Attack, Authorization Code Injection의 메커니즘을 각각 설명할 수 있다.
-- 각 공격에 대응하는 방어책(redirect_uri 완전 일치, state, iss 검증, PKCE)을 실제 구현에 적용할 수 있다.
-- RFC 9700(OAuth Security BCP)의 주요 권고를 항목 단위로 안다.
-- 자체 서비스의 OAuth 구현을 점검하기 위한 체크리스트를 만들 수 있다.
+## 면접 질문
+
+::: details Q1. (기본) redirect URI는 왜 글자 그대로 비교해야 하는가?
+코드가 그 주소로 배달되기 때문이다. 앞부분만 맞으면 통과시키거나 별표로 열어 두면, 등록한 주소처럼 생겼지만 공격자에게 가는 주소가 통과한다. 주소를 다듬은 다음 비교하는 것도 위험하다. 인가 서버와 브라우저가 같은 주소를 다르게 읽을 수 있어서, 확인한 곳과 실제로 가는 곳이 달라진다.
 :::
 
-## 1. Open Redirect
+::: details Q2. (기본) 로그인 CSRF란 무엇이고 무엇으로 막는가?
+공격자가 자기 계정으로 받은 코드를 피해자의 브라우저에 넣어, 피해자가 공격자의 계정을 자기 것인 줄 알고 쓰게 만드는 공격이다. 로그인을 시작할 때 만든 `state`를 그 브라우저의 세션에 적어 두고, 돌아온 값과 같은지 보면 막힌다. PKCE와 `nonce`도 같은 공격을 막는다.
+:::
 
-### 공격 개요
+::: details Q3. (기본) 로그인 CSRF와 코드 주입은 어떻게 다른가?
+방향이 반대다. 로그인 CSRF는 공격자의 코드를 피해자의 브라우저에 넣고, 코드 주입은 훔친 피해자의 코드를 공격자의 브라우저에 넣는다. 코드 주입에서는 공격자가 직접 시작한 로그인이라 `state`가 맞아 버린다. 이쪽은 PKCE나 `nonce`로 막는다.
+:::
 
-Open Redirect는 <strong>AS가 등록된 redirect_uri를 느슨하게 검증</strong>할 때 발생한다. 공격자는 합법 AS의 `/authorize`에 자기가 제어하는 redirect_uri를 실어, 사용자가 로그인을 마치면 Code가 공격자에게 가도록 만든다.
+::: details Q4. (응용) mix-up 공격은 언제 일어나고 무엇으로 막는가?
+앱 하나가 인가 서버를 둘 이상 쓰고, 그 가운데 하나가 공격자의 것일 때다. 공격자의 서버가 사용자를 정직한 서버로 넘기면, 앱은 정직한 서버가 내준 코드를 공격자의 서버에 갖다준다. 로그인을 시작할 때 어느 서버로 보냈는지 세션에 적어 두고, 돌아온 `iss`가 그 서버와 같은지 보면 코드를 내기 전에 멈춘다.
+:::
 
-### 취약 AS 예시
+::: details Q5. (응용) state를 서버의 저장소에 모아 두고, 돌아온 값이 거기 있는지만 본다. 무엇이 문제인가?
+공격자도 우리 앱에서 로그인을 시작하면 저장소에 든 진짜 `state`를 받는다. 그 값을 자기 코드와 함께 피해자에게 보내면 저장소에 있는 값이라 통과한다. 확인할 것은 우리가 내준 값인지가 아니라 이 브라우저에게 내준 값인지다. 그래서 쿠키로 이어지는 그 브라우저의 세션에 적어 두고 견준다.
+:::
 
-AS가 redirect_uri 매칭을 "prefix 매칭"이나 "query 무시"로 구현한 경우를 가정한다.
+::: details Q6. (응용) Passkey로 바꾸면 동의 화면을 속이는 공격도 막히는가?
+막지 못한다. 사용자는 진짜 인가 서버에 제대로 로그인하고, 공격자의 앱에 스스로 허락한다. 인증에는 잘못된 곳이 없다. 앱을 등록받을 때 만든 쪽을 확인하고, 위험한 스코프는 심사한 앱에만 열고, 사용자가 허락한 앱을 보고 끊을 수 있게 해야 피해가 준다.
+:::
 
-```
-등록된 redirect_uri: https://app.example.com/callback
-클라이언트 요청:    https://app.example.com.attacker.com/callback
-                    ↑ prefix 매칭이면 매칭될 수 있음
-```
+::: details Q7. (응용) 로그인한 뒤 돌아갈 주소를 파라미터로 받는다. 무엇을 확인하는가?
+우리 사이트의 경로인지 확인한다. 아무 주소로나 보내 주면 오픈 리다이렉트가 되어, 우리 주소로 시작하는 링크가 가짜 화면으로 이어진다. redirect URI를 느슨하게 비교하는 인가 서버와 만나면 인가 코드까지 새어 나갈 수 있다. 주소 대신 미리 정해 둔 이름만 받으면 더 안전하다.
+:::
 
-```
-등록된 redirect_uri: https://app.example.com/callback
-클라이언트 요청:    https://app.example.com/callback@attacker.com/xyz
-                    ↑ URL 파서 차이로 attacker.com으로 흘러갈 수 있음
-```
+::: info 학습 목표
+- redirect URI를 느슨하게 비교할 때 코드가 새는 과정과, 다듬지 않고 비교해야 하는 까닭을 설명할 수 있다.
+- 로그인 CSRF와 코드 주입을 누구의 코드가 어느 브라우저로 가는지로 구분할 수 있다.
+- mix-up에서 코드가 공격자에게 넘어가는 자리를 짚고, `iss`가 어디서 막는지 설명할 수 있다.
+- 동의를 속이는 공격이 로그인을 강하게 해도 막히지 않는 까닭을 설명할 수 있다.
+- 점검표로 내 서비스의 OAuth 설정을 진단할 수 있다.
+:::
 
-### 실제 공격 시퀀스
+::: tip 시작하기 전에
+[6장](/study/oauth/06-authorization-code-flow)에서 `redirect_uri`와 `state`를, [7장](/study/oauth/07-pkce)에서 PKCE와 코드 주입을, [13장](/study/oauth/13-id-token)에서 `nonce`를 먼저 읽는다.
+:::
 
-```mermaid
-sequenceDiagram
-    actor Victim
-    participant Attacker as attacker.com
-    participant AS
-    participant App as 합법 앱
+`redirect_uri`, `state`, `code_challenge`, `nonce`, `iss`. 장이 넘어갈 때마다 인가 코드 흐름에 값이 하나씩 늘었고, 저마다 막는 사고가 있었다. 이번에는 자리를 바꿔 공격자의 눈으로 같은 흐름을 본다. 공격자가 먼저 노리는 것은 인가 코드다. 토큰은 앱과 인가 서버가 직접 주고받지만, 코드는 브라우저를 지나가서 손댈 기회가 있다.
 
-    Attacker->>Victim: 피싱 링크 클릭 유도<br>/authorize?redirect_uri=attacker.com/cb
-    Victim->>AS: /authorize (정상 로그인)
-    AS-->>Victim: redirect to attacker.com/cb?code=abc
-    Note over Attacker: 브라우저가 attacker.com으로<br>code 전달
-    Attacker->>AS: /token {code=abc, client_id=앱}
-    AS-->>Attacker: access_token (PKCE 없으면)
-```
+코드를 노리는 공격은 이름이 비슷비슷해서 섞이기 쉽다. 그럴 때는 네 가지를 묻는다. 누가, 누구의 코드를, 어디에 넣어, 무엇을 얻는가? 답을 한 문장으로 적어 보면 닮아 보이던 공격이 갈라지고, 어디서 막아야 하는지도 따라 나온다.
 
-### 방어 — 완전 일치
+## 1. 코드를 엉뚱한 곳으로
 
-- <strong>redirect_uri는 문자열 완전 일치로 검증</strong>한다. scheme, host, port, path 모두 동일해야 한다.
-- 와일드카드 등록을 허용하지 말 것. `https://*.example.com/callback`류는 DNS 하이재킹 등으로 우회된다.
-- 여러 redirect_uri가 필요하면 전부 사전 등록. 클라이언트 요청과 등록 목록 중 하나와 정확히 일치해야만 수용.
-- URL 파싱에 앞서 <strong>정규화(normalize)</strong> 단계를 둘 것. `%2e`, trailing slash, 대소문자 혼합 등.
+첫 번째 공격자는 민지의 코드를 자기 주소로 배달시켜 토큰으로 바꾸려 한다. 6장에서 본 대로, 돌아갈 주소를 바꿔 적은 로그인 링크를 민지에게 보내는 데서 시작한다. 인가 서버가 등록된 주소와 글자까지 견주면 여기서 끝난다. 문제는 견주는 방법이 느슨할 때다.
 
-### 관련 사례
+수확일지가 `https://diary.example/callback`을 등록해 두었다고 하자. 주소가 조금 달라도 받아 주려고 만든 세 가지 비교에 공격자의 주소를 넣어 보았다.
 
-- Facebook, Google, Microsoft 모두 과거 하위 서비스에서 redirect_uri 검증 우회로 취약점이 보고된 적이 있다.
-- `@` 기호 URL 파싱 차이(RFC 3986 vs WHATWG URL)를 이용한 공격이 여러 CTF·버그바운티에서 반복 등장.
+| 느슨한 비교 | 통과해 버린 공격자의 주소 |
+|---|---|
+| `https://diary.example`로 시작하면 통과 | `https://diary.example.attacker.example/` |
+| `diary.example`이 들어 있으면 통과 | `https://attacker.example/diary.example` |
+| `https://*.diary.example/*`의 `*`를 아무 글자로 봄 | `https://attacker.example/.diary.example/` |
 
-### OAuth 2.1의 입장
+세 주소 모두 수확일지의 이름이 보이지만 브라우저가 찾아가는 곳은 공격자의 서버다. 마지막 줄은 [보안 모범 사례](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.1.1)가 직접 드는 예이기도 하다. 하위 도메인을 모두 받아 주려던 별표가 도메인의 경계를 넘어 버렸다. 별표를 올바르게 해석하더라도, 쓰지 않게 된 하위 도메인을 남이 차지하면 그 주소가 통과한다. 행사 페이지를 맡겼던 외부 서비스는 해지했는데 그리로 가리키는 DNS 기록만 남아 있을 때 이런 일이 생긴다. 같은 서비스에 가입한 다른 사람이 그 이름을 이어받는다.
 
-OAuth 2.1은 <strong>"redirect_uri는 정확 문자열 매칭만 허용"</strong>으로 명시한다. 부분 매칭·쿼리 무시 같은 유연한 처리는 모두 금지된다.
+코드가 넘어간 다음은 앱의 종류에 달렸다. 시크릿이 없는 앱의 코드라면 공격자가 바로 토큰으로 바꾼다. 이때는 PKCE도 막지 못한다. 인가 요청을 만든 쪽이 공격자라 `code_challenge`도 공격자의 것이기 때문이다.
 
-## 2. State CSRF
+시크릿이 있는 앱의 코드는 공격자가 직접 바꾸지 못한다. 7장의 코드 주입처럼 자기 브라우저로 수확일지의 콜백을 열면서 민지의 코드를 끼워 넣어, 수확일지가 대신 바꾸게 해야 한다. 그런데 수확일지는 토큰 요청의 `redirect_uri`에 자기 콜백 주소를 적는다. 코드가 배달된 주소와 다르므로, 실습 서버는 6장에서 본 대로 둘을 견주어 `Incorrect redirect_uri`로 거절했다. 그렇다고 여기에 기댈 수는 없다. OAuth 2.1 초안은 토큰 요청에서 이 값을 뺐으니, 코드가 처음부터 엉뚱한 곳으로 가지 않게 해야 한다.
 
-### 공격 개요
+### 다듬지 말고 글자 그대로
 
-`state` 파라미터를 클라이언트가 검증하지 않으면, 공격자가 <strong>자신의 OAuth 세션을 피해자의 브라우저에 이식</strong>할 수 있다. 피해자는 자기도 모르게 공격자 계정으로 로그인된다.
+비교하기 전에 주소를 다듬으면 더 안전하지 않을까? 대문자를 소문자로 바꾸고, `%63`처럼 적힌 글자를 `c`로 풀고, 끝의 빗금을 떼어 낸 다음 견주는 것이다. 모양을 하나로 맞추는 이런 일을 **정규화**(normalization)라고 한다. 꼼꼼해 보이지만 틈은 오히려 커진다. 주소를 다듬는 프로그램과 실제로 그 주소를 여는 프로그램이 다르기 때문이다.
 
-이로 인해 피해자가 "자기 계정"이라고 믿으며 저장하는 개인 정보(메모, 결제 정보, 업로드 파일 등)가 <strong>공격자 계정에 쌓인다</strong>. 공격자는 나중에 자기 계정으로 로그인해 그 정보를 회수한다.
+주소에서 호스트를 뽑아 `diary.example`인지 보는 인가 서버를 떠올려 보자. `https://attacker.example\@diary.example/callback`을 파이썬의 `urllib`로 읽으면 호스트는 `diary.example`이다. 브라우저와 같은 규칙으로 읽는 Node.js의 `URL`에서는 `attacker.example`이 나온다. 인가 서버가 앞의 방법으로 읽고 통과시키면, 브라우저는 뒤의 방법으로 읽고 공격자에게 간다.
 
-### 공격 시나리오
+글자 그대로 견주면 해석할 일이 없으니 해석이 갈릴 일도 없다. OAuth 2.1 초안은 대소문자를 가려 한 글자씩, [정규화하지 않고](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1-18#section-4.1.1) 비교한다고 못 박았다. 실습 서버에 수확일지의 주소를 조금씩 바꿔 보내 보니, 끝에 빗금을 붙인 것도, `Callback`이라고 적은 것도, `c`를 `%63`으로 적은 것도, 뒤에 `?x=1`을 붙인 것도 모두 400으로 멈췄다.
 
-```
-1. 공격자가 자기 계정으로 앱에 로그인 시도
-2. /authorize 단계까지 진행해 redirect_uri에 도착하기 직전의
-   code=XXXX 링크를 획득
-3. 피해자에게 "이 링크 눌러 보세요" 유도
-4. 피해자 브라우저가 그 링크를 열면, 앱은 code=XXXX를 토큰으로 교환
-5. 피해자의 세션이 공격자 계정으로 생성됨
-6. 피해자는 "내 계정"인 줄 알고 개인 정보 입력
-7. 공격자가 자기 계정으로 로그인하면 피해자가 입력한 정보가 보임
-```
+예외는 하나다. 휴대폰이나 컴퓨터에 깔린 앱이 자기 기기에서 받는 `http://127.0.0.1` 주소는 포트가 달라도 된다. 켤 때마다 비어 있는 포트를 골라 쓰기 때문이다. 이 이야기는 [18장](/study/oauth/18-mobile-app)에서 이어진다.
 
-### 방어 — state 파라미터
+실습 환경의 새싹농장 웹은 `http://localhost:8090/*`로 등록되어 있다. 따라 하기 쉽게 별표를 쓴 것이고, 운영에서는 콜백 주소를 통째로 적는다. 별표를 열어 두면 앱 쪽의 실수 하나가 코드 유출로 번질 수 있다.
 
-```
-/authorize?
-  response_type=code&
-  client_id=...&
-  redirect_uri=...&
-  scope=...&
-  state=RANDOM_UNPREDICTABLE_VALUE
-```
+### 앱 안의 열린 문
 
-- 클라이언트가 요청 시작 시 <strong>암호학적 난수</strong> state를 생성하고 사용자 세션(쿠키 혹은 서버 세션)에 저장.
-- AS는 같은 state를 redirect로 돌려 준다.
-- 콜백에서 받은 state가 저장된 값과 일치해야만 교환 진행. 불일치면 거절.
+그 실수란 이런 것이다. 수확일지는 로그인한 사람을 보던 화면으로 돌려보내려고, `https://diary.example/go?to=/worklogs`처럼 갈 곳을 파라미터로 받는 페이지를 두었다. 이 페이지가 `to`에 적힌 곳이면 어디로든 보내 줄 때 **오픈 리다이렉트**(open redirect)라고 한다. 공격자는 `https://diary.example`로 시작하는 진짜 링크를 보내고, 링크를 누른 민지는 수확일지를 거쳐 공격자가 꾸민 화면에 닿는다.
 
-### 왜 동작하는가
+앞에서 본 느슨한 비교와는 다른 문제다. 그쪽은 인가 서버의 잘못이고 이쪽은 앱의 잘못이다. 그런데 둘이 만나면 커진다. 인가 서버가 `https://diary.example/`로 시작하는 주소를 모두 받아 준다고 하자. 공격자는 `redirect_uri`에 이 열린 페이지의 주소를 적는다. 정말로 수확일지의 주소이니 인가 서버는 통과시킨다. 코드는 `/go`에 도착하고, `/go`는 브라우저를 공격자에게 보낸다.
 
-공격자는 "자기 세션의 state 값"과 "피해자 브라우저의 저장된 state 값"을 동기화할 수 없다. 공격자의 link를 피해자가 열면 state 불일치로 앱이 거절하며 공격이 차단된다.
+이때 코드도 따라갈까? 주소의 `?` 뒤에 실린 코드는 따라가지 않는다. `/go`가 브라우저에게 새 주소만 알려 주기 때문이다. 그런데 `#` 뒤에 실린 값은 따라간다. 다른 주소로 가라는 응답을 받으면 브라우저는 `#` 뒤를 새 주소에 그대로 이어 붙인다. 그리고 인가 응답을 `?` 뒤에 실을지 `#` 뒤에 실을지는 인가 요청의 `response_mode`로 고를 수 있다. 지금 그 요청을 만드는 쪽은 공격자다.
 
-### OIDC에서는 nonce도 추가
+![느슨한 비교를 통과한 주소가 수확일지의 열린 페이지를 거쳐 공격자의 페이지로 코드를 옮기는 순서](/images/study-oauth/15-open-redirect-light.png)
+![느슨한 비교를 통과한 주소가 수확일지의 열린 페이지를 거쳐 공격자의 페이지로 코드를 옮기는 순서](/images/study-oauth/15-open-redirect-dark.png)
 
-ID Token에는 `nonce` 클레임이 들어간다. state가 브라우저의 CSRF를 막는다면, nonce는 <strong>ID Token의 재사용(replay)</strong>을 막는 역할로 구분된다. 두 가지는 직교하므로 함께 쓴다.
+실습 서버와 Chrome으로 따라가 보았다. 별표로 등록된 새싹농장 웹에 열린 페이지가 있는 것처럼 꾸미고, 응답을 두 가지로 받았다. 코드를 `?` 뒤에 받았을 때 공격자의 페이지에는 아무것도 오지 않았다. `#` 뒤로 바꾸자 공격자의 페이지 주소 끝에 코드가 붙어 왔다.
 
-### 구현 시 주의
+실제로 있었던 일이기도 하다. 2023년 3월에 공개된 [Booking.com의 취약점](https://salt.security/blog/traveling-with-oauth-account-takeover-on-booking-com)이 이 모양이었다. 페이스북에 등록한 주소는 도메인까지만 비교됐고, Booking.com 안에는 아무 주소로나 보내 주는 페이지가 있었다. 연구팀은 응답을 `#` 뒤에 싣게 해서 코드를 빼냈다. 회사에 알린 뒤 한 달 남짓 만에 고쳐졌다.
 
-- state를 URL 파라미터에만 보관하지 말 것. 쿠키 또는 서버 세션에 "현재 OAuth 요청의 state"를 저장하고 콜백에서 비교.
-- 탭이 여럿 동시에 OAuth를 수행할 수 있으므로, 세션 내에 <strong>state → request context 맵</strong>을 두고 key로 찾는 방식이 안전.
-- state 길이는 최소 16바이트 난수.
+막는 일은 양쪽에서 한다. 인가 서버는 글자 그대로 비교한다. 앱은 돌아갈 곳으로 자기 사이트의 경로만 받는다. 이때 `/`로 시작하는지만 보면 모자란다. `//attacker.example`도 `/`로 시작하지만 브라우저는 이것을 다른 사이트의 주소로 읽는다. 주소 대신 `worklogs` 같은 이름을 받아 앱이 정해 둔 주소로 바꾸면 이런 실수가 끼어들지 않는다.
 
-## 3. Mix-up Attack
+## 2. 내 계정에 남의 계정을
 
-### 공격 개요
+두 번째 공격자는 아무것도 훔치지 않는다. 자기 코드를 민지의 브라우저에 넣어, 민지가 공격자의 계정을 쓰게 만든다. 7장의 표에서 이름을 보고 지나간 **로그인 CSRF**가 이것이다. [2장](/study/oauth/02-session-vs-token)의 CSRF가 민지의 로그인을 몰래 빌려 밭을 지우는 공격이었다면, 이쪽은 민지를 남의 로그인에 앉히는 공격이다.
 
-Mix-up Attack은 2016년 Fett 등이 IETF에 보고한 공격이다. <strong>클라이언트가 여러 AS를 지원</strong>할 때(예: "Google로 로그인", "Microsoft로 로그인"), 공격자가 자기 AS로 받은 code나 토큰을 합법 AS로 속여 제출하도록 유도한다.
+자기 계정을 내주고 공격자가 얻는 것이 무엇일까? 수확일지에 "새싹농장 계정으로 로그인" 단추가 있다고 하자. 민지는 자기 계정에 들어온 줄 알고 일지를 쓰고, 판매 대금을 받을 계좌도 적는다. 적은 것은 모두 공격자의 계정에 쌓인다. 공격자는 자기 계정으로 로그인해 읽기만 하면 된다.
 
-### 필수 조건
+과정은 이렇다. 공격자는 자기 브라우저에서 로그인을 시작해(1, 2) 자기 새싹농장 계정으로 로그인한다(3). 인가 서버가 코드를 붙여 돌려보내면(4), 그 주소를 열지 않고 챙겨 둔다(5). 코드는 한 번만 쓸 수 있어서 자기가 열어 버리면 쓸모가 없어지기 때문이다. 그리고 이 주소를 링크로 만들어 민지에게 보낸다(6).
 
-- 클라이언트가 <strong>여러 AS</strong>에 동일한 redirect_uri를 사용.
-- 클라이언트가 "지금 돌아온 code가 어느 AS에서 발급된 것인지"를 분별하지 않음.
+민지가 누르면 민지의 브라우저가 공격자의 코드를 들고 수확일지를 연다(7). 수확일지는 늘 하던 대로 코드를 토큰으로 바꾸고(8, 9), 민지의 브라우저를 공격자의 계정으로 로그인시킨다(10).
 
-### 공격 시퀀스
+![공격자가 자기 코드가 든 주소를 민지에게 보내 민지의 브라우저가 공격자의 계정으로 로그인되는 순서](/images/study-oauth/15-login-csrf-light.png)
+![공격자가 자기 코드가 든 주소를 민지에게 보내 민지의 브라우저가 공격자의 계정으로 로그인되는 순서](/images/study-oauth/15-login-csrf-dark.png)
 
-```mermaid
-sequenceDiagram
-    actor Victim
-    participant Client as 클라이언트 앱
-    participant HonestAS as Honest AS<br>(Google)
-    participant AttackerAS as Attacker AS<br>(공격자가 등록한 OP)
+코드는 진짜이고 토큰 요청도 규칙대로다. 수확일지가 7번에서 묻지 않은 것이 하나 있다. 이 로그인을 시작한 것이 이 브라우저인가? 6장의 `state`가 그것을 묻는 값이다.
 
-    Victim->>Client: "Honest AS로 로그인" 클릭
-    Client->>Victim: /authorize at Honest AS
+### 무엇과 견주는가
 
-    Note over Victim: 공격자가 중간에서<br>AS 선택을 바꿔치기
-    Victim->>AttackerAS: /authorize
-    AttackerAS-->>Victim: redirect redirect_uri?code=attacker_code
-    Victim->>Client: redirect_uri?code=attacker_code
+`state`를 보내고 있다고 해서 막고 있는 것은 아니다. 돌아온 값을 무엇과 견주느냐에 따라 아무 소용이 없기도 하다. 수확일지의 콜백을 네 가지로 만들어, 공격자가 챙긴 주소를 민지의 브라우저로 열어 보았다. 인가 서버는 실습의 Keycloak을 그대로 썼다.
 
-    Note over Client: 콜백 상에서<br>이 code가 어느 AS 것인지 모름
-    Client->>HonestAS: POST /token {code=attacker_code}
-    HonestAS-->>Client: invalid_grant
-    Note over Client: (운 나쁘면 방어 실패 케이스<br>AT가 엉뚱한 AS에 제출됨)
-```
+| 수확일지가 확인하는 것 | 결과 |
+|---|---|
+| 아무것도 보지 않음 | 공격자의 계정으로 이어짐 |
+| 수확일지가 내준 적 있는 `state`인지 | 공격자의 계정으로 이어짐 |
+| 이 브라우저의 세션에 적힌 `state`인지 | 수확일지가 거절 |
+| `state`는 보지 않고 PKCE만 사용 | 인가 서버가 400으로 거절 |
 
-실제 공격 효과는 구현 디테일에 따라 여러 방식으로 나타난다. 핵심은 <strong>"돌아온 code/token이 어느 AS에서 온 것인지 분별 안 함"</strong>이 공격 벡터라는 점이다.
+둘째 줄을 눈여겨보자. `state`를 만들 때마다 서버의 저장소에 모아 두고, 돌아온 값이 거기 있으면 통과시키는 방식이다. 지어낸 값은 걸러지지만 공격자의 `state`는 지어낸 것이 아니다. 그림의 2번에서 수확일지가 직접 만들어 준 값이다. 확인해야 할 것은 우리가 내준 값인지가 아니라 이 브라우저에게 내준 값인지다. 그래서 `state`는 쿠키로 이어지는 그 브라우저의 세션에 적어 둔다.
 
-### 방어 — iss 파라미터와 iss 응답
+넷째 줄에서는 민지의 세션에 공격자의 코드와 짝이 맞는 verifier가 없어서 토큰 요청이 `invalid_grant`로 끝났다. 13장의 표에서 PKCE가 CSRF도 막는다고 한 것이 이 장면이다. 다만 인가 서버가 PKCE를 확인해 주어야 성립하는 방어라서 `state`를 함께 쓴다.
 
-RFC 9207 "OAuth 2.0 Authorization Server Issuer Identification"(2022)은 방어책을 표준화했다.
+`state`는 로그인마다 새로 만들고, 한 번 쓰면 지운다. 세션에 한 칸만 두면 곤란한 일도 생긴다. 탭 둘에서 로그인을 시작하면 나중 값이 앞의 값을 덮어써, 앞 탭의 멀쩡한 로그인이 거절된다. Spring Security 7.2.1의 [기본 저장소](https://github.com/spring-projects/spring-security/blob/7.2.1/oauth2/oauth2-client/src/main/java/org/springframework/security/oauth2/client/web/HttpSessionOAuth2AuthorizationRequestRepository.java)도 한 칸이다. 두 탭을 모두 살려야 하는 앱이라면 `state`를 이름표로 삼아 여러 개를 적어 둔다.
 
-- AS는 Authorization Response에 <strong>`iss` 파라미터</strong>를 포함해 "내가 누구인지" 알린다.
-- 클라이언트는 받은 `iss`가 "방금 자신이 요청을 보낸 AS"와 일치하는지 검증한다.
+## 3. 훔친 코드를 끼워 넣기
 
-```
-# 정상 AS의 redirect
-https://client.example.com/cb?
-  code=abc&
-  state=xyz&
-  iss=https://honest-as.example.com
-```
+세 번째 공격자는 훔친 민지의 코드를 자기 브라우저에 넣어, 수확일지 안에서 민지가 된다. 7장에서 순서를 따라가 본 코드 주입이다. 시크릿이 있는 앱의 코드는 훔쳐도 직접 토큰으로 바꿀 수 없으니, 시크릿을 가진 앱이 대신 바꾸게 만드는 것이다. [10장](/study/oauth/10-oauth21)의 토큰 주입과 수법은 같다. 다만 코드는 토큰으로 바뀌는 자리를 한 번 거치므로, 거기서 걸러 낼 기회가 있다.
 
-### 추가 방어
+2절의 공격과 나란히 놓으면 방향이 반대다.
 
-- 각 AS마다 별도의 redirect_uri를 사용: `/cb/google`, `/cb/microsoft`. 콜백 경로로 AS를 분별.
-- OIDC에서는 ID Token의 `iss`로 검증 가능.
-- 클라이언트가 "지금 어떤 AS로 요청 보냈는지"를 세션에 저장하고 콜백에서 비교.
+![로그인 CSRF는 공격자의 코드가 민지의 브라우저로, 코드 주입은 민지의 코드가 공격자의 브라우저로 가는 모습](/images/study-oauth/15-two-directions-light.png)
+![로그인 CSRF는 공격자의 코드가 민지의 브라우저로, 코드 주입은 민지의 코드가 공격자의 브라우저로 가는 모습](/images/study-oauth/15-two-directions-dark.png)
 
-### 조직적 대응
+둘 다 코드의 주인과 브라우저의 주인이 어긋난다. 어긋난 방향이 다르니 잃는 것도, 막는 것도 달라진다.
 
-멀티 IdP를 지원하는 엔터프라이즈 앱이라면 다음 정책을 확정해 둔다.
+| 견줄 것 | 로그인 CSRF | 코드 주입 |
+|---|---|---|
+| 코드의 주인 | 공격자 | 민지 |
+| 콜백을 여는 브라우저의 주인 | 민지 | 공격자 |
+| 먼저 훔쳐야 하는 것 | 없다 | 민지의 코드 |
+| 공격자가 얻는 것 | 민지가 적어 넣는 정보 | 민지의 자료 |
+| `state`를 확인하면 | 막힌다 | 통과한다 |
+| PKCE나 `nonce`를 확인하면 | 막힌다 | 막힌다 |
 
-- 지원 AS 목록을 <strong>화이트리스트</strong>로 고정.
-- AS마다 별도 client_id, redirect_uri.
-- Discovery 문서의 `issuer`를 신뢰 루트로 등록.
+다섯째 줄이 둘을 가른다. 코드 주입에서 공격자는 방금 자기 브라우저로 시작한 로그인에 코드만 바꿔 끼운다. 세션에 적힌 `state`와 돌아온 `state`가 어긋날 리 없다. 실습에서 `state`만 확인하는 수확일지에 훔친 코드를 넣자 공격자의 세션에 민지의 계정이 이어졌고, PKCE를 켜자 같은 시도가 `Code mismatch`로 끝났다.
 
-## 4. Authorization Code Injection
+### 코드가 새는 곳
 
-### 공격 개요
+코드 주입은 코드가 새어야 시작된다. 새는 곳은 지금까지 하나씩 보아 왔다. 콜백 주소가 통째로 남는 접속 기록과 방문 기록(6장), 같은 스킴을 등록한 휴대폰 앱(7장), 그리고 1절의 느슨한 비교와 오픈 리다이렉트다.
 
-Code Injection은 공격자가 <strong>자신의 세션에서 발급된 code를 피해자의 콜백 URL에 주입</strong>하는 공격이다. State CSRF와 비슷해 보이지만, 진짜 위험은 "PKCE 없이 Code를 교환하는 플로우"에서 AS가 Code와 세션을 느슨하게 묶을 때 드러난다.
+콜백 페이지도 새는 곳이 된다. 콜백에서 바로 화면을 그리면 주소창에 코드가 남은 채로 페이지가 열리고, 거기 붙은 광고나 분석 스크립트가 주소를 읽을 수 있다. 보안 모범 사례도 이 페이지에 바깥의 것을 [넣지 말라고](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.2.4) 권한다. 콜백은 화면을 그리지 않는 편이 가장 깔끔하다. 코드를 처리한 다음, 코드가 없는 주소로 브라우저를 곧바로 넘긴다.
 
-### 세부 시나리오 (PKCE 없는 클라이언트)
+하나하나 막더라도 다 막았다고 장담하기는 어렵다. 그래서 샌 코드의 쓸모를 함께 줄여 둔다. 수명을 짧게 하고(실습은 60초), 한 번만 쓰게 하고, PKCE로 시작한 로그인에 묶는다.
 
-```
-1. 공격자가 자신의 브라우저로 합법 앱에 OAuth 진행
-2. /authorize 완료 후 code=ATTACK_CODE 획득 (아직 /token 교환 전)
-3. 피해자를 유도해 /cb?code=ATTACK_CODE를 열게 함
-4. 피해자 세션에서 클라이언트가 ATTACK_CODE를 교환
-5. 피해자 세션이 공격자 계정으로 전환
-```
+## 4. 인가 서버를 헷갈리게 만들기
 
-이는 사실상 state CSRF의 확장이다. state만 잘 체크해도 상당 부분 막히지만, <strong>state가 동적 난수 대신 정적 값</strong>이거나, 공격자가 피해자의 state를 엿볼 수 있는 환경이라면 여전히 가능하다.
+네 번째 공격자는 새싹농장이 내준 민지의 코드를, 수확일지가 제 손으로 공격자의 서버에 갖다주게 만든다. 인가 서버를 뒤섞는 공격이라 **mix-up**이라고 부른다.
 
-### PKCE가 구조적으로 차단하는 방식
+지금까지 수확일지가 아는 인가 서버는 새싹농장 하나였다. 이제 다른 농장 서비스의 계정으로도 로그인을 받기로 했다고 하자. 새 서비스가 스스로 인가 서버를 등록할 수 있게 열어 두면 공격자도 하나를 등록할 수 있다. 잘 지내던 서비스 하나가 뚫려 공격자의 손에 넘어간 경우도 마찬가지다.
 
-PKCE를 쓰면 /token 교환에 `code_verifier`가 필요하다. 공격자 세션의 code에는 공격자 세션의 challenge가 바인딩되어 있다. 피해자 세션에는 <strong>자신의 verifier</strong>만 있고, 그 verifier는 공격자의 challenge와 맞지 않는다. 따라서 교환이 실패한다.
+민지가 공격자의 서비스를 골라 로그인을 누른다(1). 그럴듯한 이름에 속았을 수도 있고, 암호화되지 않은 망에서 공격자가 요청을 바꿔치웠을 수도 있다. 수확일지는 민지를 공격자의 인가 서버로 보내면서, 어디로 보냈는지 세션에 적어 둔다(2, 3). 공격자의 서버는 로그인 화면을 보여 주는 대신 민지를 새싹농장의 인가 서버로 넘긴다(4). 이때 인가 요청은 수확일지가 새싹농장에 보내던 것처럼 꾸민다. `client_id`는 비밀이 아니라서 어려울 것이 없다.
 
-```mermaid
-sequenceDiagram
-    actor Attacker
-    actor Victim
-    participant AS
-    participant Client
+새싹농장의 화면이 뜨면 민지가 이상하다고 느낄 수도 있다. 그러나 이미 로그인하고 허락해 둔 사람이라면 화면도 없이 지나간다(5). 새싹농장은 민지의 코드를 수확일지로 돌려보낸다(6, 7). 수확일지가 세션을 보니 공격자의 서버로 보냈다고 적혀 있다(8). 그래서 돌아온 코드도 그 서버가 내준 것이라 믿고, 토큰으로 바꿔 달라며 공격자의 서버에 낸다(9).
 
-    Attacker->>AS: /authorize + challenge_A
-    AS-->>Attacker: redirect_uri?code=CODE_A
-    Note over Attacker: 피해자에게 주입 유도
-    Victim->>Client: /cb?code=CODE_A
-    Note over Client: Victim 세션에는 verifier_V
-    Client->>AS: POST /token {code=CODE_A, verifier=verifier_V}
-    AS->>AS: S256(verifier_V) != challenge_A
-    AS-->>Client: invalid_grant
-    Note over Client: 공격 실패
-```
+![공격자의 인가 서버가 민지를 새싹농장으로 넘기고, 수확일지가 새싹농장의 코드를 공격자의 서버에 내는 순서](/images/study-oauth/15-mixup-light.png)
+![공격자의 인가 서버가 민지를 새싹농장으로 넘기고, 수확일지가 새싹농장의 코드를 공격자의 서버에 내는 순서](/images/study-oauth/15-mixup-dark.png)
 
-### 방어 조합
+새싹농장은 규칙을 어기지 않았고 민지도 진짜 새싹농장에 로그인했다. 수확일지가 속은 것은 돌아온 코드를 누가 내준 것인지 확인하지 않았기 때문이다.
 
-- <strong>PKCE</strong>: Code와 클라이언트 세션을 암호학적으로 묶는다(CH12).
-- <strong>state</strong>: 콜백이 "내가 시작한 요청"인지 확인.
-- <strong>nonce</strong>(OIDC): ID Token 재사용 방지.
-- <strong>iss 검증</strong>(멀티 AS): Mix-up 동반 방지.
+지금까지 배운 값으로는 막기 어렵다. `state`는 공격자의 서버가 3번에서 받아 4번에 그대로 옮겨 적었으므로 값이 맞는다. PKCE와 `nonce`도 모자란다. 4번의 요청을 만드는 쪽이 공격자라 `code_challenge`도 `nonce`도 바꿔 끼울 수 있다. 실습에서 공격자가 미리 시작해 둔 자기 로그인의 값을 넣게 해 보았다. 9번에서 넘겨받은 코드를 그 로그인에 끼워 넣자, PKCE를 켜 두었는데도 민지의 계정이 열렸다.
 
-### RFC 9700 권고 요약
+### iss로 가린다
 
-- Authorization Code는 <strong>1회 사용 후 즉시 무효화</strong>.
-- PKCE를 모든 플로우에 필수 적용.
-- 콜백에서 `state`, `iss` 검증을 서버 측에서 수행.
-- redirect_uri는 정확 문자열 매칭.
+돌아온 응답에 보낸 이의 이름이 적혀 있으면 가릴 수 있다. 6장의 돌아오는 주소에 붙어 있던 `iss`가 그 이름이고, [RFC 9207](https://www.rfc-editor.org/rfc/rfc9207.html)이 정했다. 수확일지는 로그인을 시작할 때 어느 발급자에게 보냈는지 세션에 적어 둔다. 돌아온 `iss`가 그것과 글자까지 같지 않으면 코드를 쓰지 않고 버린다.
 
-## 5. 방어 체크리스트 요약
+그림에서는 8번이 그 자리다. 세션에는 공격자의 발급자 주소가, 응답에는 새싹농장의 발급자 주소가 적혀 있다. 실습에서 이 확인을 켜자 수확일지는 여기서 멈췄고, 코드는 공격자의 서버로 가지 않았다.
 
-실무 OAuth/OIDC 구현을 점검할 때 쓸 수 있는 체크리스트다. 표의 각 항목은 앞 절에서 다룬 공격 중 하나 이상을 차단한다.
+ID 토큰에도 `iss`가 있으니 그것으로 확인하면 되지 않을까? 그러면 늦는다. 코드 흐름에서 ID 토큰은 토큰 요청의 응답으로 온다. 그것을 받아 볼 때는 코드가 이미 공격자에게 넘어간 뒤다.
 
-### 클라이언트 측 체크리스트
+10장에서 보았듯 OAuth 2.1 초안은 인가 서버가 `iss`를 반드시 넣게 했지만, 지금 도는 서버가 모두 그렇지는 않다. 보내 주는지는 [14장](/study/oauth/14-discovery-jwks-userinfo)의 설정 문서에 `authorization_response_iss_parameter_supported`로 적혀 있다. 구글과 실습의 Keycloak은 `true`이고, 카카오와 네이버의 문서에는 이 항목이 없다(2026-12-22 확인). 보내 준다고 알린 서버의 응답에 `iss`가 빠져 있으면 그것도 버린다.
 
-| 항목 | 체크 |
-|------|------|
-| state를 암호학적 난수로 생성하고 세션에 저장 | state CSRF |
-| state가 콜백과 일치하는지 서버에서 검증 | state CSRF |
-| PKCE(S256) 사용 | Code 가로채기, Code Injection |
-| code_verifier는 세션 저장, 디스크 쓰지 않음 | verifier 유출 |
-| redirect_uri는 고정 값, 빌드 타임에 박음 | Open Redirect |
-| iss(또는 ID Token의 iss) 검증 | Mix-up |
-| ID Token의 서명·iss·aud·exp·nonce 전량 검증 | 토큰 위조, Replay |
-| 허용 alg 화이트리스트 고정(RS256 등) | 알고리즘 혼동 |
-| Access Token은 HttpOnly Cookie 또는 BFF로 | XSS 탈취 |
-| Refresh Token Rotation 사용 | 장기 탈취 감지 |
+`iss`를 보내 주지 않는 서버를 함께 쓴다면 인가 서버마다 콜백 주소를 따로 둔다. 새싹농장은 `/callback/saessak`으로, 다른 곳은 또 다른 주소로 받고, 돌아온 주소가 세션에 적힌 서버의 것인지 본다. 빠져나가는 길이 알려져 있어서 규격은 [다른 방법이 없을 때만](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.4.2.2) 쓰라고 한다.
 
-### AS(서버) 측 체크리스트
+인가 서버가 하나뿐이면 섞일 상대가 없으니 이 공격도 없다. 소셜 로그인을 하나 더 붙이면 이야기가 달라진다. 규격은 둘 이상이면 [반드시 막으라고](https://www.rfc-editor.org/rfc/rfc9700.html#section-2.1) 정했다.
 
-| 항목 | 체크 |
-|------|------|
-| 등록된 redirect_uri와 <strong>완전 문자열 일치</strong> 매칭 | Open Redirect |
-| Authorization Code는 1회 사용 후 즉시 무효화 | Code 재사용 |
-| Code는 짧은 수명(30~60초) | Code 탈취 창 축소 |
-| PKCE 미전송 요청 거절(특히 Public Client) | Code 가로채기 |
-| Authorization Response에 `iss` 포함 (RFC 9207) | Mix-up |
-| 발급된 AT/RT의 감사 로그 유지 | 탈취 조사 |
-| JWKS 키 로테이션을 정기 수행 | 장기 키 유출 |
-| Token Revocation 엔드포인트 제공 | 로그아웃·폐기 |
+그런데 라이브러리가 알아서 해 주리라 믿다가 비워 두기 쉽다. Spring Security 7.2.1은 돌아온 주소에서 `code`와 `state`를 읽을 뿐, `iss`도 콜백 주소도 세션에 적힌 것과 [견주지 않는다](https://github.com/spring-projects/spring-security/blob/7.2.1/oauth2/oauth2-client/src/main/java/org/springframework/security/oauth2/client/web/OAuth2LoginAuthenticationFilter.java). 공격자의 서버로 시작한 로그인에 새싹농장의 응답을 넣어 보니, 코드를 공격자의 토큰 엔드포인트로 보내려 했다. 이런 라이브러리로 인가 서버를 둘 이상 붙인다면, 콜백을 받는 자리에 이 확인을 직접 더한다.
 
-### 운영 체크리스트
+같은 공격의 변형도 나왔다. 누구나 도구를 올릴 수 있고 도구마다 인가 서버가 다른 플랫폼을 노린 것이다. [보안 모범 사례의 보충 초안](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-security-topics-update-03#section-2.2)이 이것을 다루고, AI 에이전트에 도구를 붙이는 [28장](/study/oauth/28-ai-agents)에서 다시 만난다.
 
-| 항목 | 체크 |
-|------|------|
-| HTTPS 강제(HSTS 포함) | 전송 도청 |
-| HTTP 헤더에 토큰이 실린 요청은 <strong>로그 마스킹</strong> | 로그 유출 |
-| npm/Maven 의존성 취약점 스캔 정기 | Supply Chain XSS |
-| CSP·SRI 적용 | 스크립트 주입 |
-| Penetration Test / Bug Bounty 운영 | 구현 실수 탐지 |
-| Incident Response 플레이북 마련 | 탈취 발생 시 초기 대응 |
+여기까지가 코드를 노린 공격이다. 넷을 한자리에 모으면 이렇게 된다.
 
-### 주요 표준 문서
+| 공격 | 누구의 코드 | 코드가 가는 곳 | 막는 것 |
+|---|---|---|---|
+| 느슨한 비교 | 민지 | 공격자의 주소 | 글자 그대로 비교 |
+| 로그인 CSRF | 공격자 | 민지의 브라우저 | `state`, PKCE, `nonce` |
+| 코드 주입 | 민지 | 공격자의 브라우저 | PKCE, `nonce` |
+| mix-up | 민지 | 공격자의 서버 | `iss` |
 
-| 표준 | 내용 |
-|------|------|
-| RFC 6749 | OAuth 2.0 Core |
-| RFC 7636 | PKCE |
-| RFC 8252 | OAuth for Native Apps |
-| RFC 8705 | mTLS Client Authentication & Bound Tokens |
-| RFC 9207 | Authorization Server Issuer Identification |
-| RFC 9449 | DPoP |
-| RFC 9700 | OAuth 2.0 Security Best Current Practice |
-| draft-ietf-oauth-v2-1 | OAuth 2.1 (통합·개정판) |
-| draft-ietf-oauth-browser-based-apps | 브라우저 앱 권고(BFF 우선) |
+마지막 칸이 줄마다 다르다. 어느 하나를 켰다고 나머지를 뺄 수 없는 까닭이다.
 
-RFC 9700은 OAuth 보안 관련 권고의 합본에 가깝다. 이 문서 하나를 따라가며 자사 구현을 점검하면 대부분의 전형적 공격을 차단할 수 있다.
+## 5. 동의를 속여서 받기
+
+마지막 공격자는 코드에 손대지 않는다. 자기 앱을 등록하고 민지의 허락을 받아, 민지의 토큰을 정식으로 받아 간다. 훔친 것도 위조한 것도 없다.
+
+2017년 5월 3일, 아는 사람이 구글 문서를 공유했다는 메일이 퍼졌다. 단추를 누르면 진짜 구글의 화면이 열렸고 비밀번호를 묻지도 않았다. 그다음에 나온 것은 "Google Docs"라는 앱에 메일과 연락처를 볼 권한을 주겠느냐는 물음이었다. 이 앱은 구글의 것이 아니었다. 공격자가 [이름을 그렇게 지었을 뿐이다](https://techcrunch.com/2017/05/03/heres-googles-official-statement-on-todays-fast-spreading-phishing-attack/). 허락한 사람의 연락처로 같은 메일이 다시 나가면서 빠르게 번졌다.
+
+실습 서버에서도 같은 화면을 만들 수 있다. "새싹문서"라는 이름으로 앱을 하나 등록하고 민지로 로그인했다.
+
+![새싹문서라는 앱에 프로필, 밭 정보 고치기, 작업 기록 보기를 허락할지 묻는 동의 화면](/images/study-oauth/15-lookalike-consent-light.png)
+![새싹문서라는 앱에 프로필, 밭 정보 고치기, 작업 기록 보기를 허락할지 묻는 동의 화면](/images/study-oauth/15-lookalike-consent-dark.png)
+
+새싹농장이 새로 낸 서비스처럼 보이지만 공격자가 등록한 앱이다. 화면에는 앱을 만든 쪽이 적어 낸 이름이 그대로 나올 뿐, 누가 만들었고 토큰이 어디로 가는지는 없다. 주소창을 확인해도 소용없다. 진짜 새싹농장의 화면이기 때문이다.
+
+앞에서 본 방어는 하나도 걸리지 않는다. `redirect_uri`는 공격자가 정식으로 등록한 자기 주소이고, `state`도 PKCE도 공격자의 앱이 제대로 보낸다. 로그인을 더 단단하게 해도 마찬가지다. [26장](/study/oauth/26-passkey)에서 볼 Passkey는 가짜 사이트에서는 아예 동작하지 않는 로그인 방법인데, 여기서는 사이트가 진짜다. 민지는 제대로 로그인하고 스스로 허락한다. OAuth 2.1 초안도 피싱에 강한 로그인이 [이 공격을 막지 못한다고](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1-18#section-7.9) 분명히 적는다.
+
+그래서 막는 일은 앱을 받아들일 때 시작한다. 구글은 여드레 뒤에 남의 이름을 흉내 낸 앱을 걸러 내고, 사용자 자료를 청하는 새 앱 일부는 심사가 끝날 때까지 [허락할 수 없게 하겠다고](https://developers.googleblog.com/2017/05/updating-developer-identity-guidelines.html) 알렸다. 새싹농장이 앱 등록을 바깥에 연다면 이렇게 따라 할 수 있다.
+
+- 앱을 만든 회사를 확인하고, 동의 화면에 앱 이름과 함께 보여 준다.
+- 밭 정보를 고치는 것처럼 위험한 스코프는 심사한 앱에만 연다. 실습의 수확일지가 `fields.write`를 청해도 받지 못하는 것이 그 예다.
+- 사용자가 허락한 앱을 한눈에 보고 끊을 수 있게 한다. [4장](/study/oauth/04-what-oauth-solves)에서 본 계정 화면이 그 일을 한다.
+
+### 남의 토큰을 많이 맡은 곳
+
+허락받은 앱이 정직해도 위험은 남는다. 2025년 8월에 그런 일이 벌어졌다. 여러 회사가 고객과 채팅하는 도구인 Drift를 고객 관리 서비스인 Salesforce에 연결해 두고 있었다. 회사마다 OAuth로 허락한 것이라, Drift를 운영하는 Salesloft에는 고객사들의 토큰이 모여 있었다.
+
+공격자는 Salesloft의 GitHub 계정에 들어갔고, Drift의 AWS 환경에서 [이 토큰들을 손에 넣었다](https://www.helpnetsecurity.com/2025/09/08/salesloft-drift-data-breach-investigation-results/). 그리고 8월 8일부터 18일까지 그 토큰으로 고객사들의 Salesforce 자료를 [대량으로 내려받았다](https://cloud.google.com/blog/topics/threat-intelligence/data-theft-salesforce-instances-via-salesloft-drift). Salesforce 자체에는 뚫린 곳이 없었다. 진짜 토큰이 왔으니 문을 열어 주었을 뿐이다. 비밀번호와 다중 인증은 연결하던 날에 이미 지나갔으므로 토큰을 쓸 때는 다시 묻지 않는다.
+
+수확일지도 크기만 다를 뿐 같은 처지다. 농장주마다 맡긴 리프레시 토큰이 데이터베이스 한 곳에 모여 있다. 맡아 둔 토큰은 암호화해 두고, 쓰지 않는 연결은 토큰째 지운다. 스코프를 좁게 청해 두면 새더라도 잃는 것이 적다. 훔친 토큰을 아예 쓰지 못하게 만드는 방법은 [16장](/study/oauth/16-token-protection)에서, 낯선 사용을 알아채는 방법은 [25장](/study/oauth/25-observability)에서 본다.
+
+## 6. 점검표
+
+공격을 따라온 길을 거꾸로 밟으면 점검표가 된다. 앱, 인가 서버, 운영으로 나누었고, 오른쪽 칸에는 까닭을 설명한 곳을 적었다.
+
+### 앱
+
+로그인을 붙이는 쪽에서 볼 것이다. API는 운영의 표에 있다.
+
+| 확인할 것 | 빠지면 생기는 일 | 근거 |
+|---|---|---|
+| 새 `state`를 그 브라우저의 세션과 견주는가 | 공격자의 계정을 떠안는다 | 2절 |
+| PKCE를 `S256`으로 쓰는가 | 훔친 코드가 통한다 | [7장](/study/oauth/07-pkce) |
+| 인가 서버가 둘 이상이면 `iss`를 견주는가 | 코드를 공격자에게 넘긴다 | 4절 |
+| ID 토큰의 다섯 가지를 모두 확인하는가 | 남의 토큰으로 로그인된다 | [13장](/study/oauth/13-id-token) |
+| 건네받은 액세스 토큰으로 로그인시키지 않는가 | 남의 토큰으로 로그인된다 | [11장](/study/oauth/11-why-oidc) |
+| 회원을 `iss`와 `sub`로 찾는가 | 이메일이 같은 남이 들어온다 | [13장](/study/oauth/13-id-token) |
+| 돌아갈 곳으로 우리 경로만 받는가 | 오픈 리다이렉트가 된다 | 1절 |
+| 콜백이 코드 없는 주소로 바로 넘기는가 | 주소에 남은 코드가 샌다 | 3절 |
+| 토큰을 서버에만 두는가 | 끼어든 스크립트가 가져간다 | [17장](/study/oauth/17-token-storage-bff) |
+
+`state`와 PKCE, ID 토큰을 확인하는 일은 대개 라이브러리가 맡는다. `iss`는 4절에서 본 것처럼 비어 있기도 하다. 쓰는 라이브러리가 어디까지 해 주는지 확인하고, 모자란 것은 앱이 채운다.
+
+### 인가 서버
+
+인가 서버를 직접 운영한다면 이 표를, 남의 인가 서버를 쓴다면 고를 때 이 표를 본다.
+
+| 확인할 것 | 빠지면 생기는 일 | 근거 |
+|---|---|---|
+| `redirect_uri`를 글자 그대로 비교하는가 | 코드가 공격자의 주소로 간다 | 1절 |
+| 앱마다 PKCE를 필수로 정했는가 | PKCE를 뺀 요청이 통한다 | [7장](/study/oauth/07-pkce) |
+| 코드의 수명이 짧고 한 번만 통하는가 | 샌 코드가 오래 쓰인다 | [6장](/study/oauth/06-authorization-code-flow) |
+| 인가 응답에 `iss`를 넣는가 | 앱이 mix-up을 가리지 못한다 | 4절 |
+| Implicit과 ROPC를 껐는가 | 토큰과 비밀번호가 드러난다 | [10장](/study/oauth/10-oauth21) |
+| 앱을 만든 쪽을 확인하고 심사하는가 | 이름을 흉내 낸 앱이 허락받는다 | 5절 |
+| 서명 키를 겹쳐 두고 바꾸는가 | 키를 바꾸는 날 로그인이 끊긴다 | [14장](/study/oauth/14-discovery-jwks-userinfo) |
+| 화면이 남의 페이지에 담기지 않는가 | 모르는 새 허락을 누른다 | 아래 |
+| 로그인 뒤에 307로 넘기지 않는가 | 비밀번호가 앱으로 간다 | 아래 |
+
+끝의 두 줄은 앞에 나오지 않은 것이다. 공격자가 자기 페이지 위에 새싹농장의 동의 화면을 투명하게 겹쳐 놓으면, 민지는 그 페이지의 단추를 누른다고 생각하면서 "예"를 누른다. 이것을 **클릭재킹**(clickjacking)이라고 한다. 인가 서버는 자기 화면을 다른 사이트에 담지 말라고 응답 헤더로 [알려서 막는다](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.16). 실습 서버의 로그인 화면에도 `Content-Security-Policy` 헤더에 `frame-ancestors 'self'`가 적혀 온다.
+
+307은 받은 요청을 본문까지 그대로 다음 주소에 다시 보내라는 응답이다. 로그인 양식을 받은 인가 서버가 307로 앱에 돌려보내면, 민지가 넣은 비밀번호까지 앱으로 간다. 그래서 규격은 307을 [금지하고 303을 권한다](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.12). 로그인 화면을 직접 만든다면 확인해 볼 만하다. [FastAPI](https://fastapi.tiangolo.com/advanced/custom-response/)처럼 이동 응답의 기본값이 307인 프레임워크가 있다.
+
+### 운영
+
+나머지는 어느 한 프로그램이 아니라 서비스를 꾸리는 쪽에서 챙긴다.
+
+| 확인할 것 | 빠지면 생기는 일 | 근거 |
+|---|---|---|
+| API가 `aud`와 자료의 주인까지 보는가 | 남의 토큰과 자료가 통한다 | [9장](/study/oauth/09-token-lifecycle) |
+| 모든 주소가 HTTPS인가 | 오가는 길에서 읽히고 바뀐다 | [14장](/study/oauth/14-discovery-jwks-userinfo) |
+| 토큰과 코드가 로그에 남지 않는가 | 로그를 본 사람이 쓴다 | [25장](/study/oauth/25-observability) |
+| 시크릿을 바꾸는 순서가 정해져 있는가 | 샌 시크릿이 계속 통한다 | [8장](/study/oauth/08-client-credentials-device-flow) |
+| 리프레시 토큰을 교체하거나 열쇠에 묶는가 | 훔친 토큰이 오래 쓰인다 | [16장](/study/oauth/16-token-protection) |
+| 맡아 둔 토큰을 암호화하고 정리하는가 | 한 번에 모두 샌다 | 5절 |
+| 연결된 앱을 보고 끊을 수 있는가 | 속은 뒤에 되돌릴 수 없다 | [4장](/study/oauth/04-what-oauth-solves) |
+| 낯선 곳에서 쓰인 토큰을 알아채는가 | 사고를 늦게 안다 | [25장](/study/oauth/25-observability) |
+
+### 로그인 한 번을 지켜보기
+
+표를 채우기 전에 로그인 한 번을 눈으로 지켜보는 것부터 권한다. 브라우저의 개발자 도구를 열고 내 서비스에 로그인하면서 인가 요청의 주소를 본다. `state`와 `code_challenge`가 있는가? 로그인을 다시 시작하면 둘 다 새 값으로 바뀌는가?
+
+이번에는 로그인을 시작만 해 두고, 인가 요청의 주소를 복사해 `state`를 한 글자 고친 다음 같은 브라우저에서 연다. 인가 서버는 받은 값을 그대로 돌려주므로, 로그인을 마치면 앱에는 고친 값이 온다. `state`를 견주는 앱이라면 여기서 거절한다. 아무 일 없이 로그인된다면 값을 보내기만 하고 견주지 않는 앱이다. PKCE마저 없다면 2절의 공격이 그대로 통한다.
 
 ::: tip 핵심 정리
-- Open Redirect는 redirect_uri의 느슨한 매칭에서 비롯된다. 정확 문자열 일치 외에 와일드카드·prefix·쿼리 무시 매칭을 금지해야 한다.
-- state 파라미터는 암호학적 난수로 생성·저장·비교해야 하며, 생략하면 공격자가 자기 세션을 피해자 브라우저에 이식하는 CSRF가 가능하다.
-- Mix-up Attack은 다중 AS 환경에서 "돌아온 code가 어느 AS 것인지 분별 안 함"을 노린다. RFC 9207의 `iss` 응답 파라미터와 AS별 분리된 redirect_uri로 대응한다.
-- Authorization Code Injection은 state 검증이 허약한 환경에서 가능하며, PKCE가 Code와 verifier의 암호학적 바인딩으로 구조적으로 차단한다.
-- 방어의 본질은 개별 조치가 아니라 조합이다. state + PKCE + iss 검증 + redirect_uri 정확 일치 + RT Rotation을 기본 세트로 가져가고, RFC 9700을 체크리스트로 삼아 자사 구현을 정기 감사한다.
+- 코드를 노리는 공격은 누가, 누구의 코드를, 어디에 넣어, 무엇을 얻는지로 가른다.
+- `redirect_uri`는 다듬지 않고 글자 그대로 비교한다. 앱 안의 오픈 리다이렉트는 다른 문제지만, 느슨한 비교와 만나면 코드가 새는 길이 된다.
+- 로그인 CSRF는 공격자의 코드를 피해자의 브라우저에, 코드 주입은 피해자의 코드를 공격자의 브라우저에 넣는다. `state`는 앞의 것만, PKCE와 `nonce`는 둘 다 막는다.
+- `state`는 우리가 내준 값인지가 아니라 이 브라우저에게 내준 값인지를 본다.
+- 인가 서버를 둘 이상 쓰면 어디로 보냈는지 적어 두고, 코드를 쓰기 전에 돌아온 `iss`와 견준다.
+- 동의를 속이는 공격은 로그인을 강하게 해도 막히지 않는다. 앱을 받아들일 때 확인하고 위험한 스코프를 좁힌다.
 :::
 
 ## 다음 챕터
 
-- 이전 : [토큰 저장·전송과 BFF 패턴](/study/oauth/14-token-storage-bff)
-- 다음 : [Spring Security OAuth2 Client](/study/oauth/16-spring-security)
+막을 곳을 다 막아도 토큰은 샐 수 있다. [16장](/study/oauth/16-token-protection)에서는 훔친 토큰을 쓸모없게 만드는 방법을 본다.

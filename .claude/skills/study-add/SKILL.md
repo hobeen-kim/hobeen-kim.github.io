@@ -22,6 +22,7 @@ description: hobeen-kim.github.io VuePress 블로그에 여러 장짜리 새 스
 - `lint_study.py {slug}`(`--pending` 없이)가 ERROR 0이고, WARN은 하나씩 보고 의도한 것만 남았다
 - `npm run docs:build`가 성공하고 빌드 로그에 `{slug}` 관련 경고가 없다
 - `check_render.mjs {slug}`가 그림 전환, 남은 표기, 콘솔 에러에서 문제없고, 접히는 표를 보고 고쳤다
+- 시험 문제가 있으면 `check_quiz.mjs {slug}`가 어긋난 것 없이 끝나고, 모든 문제를 검증 에이전트가 답을 보지 않고 풀어 보았다
 - 장이 `references/chapter-format.md`의 점검 목록을 지킨다
 - 전체를 하나의 설계로 엮는 마지막 장, 용어 사전(팝업 등록 포함), 참고 자료가 있다
 - sidebar와 공부하기 목록에 등록했고 소개 페이지에 읽는 법과 로드맵이 있다
@@ -50,6 +51,9 @@ description: hobeen-kim.github.io VuePress 블로그에 여러 장짜리 새 스
 - 마지막 장은 스터디 전체를 실제 설계 하나로 엮는다. 흩어진 지식을 한 그림으로 묶는 자리다.
 - 장을 작게 잡는다. 장마다 학습 목표를 미리 적어 보고 5개를 넘으면 둘로 나눈다. 다 쓴 장이 700줄을 넘는 것보다 목차에서 나누는 편이 싸다. 한 스터디를 다시 쓸 때 22장이 57장이 됐다.
 - 면접에 나올 만한 주제이거나 사용자가 요청하면 장마다 면접 질문을 둔다(`references/chapter-format.md`).
+- 자격증 같은 시험을 준비하는 스터디면 목차를 짜기 전에 시행기관의 출제기준 원문부터 구한다. 적용 기간을 보고 독자가 치를 시험의 기준을 따른다(12월에 만들면 이듬해 기준이다). 사용자가 교재 차례를 주었으면 그 순서를 지키면서 새 기준에만 있는 항목을 더한다. 필기와 실기가 있으면 둘 다 담고, 장마다 기출문제와 직접 만든 문제를 함께 둔다. 풀고 나면 맞았는지와 해설이 나오게 한다(`references/chapter-format.md`의 "시험 문제"). 사용자가 정보보안기사 스터디를 맡기며 요구한 것들이다.
+- 시험 스터디의 목차는 출제기준의 세세항목을 하나씩 장에 대어 보고 확정한다. 교재 차례만 따르면 실기가 빈다. 정보보안기사의 첫 목차는 필기 113개 가운데 101개가 들어 있었는데, 실기는 75개 가운데 38개만 온전했다(점검 이력을 적는 일, 여러 장비의 로그를 합쳐 읽는 일이 어느 장에도 없었다). 리뷰 에이전트에게 이 대조표를 만들게 한다(`references/agent-prompts.md`의 A).
+- 장이 쉰을 넘으면 목차를 파이썬 자료로 적고 거기서 `toc.md`, sidebar, 소개 페이지의 목차, 집필 지시문을 만든다. 번호가 한 번 밀릴 때마다 네 곳을 손으로 고치지 않아도 된다. 사실 조사를 옛 번호로 해 두었으면 목차 표에 옛 번호 칸을 하나 두어 자료를 찾게 한다.
 
 목차 초안을 `.claude/study/{slug}/toc.md`에 쓰고 리뷰를 받는다(`references/agent-prompts.md` A). 타당한 지적만 반영하고 무엇을 반영했는지 한두 줄로 알린다.
 
@@ -80,9 +84,9 @@ description: hobeen-kim.github.io VuePress 블로그에 여러 장짜리 새 스
 1. 기계 린트: `python3 .claude/skills/study-add/scripts/lint_study.py {slug} --pending`. ERROR를 0으로 만들고 WARN을 종류별로 본다. 아직 부록이 없으므로 `--pending`이 부록을 가리키는 링크를 WARN으로 낮춰 준다.
 2. 첫 빌드: `npm run docs:build > {임시 폴더}/build.log 2>&1`. 30초쯤 걸린다. 빌드 에러를 일찍 잡는다.
 3. 화면 점검: `node .claude/skills/study-add/scripts/check_render.mjs {slug} --shots {임시 폴더}/shots`. 휴대폰 폭에서 접히는 표, 다크 모드 그림 전환, 그대로 남은 표기를 본다. 저장된 그림을 직접 열어 본다. 쪽이 많아 60초를 넘기면 `--pages`로 나눈다.
-4. 검증 에이전트 셋을 같은 턴에 띄운다. 장을 고치는 일은 한 번에 하나만 한다.
-   - 일관성과 사실 검증(템플릿 E, 장을 고친다): 장 사이의 수치, 권고, 용어 불일치와 사실 파일 대조
-   - 독자 테스트(템플릿 F, 읽기만 한다): 처음 배우는 사람의 눈으로 모든 장의 첫 두 절과 표본 장 전체를 읽는다. 지적 사항은 E가 끝난 뒤에 고친다
+4. 검증 에이전트를 같은 턴에 띄운다. 한 장을 고치는 에이전트는 하나뿐이어야 한다.
+   - 일관성과 사실 검증(템플릿 E, 장을 고친다): 장 열 개 안팎씩 나눠 맡는다. 장 사이의 수치, 권고, 용어 불일치와 사실 파일 대조
+   - 독자 테스트(템플릿 F, 읽기만 한다): 처음 배우는 사람의 눈으로 모든 장의 첫 두 절과 표본 장 전체를 읽는다. 보고가 나오면 그 장을 고치고 있는 E 담당에게 넘긴다
    - 용어 사전과 참고 자료(템플릿 G): 사전 데이터, 등록, 부록 두 쪽
 5. 마무리: `lint_study.py {slug}`(`--pending` 없이), 다시 빌드, `check_render.mjs` 한 번 더, 대표 그림 두 장(소개 페이지 로드맵, 가장 복잡한 그림)을 직접 열어 본다. 사전 표시가 한 문단에 몰려 있지 않은지 한 쪽을 본다.
 
@@ -145,5 +149,6 @@ git push origin master
 | `scripts/setup_study.sh {slug}` | 디렉토리, 그림 헬퍼, 작업 폴더를 만든다 |
 | `scripts/lint_study.py {slug}` | 기계 점검. `--pending`(집필 중), `--changed`(바뀐 줄만), `--only`(파일 지정), `--all`(전체 스터디) |
 | `scripts/check_render.mjs {slug}` | 빌드한 화면을 휴대폰 폭과 다크 모드로 점검한다 |
+| `scripts/check_quiz.mjs {slug}` | 빌드한 화면에서 시험 문제를 하나씩 눌러 채점과 해설을 확인한다 |
 
-손대지 않아도 되는 기존 인프라는 `docs/.vuepress/utils/studies.js`(스터디 카드), `components/StudyList.vue`와 `StudyCard.vue`, `components/GlossaryPopover.vue`와 `GlossaryList.vue`, `plugins/markdown-glossary.js`, `styles/index.scss`(그림 테마 전환)다. 문제가 생겼을 때만 본다.
+손대지 않아도 되는 기존 인프라는 `docs/.vuepress/utils/studies.js`(스터디 카드), `components/StudyList.vue`와 `StudyCard.vue`, `components/GlossaryPopover.vue`와 `GlossaryList.vue`, `plugins/markdown-glossary.js`, `styles/index.scss`(그림 테마 전환), 시험 문제를 맡는 `plugins/markdown-quiz.js`와 `components/QuizItem.vue`, `QuizScore.vue`, `QuizExam.vue`다. 문제가 생겼을 때만 본다.

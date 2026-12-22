@@ -68,6 +68,7 @@ description: hobeen-kim.github.io 블로그에 이미 있는 스터디(공부하
    - `docs/.vuepress/data/redirects.js`에 옛 경로와 새 경로
    - sidebar, 각 장의 prev와 next, 소개 페이지의 목차
    - 다른 스터디와 포스트에서 들어오는 링크, 용어 사전의 see 경로
+   - 목차를 정한 뒤에 장이 더 늘어 번호가 밀리면, 지침의 파일 표부터 고치고 `python3 .claude/skills/study-supplement/scripts/fix_chapter_links.py {slug}`로 링크를 옮긴다(`--write`를 붙이기 전에 바뀔 줄을 본다). 링크 없이 글로만 적은 "N장"은 목록으로 보여 주므로 직접 고친다. 돌고 있는 에이전트에게는 새 번호를 바로 알린다. 린트의 `chapter-number`가 링크 글자와 파일 번호가 다른 자리를 잡는다
 6. 빠진 사실을 본다.
    ```bash
    python3 .claude/skills/study-supplement/scripts/check_preserve.py {slug} --base {기준 커밋}

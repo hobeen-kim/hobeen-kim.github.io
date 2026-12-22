@@ -13,6 +13,9 @@ import ResumeCover from "./components/resume/ResumeCover.vue";
 import TobeCover from "./components/resume/TobeCover.vue";
 import GlossaryList from "./components/GlossaryList.vue";
 import GlossaryPopover from "./components/GlossaryPopover.vue";
+import QuizItem from "./components/QuizItem.vue";
+import QuizScore from "./components/QuizScore.vue";
+import QuizExam from "./components/QuizExam.vue";
 import redirects from "./data/redirects.js";
 
 export default defineClientConfig({
@@ -29,6 +32,9 @@ export default defineClientConfig({
         app.component('ResumeCover', ResumeCover)
         app.component('TobeCover', TobeCover)
         app.component('GlossaryList', GlossaryList)
+        app.component('QuizItem', QuizItem)
+        app.component('QuizScore', QuizScore)
+        app.component('QuizExam', QuizExam)
 
         router.beforeEach((to) => {
             const oldPath = to.path.replace(/\.html$/, '').replace(/\/$/, '')

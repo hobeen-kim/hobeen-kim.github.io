@@ -1,3 +1,5 @@
+import { answerOf } from './markdown-quiz.js'
+
 const REGEXP_SPECIAL = /[.*+?^${}()|[\]\\]/g
 const ALNUM = /[A-Za-z0-9]/
 const WORD_CHAR = /[A-Za-z0-9_]/
@@ -131,8 +133,21 @@ export const glossaryPlugin = (md, { glossaries, scopes }) => {
     const outer = { shown: ctx.shown, shownOnPage: ctx.shownOnPage }
     let detailsDepth = 0
     let excluded = false
+    // 문제(::: quiz)의 물음과 보기에는 표시하지 않는다. 풀이가 떠서 답을 알려 주기 때문이다. 해설은 접힌 블록처럼 따로 센다
+    let asking = false
     for (const token of state.tokens) {
-      if (token.type === 'container_details_open') {
+      if (token.type === 'container_quiz_open') {
+        asking = true
+      } else if (token.type === 'container_quiz_close') {
+        asking = false
+        Object.assign(ctx, outer)
+      } else if (asking) {
+        if (answerOf(token) !== null) {
+          asking = false
+          ctx.shown = new Set()
+          ctx.shownOnPage = new Set()
+        }
+      } else if (token.type === 'container_details_open') {
         if (detailsDepth++ === 0) {
           ctx.shown = new Set()
           ctx.shownOnPage = new Set()

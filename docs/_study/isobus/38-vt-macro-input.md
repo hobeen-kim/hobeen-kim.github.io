@@ -197,7 +197,7 @@ Part 6은 Working Set과 매크로가 같은 오브젝트를 바꾸면 경합이
 
 <small>근거: ISO 11783-6 4.6.11.4, 4.6.22.1</small>
 
-## 5. 매크로 번호 넓히기: Extended Macro (심화)
+## 5. 매크로 번호 넓히기: Extended Macro
 
 버전 5는 매크로 공간을 16비트로 넓혔다. 묶어 보면 세 가지가 함께 바뀌었다.
 
@@ -366,7 +366,7 @@ Working Set과 VT가 모두 버전 6인 조합이라고 하자. TAN(Transaction 
 
 <small>근거: ISO 11783-6 4.6.17, H.8, H.10</small>
 
-## 8. 운전자와 Working Set이 같은 오브젝트를 바꿀 때 (심화)
+## 8. 운전자와 Working Set이 같은 오브젝트를 바꿀 때
 
 운전자와 Working Set이 같은 오브젝트를 동시에 바꾸면 경합(race condition)이 생긴다. Working Set은 VT Select Input Object 메시지로 오브젝트가 입력용으로 열렸는지 알 수 있다. 하지만 송수신 FIFO(먼저 들어온 메시지를 먼저 내보내는 대기열) 같은 처리 지연 때문에, 운전자가 막 입력을 시작한 순간에 명령이 도착할 수 있다. VT에서 온 값을 검증하는 것은 Working Set의 책임이다.
 

@@ -1,5 +1,5 @@
 ---
-title: "오브젝트 풀 전송 심화와 문자 집합"
+title: "오브젝트 풀 전송과 문자 집합"
 description: "오브젝트 풀을 여러 세션으로 나눠 보내고 End of Object Pool response로 오류를 진단하며 일부만 바꾸는 법과, VT가 여러 나라 글자를 표시하는 문자 집합 규칙을 익힌다."
 date: 2026-04-13
 tags: [ISOBUS, VT, Object Pool, WideString, ISO-11783-6]
@@ -7,7 +7,7 @@ prev: /study/isobus/34-vt-layout-color
 next: /study/isobus/36-vt-commands-basics
 ---
 
-# 오브젝트 풀 전송 심화와 문자 집합
+# 오브젝트 풀 전송과 문자 집합
 
 ::: info 학습 목표
 - Object Pool Transfer에 응답이 없다는 점과 End of Object Pool이 왜 필요한지 설명할 수 있다.
@@ -58,7 +58,7 @@ next: /study/isobus/36-vt-commands-basics
 
 <small>근거: ISO 11783-6 C.1, C.2.1, C.2.2, C.2.3</small>
 
-## 2. 여러 세션으로 나눠 보내기 (심화)
+## 2. 여러 세션으로 나눠 보내기
 
 풀 하나를 꼭 한 세션으로 보낼 필요는 없다. 아래 그림은 레코드 6개짜리 풀을 TP 세션 두 개로 나눈 예와, ETP 한 세션으로 보낸 예를 비교한다.
 
@@ -137,7 +137,7 @@ End of Object Pool은 `12 FF FF FF FF FF FF FF`다. 첫 바이트 `0x12`(=18)는
 갱신에 오류가 있으면 VT는 갱신분만이 아니라 <strong>갱신 전 원래 풀까지</strong> 휘발성 메모리에서 지운다. 부분 갱신이 실패하면 처음부터 다시 올려야 한다.
 :::
 
-### 버전에 따라 따라붙는 조건 (심화)
+### 버전에 따라 따라붙는 조건
 
 - 갱신으로 보내는 오브젝트도 Get Memory response가 보고한 VT 버전과 호환돼야 한다.
 - VT 버전 4부터는 Window Mask·Key Group을 교체하면 VT가 [34장](/study/isobus/34-vt-layout-color)에서 본 교체 규칙대로 매핑과 화면을 고친다.
@@ -241,7 +241,7 @@ VT가 두 갈래를 구분하는 법은 간단하다. 문자열의 첫 두 바�
 
 <small>근거: ISO 11783-6 4.6.19.7, Annex K</small>
 
-## 6. 8비트 문자열과 Font type (심화)
+## 6. 8비트 문자열과 Font type
 
 8비트 문자열의 인코딩은 그 문자열이 쓰는 Font Attributes의 Font type이 정한다. 값별 문자 표는 다음과 같다.
 
@@ -275,7 +275,7 @@ VT가 두 갈래를 구분하는 법은 간단하다. 문자열의 첫 두 바�
 
 <small>근거: ISO 11783-6 B.14.2, Annex K(Table K.1~K.3)</small>
 
-## 7. WideString: 유니코드 문자열 (심화)
+## 7. WideString: 유니코드 문자열
 
 - 버전 4부터 쓸 수 있다. UTF-16 <strong>리틀엔디언</strong>이고 항상 BOM(U+FEFF)으로 시작하므로 바이트로는 `FF FE`로 시작한다. BOM은 표시되는 글자가 아니고 문자열에 포함되지도 않는다.
   - UTF-16은 유니코드 글자 하나를 2바이트(일부는 4바이트)로 적는 방식이다. "U+"로 시작하는 표기는 유니코드 글자 번호(16진수)다.

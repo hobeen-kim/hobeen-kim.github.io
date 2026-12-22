@@ -153,7 +153,7 @@ TAN 바이트의 하위 니블은 모두 `F`로 채우는데, 하나만 다르�
 
 <small>근거: ISO 11783-6 H.1~H.23</small>
 
-## 6. Pointing Event 세부 (심화)
+## 6. Pointing Event 세부
 
 VT는 터치스크린이나 포인팅 장치(마우스·조이스틱)를 선택적으로 지원할 수 있다. Working Set은 Get Hardware response Byte 4로 확인한다. Get Hardware는 VT의 하드웨어 능력을 묻는 기술 데이터 메시지다([30장](/study/isobus/30-vt-display-technical-data)). Bit 0은 터치스크린, Bit 1은 포인팅 장치, Bit 6은 드래그 보고, Bit 7은 드래그 중간 좌표 지원이다. Pointing Event는 Button이나 입력 오브젝트와 연결되지 않은 영역을 터치했을 때만 나간다. 그 영역은 Data Mask, 그리고 버전 6부터 Free Form Window Mask(type 0)다. 버전 4·버전 5는 Alarm Mask도 포함했지만 버전 6에서 deprecated(더 이상 쓰지 않기로 함)되었다.
 
@@ -207,7 +207,7 @@ VT Change Soft Key Mask message(`07`)는 같은 규칙을 Soft Key Mask에 적�
 
 <small>근거: ISO 11783-6 4.6.9, 4.6.11.5, F.3, F.35, H.14~H.17</small>
 
-## 9. VT On User-Layout Hide/Show (심화)
+## 9. VT On User-Layout Hide/Show
 
 User-Layout은 여러 Working Set의 작은 창(Window Mask)과 키 묶음(Key Group)을 VT가 한 화면에 모아 보여 주는 방식이다. 이 메시지(버전 4부터)는 User-Layout 화면에서 Window Mask나 Key Group이 나타나거나 사라질 때 Working Set에 알린다. User-Layout과 Window Mask 자체는 [34장](/study/isobus/34-vt-layout-color)에서 다룬다. 이 메시지는 방금 비활성이 됐지만 Data Mask와 Soft Key Mask가 여전히 보이는 Working Set에 "아직 보인다"고 알리는 데도 쓴다.
 
@@ -220,7 +220,7 @@ User-Layout은 여러 Working Set의 작은 창(Window Mask)과 키 묶음(Key G
 
 <small>근거: ISO 11783-6 G.2, H.20~H.21</small>
 
-## 10. 응답 타임아웃을 읽는 두 가지 방법 (심화)
+## 10. 응답 타임아웃을 읽는 두 가지 방법
 
 Part 6에는 활성화 메시지의 응답 타임아웃에 관한 규칙이 두 개 있다. 하나는 응답이 300 ms 안에 오지 않으면 VT가 3번까지 다시 보내는 것이 좋다는 권고다. 다른 하나는 꼭 필요한 응답이 300 ms 안에 오지 않으면, VT가 Working Set이 갑자기 꺼졌을 때처럼 동작하고 Working Set Maintenance에 Acknowledgement:NACK를 보내야 한다는 요구다. Acknowledgement:NACK는 요청을 받아들이지 않았다는 부정 응답이다([10장](/study/isobus/10-j1939-request-ack)).
 

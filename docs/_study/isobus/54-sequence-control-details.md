@@ -57,7 +57,7 @@ SCD는 VT 오브젝트 풀([32장](/study/isobus/32-vt-object-pool-basics))과 �
 
 <small>근거: ISO 11783-14 4.4.8, A.1~A.5</small>
 
-## 2. SCD 레코드의 바이트 배치 (심화)
+## 2. SCD 레코드의 바이트 배치
 
 세 오브젝트를 실제 바이트로 적기 전에, 읽는 법부터 정해 둔다.
 

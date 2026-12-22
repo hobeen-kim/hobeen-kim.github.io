@@ -97,7 +97,7 @@ measurement 명령은 값을 나르지 않고 "언제 값을 보내라"를 설�
 
 <small>근거: ISO 11783-10 B.1.1, Table B.1, B.3~B.8</small>
 
-## 3. 기본 우선순위와 CAN ID (심화)
+## 3. 기본 우선순위와 CAN ID
 
 같은 PGN인데도 명령에 따라 CAN ID가 달라진다. CAN 로그를 필터로 거를 때 꼭 알아야 하는 성질이다.
 
@@ -222,7 +222,7 @@ Command 3으로 setpoint를 보내고 PDACK를 기다리는 TC 서버는 영원�
 
 <small>근거: ISO 11783-10 B.7, 6.8 c)·d)</small>
 
-## 6. PDACK 오류 비트 읽기 (심화)
+## 6. PDACK 오류 비트 읽기
 
 Byte 5에는 오류 비트 8개가 들어 있다. 하나씩 본 뒤 실제 PDACK 세 개를 풀어 보자.
 
@@ -390,7 +390,7 @@ distance interval 10 m는 mm 단위로 10,000(`0x2710`)이라 `10 27 00 00`이 �
 
 <small>근거: ISO 11783-10 6.8, 6.8.2, D.17, Table B.1</small>
 
-## 9. trigger 비트, 값의 범위, 멈추는 값 (심화)
+## 9. trigger 비트, 값의 범위, 멈추는 값
 
 measurement를 걸 때 확인할 것이 셋 있다. DDOP가 밝힌 트리거 지원 여부, 명령 값의 허용 범위, 그리고 걸어 둔 측정을 멈추는 값이다.
 

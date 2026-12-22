@@ -186,7 +186,7 @@ VT Server와 Client가 서로 다른 버전을 지원할 경우 별도의 협상
 
 작업기는 버전 5에서 생긴 기능(예: Animation)을 빼고 동작한다. 그래도 Working Set Maintenance에는 자기 설계 버전인 5를 계속 보고한다.
 
-## 5. 버전 번호를 바이트로 읽기 (심화)
+## 5. 버전 번호를 바이트로 읽기
 
 버전 번호는 메시지마다 정해진 바이트에 실린다. 메시지마다 도입된 버전도 다르다.
 
@@ -393,7 +393,7 @@ print("모든 프레임 검증 통과")
 3. 작업기 ECU가 VT Status를 3초 동안 받지 못하면 무엇을 해야 하는가? 반대로 VT가 Working Set Maintenance를 3초 동안 받지 못하면 무엇을 하는가?
 4. 버전 5로 설계한 작업기가 Get Memory response로 VT 버전 4를 읽었다. 작업기는 무엇을 하고, Working Set Maintenance Byte 3에는 몇을 보내는가?
 5. (디코딩) VT가 보낸 `C0 04 00 FF FF FF FF FF`를 읽어라. 어떤 메시지이고, VT 버전과 메모리 상태는 무엇인가?
-6. (심화) Working Set Maintenance Byte 3이 `FF`인 WS를 VT가 "버전 255"로 읽으면 어떤 문제가 생기는가?
+6. Working Set Maintenance Byte 3이 `FF`인 WS를 VT가 "버전 255"로 읽으면 어떤 문제가 생기는가?
 
 **답 가이드**
 1. VT Server는 트랙터 운전석의 디스플레이로, 화면을 그리고 운전자 입력을 받는다. VT Client는 작업기 ECU로, 화면 내용(오브젝트 풀)을 정해 보내고 값을 갱신한다.

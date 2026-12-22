@@ -235,7 +235,7 @@ TC 외의 기능(UT, AUX-N, TIM 등)까지 포함한 AEF 기능 단위 전체 �
 
 <small>근거: ISO 11783-10 Annex F.2</small>
 
-## 7. TC-BAS·TC-GEO 최소 요건 (심화)
+## 7. TC-BAS·TC-GEO 최소 요건
 
 기능성 이름을 내걸려면 최소한 무엇을 해야 하는지가 정해져 있다. TC-BAS와 TC-GEO의 최소 요건을 서버와 클라이언트로 나눠 보자.
 

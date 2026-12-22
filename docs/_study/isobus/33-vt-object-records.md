@@ -98,7 +98,7 @@ next: /study/isobus/34-vt-layout-color
 - 개수 바이트 두 개(objects, macros)는 보통 고정 속성 끝에 나란히 있다. 예외도 있다. Output String은 가변 길이 Value <strong>뒤에</strong> 매크로 개수가 온다. [32장](/study/isobus/32-vt-object-pool-basics) Output String 표의 맨 끝 바이트(오프셋 30)가 이것이다. Picture Graphic은 매크로 개수가 Byte 17에 고정돼 있지만 매크로 쌍은 비트맵 데이터 뒤에 온다. Input String도 매크로 개수가 Value와 Enabled 뒤에 오고, Input List는 항목 수(Byte 11)와 매크로 수(Byte 13) 사이에 Options(Byte 12)가 끼어 있다.
 - 매크로 목록이 아예 없는 오브젝트도 있다. 변수(Number Variable, String Variable), 포인터(Object Pointer, External Object Pointer), 색에 관한 것(Colour Map, Colour Palette), 그리고 Macro, Graphics Context, Graphic Data가 그렇다. Extended Input Attributes, Object Label Reference List, External Object Definition, External Reference NAME, Working Set Special Controls도 마찬가지다. 이들의 이벤트에는 매크로를 걸 수 없다.
 
-### 자주 쓰는 레코드의 길이 (심화)
+### 자주 쓰는 레코드의 길이
 
 VT 표준의 레코드 정의에서 유도한 식이다. n은 자식·항목 수, m은 매크로 개수 바이트 값, L은 문자열 바이트 수, D는 비트맵 데이터 바이트 수, r은 참조 수다.
 
@@ -432,7 +432,7 @@ Picture Graphic은 비트맵 그림이다. 픽셀 데이터를 그대로 담을 
 
 <small>근거: ISO 11783-6 4.6.16.4, 4.6.20, 4.6.21, B.3, B.10.1, B.12.2, B.14.2~B.14.4, Table B.5, B.40, B.47, B.49</small>
 
-## 8. AID 요약과 레코드 경계 검산 (심화)
+## 8. AID 요약과 레코드 경계 검산
 
 ### AID 요약
 

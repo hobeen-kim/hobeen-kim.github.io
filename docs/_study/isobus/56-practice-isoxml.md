@@ -458,7 +458,7 @@ all checks passed
 
 <small>근거: ISO 11783-10 5.1, 6.1, 8.1, 8.4, 8.5, A.1, D.20, D.23, D.32, D.41, D.47~D.49, F.2.1</small>
 
-## 8. 더 알아보기: 외부 파일과 DVC 변환 (심화)
+## 8. 더 알아보기: 외부 파일과 DVC 변환
 
 ### 8.1 외부 파일 XFR과 XFC
 
@@ -549,7 +549,7 @@ all checks passed
 3. (개념) MICS가 태스크 상태를 completed(4)로 자동으로 바꿀 수 있나?
 4. (읽기) 6절 파일에서 GPS 위치를 잃었을 때 TC가 보내는 살포량 설정값은 얼마인가? 어느 속성을 따라가면 알 수 있나?
 5. (검사) TC가 돌려준 파일에서 FMIS가 준 `<WKR A="WKR1" B="Kim"/>`의 이름을 `Lee`로 바꿨다. check_ids.py는 어떻게 반응하고, 어느 규칙을 어긴 것인가?
-6. (심화) DVC `F="30353035344042"`는 버스에서 어떤 바이트 순서로 나가나?
+6. DVC `F="30353035344042"`는 버스에서 어떤 바이트 순서로 나가나?
 
 **답 가이드**
 1. 1은 FMIS가, 2는 MICS(TC 쪽)가 마지막으로 만든 파일이다. `TaskControllerManufacturer`와 `TaskControllerVersion`은 MICS가 만든 파일에서 필수다.

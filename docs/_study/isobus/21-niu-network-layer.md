@@ -375,7 +375,7 @@ assert frame == {"da": 0xF9, "sa": 0xF0, "function": 1, "from": 1, "to": 2,
 
 <small>근거: ISO 11783-4 6.5, ISO 11783-9 4.1.2, ISO 11783-3 5.1.3, 5.13.3</small>
 
-## 6. filter database 읽고 고치기 (심화)
+## 6. filter database 읽고 고치기
 
 5절에서 filter database를 읽는 법을 봤다. 이번에는 엔트리를 넣고 지우는 명령이다. PGN에 더해 보낸 쪽 NAME으로 거르는 엔트리도 만들 수 있다.
 
@@ -443,7 +443,7 @@ function 7은 PGN에 더해 <strong>보낸 쪽 NAME</strong>으로 거르는 엔
 
 <small>근거: ISO 11783-4 6.6, Table 2, ISO 11783-3 5.4.5</small>
 
-## 7. 토폴로지 조회와 상태 읽기 (심화)
+## 7. 토폴로지 조회와 상태 읽기
 
 NIU에게 "건너편에 누가 있나"와 "지금 얼마나 바쁜가"를 묻는 메시지를 본다.
 
@@ -570,7 +570,7 @@ connection을 연 CF는, 다른 CF가 그 connection을 붙들고 있지 않으�
 
 <small>근거: ISO 11783-4 6.9.1~6.9.3, Figure 4, Figure 5, ISO 11783-12 B.7, ISO 11783-5 4.2.3</small>
 
-## 9. Connection 규칙과 메시지 바이트 (심화)
+## 9. Connection 규칙과 메시지 바이트
 
 connection을 구현하는 NIU가 지켜야 할 규칙, connection 없이 말을 건 CF를 거절하는 프레임, connection 메시지의 바이트 배치를 본다.
 

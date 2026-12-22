@@ -202,7 +202,7 @@ task total 두 개는 default set이 아니고(권장 그대로), 작업 상태�
 
 <small>근거: ISO 11783-10 6.8.3, 6.8.4 예 1·예 2</small>
 
-## 3. 로그 레코드 규칙과 Log Count(DDI `0x0093`) (심화)
+## 3. 로그 레코드 규칙과 Log Count(DDI `0x0093`)
 
 값은 따로따로 도착한다. TC는 이것을 TimeLog의 한 줄(레코드)로 묶어야 한다.
 
@@ -351,7 +351,7 @@ settable과 control source는 함께 설 수 없다. source도 settable DPD를 �
 
 <small>근거: ISO 11783-10 6.8.5, F.3.3</small>
 
-## 6. Peer Control 메시지의 바이트 (심화)
+## 6. Peer Control 메시지의 바이트
 
 5절의 할당 메시지(command 9, Peer Control Assignment)를 바이트 단위로 열어 보자.
 

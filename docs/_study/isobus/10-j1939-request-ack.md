@@ -272,13 +272,13 @@ Byte 5의 주소는 ID의 받는 주소와 같은 값이다. 같은 값을 한 �
 
 모아 읽으면, `0x26`이 Component Identification을 달라고 했고 `0x80`이 "나는 보내지 않는다"고 답한 것이다.
 
-### Byte 2와 Byte 5의 세부 (심화)
+### Byte 2와 Byte 5의 세부
 
 Byte 2에 적는 값은 Group Function Value라고 부른다. 대개 요청받은 PG 데이터의 첫 바이트 값을 그대로 옮긴 것이라, 값의 뜻은 PG마다 다르다. 0~250을 쓰는 것이 바람직하고, 251~255는 ISO 11783-7(트랙터와 작업기 메시지를 정하는 표준 문서)의 관례를 따른다.
 
 Byte 5에 담기는 값은 늘 요청했던 장치의 주소지만, 응답의 종류에 따라 부르는 이름이 다르다. ACK이면 Address Acknowledged, NACK이면 Address Negative Acknowledgement다. Access Denied이면 Address Access Denied, Cannot Respond이면 Address Busy라고 한다.
 
-### 확장형 Control byte (심화)
+### 확장형 Control byte
 
 Request2는 요청할 PGN에 확장 식별자를 붙여 "데이터가 이 값으로 시작하는 것만 달라"고 물을 수 있다. 여기에 답하려면 어느 확장 식별자에 답하는 것인지도 알려야 한다. 그래서 확장형은 Byte 2부터 확장 식별자를 싣고, Control byte도 식별자의 길이에 따라 다른 값을 쓴다.
 

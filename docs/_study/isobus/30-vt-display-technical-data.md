@@ -141,7 +141,7 @@ Soft Key를 눌렀을 때 오가는 Soft Key Activation 메시지는 [36장](/st
 
 Object ID가 풀 안에서만 유일하다는 것은 아파트 동마다 호수를 따로 매기는 것과 같다. A동 101호와 B동 101호는 다른 집이다. 그래서 VT는 Object ID만이 아니라 "어느 WS의 101번인가"를 함께 기억해야 한다.
 
-### 처리 순서와 계층 깊이 (심화)
+### 처리 순서와 계층 깊이
 
 부모가 나열한 순서대로 depth-first로 처리한다. depth-first(깊이 우선)는 한 가지를 끝까지 내려간 뒤 돌아오는 순서다. 자식이 또 자식을 가지면 그 가지를 끝까지 처리한 뒤 부모로 돌아온다.
 
@@ -247,7 +247,7 @@ WS의 지원 언어 목록은 처음에 Working Set object로 알리고, Working
 
 요청은 PGN 59904(0xEA00) Request 메시지에 PGN 65039를 리틀엔디언 3바이트로 실은 `0F FE 00`이다. 65039는 16진수로 `0x00FE0F`이고, 낮은 자리 바이트부터 적으면 `0F FE 00`이 된다. Request는 VT↔ECU PGN이 아니라 ISO 11783-3(데이터 링크 계층을 정하는 문서)의 메시지이고 DLC가 3으로 정해져 있다. DLC(Data Length Code)는 CAN 프레임에 실린 데이터 바이트 수다. 그래서 [31장](/study/isobus/31-vt-connection)에서 볼 "VT 메시지는 `FF`로 8바이트를 채운다" 규칙의 대상이 아니다.
 
-### Language command 바이트 (심화)
+### Language command 바이트
 
 바이트 배치는 다음과 같다. 국가 코드(Byte 7~8)는 ISO 11783-7의 2018년 개정판(Amd1)에서 정해졌다. 각 값의 뜻은 [25장](/study/isobus/25-settings-safety-messages)과 [Part 7 메시지 부록](/study/isobus/appendix-iso-part07-messages)에 있다. 이 표의 비트 번호는 ISO 11783-7 방식대로 1부터 센다(bit 8이 최상위).
 
@@ -345,7 +345,7 @@ print("NAME·Language command 검증 통과")
 
 <small>근거: ISO 11783-6 Annex C, C.2.2, C.2.5, D.1~D.3, Table B.59</small>
 
-## 8. 기술 데이터 응답 읽기 (심화)
+## 8. 기술 데이터 응답 읽기
 
 나머지 기술 데이터 메시지의 응답을 예제 바이트로 하나씩 읽어 보자. 여기서 비트 번호는 VT 메시지 방식대로 0부터 센다(bit 7이 최상위).
 

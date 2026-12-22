@@ -269,7 +269,7 @@ CRC를 21비트로 잡은 이유는 페이로드가 64바이트라서다. <stron
 CAN FD 프레임은 <strong>하나의 프레임 안에 두 개의 속도 구간</strong>이 있다. Arbitration phase(36비트)는 Nominal Bit Rate로, Data phase(538비트)는 Data Bit Rate로 흐른다. 이 둘을 합쳐서 "584비트를 한 속도로 나눴다"고 계산하면 틀린다. BRS 비트를 기점으로 <strong>구간별로 시간을 따로 구해 더해야</strong> 실제 전송 시간이 나온다.
 :::
 
-### 비트 스터핑을 어떻게 다뤘나 (심화)
+### 비트 스터핑을 어떻게 다뤘나
 
 비트 스터핑은 데이터 값에 따라 늘었다 줄었다 하므로([4장의 비트 스터핑](/study/isobus/04-can-data-frame) 참고) 정확한 값은 실제 비트 패턴 없이는 알 수 없다. 이 절의 표와 시간 계산은 <strong>스터핑을 제외한 필드 비트 수(위 표의 128비트 / 584비트)</strong>를 기준으로 삼는다.
 
@@ -414,7 +414,7 @@ CAN Classical Extended Frame Format(CEFF)은 29비트 ID를 쓰는 고전(Classi
 
 <small>근거: [AEF의 고속 ISOBUS 소개](https://www.aef-online.org/about-us/activities/high-speed-isobus.html)</small>
 
-### 구현할 때 확인할 것 (심화)
+### 구현할 때 확인할 것
 
 - <strong>FD 지원 CAN 컨트롤러의 모드</strong>: 요즘 SoC(프로세서와 주변 장치를 칩 하나에 담은 부품)의 CAN 컨트롤러는 FD를 지원하는 경우가 많다. ISOBUS 포트는 고전(Classical) 모드로 설정해 FDF가 recessive로 나가는 프레임을 만들지 않게 한다. 위 조항에서 바로 나오는 요구다.
 - <strong>버스에 붙는 진단·로깅 도구</strong>: 도구도 ISOBUS 버스의 노드다. 4절 표처럼 고전 CAN 노드는 FD 프레임을 에러로 처리하므로, 도구의 FD 송신 기능은 꺼 둔다.

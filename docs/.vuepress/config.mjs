@@ -236,7 +236,7 @@ const theme = {
             { text: 'CH32. 오브젝트 풀 기초', link: '/study/isobus/32-vt-object-pool-basics' },
             { text: 'CH33. 오브젝트 레코드', link: '/study/isobus/33-vt-object-records' },
             { text: 'CH34. 배치·User-Layout·색', link: '/study/isobus/34-vt-layout-color' },
-            { text: 'CH35. 풀 전송 심화와 문자 집합', link: '/study/isobus/35-vt-pool-transfer-charset' },
+            { text: 'CH35. 풀 전송과 문자 집합', link: '/study/isobus/35-vt-pool-transfer-charset' },
             { text: 'CH36. VT 명령어 기초', link: '/study/isobus/36-vt-commands-basics' },
             { text: 'CH37. VT 명령 세부', link: '/study/isobus/37-vt-command-details' },
             { text: 'CH38. 매크로와 입력 처리', link: '/study/isobus/38-vt-macro-input' },

@@ -64,7 +64,7 @@ DDOP 단계 안에서도 메시지가 여러 번 오간다. Request Localization
 
 <small>근거: ISO 11783-10 6.6.3(Figure 2)</small>
 
-## 2. 초기화 단계마다 덧붙는 조건 (심화)
+## 2. 초기화 단계마다 덧붙는 조건
 
 [41장 8절](/study/isobus/41-tc-basics)의 9단계는 요약이다. 표준은 단계마다 조건과 버전별 차이를 덧붙인다. 같은 단계 번호로 덧붙는 내용만 모으면 다음과 같다.
 
@@ -295,7 +295,7 @@ Command에 따라 우선순위를 3·4·5로 나눈 것은 버전 4다. 버전 3
 
 <small>근거: ISO 11783-10 B.1.1, B.2</small>
 
-## 8. Version 메시지: 버전과 능력 알리기 (심화)
+## 8. Version 메시지: 버전과 능력 알리기
 
 연결 초기에 TC와 클라이언트는 서로 "몇 버전이고, 무엇을 할 수 있는지"를 묻고 답한다. 이 절의 바이트 표는 모두 같은 방식으로 읽는다. Byte 번호는 1부터 세고, "bit 1"은 그 바이트의 가장 낮은 자리 비트, "bits 8~5"는 위쪽 4비트다.
 
@@ -455,7 +455,7 @@ ProvidedCapabilities 값 1·2·4·8·16은 Version 메시지 Byte 4의 bit 1~5�
 
 <small>근거: ISO 11783-10 B.5.2, B.5.3, B.5.4, B.5.5, D.47, F.2.2</small>
 
-## 9. TC Status와 Client Task (심화)
+## 9. TC Status와 Client Task
 
 2 s마다 오가는 두 주기 메시지의 바이트를 읽는다. TC Status는 TC의 상태 보고, Client Task는 클라이언트의 생존 신고다.
 
@@ -524,7 +524,7 @@ TC/DL은 이 메시지의 element·DDI 필드를 무시한다. bit 1을 되돌�
 
 <small>근거: ISO 11783-10 B.8.1, B.8.2</small>
 
-## 10. Connection Deactivate의 실체 (심화)
+## 10. Connection Deactivate의 실체
 
 셧다운(5절)과 다른 TC로 옮기기([44장](/study/isobus/44-tc-multi-dl-functionality))에서 "Connection Deactivate를 보낸다"고 했다. 그런데 이것은 별도의 메시지가 아니다.
 

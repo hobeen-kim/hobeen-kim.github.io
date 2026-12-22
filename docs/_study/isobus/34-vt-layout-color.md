@@ -174,7 +174,7 @@ print("배치·스케일 계산 검산 통과")
 
 <small>근거: ISO 11783-6 4.5.3, 4.6.16, 4.7.6, 4.7.11, B.1, C.2.1, D.5, D.7</small>
 
-## 3. 글자와 도형을 그리는 규칙 (심화)
+## 3. 글자와 도형을 그리는 규칙
 
 VT가 글자와 선, 채우기를 실제 픽셀로 옮기는 규칙을 모았다. 같은 풀이 VT마다 몇 픽셀씩 다르게 보이는 이유가 여기에 있다.
 
@@ -274,7 +274,7 @@ VT가 지원하지 않는 오브젝트가 풀에 섞여 있으면 어떻게 될�
 - Options bit 0(Available)이 0이면 매핑 목록에 나오지 않고, 이미 배치돼 있었다면 셀을 비운다. 이 상태는 런타임에 바뀔 수 있다.
 - VT는 Window Mask의 바깥 1픽셀 둘레에 테두리를 그릴 수 있고, 그 테두리는 Window Mask 영역 <strong>안쪽</strong>에 그린다(그릴지는 VT 재량). 그래서 type 0이면 자식을 가장자리 1픽셀에 붙이지 않는 것이 권고다. 영역 밖 픽셀은 잘린다.
 
-### Window Mask 레코드: type 1 예제 (심화)
+### Window Mask 레코드: type 1 예제
 
 window type 0은 WS가 자식을 직접 배치하는 free form이고, 1~18은 VT가 배치와 모양을 정하는 표준 창이다. type 1(1 × 1 Numeric Output Value with Units, 값과 단위를 보여 주는 한 칸짜리 창)은 참조 2개(#1 Output Number = 값, #2 Output String = 단위)를 받고, VT는 제목 11자, 값 5자, 단위 5자를 보여 줘야 한다.
 
@@ -323,7 +323,7 @@ window type 0은 WS가 자식을 직접 배치하는 free form이고, 1~18은 VT
 - 값 갱신은 WS 책임이다. 무엇이 화면에 보이는지는 VT Status가 아니라 <strong>VT On User-Layout Hide/Show message</strong>로 안다([39장](/study/isobus/39-vt-alarm-activation)). VT는 Window Mask·Key Group이 나타나거나 사라질 때마다 오브젝트별로 이 메시지를 보낸다. WS가 타임아웃되면 VT는 그 WS의 Window Mask·Key Group을 화면에서 지운다.
 - VT는 Window Mask·Key Group을 User-Layout 밖의 비VT 화면과 영역(VT 기능 밖에서 제조사가 설계한 화면 등)에서도 쓸 수 있다. 그래서 WS는 VT Status의 SA와 상관없이 Hide/Show message를 보고 보이는 것을 갱신해야 한다.
 
-### 새 Window Mask·Key Group을 올릴 때 (심화)
+### 새 Window Mask·Key Group을 올릴 때
 
 런타임에 같은 타입의 새 오브젝트를 올리는 것은 표준이 허용한다(부분 갱신, [35장](/study/isobus/35-vt-pool-transfer-charset)). Window Mask·Key Group을 교체하면 VT는 아래 규칙에 따라 화면과 저장된 매핑을 고친다. 요점은 다음과 같다.
 
@@ -546,4 +546,4 @@ print("색 계산 검산 통과")
 
 ## 다음 챕터
 
-- 다음: [35장 오브젝트 풀 전송 심화와 문자 집합](/study/isobus/35-vt-pool-transfer-charset)
+- 다음: [35장 오브젝트 풀 전송과 문자 집합](/study/isobus/35-vt-pool-transfer-charset)

@@ -286,7 +286,7 @@ print("Working Set 구성 완료 판정 시각:", completion_ms, "ms")
 
 <small>근거: ISO 11783-5 4.3.2, Table 1, A.3; ISO 11783-10 Table F.1</small>
 
-## 5. Working Set 메시지 규정 (심화)
+## 5. Working Set 메시지 규정
 
 2절과 4절은 Working Set이 만들어지는 흐름을 따라갔다. 이번에는 그 두 메시지를 정의한 ISO 11783-7(트랙터와 작업기가 주고받는 메시지를 정하는 표준 문서)의 규정을 하나씩 읽는다. 표준 문장에서 shall은 "반드시 해야 한다", should는 "그렇게 하기를 권한다", may는 "해도 된다"는 뜻이다. 아래에서 괄호 안에 이 단어를 남긴 곳은 그 강도를 보여 주려는 것이다.
 

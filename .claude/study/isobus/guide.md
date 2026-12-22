@@ -1,5 +1,7 @@
 # ISOBUS 스터디 고쳐 쓰기 지침 (모든 에이전트 공통)
 
+> 2026-12-22부터 제목과 문제에 `(심화)`를 쓰지 않는다. 사용자가 모두 없애 달라고 했다. 아래에서 "`(심화)` 절"이라고 한 것은 "장의 뒤쪽 절"로 읽는다.
+
 프로젝트 루트: /Users/hobeen/private/hobeen-kim.github.io
 장 소스: docs/_study/isobus/{파일명}.md (URL은 /study/isobus/{파일명}, 밑줄 없음)
 그림 스크립트: docs/_study/isobus/_diagrams/, 그림 출력: docs/.vuepress/public/images/study-isobus/

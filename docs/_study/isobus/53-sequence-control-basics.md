@@ -250,7 +250,7 @@ enable/disable은 기록·편집 때 시스템 구성을 단순하게 하고 버
 
 <small>근거: ISO 11783-14 3.20, 4.1, 4.4, 4.4.5</small>
 
-## 6. SCM 화면에 SCC의 그림과 글자를 띄우는 법 (심화)
+## 6. SCM 화면에 SCC의 그림과 글자를 띄우는 법
 
 SCM이 시퀀스 내용을 화면에 보여 주려면 "히치 상승" 같은 기능 이름과 아이콘이 필요하다. 그런데 이 그림과 글자는 SCC가 갖고 있다. 그래서 SCM은 그림을 직접 받지 않고, SCC가 VT에 올려 둔 것을 빌려 와 보여 준다.
 
@@ -360,7 +360,7 @@ SCC는 대부분 SCM의 상태를 보고 따라 움직인다. 표에서 "SCM 상
 
 SCC는 Ready, Recording, Play Back에는 SCM 명령으로만 들어간다. Abort만 예외로, SCM 명령, 다른 SCC의 전역 SCClientAbort, 자기 판단 가운데 무엇으로도 들어갈 수 있다. SCC_O 덕분에 SCM 상태 변화를 놓친 SCC도 첫 실행 명령을 받으면 Play Back으로 넘어가 명령을 수행한다.
 
-### 상태 메시지에 싣는 값과 SCM 쪽 규칙 (심화)
+### 상태 메시지에 싣는 값과 SCM 쪽 규칙
 
 enabled SCC가 SCClientStatus(SCC 상태 보고) Byte 4(sequence state, 시퀀스 상태)에 싣는 값은 SCM 상태에 따라 정해진다. 왼쪽 칸은 SCM이 SCMasterStatus Byte 4로 알리는 값이고, 오른쪽 칸은 그때 SCC가 실어야 하는 값이다.
 
@@ -397,7 +397,7 @@ enabled SCC가 SCClientStatus(SCC 상태 보고) Byte 4(sequence state, 시퀀�
 
 그림의 실선은 요청, 명령, 상태 알림이고 점선은 그에 대한 응답이다. 가운데 주황 테두리 상자는 둘 가운데 하나만 일어나는 갈림길(alt)이다.
 
-### 단계별 세부 (심화)
+### 단계별 세부
 
 괄호 안의 16진수는 그 단계에서 쓰는 message code다.
 

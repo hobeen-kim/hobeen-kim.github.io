@@ -162,8 +162,12 @@ Import는 두 가지 방식이 있다.
   --override false
 ```
 
-- `--override false`(기본): 기존 Realm이 있으면 건너뛴다.
-- `--override true`: 기존 Realm을 덮어쓴다(주의: 사용자 포함 덮어쓰기).
+- `--override false`: 같은 이름의 Realm이 있으면 건너뛴다.
+- `--override true`: 같은 이름의 Realm을 지우고 파일의 내용으로 다시 만든다. 이쪽이 기본값이다.
+
+::: warning 옵션을 빼면 기존 Realm이 지워진다
+`--override`를 적지 않고 `kc.sh import`를 돌리면 이미 있던 Realm을 지우고 다시 만든다. 파일에 사용자가 들어 있지 않으면 사용자가 모두 사라진다. 있는 Realm을 지키려면 위 명령처럼 `--override false`를 꼭 적고, 돌리기 전에 데이터베이스를 백업한다. ([공식 문서](https://www.keycloak.org/server/importExport), Keycloak 26.8.4에서 확인)
+:::
 
 ### Operator의 KeycloakRealmImport와의 관계
 
@@ -226,7 +230,7 @@ jq '
 
 ### 시크릿 관리 원칙
 
-Realm JSON은 Git에 올리되 시크릿은 올리지 않는다. 두 가지 방식이 일반적.
+Realm JSON을 Git에 올린다면 시크릿, Realm의 서명 개인 키, 사용자의 비밀번호 해시는 반드시 빼고 올린다. `kc.sh export`로 뽑은 파일에는 셋이 모두 들어 있다. 두 가지 방식이 일반적.
 
 - <strong>시크릿 placeholder 전략</strong>: JSON에 `${CLIENT_SECRET_WEBAPP}` 같은 placeholder를 두고, 배포 파이프라인에서 Secret Manager 값으로 치환.
 - <strong>Secret 분리 전략</strong>: Realm JSON은 구조만 담고, Secret은 Operator의 Secret 참조나 Terraform Variable로 주입.
@@ -366,7 +370,7 @@ Terraform + GitOps([CH20](/study/keycloak/20-k8s-operator), [CH22](/study/keyclo
 ## 백업 주기
 - DB pg_basebackup: 매일 03:00
 - PostgreSQL WAL archive: 연속 (S3 업로드)
-- Realm JSON export: 매일 05:00, Git commit
+- Realm JSON export: 매일 05:00, 암호화한 저장소에 보관(서명 개인 키, 클라이언트 시크릿, 비밀번호 해시가 들어 있으므로 Git에 올리지 않는다)
 - 오프사이트: 주간 별도 리전에 복제
 
 ## 복구 절차

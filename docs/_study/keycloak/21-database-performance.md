@@ -168,17 +168,15 @@ Persistent user sessions 활성화 플래그는 `--features=persistent-user-sess
 
 ### 오프라인 세션 정리
 
-오프라인 세션은 자동 정리되지 않는 경우가 있다. Revoke 요청이 들어왔거나, 세션 유효기간이 지나도 `OFFLINE_USER_SESSION` 행이 남아 있을 수 있다. 주기적인 모니터링이 필요하다.
-
-Keycloak의 PostgreSQL 실제 테이블명은 대문자(예: `OFFLINE_USER_SESSION`)이지만, PostgreSQL은 따옴표 없이 쓰면 소문자로 접히므로 아래 SQL은 큰따옴표 없이 소문자로도 동작한다. 운영 환경에서는 실제 스키마 확인 후 사용한다.
+만료된 세션은 Keycloak이 몇 분마다 스스로 지우므로 따로 정리할 필요가 없다. 얼마나 쌓였는지는 다음처럼 세어 볼 수 있다. `offline_flag`가 1이면 오프라인 세션, 0이면 보통 세션이다.
 
 ```sql
--- 만료된 오프라인 세션 개수 확인
-SELECT count(*) FROM offline_user_session
-WHERE last_session_refresh < (extract(epoch from now()) - 30*24*3600) * 1000;
+SELECT offline_flag, count(*) FROM offline_user_session GROUP BY offline_flag;
 ```
 
-다량이 쌓였다면 Keycloak의 관리 작업(`kc.sh` 관리자 API) 또는 직접 SQL로 정리한다. 운영 정책에 따라 백업 후 삭제를 권장한다.
+::: warning 이 테이블을 SQL로 지우지 않는다
+이름은 `offline_user_session`이지만, 26.0부터는 지금 로그인해 있는 사람들의 보통 세션도 여기에 함께 저장된다. 조건을 잘못 적어 지우면 모두 로그아웃된다. 이 글에 전에 실려 있던 SQL은 초와 밀리초를 섞어 써서 모든 세션을 만료된 것으로 골랐다. 그 SQL로 지우면 안 된다.
+:::
 
 ## 4. 인덱스 확인
 

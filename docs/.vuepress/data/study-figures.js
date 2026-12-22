@@ -127,6 +127,17 @@ export const figures = {
     <path class="r" pathLength="100" d="M100 36 V72 H160 V108 H220 V144"/>
     ${[[100, 36], [160, 72], [220, 108], [220, 144]].map(([x, y]) => `<circle class="h" cx="${x}" cy="${y}" r="7"/>`).join('')}`,
 
+  security: `
+    <path class="sm" d="M262 90 H312" stroke-dasharray="3 8"/>
+    <rect class="p s" x="16" y="58" width="84" height="64" rx="32"/>
+    <rect class="m" x="78" y="80" width="62" height="20" rx="10"/><rect class="s" x="78" y="80" width="62" height="20" rx="10"/>
+    <path class="s" d="M146 58 h-6 a32 32 0 0 0 0 64 h6"/>
+    <path class="s" d="M174 58 h6 a32 32 0 0 1 0 64 h-6"/>
+    <rect class="m" x="180" y="80" width="62" height="20" rx="10"/><rect class="s" x="180" y="80" width="62" height="20" rx="10"/>
+    <rect class="s" x="220" y="58" width="84" height="64" rx="32"/>
+    <path class="r" pathLength="100" d="M8 90 H150"/>
+    <path class="s" d="M160 22 V42 M142 28 l7 16 M178 28 l-7 16 M160 158 V138 M142 152 l7 -16 M178 152 l-7 -16"/>`,
+
   oauth: `
     <path class="m" d="M160 18 l30 10 v22 q0 22 -30 34 q-30 -12 -30 -34 v-22 Z"/>
     <path class="s" d="M160 18 l30 10 v22 q0 22 -30 34 q-30 -12 -30 -34 v-22 Z M148 50 l9 9 l16 -18"/>

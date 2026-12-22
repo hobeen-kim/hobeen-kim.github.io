@@ -47,12 +47,13 @@ export const areas = [
   },
   {
     id: 'auth',
-    name: '인증과 권한',
-    summary: '누구인지 확인하고, 무엇을 해도 되는지 정하는 방법',
+    name: '보안과 인증',
+    summary: '어떻게 뚫리는지 알고, 누구에게 무엇을 허락할지 정하는 방법',
     hue: 10,
     studies: [
-      { slug: 'oauth', title: 'OAuth 2.0과 OIDC', summary: '비밀번호를 넘기지 않고 권한을 맡기는 표준을 개념, 보안, 실전으로 나눠 배운다.' },
-      { slug: 'keycloak', title: 'Keycloak', summary: '설치와 운영, 커스터마이징, 쿠버네티스 배포까지 다룬다.', after: 'oauth' },
+      { slug: 'security', title: '보안', summary: '실제 침해 사고를 따라가며 어디서 끊을 수 있었는지 배우고, 계정과 코드, 클라우드, AI 도구를 지키는 설정을 직접 만든다.' },
+      { slug: 'oauth', title: 'OAuth 2.0과 OIDC', summary: '로그인 버튼 뒤에서 오가는 요청을 처음부터 풀어 쓰고 Spring으로 직접 만든다. 장마다 면접 질문과 답이 있다.' },
+      { slug: 'keycloak', title: 'Keycloak', summary: '로그인 서버를 띄워 앱을 잇고, 로그인 과정을 바꾸고, 여러 대로 운영하기까지 직접 돌려 본다.', after: 'oauth' },
       { slug: 'zanzibar', title: 'Zanzibar', summary: '구글의 권한 시스템 논문을 읽고 관계 기반 인가를 이해한다.', after: 'oauth' },
       { slug: 'spicedb', title: 'SpiceDB', summary: 'Zanzibar를 구현한 오픈소스 권한 DB를 스키마 작성부터 배포, 캐싱, Keycloak 연동까지 써 본다.', after: 'zanzibar' },
     ],

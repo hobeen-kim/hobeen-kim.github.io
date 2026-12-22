@@ -10,6 +10,7 @@ import {getBooks} from "./utils/books.js";
 import {getStudies} from "./utils/studies.js";
 import { withDeepCounts } from "./utils/deepSections.js";
 import { glossaryPlugin } from './plugins/markdown-glossary.js'
+import { quizPlugin } from './plugins/markdown-quiz.js'
 import { glossaries, glossaryScopes } from './data/glossary/index.js'
 import redirects from './data/redirects.js'
 
@@ -490,123 +491,250 @@ const theme = {
       ],
       '/study/keycloak/': [
         {
-          text: 'Keycloak',
+          text: '시작하기',
           collapsible: false,
           children: [
             { text: '소개', link: '/study/keycloak/' },
-            { text: 'CH1. Keycloak 개요', link: '/study/keycloak/01-overview' },
-            { text: 'CH2. 핵심 개념과 용어', link: '/study/keycloak/02-core-concepts' },
+            { text: 'CH1. Keycloak이 맡는 일', link: '/study/keycloak/01-overview' },
+            { text: 'CH2. 띄우고 첫 로그인까지', link: '/study/keycloak/02-quickstart' },
+            { text: 'CH3. 로그인 한 번으로 보는 핵심 개념', link: '/study/keycloak/03-core-concepts' },
           ],
         },
         {
-          text: '핵심 객체 모델',
+          text: '사람과 앱 등록하기',
           collapsible: false,
           children: [
-            { text: 'CH3. Realm과 Organizations', link: '/study/keycloak/03-realm-organizations' },
-            { text: 'CH4. Client와 Service Account', link: '/study/keycloak/04-client-service-account' },
-            { text: 'CH5. 사용자와 자격 증명', link: '/study/keycloak/05-user-credentials' },
-            { text: 'CH6. Role·Group과 Composite Role', link: '/study/keycloak/06-role-group' },
+            { text: 'CH4. Realm과 Organizations', link: '/study/keycloak/04-realm-organizations' },
+            { text: 'CH5. 클라이언트: 앱 등록하기', link: '/study/keycloak/05-clients' },
+            { text: 'CH6. 서비스 계정과 클라이언트 인증', link: '/study/keycloak/06-service-account' },
+            { text: 'CH7. 사용자와 자격 증명', link: '/study/keycloak/07-users-credentials' },
+            { text: 'CH8. 역할과 그룹', link: '/study/keycloak/08-roles-groups' },
           ],
         },
         {
-          text: '토큰·권한·프로토콜',
+          text: '토큰과 세션',
           collapsible: false,
           children: [
-            { text: 'CH7. Client Scope와 Protocol Mapper', link: '/study/keycloak/07-protocol-mapper' },
-            { text: 'CH8. Authorization Services와 UMA', link: '/study/keycloak/08-authz-uma' },
-            { text: 'CH9. SAML 2.0과 Token Exchange', link: '/study/keycloak/09-saml-token-exchange' },
+            { text: 'CH9. 토큰에 담을 값 정하기', link: '/study/keycloak/09-client-scope-mapper' },
+            { text: 'CH10. 세션과 토큰의 수명', link: '/study/keycloak/10-sessions-tokens' },
+            { text: 'CH11. 자원 단위 권한: Authorization Services', link: '/study/keycloak/11-authorization-services' },
+            { text: 'CH12. SAML 앱 연결하기', link: '/study/keycloak/12-saml' },
+            { text: 'CH13. 토큰 교환과 대리 로그인', link: '/study/keycloak/13-token-exchange' },
           ],
         },
         {
-          text: '인증 정책과 플로우',
+          text: '로그인 흐름과 보안',
           collapsible: false,
           children: [
-            { text: 'CH10. 인증 플로우 커스터마이징', link: '/study/keycloak/10-auth-flow' },
-            { text: 'CH11. Password Policy와 Brute Force', link: '/study/keycloak/11-password-policy' },
-            { text: 'CH12. MFA — TOTP / WebAuthn', link: '/study/keycloak/12-mfa' },
+            { text: 'CH14. 로그인 흐름 바꾸기', link: '/study/keycloak/14-auth-flow' },
+            { text: 'CH15. 비밀번호 정책과 계정 잠금', link: '/study/keycloak/15-password-policy' },
+            { text: 'CH16. OTP, Passkey, 복구 코드', link: '/study/keycloak/16-mfa-passkey' },
           ],
         },
         {
-          text: '페더레이션',
+          text: '바깥 계정 잇기',
           collapsible: false,
           children: [
-            { text: 'CH13. User Federation (LDAP/AD)', link: '/study/keycloak/13-user-federation' },
-            { text: 'CH14. Identity Brokering', link: '/study/keycloak/14-identity-brokering' },
+            { text: 'CH17. LDAP과 SCIM: 회사 계정 들여오기', link: '/study/keycloak/17-ldap' },
+            { text: 'CH18. 소셜 로그인과 기업 계정', link: '/study/keycloak/18-identity-brokering' },
           ],
         },
         {
-          text: '커스터마이징 (SPI)',
+          text: '기능 넓히기',
           collapsible: false,
           children: [
-            { text: 'CH15. SPI로 Keycloak 확장', link: '/study/keycloak/15-spi-overview' },
-            { text: 'CH16. 커스텀 Authenticator', link: '/study/keycloak/16-custom-authenticator' },
-            { text: 'CH17. 커스텀 User Storage', link: '/study/keycloak/17-custom-user-storage' },
-            { text: 'CH18. Theme 커스터마이징', link: '/study/keycloak/18-theme' },
+            { text: 'CH19. 로그인 화면 꾸미기', link: '/study/keycloak/19-theme' },
+            { text: 'CH20. SPI로 확장하기', link: '/study/keycloak/20-spi' },
+            { text: 'CH21. 커스텀 Authenticator 만들기', link: '/study/keycloak/21-custom-authenticator' },
+            { text: 'CH22. 기존 회원 DB 붙이기', link: '/study/keycloak/22-custom-user-storage' },
           ],
         },
         {
-          text: '운영과 확장',
+          text: '운영하기',
           collapsible: false,
           children: [
-            { text: 'CH19. Infinispan HA 클러스터링', link: '/study/keycloak/19-ha-clustering' },
-            { text: 'CH20. Kubernetes + Operator 배포', link: '/study/keycloak/20-k8s-operator' },
-            { text: 'CH21. 데이터베이스와 성능', link: '/study/keycloak/21-database-performance' },
-            { text: 'CH22. Admin REST API와 자동화', link: '/study/keycloak/22-admin-rest-api' },
-            { text: 'CH23. Backup/Restore와 Realm 이관', link: '/study/keycloak/23-backup-restore' },
-            { text: 'CH24. 모니터링·감사와 업그레이드', link: '/study/keycloak/24-monitoring-upgrade' },
+            { text: 'CH23. 운영 설정: 주소, 프록시, 인증서, 이미지', link: '/study/keycloak/23-production-config' },
+            { text: 'CH24. 여러 대로 운영하기', link: '/study/keycloak/24-clustering' },
+            { text: 'CH25. 쿠버네티스와 Operator', link: '/study/keycloak/25-kubernetes-operator' },
+            { text: 'CH26. 데이터베이스와 성능', link: '/study/keycloak/26-database-performance' },
+            { text: 'CH27. Admin API와 자동화', link: '/study/keycloak/27-admin-api' },
+            { text: 'CH28. 백업과 복구', link: '/study/keycloak/28-backup-restore' },
+            { text: 'CH29. 이벤트, 지표, 로그', link: '/study/keycloak/29-events-monitoring' },
+            { text: 'CH30. 업그레이드', link: '/study/keycloak/30-upgrade' },
+            { text: 'CH31. 종합: 농장 플랫폼의 계정 서버 세우기', link: '/study/keycloak/31-capstone' },
+          ],
+        },
+        {
+          text: '부록',
+          collapsible: false,
+          children: [
+            { text: '자주 만나는 오류', link: '/study/keycloak/appendix-troubleshooting' },
+            { text: '용어 사전', link: '/study/keycloak/appendix-glossary' },
+            { text: '참고 자료', link: '/study/keycloak/appendix-references' },
+          ],
+        },
+      ],
+      '/study/security/': [
+        {
+          text: '사고를 읽는 눈',
+          collapsible: false,
+          children: [
+            { text: '소개', link: '/study/security/' },
+            { text: 'CH1. 보안은 무엇을 지키나', link: '/study/security/01-what-security-protects' },
+            { text: 'CH2. 공격은 사슬이다', link: '/study/security/02-attack-chain' },
+            { text: 'CH3. 누가 왜 공격하나', link: '/study/security/03-who-and-why' },
+            { text: 'CH4. 해시, 암호화, 서명', link: '/study/security/04-hash-encryption-signature' },
+          ],
+        },
+        {
+          text: '사람과 계정',
+          collapsible: false,
+          children: [
+            { text: 'CH5. 속아서 여는 문', link: '/study/security/05-social-engineering' },
+            { text: 'CH6. 훔친 비밀번호로 들어오기', link: '/study/security/06-stolen-credentials' },
+            { text: 'CH7. 다중 인증을 넘는 법과 Passkey', link: '/study/security/07-mfa-bypass-passkey' },
+            { text: 'CH8. 새어 나간 비밀값과 남아 있는 권한', link: '/study/security/08-secrets-and-leftover-access' },
+          ],
+        },
+        {
+          text: '코드와 공급망',
+          collapsible: false,
+          children: [
+            { text: 'CH9. 남의 데이터가 열린다', link: '/study/security/09-broken-access-control' },
+            { text: 'CH10. 입력이 명령이 될 때', link: '/study/security/10-injection-rce' },
+            { text: 'CH11. 패치가 늦을 때', link: '/study/security/11-late-patch' },
+            { text: 'CH12. 가져다 쓰는 코드가 뚫릴 때', link: '/study/security/12-dependency-supply-chain' },
+            { text: 'CH13. 빌드와 배포가 뚫릴 때', link: '/study/security/13-ci-cd' },
+          ],
+        },
+        {
+          text: '클라우드와 서비스',
+          collapsible: false,
+          children: [
+            { text: 'CH14. 클라우드의 열린 문', link: '/study/security/14-cloud-misconfiguration' },
+            { text: 'CH15. 서버를 심부름꾼으로 쓰기', link: '/study/security/15-ssrf' },
+            { text: 'CH16. 컨테이너와 쿠버네티스 침해', link: '/study/security/16-container-kubernetes' },
+            { text: 'CH17. 옮겨 다니는 공격자', link: '/study/security/17-lateral-movement' },
+            { text: 'CH18. 연동된 서비스를 타고', link: '/study/security/18-saas-oauth' },
+            { text: 'CH19. 랜섬웨어', link: '/study/security/19-ransomware' },
+          ],
+        },
+        {
+          text: 'AI가 표적일 때',
+          collapsible: false,
+          children: [
+            { text: 'CH20. LLM 앱은 무엇이 다른가', link: '/study/security/20-llm-app-basics' },
+            { text: 'CH21. 프롬프트 인젝션', link: '/study/security/21-prompt-injection' },
+            { text: 'CH22. AI에 넘긴 자료가 새는 길', link: '/study/security/22-ai-data-leak' },
+            { text: 'CH23. 도구를 쥔 AI', link: '/study/security/23-ai-agents' },
+            { text: 'CH24. MCP, 스킬, 저장소 설정 파일', link: '/study/security/24-mcp-skills-config' },
+            { text: 'CH25. 공격자 없는 사고', link: '/study/security/25-no-attacker' },
+            { text: 'CH26. 모델과 학습 자료의 공급망', link: '/study/security/26-model-supply-chain' },
+          ],
+        },
+        {
+          text: '알아채고 대응하기',
+          collapsible: false,
+          children: [
+            { text: 'CH27. 알아채기', link: '/study/security/27-detection' },
+            { text: 'CH28. 사고가 났을 때', link: '/study/security/28-incident-response' },
+            { text: 'CH29. 국내 대형 사고에서 배우기', link: '/study/security/29-korean-incidents' },
+            { text: 'CH30. 만들 때부터', link: '/study/security/30-secure-by-design' },
+            { text: 'CH31. 법과 기준', link: '/study/security/31-law-and-standards' },
+            { text: 'CH32. 종합: 작은 팀의 보안 계획', link: '/study/security/32-capstone' },
+          ],
+        },
+        {
+          text: '부록',
+          collapsible: false,
+          children: [
+            { text: '사고 연표', link: '/study/security/appendix-timeline' },
+            { text: '점검표 모음', link: '/study/security/appendix-checklists' },
+            { text: '용어 사전', link: '/study/security/appendix-glossary' },
+            { text: '참고 자료', link: '/study/security/appendix-references' },
           ],
         },
       ],
       '/study/oauth/': [
         {
-          text: '왜 OAuth가 필요한가',
+          text: '왜 필요한가',
           collapsible: false,
           children: [
             { text: '소개', link: '/study/oauth/' },
-            { text: 'CH1. 비밀번호를 공유하던 시절', link: '/study/oauth/01-password-sharing-era' },
-            { text: 'CH2. 세션·쿠키 vs 토큰', link: '/study/oauth/02-session-vs-token' },
-            { text: 'CH3. 인증과 인가는 어떻게 다른가', link: '/study/oauth/03-authn-vs-authz' },
-            { text: 'CH4. OAuth는 무엇을 해결했는가', link: '/study/oauth/04-what-oauth-solves' },
+            { text: 'CH1. 비밀번호를 빌려주던 시절', link: '/study/oauth/01-password-sharing-era' },
+            { text: 'CH2. 세션과 토큰', link: '/study/oauth/02-session-vs-token' },
+            { text: 'CH3. 인증과 인가', link: '/study/oauth/03-authn-vs-authz' },
+            { text: 'CH4. 권한을 빌려준다는 것', link: '/study/oauth/04-what-oauth-solves' },
           ],
         },
         {
-          text: 'OAuth 2.0 핵심',
+          text: 'OAuth 2.0의 흐름',
           collapsible: false,
           children: [
-            { text: 'CH5. 4가지 역할과 용어', link: '/study/oauth/05-roles-and-terms' },
-            { text: 'CH6. Authorization Code Flow', link: '/study/oauth/06-authorization-code-flow' },
-            { text: 'CH7. 나머지 Grant Type과 한계', link: '/study/oauth/07-other-grant-types' },
-            { text: 'CH8. Access·Refresh Token 수명 주기', link: '/study/oauth/08-token-lifecycle' },
+            { text: 'CH5. 네 역할과 두 엔드포인트', link: '/study/oauth/05-roles-and-terms' },
+            { text: 'CH6. 인가 코드 흐름', link: '/study/oauth/06-authorization-code-flow' },
+            { text: 'CH7. PKCE: 가로챈 코드를 쓸모없게', link: '/study/oauth/07-pkce' },
+            { text: 'CH8. 사람이 없는 요청, 키보드가 없는 기기', link: '/study/oauth/08-client-credentials-device-flow' },
+            { text: 'CH9. 토큰의 한살이', link: '/study/oauth/09-token-lifecycle' },
+            { text: 'CH10. 사라진 흐름과 OAuth 2.1', link: '/study/oauth/10-oauth21' },
           ],
         },
         {
           text: 'OpenID Connect',
           collapsible: false,
           children: [
-            { text: 'CH9. OIDC는 왜 태어났나', link: '/study/oauth/09-why-oidc' },
-            { text: 'CH10. ID Token과 JWT 구조', link: '/study/oauth/10-id-token-jwt' },
-            { text: 'CH11. Discovery · JWKS · UserInfo', link: '/study/oauth/11-discovery-jwks-userinfo' },
+            { text: 'CH11. OIDC가 필요한 까닭', link: '/study/oauth/11-why-oidc' },
+            { text: 'CH12. JWT와 서명', link: '/study/oauth/12-jwt' },
+            { text: 'CH13. ID 토큰 읽고 검증하기', link: '/study/oauth/13-id-token' },
+            { text: 'CH14. Discovery, 키 교체, UserInfo', link: '/study/oauth/14-discovery-jwks-userinfo' },
           ],
         },
         {
-          text: '보안 심화',
+          text: '보안',
           collapsible: false,
           children: [
-            { text: 'CH12. PKCE', link: '/study/oauth/12-pkce' },
-            { text: 'CH13. 토큰 수명 관리 전략', link: '/study/oauth/13-token-strategy' },
-            { text: 'CH14. 토큰 저장·전송과 BFF 패턴', link: '/study/oauth/14-token-storage-bff' },
-            { text: 'CH15. OAuth를 노리는 공격들', link: '/study/oauth/15-attacks' },
+            { text: 'CH15. OAuth를 노리는 공격', link: '/study/oauth/15-attacks' },
+            { text: 'CH16. 훔친 토큰을 못 쓰게 하기', link: '/study/oauth/16-token-protection' },
+            { text: 'CH17. 브라우저 앱의 토큰 보관과 BFF', link: '/study/oauth/17-token-storage-bff' },
+            { text: 'CH18. 휴대폰 앱의 로그인', link: '/study/oauth/18-mobile-app' },
           ],
         },
         {
-          text: '실전 구현·운영',
+          text: 'Spring으로 구현하기',
           collapsible: false,
           children: [
-            { text: 'CH16. Spring Security OAuth2 Client', link: '/study/oauth/16-spring-security' },
-            { text: 'CH17. Keycloak으로 AS 구축', link: '/study/oauth/17-keycloak' },
-            { text: 'CH18. SSO와 Federation', link: '/study/oauth/18-sso-federation' },
-            { text: 'CH19. 관찰성과 감사', link: '/study/oauth/19-observability' },
-            { text: 'CH20. OAuth의 미래', link: '/study/oauth/20-future' },
+            { text: 'CH19. Spring Security로 로그인 붙이기', link: '/study/oauth/19-spring-login' },
+            { text: 'CH20. Spring으로 API 지키기', link: '/study/oauth/20-spring-resource-server' },
+            { text: 'CH21. 카카오와 네이버 로그인', link: '/study/oauth/21-kakao-naver-login' },
+            { text: 'CH22. Keycloak으로 인가 서버 세우기', link: '/study/oauth/22-keycloak' },
+          ],
+        },
+        {
+          text: '여러 서비스와 운영',
+          collapsible: false,
+          children: [
+            { text: 'CH23. SSO와 로그아웃', link: '/study/oauth/23-sso-logout' },
+            { text: 'CH24. SAML과 계정 연동', link: '/study/oauth/24-saml-federation' },
+            { text: 'CH25. 기록과 이상 징후', link: '/study/oauth/25-observability' },
+          ],
+        },
+        {
+          text: '새로운 길과 종합',
+          collapsible: false,
+          children: [
+            { text: 'CH26. Passkey', link: '/study/oauth/26-passkey' },
+            { text: 'CH27. 더 단단한 요청과 허락', link: '/study/oauth/27-par-rar-fapi' },
+            { text: 'CH28. AI 에이전트에게 권한 빌려주기', link: '/study/oauth/28-ai-agents' },
+            { text: 'CH29. 종합: 농장 플랫폼의 로그인 설계하기', link: '/study/oauth/29-capstone' },
+          ],
+        },
+        {
+          text: '부록',
+          collapsible: false,
+          children: [
+            { text: '실습 환경', link: '/study/oauth/appendix-lab' },
+            { text: '용어 사전', link: '/study/oauth/appendix-glossary' },
+            { text: '참고 자료', link: '/study/oauth/appendix-references' },
           ],
         },
       ],
@@ -1403,6 +1531,8 @@ export default defineUserConfig({
       return origFence(tokens, idx, options, env, self)
     }
     md.use(glossaryPlugin, { glossaries, scopes: glossaryScopes })
+    // 용어 표시를 마친 다음에 문제를 부품으로 바꾼다
+    md.use(quizPlugin)
   },
   onGenerated: (app) => {
     for (const [oldPath, newPath] of Object.entries(redirects)) {

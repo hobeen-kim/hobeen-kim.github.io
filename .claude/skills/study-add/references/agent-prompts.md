@@ -87,11 +87,11 @@ VuePress 블로그에 "{스터디 이름}" 스터디(slug: {slug})의 인프라�
 먼저 읽을 것: 집필 지침 .claude/study/{slug}/guide.md, 인프라 상세 .claude/skills/study-add/references/infra.md
 이미 있는 것: _diagrams/_common.py, images/study-{slug}/ (setup_study.sh가 만들었다). 장 본문은 다른 에이전트가 쓰고 있으니 장 파일은 건드리지 마라.
 
-할 일: infra.md의 1) sidebar 2) knowledge-graph 3) README(읽는 법, 로드맵 그림, 목차)
+할 일: infra.md의 1) sidebar 2) 공부하기 목록 3) README(읽는 법, 로드맵 그림, 목차)
 - sidebar 섹션: {섹션 이름: 장 범위 …}
-- knowledge-graph: 부모 노드 {id}, 좌표는 `python3 .claude/skills/study-add/scripts/kg_spot.py X Y --suggest`로 고른다.
-확인: `node --check docs/.vuepress/config.mjs`, `node --check docs/.vuepress/data/knowledge-graph.js`, 그림은 두 장 모두 열어 본다. 전체 빌드와 커밋은 하지 않는다.
-보고: .claude/study/{slug}/reports/infra.md (바꾼 파일, 고른 좌표와 까닭).
+- 공부하기 목록: study-areas.js의 {분야 id}에 한 줄, study-figures.js에 그림 하나.
+확인: `node --check docs/.vuepress/config.mjs`, `node --check docs/.vuepress/data/study-areas.js`, 그림은 두 장 모두 열어 본다. 전체 빌드와 커밋은 하지 않는다.
+보고: .claude/study/{slug}/reports/infra.md (바꾼 파일, 그림에 담은 내용).
 ```
 
 ## D. 장 집필 (두세 장씩)

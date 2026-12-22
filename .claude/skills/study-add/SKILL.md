@@ -5,7 +5,7 @@ description: hobeen-kim.github.io VuePress 블로그에 여러 장짜리 새 스
 
 # 블로그 스터디 추가
 
-`docs/_study/{slug}/`에 소개 페이지와 장 여러 개와 부록을 만들고, 그림, 용어 사전, sidebar, knowledge-graph를 붙여 배포까지 끝낸다. 수십 개 장을 서브에이전트가 나눠 쓰므로, 이 스킬의 대부분은 나눠 쓴 글을 한 사람이 쓴 책처럼 정확하고 한결같고 읽히게 만드는 장치다.
+`docs/_study/{slug}/`에 소개 페이지와 장 여러 개와 부록을 만들고, 그림, 용어 사전, sidebar, 공부하기 목록을 붙여 배포까지 끝낸다. 수십 개 장을 서브에이전트가 나눠 쓰므로, 이 스킬의 대부분은 나눠 쓴 글을 한 사람이 쓴 책처럼 정확하고 한결같고 읽히게 만드는 장치다.
 
 ## 왜 이렇게 하나
 
@@ -24,7 +24,7 @@ description: hobeen-kim.github.io VuePress 블로그에 여러 장짜리 새 스
 - `check_render.mjs {slug}`가 그림 전환, 남은 표기, 콘솔 에러에서 문제없고, 접히는 표를 보고 고쳤다
 - 장이 `references/chapter-format.md`의 점검 목록을 지킨다
 - 전체를 하나의 설계로 엮는 마지막 장, 용어 사전(팝업 등록 포함), 참고 자료가 있다
-- sidebar와 knowledge-graph에 등록했고 소개 페이지에 읽는 법과 로드맵이 있다
+- sidebar와 공부하기 목록에 등록했고 소개 페이지에 읽는 법과 로드맵이 있다
 - 커밋하고 push한 뒤 배포 워크플로 두 개가 성공했고 실제 주소가 열린다
 - 띄운 에이전트, 컨테이너, 서버를 정리했다
 - 최종 보고에 "확인하지 못한 사실" 목록이 있다
@@ -60,7 +60,7 @@ description: hobeen-kim.github.io VuePress 블로그에 여러 장짜리 새 스
 1. 디렉토리와 헬퍼: `bash .claude/skills/study-add/scripts/setup_study.sh {slug}`. 작업 폴더 `.claude/study/{slug}/`도 함께 만든다.
 2. 집필 지침: `references/writing-guide-template.md`의 틀로 `.claude/study/{slug}/guide.md`를 채운다. 확정 목차, 절마다 들어갈 내용, 용어 표기, 공유 결정이 들어간다. 모든 에이전트가 이 파일 하나를 규칙의 원천으로 쓴다.
 3. 검증 환경: 실행해 볼 예제가 있는 주제면 환경을 하나 띄우고 접속 방법을 지침에 적는다. 에이전트마다 따로 띄우지 않게 한다. 컨테이너는 죽었을 때 다시 뜨도록 띄우고(`--restart unless-stopped`), 한글이 깨지지 않는지 먼저 확인한다.
-4. 인프라 에이전트 하나(템플릿 C): sidebar, knowledge-graph, 소개 페이지와 로드맵. 상세는 `references/infra.md`. 본문 집필과 함께 돌린다.
+4. 인프라 에이전트 하나(템플릿 C): sidebar, 공부하기 목록, 소개 페이지와 로드맵. 상세는 `references/infra.md`. 본문 집필과 함께 돌린다.
 
 ## 3단계: 병렬 집필
 
@@ -90,7 +90,7 @@ description: hobeen-kim.github.io VuePress 블로그에 여러 장짜리 새 스
 
 ```bash
 git add docs/_study/{slug} docs/.vuepress/public/images/study-{slug} \
-        docs/.vuepress/config.mjs docs/.vuepress/data/knowledge-graph.js \
+        docs/.vuepress/config.mjs docs/.vuepress/data/study-areas.js docs/.vuepress/data/study-figures.js \
         docs/.vuepress/data/glossary .claude/study/{slug} \
         docs/.vuepress/public/sitemap.xml
 git commit -F - <<'EOF'
@@ -99,7 +99,7 @@ feat: {스터디 이름} 스터디 추가
 {한 문단 요약}
 
 - {섹션별 구성 요약 3~6줄}
-- 그림 N종(light/dark), 용어 사전 N개, sidebar와 knowledge-graph 등록
+- 그림 N종(light/dark), 용어 사전 N개, sidebar와 공부하기 목록 등록
 
 {세션 attribution 줄}
 EOF
@@ -138,13 +138,12 @@ git push origin master
 | `references/diagrams.md` | 그림의 내용, 경로, 글꼴 함정, 눈으로 확인하는 법 |
 | `references/writing-guide-template.md` | 2단계에서 집필 지침을 만들 때 |
 | `references/agent-prompts.md` | 단계별 서브에이전트 프롬프트(A 목차 리뷰부터 G 용어 사전까지)와 보고 파일 형식 |
-| `references/infra.md` | sidebar, knowledge-graph, 소개 페이지, 용어 사전, 리다이렉트, 배포 확인 |
+| `references/infra.md` | sidebar, 공부하기 목록, 소개 페이지, 용어 사전, 리다이렉트, 배포 확인 |
 
 | 스크립트 | 하는 일 |
 |----------|--------|
 | `scripts/setup_study.sh {slug}` | 디렉토리, 그림 헬퍼, 작업 폴더를 만든다 |
 | `scripts/lint_study.py {slug}` | 기계 점검. `--pending`(집필 중), `--changed`(바뀐 줄만), `--only`(파일 지정), `--all`(전체 스터디) |
 | `scripts/check_render.mjs {slug}` | 빌드한 화면을 휴대폰 폭과 다크 모드로 점검한다 |
-| `scripts/kg_spot.py X Y --suggest` | knowledge-graph 좌표가 겹치는지 보고 빈자리를 고른다 |
 
 손대지 않아도 되는 기존 인프라는 `docs/.vuepress/utils/studies.js`(스터디 카드), `components/StudyList.vue`와 `StudyCard.vue`, `components/GlossaryPopover.vue`와 `GlossaryList.vue`, `plugins/markdown-glossary.js`, `styles/index.scss`(그림 테마 전환)다. 문제가 생겼을 때만 본다.

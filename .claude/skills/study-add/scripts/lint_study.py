@@ -20,7 +20,7 @@
     WARN   규칙에서 벗어났거나 의심스러운 것. 하나씩 보고 의도한 것만 남긴다.
 
 점검 항목(괄호 안은 출력에 붙는 종류 이름):
-- 형식: frontmatter 필수 키, h1, prev/next 체인, sidebar와 knowledge-graph 등록,
+- 형식: frontmatter 필수 키, h1, prev/next 체인, sidebar와 공부하기 목록 등록,
   확인 문제 또는 면접 질문, 다이어그램 2개 이상, light/dark 짝
 - 빌드와 렌더링: <br/>, 본문의 여는 중괄호 두 개, GitHub callout, 체크박스, mermaid, 깨지는 굵게(bold-break),
   깨진 내부 링크, 없는 이미지, 한글 앵커(ko-anchor), 겹치거나 짝이 안 맞는 컨테이너(container-nest)
@@ -541,9 +541,15 @@ def lint_study(root, slug, pending=False):
                 if fname != "README.md" and f"'{link}'" not in text:
                     add("WARN", "config.mjs", 0, "sidebar", f"sidebar에 {link} 링크가 없다")
 
-    kg = os.path.join(root, "docs", ".vuepress", "data", "knowledge-graph.js")
-    if os.path.isfile(kg) and f"link: '/study/{slug}/'" not in open(kg, encoding="utf-8").read():
-        add("WARN", "knowledge-graph.js", 0, "knowledge-graph", f"노드 link '/study/{slug}/' 가 없다")
+    for fname, rule, what in (("study-areas.js", f"slug: '{slug}'", "공부하기 목록의 분야에 이 스터디가 없다"),
+                              ("study-figures.js", None, "공부하기 목록에 쓸 그림이 없어 기본 그림이 나온다")):
+        path = os.path.join(root, "docs", ".vuepress", "data", fname)
+        if not os.path.isfile(path):
+            continue
+        text = open(path, encoding="utf-8").read()
+        found = rule in text if rule else re.search(rf"^  '?{re.escape(slug)}'?: `", text, re.M)
+        if not found:
+            add("WARN", fname, 0, "study-index", what)
 
     check_glossary(root, slug, add)
     return issues, len(files)

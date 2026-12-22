@@ -1,6 +1,6 @@
 # 인프라 상세
 
-navbar, client.js, studies.js, 컴포넌트는 새 스터디를 알아서 인식하므로 손대지 않는다. 새 스터디에서 고칠 곳은 sidebar, knowledge-graph, 소개 페이지, 용어 사전이다. 기존 스터디의 장 번호나 파일 이름을 바꿀 때는 리다이렉트도 고친다.
+navbar, client.js, studies.js, 컴포넌트는 새 스터디를 알아서 인식하므로 손대지 않는다. 새 스터디에서 고칠 곳은 sidebar, 공부하기 목록, 소개 페이지, 용어 사전이다. 기존 스터디의 장 번호나 파일 이름을 바꿀 때는 리다이렉트도 고친다.
 
 ## 1. config.mjs sidebar
 
@@ -30,24 +30,24 @@ navbar, client.js, studies.js, 컴포넌트는 새 스터디를 알아서 인식
 
 확인: `node --check docs/.vuepress/config.mjs`
 
-## 2. knowledge-graph.js
+## 2. 공부하기 목록 (study-areas.js, study-figures.js)
 
-`docs/.vuepress/data/knowledge-graph.js`의 `nodes`와 `edges`에 추가한다.
+`/study/` 목록은 `docs/.vuepress/data/study-areas.js`의 분야와 순서대로 나온다. 알맞은 분야의 `studies`에 한 줄 더한다.
 
 ```js
-{ id: '{slug}', label: '표시 이름\n(덧붙임)', size: 26, status: 'active', link: '/study/{slug}/', x: 0.00, y: 0.00 },
-{ source: '{부모 id}', target: '{slug}' },
+{ slug: '{slug}', title: '짧은 이름', summary: '무엇을 배우는지 한 문장.', after: '{먼저 볼 스터디 slug}' },
 ```
 
-- size: 대분류 36, 스터디 26, 하위 20~24
-- status: `'active'`(링크 있음), `'planned'`(점선 원). 이 스터디가 이미 `planned` 노드로 있으면 새로 만들지 말고 그 노드를 `active`로 바꾸고 link를 단다.
-- 대분류: `smart-agriculture`(왼쪽), `software`(오른쪽), `ai`(가운데 아래). 부모로 쓸 만한 기존 노드(`network`, `aws`, `backend`, `infra`, `auth` 등)는 파일을 열어 확인한다.
-- 좌표: 노드의 원과 라벨이 겹치지 않도록 기존 노드와 0.06 이상 떨어뜨린다. 손으로 계산하지 말고 스크립트를 쓴다.
-  ```bash
-  python3 .claude/skills/study-add/scripts/kg_spot.py 0.79 0.47 --suggest
-  ```
+- title: 카드에 크게 나온다. 소개 페이지 제목이 길면 줄여 쓴다.
+- summary: 한 문장, 60자 안팎. 소개 페이지의 description을 그대로 옮기지 않는다.
+- after: 소개 페이지에 선행 지식으로 적은 스터디가 있을 때만 쓴다.
+- 같은 주제가 그 분야의 `planned`에 있으면 지운다.
+- 분야마다 맨 앞 스터디가 넓은 자리에 놓인다. 새 스터디는 보통 끝에 더한다.
+- 여기 적지 않아도 목록에서 빠지지는 않지만 "그 밖의 스터디"로 밀려난다.
 
-확인: `node --check docs/.vuepress/data/knowledge-graph.js`
+그림은 `docs/.vuepress/data/study-figures.js`에 slug 이름으로 넣는다. 그 스터디가 실제로 다루는 구조를 320 x 180 자리에 선으로 그린다(CAN은 차동 파형, DB 최적화는 트리 탐색 경로). 아이콘이나 로고를 그리지 않는다. 색은 파일 머리에 적힌 클래스로만 주고, 흐름을 나타내는 선 하나에 `class="r" pathLength="100"`을 붙인다. 그림이 없으면 장 수만큼 칸을 채운 기본 그림이 나온다.
+
+확인: 빌드한 뒤 `/study/`를 데스크톱과 휴대폰 폭, 라이트와 다크로 열어 본다.
 
 ## 3. README.md (소개 페이지)
 

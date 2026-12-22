@@ -34,8 +34,13 @@ export const getStudies = () => {
                 data.thumbnail = '/images/default-thumbnail.png'
             }
 
+            // 번호로 시작하는 파일만 장으로 센다(부록은 뺀다)
+            const chapters = fs.readdirSync(path.join(studyDirectory, slug))
+                .filter(name => /^\d+.*\.md$/.test(name)).length
+
             return {
                 slug,
+                chapters,
                 frontmatter: data,
                 path: `/study/${slug}/`
             }

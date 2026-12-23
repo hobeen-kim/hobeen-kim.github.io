@@ -26,7 +26,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.font_manager as fm
-from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
+from matplotlib.patches import Ellipse, FancyBboxPatch, FancyArrowPatch
 from matplotlib.lines import Line2D  # noqa: F401 (re-export)
 
 
@@ -38,6 +38,7 @@ def set_korean_font():
             plt.rcParams["font.family"] = name
             break
     plt.rcParams["axes.unicode_minus"] = False
+    plt.rcParams["text.parse_math"] = False  # "$6$솔트$해시"의 $를 수식으로 읽지 않게 한다
 
 
 PALETTES = {
@@ -103,6 +104,26 @@ class _Ctx:
             (x1, y1), (x2, y2), arrowstyle=style, mutation_scale=14,
             linewidth=lw, color=color or self.P["accent"],
             connectionstyle=f"arc3,rad={rad}", linestyle=ls, zorder=4))
+
+    def path(self, points, color=None, lw=1.8, ls="-", head=True):
+        """점을 차례로 잇는 꺾은 화살표. 화살촉은 마지막 토막에만 붙는다."""
+        color = color or self.P["accent"]
+        if len(points) > 2:
+            self.ax.plot(*zip(*points[:-1]), color=color, lw=lw, ls=ls, zorder=4,
+                         solid_joinstyle="miter", solid_capstyle="projecting")
+        self.ax.add_patch(FancyArrowPatch(
+            points[-2], points[-1], arrowstyle="-|>" if head else "-", mutation_scale=14,
+            linewidth=lw, color=color, linestyle=ls, shrinkA=0, shrinkB=2 if head else 0, zorder=4))
+
+    def xor(self, x, y, r=1.4):
+        """XOR 기호(동그라미 안의 더하기). 축의 비율이 달라도 동그랗게 나온다."""
+        fw, fh = self.fig.get_size_inches()
+        (x0, x1), (y0, y1) = self.ax.get_xlim(), self.ax.get_ylim()
+        ry = r * (fw / (x1 - x0)) / (fh / (y1 - y0))
+        ink = self.P["text"]
+        self.ax.add_patch(Ellipse((x, y), 2 * r, 2 * ry, facecolor=self.P["bg"], edgecolor=ink, lw=1.4, zorder=6))
+        self.ax.plot([x - r, x + r], [y, y], color=ink, lw=1.4, zorder=7)
+        self.ax.plot([x, x], [y - ry, y + ry], color=ink, lw=1.4, zorder=7)
 
     def legend(self, handles, loc="lower left", anchor=(0.005, 0.005), fontsize=8.5):
         self.ax.legend(handles=handles, loc=loc, bbox_to_anchor=anchor,
@@ -256,7 +277,7 @@ def sequence(name, actors, steps, w=9.5, size=10.5, number=True):
                 x0 = min(max((lo + hi) / 2 - bw / 2, 0.5), 99.5 - bw)
                 d.ax.add_patch(FancyBboxPatch(
                     (x0, y + 0.6), bw, h - 1.2, boxstyle="round,pad=0.02,rounding_size=0.3",
-                    linewidth=1.0, edgecolor=P["orange"], facecolor=P["chip"], zorder=5))
+                    linewidth=1.0, edgecolor=P["edge"], facecolor=P["chip"], zorder=5))
                 ax.text(x0 + bw / 2, y + h / 2, label, fontsize=size - 0.5, color=P["text"],
                         ha="center", va="center", zorder=6, linespacing=1.25)
             else:
@@ -267,3 +288,61 @@ def sequence(name, actors, steps, w=9.5, size=10.5, number=True):
                         bbox=dict(boxstyle="square,pad=0.3", fc=P["bg"], ec="none"))
 
     diagram(name, draw, w=w, h=total / 10, ymax=total)
+
+
+# ---------------------------------------------------------------- 헤더와 비트의 칸
+#
+#     from _common import fields
+#
+#     fields("45-udp-header", [
+#         [("출발지 포트", 16), ("목적지 포트", 16, "accent")],
+#         [("길이", 16), ("체크섬", 16)],
+#     ])
+#
+# 한 줄이 32비트다. 칸은 (이름, 비트 수)이고, 셋째 값으로 색을 준다. "accent"는 테두리를 굵게 칠해
+# 본문에서 다룰 칸을 드러낸다. 비트로 셀 수 없는 것(프레임의 바이트)은 bits에 전체를 주고 ruler=False로 끈다.
+
+def fields(name, rows, bits=32, w=10, size=10.5, marks=None, ruler=True, tall=None, side=None):
+    """tall={줄 번호: 배수}는 여러 줄에 걸친 칸(IPv6 주소)의 높이, side는 줄마다 왼쪽에 적을 말이다."""
+    tall, unit = tall or {}, 5.2
+    left = max((_text_units(s, size - 1, w) for s in side), default=0) + 2.5 if side else 1.0
+    span = 99 - left
+    heights = [unit * tall.get(i, 1) for i in range(len(rows))]
+    top = 4.2 if ruler else 0.8
+    total = sum(heights) + top + 0.8
+    marks = marks if marks is not None else [m for m in (0, 4, 8, 16, 24, bits - 1) if m < bits]
+
+    def at(bit):
+        return left + span * bit / bits
+
+    for row in rows:
+        used = sum(f[1] for f in row)
+        if used != bits:
+            print(f"  한 줄이 {bits}가 아니라 {used}다: {[f[0] for f in row]}")
+        for f in row:
+            need, gap = _text_units(f[0], size, w), span * f[1] / bits
+            if need > gap - 0.6:
+                print(f"  이름이 칸보다 넓다({need:.0f} > {gap:.0f}). 줄을 나누거나 줄인다: {f[0]!r}")
+
+    def draw(d):
+        P, ax = d.P, d.ax
+        if ruler:
+            for m in marks:
+                ax.text(at(m + 0.5), total - 2.2, str(m), fontsize=size - 2, color=P["dim"], ha="center", va="center")
+        y = total - top
+        for i, (row, h) in enumerate(zip(rows, heights)):
+            y -= h
+            if side:
+                ax.text(left - 1.2, y + h / 2, side[i], fontsize=size - 1, color=P["dim"], ha="right", va="center")
+            bit = 0
+            for label, n, *color in row:
+                color = color[0] if color else "blue"
+                hot = color == "accent"
+                ax.add_patch(plt.Rectangle(
+                    (at(bit), y), span * n / bits, h, facecolor=P["blue" if hot else color],
+                    edgecolor=P["accent" if hot else "edge"], lw=2.4 if hot else 1.2, zorder=4 if hot else 3))
+                ax.text(at(bit + n / 2), y + h / 2, label, fontsize=size, color=P["text"], ha="center",
+                        va="center", zorder=5, linespacing=1.2)
+                bit += n
+
+    diagram(name, draw, w=w, h=total * w / 100, ymax=total)

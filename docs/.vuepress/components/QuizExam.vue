@@ -4,16 +4,17 @@
       <p class="qz-report-verdict" :class="passed ? 'right' : 'wrong'">
         {{ passed ? '합격선을 넘었다' : '합격선에 못 미쳤다' }}. {{ total }}점
       </p>
-      <p v-if="waiting > 0">서술형과 작업형 {{ waiting }}문제는 모범 답안을 보고 점수를 적으면 합계에 더해진다.</p>
+      <p v-if="waiting > 0">서술형과 실무형 {{ waiting }}문제는 모범 답안을 보고 점수를 적으면 합계에 더해진다.</p>
       <table>
         <thead>
-          <tr><th>과목</th><th>맞힘</th><th>점수</th></tr>
+          <tr><th>{{ bySubject ? '과목' : '구분' }}</th><th>맞힘</th><th>점수</th></tr>
         </thead>
         <tbody>
           <tr v-for="part in parts" :key="part.name">
             <td>{{ part.name }}</td>
             <td>{{ part.right }} / {{ part.items.length }}</td>
-            <td>{{ part.score }}점<template v-if="part.failed"> (과락)</template></td>
+            <td v-if="bySubject">{{ part.score }}점<template v-if="part.failed"> (과락)</template></td>
+            <td v-else>{{ part.earned }} / {{ part.points }}점</td>
           </tr>
         </tbody>
       </table>
@@ -44,6 +45,8 @@ const props = defineProps({
   // 과목마다 이 점수에 못 미치면 과락이다. 0이면 보지 않는다
   floor: { type: String, default: '0' },
   pass: { type: String, default: '60' },
+  // "실무형:1"처럼 적으면 그 갈래에서 그만큼만 채점한다. 여럿 풀었으면 점수가 높은 것을 센다
+  pick: { type: String, default: '' },
 })
 
 const items = shallowReactive([])
@@ -61,32 +64,48 @@ const sum = (list, pick) => list.reduce((acc, item) => acc + pick(item), 0)
 
 const answeredCount = computed(() => items.filter((item) => item.answered.value).length)
 
+// 과락이 있는 시험(필기)은 과목마다 100점으로 매기고, 없는 시험(실기)은 배점을 그대로 더한다
+const bySubject = computed(() => Number(props.floor) > 0)
+
+const chosen = (name, own) => {
+  const [target, size] = props.pick.split(':')
+  if (name !== target) return own
+  return [...own]
+    .sort((a, b) => b.earned.value - a.earned.value || b.answered.value - a.answered.value || a.no - b.no)
+    .slice(0, Number(size))
+}
+
 const parts = computed(() => {
   const sorted = [...items].sort((a, b) => a.no - b.no)
   let from = 0
   return props.subjects.split(',').map((text) => {
     const [name, size] = text.split(':')
-    const own = sorted.slice(from, (from += Number(size)))
-    const score = own.length ? round((100 * sum(own, (item) => item.earned.value)) / sum(own, (item) => item.points)) : 0
+    const own = chosen(name, sorted.slice(from, (from += Number(size))))
+    const earned = sum(own, (item) => item.earned.value)
+    const points = sum(own, (item) => item.points)
+    const score = points ? round((100 * earned) / points) : 0
     return {
       name,
       items: own,
       right: own.filter((item) => item.earned.value === item.points).length,
+      earned: round(earned),
+      points,
       score,
       failed: score < Number(props.floor),
     }
   })
 })
 
+const counted = computed(() => parts.value.flatMap((part) => part.items))
+
 const total = computed(() => {
-  const weighted = parts.value.length > 1 && Number(props.floor) > 0
-  if (weighted) return round(sum(parts.value, (part) => part.score) / parts.value.length)
-  return round((100 * sum(items, (item) => item.earned.value)) / Math.max(sum(items, (item) => item.points), 1))
+  if (bySubject.value) return round(sum(parts.value, (part) => part.score) / parts.value.length)
+  return round((100 * sum(counted.value, (item) => item.earned.value)) / Math.max(sum(counted.value, (item) => item.points), 1))
 })
 
 const passed = computed(() => total.value >= Number(props.pass) && !parts.value.some((part) => part.failed))
-const waiting = computed(() => items.filter((item) => item.type === 'essay' && item.earned.value === 0).length)
-const wrongIds = computed(() => items.filter((item) => item.earned.value < item.points).map((item) => item.qid))
+const waiting = computed(() => counted.value.filter((item) => item.type === 'essay' && item.earned.value === 0).length)
+const wrongIds = computed(() => counted.value.filter((item) => item.earned.value < item.points).map((item) => item.qid))
 const filtered = computed(() => quizResults.only !== null)
 
 const finish = async () => {

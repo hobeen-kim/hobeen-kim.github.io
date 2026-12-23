@@ -7,7 +7,8 @@
 
 옵션:
     --pending        집필 도중용. 같은 스터디 안에서 아직 없는 파일을 가리키는 링크와
-                     prev/next를 ERROR 대신 WARN으로 낮춘다. 최종 점검에서는 뺀다.
+                     prev/next를 ERROR 대신 WARN으로 낮춘다. 목차(.claude/study/<slug>/toc.md)에
+                     없는 파일 이름은 그대로 ERROR다. 최종 점검에서는 뺀다.
     --changed [REF]  REF(기본 HEAD) 이후 바뀐 줄과 새 파일에서 나온 항목만 보여 준다.
                      기존 장을 보충할 때 쓴다. 옛 글의 묵은 항목에 묻히지 않는다.
     --only FILE ...  지정한 파일의 항목만 보여 준다.
@@ -23,12 +24,12 @@
 - 형식: frontmatter 필수 키, h1, prev/next 체인, sidebar와 공부하기 목록 등록,
   확인 문제 또는 면접 질문, 다이어그램 2개 이상, light/dark 짝
 - 빌드와 렌더링: <br/>, 본문의 여는 중괄호 두 개, GitHub callout, 체크박스, mermaid, 깨지는 굵게(bold-break),
-  깨진 내부 링크, 링크 글자와 다른 장 번호(chapter-number), 없는 이미지, 한글 앵커(ko-anchor), 겹치거나 짝이 안 맞는 컨테이너(container-nest)
+  깨진 내부 링크, 링크 글자와 다른 장 번호(chapter-number), 없는 절을 가리키는 말(section-ref), 없는 이미지, 한글 앵커(ko-anchor), 겹치거나 짝이 안 맞는 컨테이너(container-nest)
 - 문체: 줄표(dash), 경어체(honorific), 학습 목표 개수와 동사(objective-*), 같은 예고 문장 틀(frame-opener),
-  비유의 한계를 알리는 문장(analogy-limit), 네비에 안 나오는 심화 제목(deep-heading), 되풀이되는 문장(repeat-sentence), 가운뎃점, 굵게, 화살표 밀도와 굵은 머리말 목록, 긴 문장
+  비유의 한계를 알리는 문장(analogy-limit), 네비에 안 나오는 심화 제목(deep-heading), 되풀이되는 문장(repeat-sentence), 표 앞의 같은 틀(lead-frame), 가운뎃점, 굵게, 화살표 밀도와 굵은 머리말 목록, 긴 문장
 - 분량: 장 길이(chapter-long), alt와 description 길이
-- 시험 문제(::: quiz): 갈래와 회차, "답:" 줄, 보기 네 개, 겹친 보기, 해설(quiz), 기출과 예상과 필기와 실기의 균형,
-  정답 번호의 쏠림(quiz-balance), 다른 장과 겹친 물음(quiz-same)
+- 시험 문제(::: quiz): 갈래와 회차와 배점, "답:" 줄, 보기 네 개, 겹친 보기, 해설, 채점 기준(quiz), 기출과 예상과
+  필기와 실기의 균형, 정답 번호의 쏠림(quiz-balance), 다른 장과 겹친 물음(quiz-same)
 - 표: 열 수, 긴 칸, 2열 풀이 표, 머리칸 이름, 숫자 열 정렬, 표 앞 문장, 행 수 (table-*)
 - 용어 사전: 등록 여부와 사전 항목의 see 경로(glossary)
 
@@ -55,6 +56,7 @@ MAX_TABLE_COLS = 4
 MAX_CELL = {1: 50, 2: 50, 3: 30}
 MAX_CELL_WIDE = 20
 MAX_TABLE_ROWS = 15
+MAX_LEAD_FRAMES = 3          # 표나 그림을 부르는 같은 틀의 문장
 MIN_PROSE_FOR_DENSITY = 2000  # 이보다 짧은 장은 밀도를 재지 않는다
 DENSITY = {                   # 종류: (1만 자당 상한, 메시지)
     "dot-density": (15, "가운뎃점이 1만 자당 {n}번이다(기준 {limit}). '와, 또는'으로 풀어 쓴다"),
@@ -68,6 +70,7 @@ RE_QUIZ_ANSWER = re.compile(r"^답\s*[:：]\s*(.+)$")
 RE_QUIZ_CHOICE = re.compile(r"^(\d+)[.)]\s+(.*)$")
 RE_QUIZ_ROUND = re.compile(r"20\d\d년 \d+회 (필기|실기)")
 
+RE_LEAD_FRAME = re.compile(r"(이렇다|다음과 같다|아래와 같다)[.]?$")
 RE_BR = re.compile(r"<br\s*/>")
 RE_MUSTACHE = re.compile(r"\{\{")
 RE_CALLOUT = re.compile(r"^\s*>\s*\[!(TIP|NOTE|INFO|WARNING|IMPORTANT|CAUTION)\]", re.I)
@@ -95,7 +98,12 @@ RE_FRAME = re.compile(r"^이 (절|장)(에서는|에서|은)\s")
 RE_ANALOGY_LIMIT = re.compile(r"비유(가|와|는|도|의)?\s?[^.\n]{0,12}(맞지 않|다른 점|어긋|틀어지|까지만 맞)")
 RE_OBJECTIVE_VERB = re.compile(
     r"(안다|이해한다|이해할 수 있다|알 수 있다|파악한다|익힌다|배운다|학습한다|살펴본다|알아본다)\.?$")
-RE_NUMERIC = re.compile(r"^[-+~]?\d[\d,._]*\s*(%|[A-Za-z/]{1,8})?$")
+RE_NUMERIC = re.compile(r"^(?!\d+\.\d+\.\d+)[-+~]?\d[\d,._]*\s*(%|[A-Za-z/]{1,8})?$")  # IP 주소와 판 번호는 뺀다
+RE_SECTION = re.compile(r"^## (\d+)\.\s")
+# "3절", "5장 2절", "[56장](…) 4절과 6절". 링크는 @파일@로 바꿔 놓고 찾는다
+RE_SECTION_REF = re.compile(r"(?:(@[^@\n]*@|(?<!\d)\d{1,3}장)(?:의|에서|,)?\s*)?"
+                            r"((?<![\d제.])\d{1,2}절(?![기판반])(?:\s*(?:과|와|,|이나|부터|하고|~)\s*\d{1,2}절(?![기판반]))*)")
+RE_STUDY_LINK = re.compile(r"(?<!!)\[([^\]]*)\]\(/study/([a-z0-9-]+)/([a-z0-9-]*)[^)]*\)")
 GENERIC_HEADERS = {"항목", "구분"}
 
 
@@ -301,18 +309,20 @@ def parse_quizzes(body):
         rows = q["body"]
         at = [i for i, (_, raw, fenced) in enumerate(rows) if not fenced and RE_QUIZ_ANSWER.match(raw)]
         q["answers"] = [rows[i][0] for i in at]
-        q["answer"], q["choices"], q["explain"], q["stem"], q["loose"] = None, [], "", "", False
+        q["answer"], q["choices"], q["explain"], q["stem"], q["loose"], q["after"] = None, [], "", "", False, []
         if len(at) != 1:
             continue
         i = at[0]
         q["answer"] = RE_QUIZ_ANSWER.match(rows[i][1]).group(1).replace("`", "").strip()
         q["loose"] = (i > 0 and rows[i - 1][1].strip() != "") or (i + 1 < len(rows) and rows[i + 1][1].strip() != "")
-        q["explain"] = visible("\n".join(raw for _, raw, _ in rows[i + 1:])).strip()
-        # 답 바로 앞에 이어진 번호 목록이 보기다. 보기 안의 들여 쓴 줄은 그 보기에 딸린 것이다
+        q["after"] = rows[i + 1:]
+        q["explain"] = visible("\n".join(raw for _, raw, _ in q["after"])).strip()
+        # 답 바로 앞에 이어진 번호 목록이 보기다. 보기 안의 들여 쓴 줄은 그 보기에 딸린 것이다.
+        # 답이 번호가 아니면 그 목록은 보기가 아니라 나눠 물은 물음이다
         ask = rows[:i]
         first = next((n for n, (_, raw, fenced) in enumerate(ask) if not fenced and re.match(r"^1[.)]\s", raw)
                       and not any(not f and r.strip() and not RE_QUIZ_CHOICE.match(r) and not r.startswith(" ")
-                                  for _, r, f in ask[n:])), None)
+                                  for _, r, f in ask[n:])), None) if re.fullmatch(r"\d", q["answer"]) else None
         if first is not None:
             for _, raw, fenced in ask[first:]:
                 m = None if fenced else RE_QUIZ_CHOICE.match(raw)
@@ -320,6 +330,19 @@ def parse_quizzes(body):
                     q["choices"].append(m.group(2).strip())
         q["stem"] = visible(" ".join(raw.strip() for _, raw, _ in ask[:first])).strip()
     return quizzes
+
+
+def check_rubric(q, info, add):
+    """서술형과 실무형의 채점 기준. "채점 기준(4점씩)" 다음의 목록 수와 점수를 곱하면 배점이 되어야 한다."""
+    rows = [raw.strip() for _, raw, fenced in q["after"] if not fenced]
+    at = next((i for i, r in enumerate(rows) if re.match(r"^[*\s]*채점 기준", r)), None)
+    if at is None:
+        add("WARN", q["line"], "quiz", "채점 기준이 없다. \"채점 기준(4점씩)\" 한 줄과 꼭 들어가야 할 말의 목록을 적는다")
+        return
+    items = [r for r in rows[at + 1:] if re.match(r"^[-*]\s", r)]
+    each, total = re.search(r"(\d+)점씩", rows[at]), re.search(r"(\d+)점\s*$", info)
+    if each and total and int(each.group(1)) * len(items) != int(total.group(1)):
+        add("WARN", q["line"], "quiz", f"채점 기준이 {each.group(1)}점씩 {len(items)}개인데 배점은 {total.group(1)}점이다")
 
 
 def check_quizzes(quizzes, fname, in_exam, add):
@@ -331,7 +354,7 @@ def check_quizzes(quizzes, fname, in_exam, add):
         if kind == "기출" and not RE_QUIZ_ROUND.search(info):
             add("ERROR", ln, "quiz", "기출에는 회차를 적는다. 예: ::: quiz 기출 2020년 1회 필기")
         if not re.search(r"필기|실기", info):
-            add("ERROR", ln, "quiz", "필기인지 실기인지 적는다. 실기는 단답형, 서술형, 작업형까지 적는다")
+            add("ERROR", ln, "quiz", "필기인지 실기인지 적는다. 실기는 단답형, 서술형, 실무형까지 적는다")
         if len(q["answers"]) != 1:
             add("ERROR", ln, "quiz", f"\"답:\" 줄이 {len(q['answers'])}개다. 하나만 둔다")
             continue
@@ -339,7 +362,24 @@ def check_quizzes(quizzes, fname, in_exam, add):
             add("ERROR", q["answers"][0], "quiz", "\"답:\" 줄의 앞뒤에 빈 줄을 둔다")
         if len(q["explain"]) < 30:
             add("WARN", ln, "quiz", "해설이 없거나 한마디뿐이다. 왜 그 답인지, 헷갈리는 보기는 왜 아닌지 적는다")
-        if re.fullmatch(r"\d", q["answer"]):
+        if "실기" in info and not re.search(r"\d+점\s*$", info):
+            add("WARN", ln, "quiz", "실기 문제는 첫 줄 끝에 배점을 적는다. 예: ::: quiz 예상 실기 단답형 3점")
+        essay = re.search(r"서술형|실무형", info)
+        if essay and q["answer"] != "서술":
+            add("ERROR", ln, "quiz", f"{essay.group(0)}은 \"답: 서술\"로 적고 그 아래에 모범 답안과 채점 기준을 쓴다")
+        elif not essay and q["answer"] == "서술":
+            add("ERROR", ln, "quiz", "\"답: 서술\"은 서술형과 실무형에만 쓴다")
+        elif "필기" in info and not re.fullmatch(r"\d", q["answer"]):
+            add("ERROR", ln, "quiz", "필기 문제의 답은 번호다. 보기 네 개를 두고 \"답: 3\"처럼 적는다")
+        if essay:
+            first_line = next((raw.strip() for _, raw, _ in q["after"] if raw.strip()), "")
+            if re.match(r"^[*#\s]*모범 답안", first_line):
+                add("WARN", ln, "quiz", "\"모범 답안\"이라는 제목은 화면이 붙인다. 글에서는 답안의 내용으로 바로 시작한다")
+            check_rubric(q, info, add)
+        if "단답형" in info and re.fullmatch(r"\d", q["answer"]):
+            if q["choices"]:
+                add("ERROR", ln, "quiz", "단답형인데 바로 앞의 번호 목록 때문에 객관식으로 바뀐다. 목록을 붙임표로 적는다")
+        elif re.fullmatch(r"\d", q["answer"]):
             n = len(q["choices"])
             if n != 4:
                 add("ERROR", ln, "quiz", f"답이 번호인데 바로 앞의 보기가 {n}개다. 1.부터 4.까지 네 개를 적는다")
@@ -378,6 +418,51 @@ def interview_span(lines):
     return start, len(lines)
 
 
+def section_counts(study_dir, files):
+    """쪽마다 번호 붙은 절(## 1. …)의 마지막 번호. 장 번호로도 찾을 수 있게 담는다."""
+    counts = {}
+    for f in files:
+        nums = [int(m.group(1)) for _, raw, fenced in scan_lines(open(os.path.join(study_dir, f), encoding="utf-8").read().split("\n"), 0)
+                if not fenced and (m := RE_SECTION.match(raw))]
+        if nums:
+            counts[f] = max(nums)
+            if re.match(r"\d\d-", f):
+                counts[int(f[:2])] = max(nums)
+    return counts
+
+
+def check_section_refs(fname, body, ctx, add):
+    """"3절", "5장 2절"이 정말 있는 절인지 본다. 절을 옮기거나 합쳤을 때 남는 실수다."""
+    counts = ctx.get("sections", {})
+
+    def check(ln, text, here):
+        for m in RE_SECTION_REF.finditer(text):
+            where = m.group(1)
+            if where is None:
+                last, name = counts.get(here), "이 장" if here == fname else here
+            elif where.startswith("@"):
+                last, name = counts.get(where[1:-1]), where[1:-1]
+            else:
+                last, name = counts.get(int(where[:-1])), where
+            for no in re.findall(r"\d+", m.group(2)):
+                if last and not 1 <= int(no) <= last:
+                    add("WARN", ln, "section-ref", f"{name}의 {no}절이라고 했는데 그 장의 절은 {last}개다")
+
+    for ln, raw, fenced in body:
+        if fenced or raw.startswith("#") or "절" not in raw:
+            continue
+        raw = RE_INLINE_CODE.sub("", raw)
+
+        def swap(m):
+            if m.group(2) != ctx["slug"]:
+                return "@@"
+            target = (m.group(3) or "README") + ".md"
+            check(ln, re.sub(r"\d{1,3}장", "", m.group(1)), target)
+            return f"@{target}@"
+
+        check(ln, visible(RE_STUDY_LINK.sub(swap, raw)), fname)
+
+
 def lint_file(fname, lines, ctx):
     """파일 하나를 점검한다. 항목과, 스터디 단위 점검에 쓸 요약을 돌려준다."""
     issues = []
@@ -389,7 +474,8 @@ def lint_file(fname, lines, ctx):
     slug, root, public = ctx["slug"], ctx["root"], ctx["public"]
     fm, start = split_frontmatter(lines)
     is_readme = fname == "README.md"
-    is_appendix = fname.startswith("appendix")
+    # 번호로 시작하지 않는 쪽(부록, 시험 안내)은 장의 틀을 따지지 않는다
+    is_appendix = not is_readme and not re.match(r"\d\d-", fname)
     is_chapter = not is_readme and not is_appendix
 
     if fm is None:
@@ -486,8 +572,8 @@ def lint_file(fname, lines, ctx):
                 add("WARN", ln, "alt-long", f"alt가 {len(alt)}자다. 한 문장({MAX_ALT}자 이내)으로 줄이고 설명은 본문에 쓴다")
         for m in RE_LINK.finditer(text):
             if not resolve_link(root, m.group(1)):
-                level = "WARN" if ctx["pending"] and m.group(1).startswith(f"/study/{slug}/") else "ERROR"
-                add(level, ln, "link", f"깨진 내부 링크: {m.group(1)}")
+                level, why = missing_level(ctx, m.group(1))
+                add(level, ln, "link", f"깨진 내부 링크: {m.group(1)}{why}")
         for m in RE_CHAPTER_LINK.finditer(text):
             named = re.findall(r"(?<![\d~])(\d{1,2})장", m.group(1))
             if len(named) == 1 and int(named[0]) != int(m.group(2)):
@@ -495,6 +581,8 @@ def lint_file(fname, lines, ctx):
                                                    "장 번호가 밀렸을 때 생기는 실수다")
         for m in RE_RFC_LINK.finditer(text):
             add("WARN", ln, "rfc-link", f"RFC 주소는 https://www.rfc-editor.org/rfc/rfcNNNN.html 꼴로 쓴다: {m.group(0)}")
+
+    check_section_refs(fname, body, ctx, add)
 
     # 컨테이너 짝. 바깥과 안쪽의 콜론 수가 같으면 안쪽이 닫힐 때 바깥도 닫혀, 남은 :::가 글자로 보인다
     stack = []
@@ -566,6 +654,10 @@ def lint_file(fname, lines, ctx):
             if len(lead) >= 5 and len(lead) > 0.2 * len(items):
                 add("WARN", lead[0][0], "bold-lead-list",
                     f"목록 항목 {len(items)}개 중 {len(lead)}개가 굵은 머리말로 시작한다. 문단이나 소제목으로 푼다")
+            leads = [s for s in sents if RE_LEAD_FRAME.search(s)]
+            if is_chapter and len(leads) > MAX_LEAD_FRAMES:
+                add("WARN", 0, "lead-frame", f"'이렇다', '다음과 같다'로 끝나는 문장이 {len(leads)}번이다(기준 {MAX_LEAD_FRAMES}). "
+                                             "표나 그림이 말하는 것을 적은 문장으로 바꾼다")
             long_s = [s for s in sents if width(s) > 80]
             if len(sents) >= 30 and len(long_s) > 0.15 * len(sents):
                 add("WARN", 0, "long-sentence", f"문장의 {len(long_s) / len(sents):.0%}가 80자(영문은 반 글자)를 넘는다. "
@@ -574,6 +666,25 @@ def lint_file(fname, lines, ctx):
     summary = {"fm": fm, "is_readme": is_readme, "sentences": sentence_count, "is_chapter": is_chapter,
                "quizzes": quizzes}
     return issues, summary
+
+
+def missing_level(ctx, url):
+    """없는 쪽을 가리키는 링크의 수준. 집필 중이라도 목차(toc.md)에 없는 이름이면 잘못 적은 것이다."""
+    own = f"/study/{ctx['slug']}/"
+    if not ctx["pending"] or not url.startswith(own):
+        return "ERROR", ""
+    name = url[len(own):].split("#")[0]
+    if ctx["planned"] and name and name not in ctx["planned"]:
+        return "ERROR", " (목차에 없는 파일 이름이다)"
+    return "WARN", ""
+
+
+def planned_pages(root, slug):
+    """목차에 적힌 파일 이름. 목차가 없으면 빈 집합이다."""
+    path = os.path.join(root, ".claude", "study", slug, "toc.md")
+    if not os.path.isfile(path):
+        return set()
+    return set(re.findall(r"(?<![\w/-])(\d\d-[a-z0-9]+(?:-[a-z0-9]+)*|[a-z]+(?:-[a-z]+)+)(?![\w-])", open(path, encoding="utf-8").read()))
 
 
 def resolve_link(root, url):
@@ -593,13 +704,14 @@ def resolve_link(root, url):
 def lint_study(root, slug, pending=False):
     study_dir = os.path.join(root, "docs", "_study", slug)
     ctx = {"slug": slug, "root": root, "pending": pending,
-           "public": os.path.join(root, "docs", ".vuepress", "public")}
+           "public": os.path.join(root, "docs", ".vuepress", "public"), "planned": planned_pages(root, slug)}
     issues = []
 
     def add(level, f, line, rule, msg):
         issues.append({"level": level, "file": f, "line": line, "rule": rule, "msg": msg, "span": None})
 
     files = sorted(f for f in os.listdir(study_dir) if f.endswith(".md"))
+    ctx["sections"] = section_counts(study_dir, files)
     chain, repeated, chapters = {}, defaultdict(lambda: [0, 0]), 0
     stems, picks = {}, Counter()
     for fname in files:
@@ -630,8 +742,8 @@ def lint_study(root, slug, pending=False):
             if not target or target in ("false", "null"):
                 continue
             if target.startswith("/") and not resolve_link(root, target):
-                level = "WARN" if pending and target.startswith(own) else "ERROR"
-                add(level, fname, 1, "chain", f"{kind} 대상이 없다: {target}")
+                level, why = missing_level(ctx, target)
+                add(level, fname, 1, "chain", f"{kind} 대상이 없다: {target}{why}")
         if nxt and nxt in chain and chain[nxt][0] != page:
             add("WARN", fname, 1, "chain", f"next={nxt} 인데 그쪽 prev={chain[nxt][0]}")
 
@@ -677,22 +789,24 @@ def lint_study(root, slug, pending=False):
 
 def check_glossary(root, slug, add):
     gdir = os.path.join(root, "docs", ".vuepress", "data", "glossary")
-    index = os.path.join(gdir, "index.js")
+    index = os.path.join(gdir, "scopes.js")
     if not os.path.isfile(index):
         return
     m = re.search(r"\{\s*id:\s*'([^']+)',\s*prefix:\s*'_study/" + re.escape(slug) + r"/',\s*page:\s*'([^']+)'",
                   open(index, encoding="utf-8").read())
     if not m:
-        add("WARN", "glossary/index.js", 0, "glossary",
+        add("WARN", "glossary/scopes.js", 0, "glossary",
             f"용어 사전이 등록되지 않았다(prefix '_study/{slug}/'). 본문 용어에 팝업 풀이가 뜨지 않는다")
         return
     gid, page = m.group(1), m.group(2)
     if not resolve_link(root, page):
-        add("ERROR", "glossary/index.js", 0, "glossary", f"사전 페이지가 없다: {page}")
+        add("ERROR", "glossary/scopes.js", 0, "glossary", f"사전 페이지가 없다: {page}")
     data = os.path.join(gdir, f"{gid}.js")
     if not os.path.isfile(data):
-        add("ERROR", "glossary/index.js", 0, "glossary", f"사전 파일이 없다: data/glossary/{gid}.js")
+        add("ERROR", "glossary/scopes.js", 0, "glossary", f"사전 파일이 없다: data/glossary/{gid}.js")
         return
+    if f"'./{gid}.js'" not in open(os.path.join(gdir, "index.js"), encoding="utf-8").read():
+        add("ERROR", "glossary/index.js", 0, "glossary", f"사전을 불러오는 줄이 없다: import … from './{gid}.js'. 본문에 점선이 생기지 않는다")
     seen = {}
     for i, line in enumerate(open(data, encoding="utf-8").read().split("\n")):
         d = re.match(r"\s*(?:\{\s*)?id:\s*'([^']+)'", line)

@@ -22,6 +22,28 @@ html:not(.dark):not([data-theme="dark"]) img[src*="/images/study-"][src$="-dark.
   word-break: keep-all;
 }
 
+/* 좁은 화면에서는 칸의 여백과 글자를 조금 줄인다.
+   기본 여백(좌우 1em)에서는 서너 칸짜리 표도 휴대폰 폭을 넘어 옆으로 밀어야 끝 칸이 보인다. */
+@media (max-width: 719px) {
+  [vp-content] th,
+  [vp-content] td {
+    padding: 0.4em 0.5em;
+    font-size: 0.9em;
+
+    code {
+      padding: 0.15em 0.3em;
+    }
+  }
+}
+
+/* 테마는 좁은 화면에서 코드 상자를 본문의 여백까지 넓힌다.
+   접힌 상자, 요령 상자, 문제 카드 안에서는 테두리를 넘으므로 되돌린다. */
+.hint-container div[class*='language-'],
+.qz div[class*='language-'] {
+  --code-border-radius: 6px;
+  margin: 0.75rem 0;
+}
+
 /* 제목도 어절 단위로 줄을 바꾼다. 글자 단위로 두면 휴대폰에서 "바이트"가 "바이 / 트"로 꺾인다. */
 [vp-content] h1,
 [vp-content] h2,

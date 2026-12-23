@@ -77,7 +77,7 @@ tags: [태그1, 태그2]
 구성은 셋이다.
 
 - 사전 데이터: `docs/.vuepress/data/glossary/{slug}.js`
-- 등록: `docs/.vuepress/data/glossary/index.js`
+- 등록: `docs/.vuepress/data/glossary/index.js`(데이터를 부른다)와 `scopes.js`(어느 스터디가 어느 사전을 쓰는지)
 - 전체 목록 쪽: `docs/_study/{slug}/appendix-glossary.md`
 
 사전 데이터는 항목 배열을 내보낸다.
@@ -107,18 +107,22 @@ export default [
 - 긴 표기가 먼저 맞는다. 한글 표기는 앞 글자가 한글이면 맞지 않는다("인덱스"는 "인덱스를"에는 맞고 "클러스터드인덱스"에는 맞지 않는다). 영문 표기는 낱말 경계에서만 맞는다. 한 글자짜리 한글 표기는 뒤에 조사가 올 때만 맞는다("붐이"에는 맞고 "붐비다"에는 맞지 않는다).
 - 흔한 낱말과 같은 짧은 표기를 match에 넣으면 상관없는 자리에 점선이 생긴다. 그런 표기는 빼거나 더 긴 표기만 넣는다.
 
-등록은 `index.js`의 세 곳이다.
+등록은 두 파일이다. 나눠 둔 까닭은 크기다. 모든 쪽에 실리는 팝업은 `scopes.js`만 부르고, 사전 데이터는 독자가 용어를 가리키거나 누를 때 그 스터디의 것만 불러온다. 팝업에서 `index.js`를 부르면 사전이 통째로 모든 쪽에 실린다(사전 다섯에 845KB였다).
 
 ```js
+// index.js
 import {slug} from './{slug}.js'
 export const glossaries = { isobus, db, {slug} }
+
+// scopes.js
 export const glossaryScopes = [
   // …
   { id: '{slug}', prefix: '_study/{slug}/', page: '/study/{slug}/appendix-glossary' },
 ]
+const STUDY_NAMES = { /* … */ '{slug}': '스터디 이름' }
 ```
 
-두 스터디가 사전 하나를 함께 쓰려면 scope를 두 줄 두고 id를 같게 한다(`db` 사전을 `database`와 `db-optimization`이 함께 쓴다). 이때 `STUDY_NAMES`에 스터디 이름을 넣으면 다른 스터디의 장으로 가는 링크에 이름이 붙는다.
+두 스터디가 사전 하나를 함께 쓰려면 scope를 두 줄 두고 id를 같게 한다(`db` 사전을 `database`와 `db-optimization`이 함께 쓴다). `STUDY_NAMES`에 스터디 이름을 넣으면 다른 스터디의 장으로 가는 링크에 이름이 붙는다.
 
 전체 목록 쪽은 머리말에 `glossary: false`를 넣어 그 쪽 자체에는 점선이 생기지 않게 하고, 분야별 제목 아래에 컴포넌트를 둔다.
 
@@ -151,7 +155,7 @@ export default {
 ## 빌드와 배포 확인
 
 ```bash
-npm run docs:build > {임시 폴더}/build.log 2>&1      # 30초쯤 걸린다
+npm run docs:build > {임시 폴더}/build.log 2>&1      # 1~3분 걸린다. 백그라운드로 돌린다
 grep -i "{slug}" {임시 폴더}/build.log                # 새 스터디에 관한 경고만 본다
 node .claude/skills/study-add/scripts/check_render.mjs {slug}
 ```
@@ -174,5 +178,6 @@ push가 거절되면 원격에 새 커밋이 있는 것이다. `git pull --rebas
 |------|------|----------|
 | `missing sidebar config` (새 스터디의 쪽) | sidebar 키가 `/_study/`이거나 경로 오타 | `/study/{slug}/`로 쓴다 |
 | `localStorage.getItem is not a function` | @vue/devtools-kit의 SSR 버그 | `ssr-polyfill.cjs`가 이미 막는다 |
+| 배포에서만 `JavaScript heap out of memory`, exit 134 | 쪽이 늘어 GitHub Actions의 Node 힙 한도를 넘었다. 이 컴퓨터는 한도가 더 커서 로컬 빌드는 통과한다 | `package.json`의 `--max-old-space-size`를 올린다(631쪽일 때 6144로 잡았다) |
 
 기존 포스트의 `missing sidebar config` 경고는 전부터 있던 것이라 넘어간다.

@@ -14,6 +14,7 @@
 //   객관식: 아무것이나 골라 정답 번호를 알아낸 다음, 다시 풀어 그 번호를 고르면 "정답"이 되는지 본다
 //   단답형: 엉뚱한 답이 오답이 되는지, 화면에 나온 정답을 그대로 적으면 "정답"이 되는지 본다
 //   서술형: 모범 답안이 열리는지, 스스로 매기는 단추가 눌리는지 본다
+//   모의고사(QuizExam): 아무 답이나 적어 떨어지는지, 정답을 모두 적고 서술형에 만점을 주면 100점이 되는지 본다
 // 답의 내용이 맞는지는 보지 않는다. 그것은 문제를 직접 풀어 보는 검증 담당의 일이다.
 //
 // 종료 코드: 하나라도 어긋나면 1
@@ -110,20 +111,41 @@ const SOLVE = `async (index) => {
   return { type, bad }
 }`
 
+// 모의고사를 두 번 푼다. 처음에는 아무 답이나 적어 채점하고, 다음에는 화면에 나온 정답을 그대로 적어 만점이 되는지 본다
 const EXAM = `(async () => {
-  const pause = () => new Promise((r) => setTimeout(r, 50))
+  const pause = () => new Promise((r) => setTimeout(r, 80))
   const bad = []
   const boxes = [...document.querySelectorAll('.qz')]
-  for (const box of boxes) box.querySelector('.qz-choice input')?.click()
+  const fill = (input, value) => { input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })) }
+  const bar = () => document.querySelector('.qz-exam-bar button')
+  const verdict = () => document.querySelector('.qz-report-verdict')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''
+  const score = () => Number(/([\\d.]+)점/.exec(verdict())?.[1])
+  const answer = (box, choice, blanks) => {
+    box.querySelectorAll('.qz-choice input')[choice]?.click()
+    box.querySelectorAll('.qz-blank input').forEach((input, n) => fill(input, blanks?.[n] ?? '틀린답'))
+    const essay = box.querySelector('textarea')
+    if (essay) fill(essay, '답안')
+  }
+  for (const box of boxes) answer(box, 0)
   await pause()
-  const bar = document.querySelector('.qz-exam-bar button')
-  if (!bar || bar.disabled) return { count: boxes.length, bad: ['채점하기 단추를 누를 수 없다'] }
-  bar.click(); await pause()
-  const report = document.querySelector('.qz-report')
-  if (!report) bad.push('채점 결과가 나오지 않는다')
+  if (!bar() || bar().disabled) return { count: boxes.length, bad: ['채점하기 단추를 누를 수 없다'] }
+  bar().click(); await pause()
+  if (!verdict()) return { count: boxes.length, bad: ['채점 결과가 나오지 않는다'] }
+  const report = document.querySelector('.qz-report').innerText.replace(/\\s+/g, ' ').slice(0, 200)
+  if (!verdict().startsWith('합격선에 못 미쳤다')) bad.push('아무 답이나 적었는데 ' + verdict())
   const hidden = boxes.filter((b) => getComputedStyle(b.querySelector('.qz-explain')).display === 'none').length
   if (hidden) bad.push(hidden + '문제의 해설이 열리지 않았다')
-  return { count: boxes.length, bad, report: report?.innerText.replace(/\\s+/g, ' ').slice(0, 200) }
+  const keys = boxes.map((box) => ({
+    choice: [...box.querySelectorAll('.qz-choice')].findIndex((c) => c.querySelector('.qz-choice-mark')?.textContent.trim() === '정답'),
+    blanks: [...box.querySelectorAll('.qz-blank-answer')].map((a) => a.textContent.split(', ')[0].trim()),
+  }))
+  ;[...document.querySelectorAll('.qz-report button')].find((b) => b.textContent.trim() === '처음부터 다시 풀기').click(); await pause()
+  if (verdict()) bad.push('처음부터 다시 풀기를 눌러도 채점 결과가 남는다')
+  boxes.forEach((box, n) => answer(box, keys[n].choice, keys[n].blanks)); await pause()
+  bar().click(); await pause()
+  document.querySelectorAll('.qz-self input[type=number]').forEach((input) => fill(input, input.max)); await pause()
+  if (score() !== 100 || !verdict().startsWith('합격선을 넘었다')) bad.push('정답을 모두 적었는데 ' + verdict())
+  return { count: boxes.length, bad, report: report + ' … 정답을 모두 적으면 ' + verdict() }
 })()`
 
 const shoot = async (name, selector) => {

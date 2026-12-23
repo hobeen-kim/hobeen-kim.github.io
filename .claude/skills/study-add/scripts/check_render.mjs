@@ -15,7 +15,8 @@
 // 보는 것:
 //   - 표: 휴대폰 폭에서 화면 밖으로 넘치는지, 한 칸이 몇 줄로 접히는지, 가장 좁은 열의 폭
 //   - 그림: 다크 모드에서 -dark.png만, 라이트 모드에서 -light.png만 보이는지. 옛 장의 mermaid가 그려졌는지
-//   - 쪽 전체가 옆으로 밀리는지, 마크다운 표기(** 나 :::)가 그대로 남았는지, 콘솔 에러
+//   - 쪽 전체가 옆으로 밀리는지, 접힌 상자나 문제 카드 안의 코드가 테두리를 넘는지
+//   - 마크다운 표기(** 나 :::)가 그대로 남았는지, 콘솔 에러
 //
 // 종료 코드: 그림 전환, 안 그려진 mermaid, 옆으로 밀리는 쪽, 남은 표기, 콘솔 에러가 있으면 1. 표는 알림만 한다.
 // 환경 변수 CHROME_BIN으로 Chrome 실행 파일을 바꿀 수 있다. 큰 스터디는 60초를 넘길 수 있으니
@@ -107,7 +108,15 @@ const MEASURE = `(() => {
   const blocks = [...document.querySelectorAll('pre.mermaid')]
   const mermaid = !blocks.length ? [] : (!window.mermaid || blocks.some((el) => !el.hasAttribute('data-processed'))) ? null
     : blocks.map((el, i) => { const svg = el.querySelector('svg'); return !svg || svg.getAttribute('aria-roledescription') === 'error' ? i + 1 : 0 }).filter(Boolean)
-  return { tables, leftover: leftover.slice(0, 5), wide, pushedBy, mermaid }
+  // 테마는 좁은 화면에서 코드 상자를 본문의 여백까지 넓힌다. 접힌 상자나 문제 카드 안에서는 테두리를 넘는다
+  const BOXES = '.qz, details, .hint-container, .custom-container'
+  root.querySelectorAll('details').forEach((d) => { d.open = true })
+  const spill = [...root.querySelectorAll('div[class*="language-"]')].filter((el) => {
+    const box = el.closest(BOXES)?.getBoundingClientRect()
+    const own = el.getBoundingClientRect()
+    return box && own.width > 0 && (own.left < box.left - 0.5 || own.right > box.right + 0.5)
+  }).length
+  return { tables, leftover: leftover.slice(0, 5), wide, pushedBy, mermaid, spill }
 })()`
 
 const IMAGES = `(() => {
@@ -126,7 +135,7 @@ const worker = async () => {
     await tab.goto(`${BASE}${page}`)
     if (CSS) await tab.evaluate(`(() => { const s = document.createElement('style'); s.textContent = ${JSON.stringify(CSS)}; document.head.appendChild(s) })()`)
     await tab.evaluate(WAIT_MERMAID)
-    const measured = (await tab.evaluate(MEASURE)) ?? { tables: [], leftover: [], wide: false, pushedBy: '', mermaid: [] }
+    const measured = (await tab.evaluate(MEASURE)) ?? { tables: [], leftover: [], wide: false, pushedBy: '', mermaid: [], spill: 0 }
     const dark = (await tab.evaluate(IMAGES)) ?? { light: [], dark: [] }
     // 테마는 쪽을 열 때 색 모드를 정하므로, 라이트 모드는 다시 열어서 본다
     let light = { light: [], dark: [] }
@@ -169,11 +178,13 @@ const wideIssues = results.filter((r) => r.wide).map((r) => `${r.page} ${r.pushe
 const leftoverIssues = results.flatMap((r) => r.leftover.map((m) => `${r.page} "${m}"`))
 const errorIssues = results.flatMap((r) => r.errors.map((m) => `${r.page} ${m.slice(0, 140)}`))
 const mermaidIssues = results.flatMap((r) => (r.mermaid ?? []).map((n) => `${r.page} ${n}번째 mermaid 블록`))
+const spillIssues = results.filter((r) => r.spill).map((r) => `${r.page} 코드 상자 ${r.spill}개`)
 const mermaidUnknown = results.filter((r) => r.mermaid === null).length
 section('그림 라이트/다크 전환', imageIssues)
 section('그려지지 않은 mermaid 그림', mermaidIssues)
 if (mermaidUnknown) console.log(`  ${mermaidUnknown}쪽은 mermaid가 제때 끝나지 않아 확인하지 못했다(네트워크가 느리면 --pages로 나눠 다시 돌린다)`)
 section('옆으로 밀리는 쪽', wideIssues)
+section('상자 테두리를 넘은 코드', spillIssues)
 section('그대로 남은 마크다운 표기', leftoverIssues)
 section('콘솔 에러', errorIssues)
 
@@ -195,5 +206,5 @@ if (SHOTS && folded.length) {
 if (flag('--json')) fs.writeFileSync(flag('--json'), JSON.stringify({ slug, width: WIDTH, css: CSS, results }, null, 1))
 
 await Promise.all(tabs.map((t) => t.close()))
-const failed = imageIssues.length + mermaidIssues.length + wideIssues.length + leftoverIssues.length + errorIssues.length + (has('--strict') ? folded.length : 0)
+const failed = imageIssues.length + mermaidIssues.length + wideIssues.length + spillIssues.length + leftoverIssues.length + errorIssues.length + (has('--strict') ? folded.length : 0)
 process.exit(failed ? 1 : 0)

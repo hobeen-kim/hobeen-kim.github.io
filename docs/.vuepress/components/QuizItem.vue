@@ -119,14 +119,27 @@ const blanks = computed(() =>
     : [],
 )
 
-// 띄어쓰기와 대소문자는 보지 않는다. 낱말로만 된 답이면 붙임표와 괄호도 보지 않는다
-const squash = (text) => text.normalize('NFC').toLowerCase().replace(/\s+/g, '')
-const loosen = (text) => squash(text).replace(/[-_·.()]/g, '')
-const isWords = (text) => /^[\p{L}\p{N}\s\-_·.()]+$/u.test(text)
+// 띄어쓰기와 대소문자는 보지 않는다. 낱말로만 된 답이면 붙임표와 괄호도 보지 않는다(SHA512는 SHA-512와 같다).
+// 맨 앞의 붙임표는 부호라서 본다(-1은 1과 다르다). 옵션이 든 명령은 대소문자까지 본다(-M은 -m과 다르다)
+const tidy = (text) => text.normalize('NFC').trim().replace(/\s+/g, ' ')
+const squash = (text) => tidy(text).toLowerCase().replace(/ /g, '')
+const loosen = (text) => squash(text).replace(/[_·.()]|(?!^)-/g, '')
+const isWords = (text) => /^[\p{L}\p{N}(][\p{L}\p{N}\s\-_·.()]*$/u.test(text)
+const isCommand = (text) => /(^|\s)--?\p{L}/u.test(text)
 const same = (typedText, accept) =>
-  squash(typedText) === squash(accept) || (isWords(accept) && loosen(typedText) === loosen(accept))
+  isCommand(accept)
+    ? tidy(typedText) === tidy(accept)
+    : squash(typedText) === squash(accept) || (isWords(accept) && loosen(typedText) === loosen(accept))
 
-const blankRight = (n) => blanks.value[n].accepts.some((accept) => same(typed.value[n] ?? '', accept))
+// '티켓 발급 서버(TGS)'처럼 이름과 줄임말을 함께 적는 꼴은 괄호 앞과 안이 저마다 정답일 때 맞다
+const withShort = (text) => /^([^()]+)\(([^()]+)\)$/.exec(tidy(text))
+const accepted = (text, accepts) => {
+  const one = (part) => accepts.some((accept) => same(part, accept))
+  const pair = withShort(text)
+  return one(text) || (pair !== null && one(pair[1]) && (one(pair[2]) || pair[2].split(',').every(one)))
+}
+
+const blankRight = (n) => accepted(typed.value[n] ?? '', blanks.value[n].accepts)
 
 const answered = computed(() => {
   if (props.type === 'choice') return picked.value !== ''
@@ -232,6 +245,12 @@ onMounted(() => {
   background-color: var(--vp-c-bg);
   word-break: keep-all;
   overflow-wrap: anywhere;
+
+  /* 긴 코드가 카드를 넘지 않게 하는 위의 규칙을 표가 물려받으면 'WPA2'가 'WPA / 2'로 꺾인다. 표는 넘치면 옆으로 민다 */
+  th,
+  td {
+    overflow-wrap: normal;
+  }
 
   .qz-head {
     display: flex;

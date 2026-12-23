@@ -47,5 +47,11 @@ onMounted(() => {
     },
     { immediate: true },
   )
+  // 이 부품은 사전 쪽에서만 따로 불러온다. 다른 쪽의 링크로 들어오면 라우터가 용어를 찾을 때 목록이 아직 없으므로 여기서 옮겨 간다
+  const target = items.value.some((item) => route.hash === `#term-${item.id}`) && document.getElementById(route.hash.slice(1))
+  if (target) {
+    const { top } = target.getBoundingClientRect()
+    if (top < 0 || top > window.innerHeight) target.scrollIntoView()
+  }
 })
 </script>

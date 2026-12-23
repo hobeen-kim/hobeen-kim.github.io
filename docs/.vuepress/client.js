@@ -1,3 +1,4 @@
+import { defineAsyncComponent } from 'vue'
 import { defineClientConfig, resolveRoute } from 'vuepress/client'
 import PostList from "./components/PostList.vue";
 import CustomLayout from "./theme/layouts/CustomLayout.vue";
@@ -11,12 +12,14 @@ import Header from "./theme/Header.vue";
 import Home from "./components/home/Home.vue";
 import ResumeCover from "./components/resume/ResumeCover.vue";
 import TobeCover from "./components/resume/TobeCover.vue";
-import GlossaryList from "./components/GlossaryList.vue";
 import GlossaryPopover from "./components/GlossaryPopover.vue";
 import QuizItem from "./components/QuizItem.vue";
 import QuizScore from "./components/QuizScore.vue";
 import QuizExam from "./components/QuizExam.vue";
 import redirects from "./data/redirects.js";
+
+// 사전 데이터를 모두 끌고 오므로 용어 사전 쪽에서만 불러온다
+const GlossaryList = defineAsyncComponent(() => import('./components/GlossaryList.vue'))
 
 export default defineClientConfig({
     enhance({ app, router }) {

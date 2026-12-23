@@ -28,7 +28,11 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vuepress/client'
-import { glossaries, glossaryScopes, seeLabel } from '../data/glossary/index.js'
+import { glossaryScopes, seeLabel } from '../data/glossary/scopes.js'
+
+// 사전은 크므로 그 스터디의 것만, 용어를 가리키거나 누를 때 불러온다
+const files = import.meta.glob(['../data/glossary/*.js', '!../data/glossary/index.js', '!../data/glossary/scopes.js'], { import: 'default' })
+const load = (id) => files[`../data/glossary/${id}.js`]?.()
 
 const GAP = 6
 const EDGE = 8
@@ -38,6 +42,7 @@ const popover = ref(null)
 const active = shallowRef(null)
 const position = ref(null)
 let viewportWidth = 0
+let wanted = null
 
 const names = computed(() => {
   const entry = active.value?.entry
@@ -64,6 +69,7 @@ const place = () => {
 }
 
 const close = (restoreFocus = false) => {
+  wanted = null
   const current = active.value
   if (!current) return
   current.el.setAttribute('aria-expanded', 'false')
@@ -72,9 +78,21 @@ const close = (restoreFocus = false) => {
 }
 
 const open = async (el) => {
-  const entry = glossaries[el.dataset.g]?.find((item) => item.id === el.dataset.t)
   const scope = glossaryScopes.find((item) => item.id === el.dataset.g)
-  if (!entry || !scope) return
+  if (!scope) return
+  wanted = el
+  let entries
+  try {
+    entries = await load(el.dataset.g)
+  } catch {
+    // 새로 배포된 뒤라 옛 파일이 없거나 인터넷이 끊겼다. 사전 쪽으로 보낸다
+    window.location.assign(`${scope.page}#term-${el.dataset.t}`)
+    return
+  }
+  // 불러오는 사이에 다른 용어를 눌렀거나 쪽을 떠났다
+  if (wanted !== el) return
+  const entry = entries?.find((item) => item.id === el.dataset.t)
+  if (!entry) return
   close()
   position.value = null
   active.value = { el, entry, scope }
@@ -92,6 +110,11 @@ const onClick = (event) => {
   const term = event.target.closest?.('.gl-term')
   if (term) toggle(term)
   else if (active.value && !popover.value?.contains(event.target)) close()
+}
+
+const warm = (event) => {
+  const term = event.target.closest?.('.gl-term')
+  if (term) load(term.dataset.g)?.catch(() => {})
 }
 
 const onKeydown = (event) => {
@@ -114,12 +137,16 @@ watch(() => route.path, () => close())
 onMounted(() => {
   viewportWidth = window.innerWidth
   document.addEventListener('click', onClick)
+  document.addEventListener('pointerover', warm)
+  document.addEventListener('focusin', warm)
   document.addEventListener('keydown', onKeydown)
   window.addEventListener('resize', closeOnWidthChange)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', onClick)
+  document.removeEventListener('pointerover', warm)
+  document.removeEventListener('focusin', warm)
   document.removeEventListener('keydown', onKeydown)
   window.removeEventListener('resize', closeOnWidthChange)
 })

@@ -1485,6 +1485,8 @@ export default defineUserConfig({
   title: '앤디 블로그',
   description: '안녕하세요! 소프트웨어 엔지니어 앤디입니다.',
   theme:theme,
+  // 기본값(true)이면 쪽 하나를 열 때마다 사이트의 모든 쪽 파일을 미리 받는다. 쪽이 700개를 넘어 끈다
+  shouldPrefetch: false,
   // 네비 항목을 심화 배지가 붙는 것으로 바꿔 끼운다
   alias: {
     '@theme/VPSidebarItem.vue': path.resolve(__dirname, './theme/VPSidebarItem.vue'),

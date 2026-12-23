@@ -138,6 +138,12 @@ export const figures = {
     <path class="r" pathLength="100" d="M8 90 H150"/>
     <path class="s" d="M160 22 V42 M142 28 l7 16 M178 28 l-7 16 M160 158 V138 M142 152 l7 -16 M178 152 l-7 -16"/>`,
 
+  'infosec-engineer': `
+    <rect class="sm" x="96" y="14" width="140" height="146" rx="10"/>
+    <rect class="p s" x="84" y="24" width="140" height="136" rx="10"/>
+    <path class="sm" d="M100 50 H118"/><circle class="s" cx="134" cy="50" r="8"/><circle class="s" cx="158" cy="50" r="8"/><circle class="f" cx="182" cy="50" r="8"/><circle class="s" cx="206" cy="50" r="8"/><path class="sm" d="M100 78 H118"/><circle class="f" cx="134" cy="78" r="8"/><circle class="s" cx="158" cy="78" r="8"/><circle class="s" cx="182" cy="78" r="8"/><circle class="s" cx="206" cy="78" r="8"/><path class="sm" d="M100 106 H118"/><circle class="s" cx="134" cy="106" r="8"/><circle class="s" cx="158" cy="106" r="8"/><circle class="s" cx="182" cy="106" r="8"/><circle class="f" cx="206" cy="106" r="8"/><path class="sm" d="M100 134 H118"/><circle class="s" cx="134" cy="134" r="8"/><circle class="f" cx="158" cy="134" r="8"/><circle class="s" cx="182" cy="134" r="8"/><circle class="s" cx="206" cy="134" r="8"/>
+    <path class="r" pathLength="100" d="M232 108 L252 130 L296 66"/>`,
+
   oauth: `
     <path class="m" d="M160 18 l30 10 v22 q0 22 -30 34 q-30 -12 -30 -34 v-22 Z"/>
     <path class="s" d="M160 18 l30 10 v22 q0 22 -30 34 q-30 -12 -30 -34 v-22 Z M148 50 l9 9 l16 -18"/>

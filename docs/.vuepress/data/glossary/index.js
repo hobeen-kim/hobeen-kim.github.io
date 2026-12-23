@@ -5,7 +5,8 @@ import db from './db.js'
 import oauth from './oauth.js'
 import keycloak from './keycloak.js'
 import security from './security.js'
+import infosecEngineer from './infosec-engineer.js'
 
-export const glossaries = { isobus, db, oauth, keycloak, security }
+export const glossaries = { isobus, db, oauth, keycloak, security, 'infosec-engineer': infosecEngineer }
 
 export { glossaryScopes, seeLabel } from './scopes.js'

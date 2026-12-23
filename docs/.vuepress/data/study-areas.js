@@ -52,6 +52,7 @@ export const areas = [
     hue: 10,
     studies: [
       { slug: 'security', title: '보안', summary: '실제 침해 사고를 따라가며 어디서 끊을 수 있었는지 배우고, 계정과 코드, 클라우드, AI 도구를 지키는 설정을 직접 만든다.' },
+      { slug: 'infosec-engineer', title: '정보보안기사', summary: '필기와 실기를 함께 준비한다. 장마다 기출 주제로 만든 문제와 예상 문제를 풀고, 답을 확인하면 맞았는지와 해설이 나온다.' },
       { slug: 'oauth', title: 'OAuth 2.0과 OIDC', summary: '로그인 버튼 뒤에서 오가는 요청을 처음부터 풀어 쓰고 Spring으로 직접 만든다. 장마다 면접 질문과 답이 있다.' },
       { slug: 'keycloak', title: 'Keycloak', summary: '로그인 서버를 띄워 앱을 잇고, 로그인 과정을 바꾸고, 여러 대로 운영하기까지 직접 돌려 본다.', after: 'oauth' },
       { slug: 'zanzibar', title: 'Zanzibar', summary: '구글의 권한 시스템 논문을 읽고 관계 기반 인가를 이해한다.', after: 'oauth' },

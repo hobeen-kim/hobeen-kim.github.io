@@ -82,12 +82,13 @@ description: hobeen-kim.github.io 블로그에 이미 있는 스터디(공부하
 ```bash
 cd /Users/hobeen/private/hobeen-kim.github.io
 python3 .claude/skills/study-add/scripts/lint_study.py {slug} --changed    # 바뀐 줄에서 나온 항목만
-npm run docs:build > {임시 폴더}/build.log 2>&1
+bash .claude/skills/study-add/scripts/build_part.sh {slug}                  # 그 스터디만 빌드한다(20초 안팎)
 node .claude/skills/study-add/scripts/check_render.mjs {slug} --pages {고친 장}
 ```
 
 - `--changed`는 이번에 바꾼 줄과 새 파일의 항목만 보여 준다. 옛 스터디에는 묵은 항목이 수백 건 있어서 전체를 보면 새로 만든 문제가 묻힌다. 개편(C)에서는 `--changed` 없이 전체를 본다.
 - 표나 그림을 고쳤으면 `check_render.mjs`로 휴대폰 폭과 다크 모드를 본다.
+- 올리기 전에 `npm run docs:build > {임시 폴더}/build.log 2>&1`로 전체를 한 번 빌드한다(1~3분, 백그라운드로). 다른 스터디로 가는 링크와 옛 주소, `sitemap.xml`은 이때 맞춰진다.
 
 ```bash
 git add docs/_study/{slug} docs/.vuepress/public/images/study-{slug}    # 바꾼 경로만 적는다

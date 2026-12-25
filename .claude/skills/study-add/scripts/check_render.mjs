@@ -96,7 +96,8 @@ const MEASURE = `(() => {
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     if (n.parentElement.closest('pre, code, script, style')) continue
     const text = n.textContent
-    if (/\\*\\*[^\\s*]|[^\\s*]\\*\\*/.test(text) || /^\\s*:::/.test(text)) leftover.push(text.trim().slice(0, 60))
+    // 가린 이메일(mi***@…)과 별표만 이어진 비밀번호는 표기가 남은 것이 아니다
+    if (/(^|[^*])\\*\\*[^\\s*]|[^\\s*]\\*\\*($|[^*])/.test(text) || /^\\s*:::/.test(text)) leftover.push(text.trim().slice(0, 60))
   }
   const wide = document.documentElement.scrollWidth > window.innerWidth + 1
   let pushedBy = ''

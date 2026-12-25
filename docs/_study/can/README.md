@@ -79,7 +79,7 @@ flowchart TD
 
 ::: info 함께 보면 좋은 자료
 - [ISOBUS 스터디](/study/isobus/) — CAN 입문 + J1939 + ISOBUS 애플리케이션 계층
-- [스마트농업 스터디 CH6. 농기계 통신](/study/smart-agriculture/06-machine-communication) — 상위 레벨 관점
+- [스마트농업 스터디 16장](/study/smart-agriculture/16-can-isobus): 농장에서 CAN과 ISOBUS가 어떤 불편을 푸는지
 - ISO 11898-1/2 — CAN data link·physical layer
 - ISO 14229 — UDS, ISO 15765-2 — ISO-TP, ISO 15031 — OBD
 :::

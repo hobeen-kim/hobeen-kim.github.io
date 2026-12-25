@@ -83,13 +83,13 @@ description: hobeen-kim.github.io VuePress 블로그에 여러 장짜리 새 스
 모든 장이 끝나면 순서대로 한다. 장이 많으면 다 끝나기를 기다리지 않고, 이어진 장 여덟 개 안팎의 묶음이 갖춰지는 대로 그 묶음의 독자 테스트부터 띄운다.
 
 1. 기계 린트: `python3 .claude/skills/study-add/scripts/lint_study.py {slug} --pending`. ERROR를 0으로 만들고 WARN을 종류별로 본다. 아직 부록이 없으므로 `--pending`이 부록을 가리키는 링크를 WARN으로 낮춰 준다.
-2. 첫 빌드: `npm run docs:build > {임시 폴더}/build.log 2>&1`. 1~3분 걸리므로 백그라운드로 돌린다. 빌드 에러를 일찍 잡는다.
+2. 첫 빌드: `bash .claude/skills/study-add/scripts/build_part.sh {slug}`. 그 스터디만 빌드해 20초 안팎이면 끝난다. 빌드 에러를 일찍 잡고 화면을 보는 데는 이것으로 넉넉하다. 본문이 아직 없는 그림을 가리키면 실패하니 로그에서 어느 파일인지 본다.
 3. 화면 점검: `node .claude/skills/study-add/scripts/check_render.mjs {slug} --shots {임시 폴더}/shots`. 휴대폰 폭에서 접히는 표, 다크 모드 그림 전환, 그대로 남은 표기를 본다. 저장된 그림을 직접 열어 본다. 쪽이 많아 60초를 넘기면 `--pages`로 나눈다.
 4. 검증 에이전트를 같은 턴에 띄운다. 한 장을 고치는 에이전트는 하나뿐이어야 한다.
    - 일관성과 사실 검증(템플릿 E, 장을 고친다): 장 열 개 안팎씩 나눠 맡는다. 장 사이의 수치, 권고, 용어 불일치와 사실 파일 대조
    - 독자 테스트(템플릿 F, 읽기만 한다): 처음 배우는 사람의 눈으로 모든 장의 첫 두 절과 표본 장 전체를 읽는다. 보고가 나오면 그 장을 고치고 있는 E 담당에게 넘긴다. 시험을 준비하는 스터디면 F가 먼저다. 답을 뺀 문제지(`scripts/quiz_sheet.py`)를 풀게 하고, 어긋난 문제를 E가 고친다
    - 용어 사전과 참고 자료(템플릿 G): 사전 데이터, 등록, 부록 두 쪽
-5. 마무리: `lint_study.py {slug}`(`--pending` 없이), 다시 빌드, `check_render.mjs` 한 번 더, 대표 그림 두 장(소개 페이지 로드맵, 가장 복잡한 그림)을 직접 열어 본다. 사전 표시가 한 문단에 몰려 있지 않은지 한 쪽을 본다.
+5. 마무리: `lint_study.py {slug}`(`--pending` 없이), 사이트 전체 빌드(`npm run docs:build`, 1~3분이라 백그라운드로), `check_render.mjs` 한 번 더, 대표 그림 두 장(소개 페이지 로드맵, 가장 복잡한 그림)을 직접 열어 본다. 사전 표시가 한 문단에 몰려 있지 않은지 한 쪽을 본다.
 
 ## 5단계: 배포
 
@@ -149,6 +149,7 @@ git push origin master
 |----------|--------|
 | `scripts/setup_study.sh {slug}` | 디렉토리, 그림 헬퍼, 작업 폴더를 만든다 |
 | `scripts/lint_study.py {slug}` | 기계 점검. `--pending`(집필 중), `--changed`(바뀐 줄만), `--only`(파일 지정), `--all`(전체 스터디) |
+| `scripts/build_part.sh {slug} …` | 고른 스터디만 빌드한다. 화면과 채점을 점검할 때 쓴다 |
 | `scripts/check_render.mjs {slug}` | 빌드한 화면을 휴대폰 폭과 다크 모드로 점검한다 |
 | `scripts/check_quiz.mjs {slug}` | 빌드한 화면에서 시험 문제를 하나씩 눌러 채점과 해설을 확인한다 |
 | `scripts/quiz_sheet.py {slug}` | 답과 해설을 뺀 문제지를 뽑고(`--pages`, `--out`), 다른 에이전트가 푼 답을 채점한다(`--grade`) |

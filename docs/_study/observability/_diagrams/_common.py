@@ -125,6 +125,35 @@ class _Ctx:
         self.ax.plot([x - r, x + r], [y, y], color=ink, lw=1.4, zorder=7)
         self.ax.plot([x, x], [y - ry, y + ry], color=ink, lw=1.4, zorder=7)
 
+    def chart(self, xlabel="", ylabel="", rect=(0.075, 0.135, 0.825, 0.80), xlim=None, ylim=None,
+              xticks=None, yticks=None, grid=False):
+        """차트를 그릴 축을 만들어 돌려준다. 글자 크기와 축의 색이 장마다 같아진다.
+
+        ax = d.chart("큰비가 그친 뒤 지난 날(일)", "토양 수분 함량(%)", ylim=(12, 36))
+        ax.plot(x, y, color=d.P["accent"], lw=2.4)
+        색은 accent, orange, violet의 순서로 셋까지. 이름은 범례 대신 선 끝이나 막대 곁에 ax.text로 적는다.
+        rect는 그림 안에서 축이 차지할 자리(왼쪽, 아래, 너비, 높이)다. yticks=[]를 주면 세로축을 없앤다.
+        """
+        P = self.P
+        ax = self.fig.add_axes(rect)
+        ax.set_facecolor(P["bg"])
+        if xlim: ax.set_xlim(*xlim)
+        if ylim: ax.set_ylim(*ylim)
+        if xticks is not None: ax.set_xticks(xticks)
+        if yticks is not None: ax.set_yticks(yticks)
+        ax.tick_params(colors=P["dim"], labelsize=10.5, length=3)
+        ax.set_xlabel(xlabel, color=P["dim"], fontsize=11)
+        ax.set_ylabel(ylabel, color=P["dim"], fontsize=11)
+        bare = yticks is not None and len(yticks) == 0
+        for side in ("top", "right") + (("left",) if bare else ()):
+            ax.spines[side].set_visible(False)
+        for side in ("bottom",) if bare else ("left", "bottom"):
+            ax.spines[side].set_color(P["edge"])
+        if grid:
+            ax.grid(axis="y", color=P["edge"], lw=0.6, alpha=0.35, zorder=0)
+            ax.set_axisbelow(True)
+        return ax
+
     def legend(self, handles, loc="lower left", anchor=(0.005, 0.005), fontsize=8.5):
         self.ax.legend(handles=handles, loc=loc, bbox_to_anchor=anchor,
                        fontsize=fontsize, framealpha=0.0,

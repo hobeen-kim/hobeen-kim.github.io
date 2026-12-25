@@ -154,6 +154,8 @@ export default {
 
 ## 빌드와 배포 확인
 
+쓰는 도중에는 `bash .claude/skills/study-add/scripts/build_part.sh {slug}`로 그 스터디만 빌드해 본다(20초 안팎). 올리기 전에는 전체를 빌드한다.
+
 ```bash
 npm run docs:build > {임시 폴더}/build.log 2>&1      # 1~3분 걸린다. 백그라운드로 돌린다
 grep -i "{slug}" {임시 폴더}/build.log                # 새 스터디에 관한 경고만 본다

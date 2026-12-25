@@ -6,7 +6,16 @@ import oauth from './oauth.js'
 import keycloak from './keycloak.js'
 import security from './security.js'
 import infosecEngineer from './infosec-engineer.js'
+import smartAgriculture from './smart-agriculture.js'
 
-export const glossaries = { isobus, db, oauth, keycloak, security, 'infosec-engineer': infosecEngineer }
+export const glossaries = {
+  isobus,
+  db,
+  oauth,
+  keycloak,
+  security,
+  'infosec-engineer': infosecEngineer,
+  'smart-agriculture': smartAgriculture,
+}
 
 export { glossaryScopes, seeLabel } from './scopes.js'

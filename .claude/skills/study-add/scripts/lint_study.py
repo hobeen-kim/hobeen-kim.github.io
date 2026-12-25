@@ -28,7 +28,7 @@
 - 문체: 줄표(dash), 경어체(honorific), 학습 목표 개수와 동사(objective-*), 같은 예고 문장 틀(frame-opener),
   비유의 한계를 알리는 문장(analogy-limit), 네비에 안 나오는 심화 제목(deep-heading), 되풀이되는 문장(repeat-sentence), 표 앞의 같은 틀(lead-frame), 가운뎃점, 굵게, 화살표 밀도와 굵은 머리말 목록, 긴 문장
 - 분량: 장 길이(chapter-long), alt와 description 길이
-- 시험 문제(::: quiz): 갈래와 회차와 배점, "답:" 줄, 보기 네 개, 겹친 보기, 해설, 채점 기준(quiz), 기출과 예상과
+- 문제(::: quiz): 갈래(확인, 기출, 예상)와 회차와 배점, "답:" 줄, 보기 네 개, 겹친 보기, 해설, 채점 기준(quiz), 기출과 예상과
   필기와 실기의 균형, 정답 번호의 쏠림(quiz-balance), 다른 장과 겹친 물음(quiz-same)
 - 표: 열 수, 긴 칸, 2열 풀이 표, 머리칸 이름, 숫자 열 정렬, 표 앞 문장, 행 수 (table-*)
 - 용어 사전: 등록 여부와 사전 항목의 see 경로(glossary)
@@ -349,11 +349,11 @@ def check_quizzes(quizzes, fname, in_exam, add):
     for q in quizzes:
         ln, info = q["line"], q["info"]
         kind = info.split()[0] if info else ""
-        if kind not in ("기출", "예상"):
-            add("ERROR", ln, "quiz", "::: quiz 다음의 첫 낱말은 기출이나 예상이다")
+        if kind not in ("기출", "예상", "확인"):
+            add("ERROR", ln, "quiz", "::: quiz 다음의 첫 낱말은 확인이다. 시험을 준비하는 스터디에서는 기출이나 예상이다")
         if kind == "기출" and not RE_QUIZ_ROUND.search(info):
             add("ERROR", ln, "quiz", "기출에는 회차를 적는다. 예: ::: quiz 기출 2020년 1회 필기")
-        if not re.search(r"필기|실기", info):
+        if kind != "확인" and not re.search(r"필기|실기", info):
             add("ERROR", ln, "quiz", "필기인지 실기인지 적는다. 실기는 단답형, 서술형, 실무형까지 적는다")
         if len(q["answers"]) != 1:
             add("ERROR", ln, "quiz", f"\"답:\" 줄이 {len(q['answers'])}개다. 하나만 둔다")
@@ -390,14 +390,15 @@ def check_quizzes(quizzes, fname, in_exam, add):
     if not quizzes or in_exam:
         return
     infos = [q["info"] for q in quizzes]
-    for word, what in (("기출", "기출문제"), ("예상", "직접 만든 문제")):
-        if not any(i.startswith(word) for i in infos):
-            add("WARN", 0, "quiz-balance", f"{what}가 없다")
-    for word in ("필기", "실기"):
-        if not any(word in i for i in infos):
-            add("WARN", 0, "quiz-balance", f"{word}를 준비하는 문제가 없다")
+    if not all(i.startswith("확인") for i in infos):
+        for word, what in (("기출", "기출문제"), ("예상", "직접 만든 문제")):
+            if not any(i.startswith(word) for i in infos):
+                add("WARN", 0, "quiz-balance", f"{what}가 없다")
+        for word in ("필기", "실기"):
+            if not any(word in i for i in infos):
+                add("WARN", 0, "quiz-balance", f"{word}를 준비하는 문제가 없다")
     picks = [q["answer"] for q in quizzes if q["choices"]]
-    if len(picks) >= 4 and len(set(picks)) <= 1:
+    if len(picks) >= 3 and len(set(picks)) <= 1:
         add("WARN", 0, "quiz-balance", f"객관식 {len(picks)}문제의 답이 모두 {picks[0]}번이다")
 
 
@@ -499,7 +500,7 @@ def lint_file(fname, lines, ctx):
             add("ERROR", start + 1, "h1", "frontmatter 직후 h1(# 제목)이 없다")
     if is_chapter and not any(re.match(r"^:::\s*details\s+확인 문제", l) or re.match(r"^## 면접 질문\s*$", l)
                               or RE_QUIZ.match(l) for l in lines):
-        add("WARN", 0, "self-check", "확인 문제(::: details 확인 문제)나 면접 질문(## 면접 질문)이나 시험 문제(::: quiz)가 없다")
+        add("WARN", 0, "self-check", "풀어 볼 문제(::: quiz)나 면접 질문(## 면접 질문)이나 확인 문제(::: details 확인 문제)가 없다")
 
     # 줄표는 frontmatter와 코드 블록 안까지 본다. 코드 주석도 독자가 읽는 글이다
     for i, line in enumerate(lines):

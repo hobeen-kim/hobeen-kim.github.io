@@ -14,7 +14,7 @@ export const areas = [
     hue: 150,
     studies: [
       { slug: 'isobus', title: 'ISOBUS', summary: 'CAN 기초부터 ISO 11783까지, 트랙터와 작업기가 주고받는 통신을 처음부터 익힌다.' },
-      { slug: 'smart-agriculture', title: '스마트농업', summary: '센서, 측위, 농기계 통신, 자율주행까지 핵심 기술을 넓게 훑는다.' },
+      { slug: 'smart-agriculture', title: '스마트농업', summary: '벼와 콩과 딸기를 기르는 농장 하나가 센서, 위성, 자동조향, 온실 제어기를 직접 셈하며 고른다.' },
       { slug: 'can', title: 'CAN 통신 심화', summary: '차동 신호와 비트 타이밍, 진단과 보안까지 CAN을 끝까지 판다.', after: 'isobus' },
       { slug: 'agisostack', title: 'AgIsoStack++', summary: '오픈소스 C++ 라이브러리로 ISOBUS 통신을 직접 구현한다.', after: 'isobus' },
       { slug: 'ardupilot', title: 'ArduPilot', summary: '오토파일럿의 실제 코드를 따라가며 드론 제어를 배운다.' },

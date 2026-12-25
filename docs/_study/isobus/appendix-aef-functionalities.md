@@ -149,7 +149,7 @@ TIM은 한 단계를 더 거친다. 작업기가 트랙터를 움직이는 기�
 | 결과 | 인증 효력 없음 | 인증서, 데이터베이스 등록 |
 | 제품의 단계 | 개발 중이어도 됨 | 완성된 제품 |
 
-표준 문서만 보고 만든 장비가 다른 회사의 장비와 정말 붙는지는 붙여 보아야 안다. 플러그페스트에서 어긋나는 곳을 먼저 찾아 고치고 적합성 시험으로 넘어가는 것이 자연스러운 차례다. 인증 절차와 농업 생태계의 이야기는 [스마트농업 스터디 14장](/study/smart-agriculture/14-ecosystem)에 더 있다.
+표준 문서만 보고 만든 장비가 다른 회사의 장비와 정말 붙는지는 붙여 보아야 안다. 플러그페스트에서 어긋나는 곳을 먼저 찾아 고치고 적합성 시험으로 넘어가는 것이 자연스러운 차례다. 인증 절차와 농업 생태계의 이야기는 [스마트농업 스터디 36장](/study/smart-agriculture/36-standards-ecosystem)에 더 있다.
 
 <small>출처: [AEF 소개](https://www.aef-online.org/about-us/about-the-aef.html), [적합성 시험](https://www.aef-online.org/products/conformance-test.html), [ISOBUS 데이터베이스](https://www.aef-online.org/products/aef-isobus-database.html), [TIM](https://www.aef-online.org/about-us/activities/tractor-implement-management-tim.html), [European Plugfest 2026](https://www.aef-online.org/events/european-plugfest-2026.html)</small>
 

@@ -33,7 +33,7 @@
     </script>
     <title>업그레이드와 유지보수 | 앤디 블로그</title><meta name="description" content="버전 스큐 정책을 지키며 control plane과 worker를 단계적으로 업그레이드하고, cordon/drain·PodDisruptionBudget으로 무중단 유지보수를 수행하는 방법을 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/12-upgrade-maintenance.html-D63oYY9P.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/12-upgrade-maintenance.html-Byy8XEOh.js">
     
   </head>
   <body>
@@ -135,6 +135,6 @@
 <span class="line"><span class="token comment"># 워크로드가 모두 Running인지</span></span>
 <span class="line">kubectl get pods <span class="token parameter variable">-A</span> <span class="token operator">|</span> <span class="token function">grep</span> <span class="token parameter variable">-v</span> Running</span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>버전 스큐 정책상 kubelet은 apiserver보다 높을 수 없다. 그래서 항상 control plane → worker 순으로, 마이너 한 단계씩 올린다.</li><li>control plane은 첫 노드에서 <code>kubeadm upgrade apply</code>, 나머지 control plane·worker는 <code>kubeadm upgrade node</code>를 쓴다.</li><li>노드 유지보수는 cordon(신규 차단) → drain(파드 축출) → 작업 → uncordon(복귀) 흐름이다.</li><li>PodDisruptionBudget은 drain 같은 자발적 중단 동안 가용성을 지킨다. 하드웨어 고장 같은 비자발적 중단은 보호하지 못한다.</li><li>무중단 운영은 replica 여유·PDB·readiness probe·토폴로지 분산·한 노드씩 진행이 함께 맞물려야 성립한다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>업그레이드와 유지보수로 클러스터를 살아 있게 유지하는 법을 봤다. 하지만 클러스터의 모든 상태는 etcd에 들어 있고, etcd가 손상되면 클러스터 전체가 무너진다. <a href="/study/kubernetes/13-etcd-backup">CH13. etcd 백업과 복구</a>에서 etcdctl 스냅샷과 복구 절차, 재해 복구 시나리오를 다룬다.</p><ul><li>이전: <a href="/study/kubernetes/11-kubeadm-install">CH11. 클러스터 설치 (kubeadm)</a></li><li>다음: <a href="/study/kubernetes/13-etcd-backup">CH13. etcd 백업과 복구</a></li></ul></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/11-kubeadm-install.html" aria-label="클러스터 설치 (kubeadm)"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>클러스터 설치 (kubeadm)</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/13-etcd-backup.html" aria-label="etcd 백업과 복구"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>etcd 백업과 복구</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

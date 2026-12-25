@@ -33,7 +33,7 @@
     </script>
     <title>CH19. PID 제어 — 오차를 힘으로 바꾸는 핵심 알고리즘 | 앤디 블로그</title><meta name="description" content="비례·적분·미분 제어의 직관과 ArduPilot AC_PID 구현을 함께 분석한다. update_all에서 로패스 필터와 각 항 계산, update_i에서 와인드업 방지, SMAX slew rate 제한까지 소스로 따라간다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/19-pid.html-ByAiEDi2.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/19-pid.html-C94KPOZF.js">
     
   </head>
   <body>
@@ -144,6 +144,6 @@
     PDMAX --&gt;|No| RETURN
     PDLIMIT --&gt; RETURN[&quot;P_out + D_out + I_out 반환&quot;]
 </pre><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>P는 현재 오차에 즉각 비례, I는 누적 오차 상쇄, D는 오차 변화율 제동이다.</li><li><code>update_all</code>에서 target은 FLTT, error는 FLTE, derivative는 FLTD(기본 20 Hz) 로패스를 거친다. <code>(libraries/AC_PID/AC_PID.h:16)</code></li><li><code>update_i</code>는 액추에이터 포화 시 오차와 적분기가 같은 방향이면 갱신을 차단해 와인드업을 막는다. <code>(libraries/AC_PID/AC_PID.cpp:344)</code></li><li>IMAX(<code>_kimax</code>)는 적분기의 절댓값 상한이다. <code>(libraries/AC_PID/AC_PID.cpp:346)</code></li><li>SMAX는 P+D 출력의 변화율 상한으로, Dmod 스케일러를 통해 두 항을 동시에 줄인다. <code>(libraries/AC_PID/AC_PID.cpp:274)</code></li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/ardupilot/20-cascade-control">CH20. 캐스케이드 제어 구조</a> — 위치 → 속도 → 자세각 → 각속도로 이어지는 중첩 루프 구조와 각 계층의 ArduPilot 클래스를 분석한다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/ardupilot/18-ekf3-operation.html" aria-label="CH18. EKF3 운영 — 멀티코어 레인 스위칭과 GSF yaw 복구"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>CH18. EKF3 운영 — 멀티코어 레인 스위칭과 GSF yaw 복구</span></div><!--]--></a><a class="route-link auto-link next" href="/study/ardupilot/20-cascade-control.html" aria-label="CH20. 캐스케이드 제어 구조 — 중첩 루프로 드론을 안정화하는 방법"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>CH20. 캐스케이드 제어 구조 — 중첩 루프로 드론을 안정화하는 방법</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

@@ -33,7 +33,7 @@
     </script>
     <title>스케줄러와 배치 | 앤디 블로그</title><meta name="description" content="kube-scheduler가 Pod를 노드에 배치하는 과정을 filtering·scoring 두 단계로 깊게 파헤치고, nodeSelector·node affinity·pod affinity/anti-affinity·taint와 toleration·nodeName 직접 지정까지 스케줄링을 제어하는 모든 메커니즘을 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/20-scheduler.html-DvHRnM10.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/20-scheduler.html-DQY81il6.js">
     
   </head>
   <body>
@@ -182,6 +182,6 @@
 <span class="line">kubectl drain worker-3 --ignore-daemonsets   <span class="token comment"># 기존 Pod 안전하게 비우기</span></span>
 <span class="line">kubectl uncordon worker-3   <span class="token comment"># 다시 스케줄 허용</span></span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>kube-scheduler는 미배치 Pod를 골라 filtering(실행 가능 노드 선별)과 scoring(최고 점수 선택)을 거쳐 nodeName을 기록하고, 실제 기동은 kubelet이 한다.</li><li>nodeSelector는 단순 라벨 일치만, node affinity는 required/preferred와 풍부한 operator로 더 유연하게 노드를 고른다.</li><li>pod affinity/anti-affinity는 topologyKey 기준으로 Pod끼리의 상대 배치(같이/따로)를 제어하며, 대규모에서는 비용이 크다.</li><li>taint는 노드가 Pod를 밀어내는 장치(NoSchedule/PreferNoSchedule/NoExecute)이고, toleration이 있어야 그 노드에 갈 수 있다.</li><li>nodeName 직접 지정은 스케줄러를 우회하지만 filtering을 건너뛰어 위험하므로 특수 상황에만 쓴다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>기본 스케줄링 제어를 익혔다. 다음 챕터 <a href="/study/kubernetes/21-advanced-scheduling">고급 스케줄링</a>에서는 PriorityClass와 preemption, topology spread constraints, descheduler, 멀티 스케줄러, eviction까지 운영 규모에서 마주치는 고급 주제를 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/19-configmap-secret.html" aria-label="ConfigMap과 Secret"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>ConfigMap과 Secret</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/21-advanced-scheduling.html" aria-label="고급 스케줄링"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>고급 스케줄링</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

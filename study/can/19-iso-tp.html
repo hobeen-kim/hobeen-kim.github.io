@@ -33,7 +33,7 @@
     </script>
     <title>CH19. ISO-TP (ISO 15765-2) | 앤디 블로그</title><meta name="description" content="CAN 페이로드 8바이트 한계를 넘어 수 KB 메시지를 안전하게 나누어 전송하는 Transport Protocol. Single/First/Consecutive Frame, Flow Control, 파라미터(STmin/BS).">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/19-iso-tp.html-CLLunc5c.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/19-iso-tp.html-DZunfUjz.js">
     
   </head>
   <body>
@@ -87,6 +87,6 @@ title &quot;ISO-TP PCI Byte Layout&quot;
 <span class="line"><span class="token keyword">while</span> <span class="token keyword">not</span> stack<span class="token punctuation">.</span>transmitting<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">:</span></span>
 <span class="line">    stack<span class="token punctuation">.</span>process<span class="token punctuation">(</span><span class="token punctuation">)</span></span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>다음 챕터에서는 ISO-TP 위에서 동작하는 진단 서비스 표준인 UDS(ISO 14229)를 다룬다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>ISO-TP는 CAN 8/64바이트 페이로드 한계를 넘어 최대 수 KB 메시지를 분할 전송하는 표준이다</li><li>프레임 타입은 SF(0x0L), FF(0x1LLL), CF(0x2N), FC(0x3F) 네 가지다</li><li>Flow Control은 CTS/WAIT/OVERFLOW 상태와 BS(Block Size), STmin(Separation Time)을 갖는다</li><li>주소 지정은 Normal, Extended, Mixed 세 방식이 있고 Normal이 가장 흔하다</li><li>Linux에는 can-isotp 커널 모듈이 내장되어 있고 일반 socket처럼 쓰면 된다</li><li>여러 타임아웃(N_As, N_Bs, N_Cr 등) 튜닝이 실전 신뢰성에 직결된다</li></ul></div></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/can/18-xcp-ccp.html" aria-label="CH18. XCP / CCP"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>CH18. XCP / CCP</span></div><!--]--></a><!----></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

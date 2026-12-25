@@ -33,7 +33,7 @@
     </script>
     <title>네트워킹 모델과 CNI | 앤디 블로그</title><meta name="description" content="쿠버네티스 네트워크 모델의 4가지 원칙, IP-per-Pod의 의미, CNI 스펙과 주요 플러그인(Calico/Flannel/Cilium), 그리고 노드 간 파드 통신이 오버레이와 라우팅으로 어떻게 구현되는지 깊게 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/24-networking-cni.html-CmSbqJGQ.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/24-networking-cni.html-CTb9GHgL.js">
     
   </head>
   <body>
@@ -78,6 +78,6 @@
     r1 -- &quot;물리망 (캡슐화 없음)&quot; --&gt; r2[&quot;노드 B&quot;]
     r2 --&gt; p2[&quot;Pod B&lt;br&gt;10.244.2.5&quot;]
 </pre><div class="hint-container warning"><p class="hint-container-title">MTU에 주의</p><p>오버레이는 캡슐화 헤더만큼 페이로드 가용 공간이 줄어든다. VXLAN은 보통 50바이트가량을 쓰므로, 물리 MTU가 1500이면 Pod MTU는 1450 정도로 맞춰야 한다. 이를 잘못 설정하면 큰 패킷에서만 간헐적으로 끊기는 진단하기 까다로운 장애가 생긴다.</p></div><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>쿠버네티스 네트워크 모델은 NAT 없는 평평한 네트워크를 4원칙으로 규정하고, 구현은 플러그인에 위임한다.</li><li>IP-per-Pod 모델은 Pod 단위로 고유 IP를 주며, pause 컨테이너가 네트워크 네임스페이스를 유지한다.</li><li>CNI는 런타임과 플러그인 사이의 단순한 표준 인터페이스로, ADD/DEL 호출로 Pod 네트워크를 구성한다.</li><li>Flannel은 단순 오버레이, Calico는 BGP 라우팅과 강력한 정책, Cilium은 eBPF 기반 고성능을 제공한다.</li><li>노드 간 통신은 오버레이(캡슐화, 어디서나 동작하나 오버헤드)와 라우팅(캡슐화 없음, 빠르나 네트워크 요건)으로 나뉜다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>지금까지 Pod 사이를 잇는 저수준 네트워크를 다뤘다. 하지만 Pod는 수시로 생성·삭제되며 IP가 바뀐다. 이 불안정한 IP를 안정적인 접근점으로 추상화하는 것이 다음 주제다. 다음 챕터 <a href="/study/kubernetes/25-service">Service</a>에서는 ClusterIP·NodePort·LoadBalancer와 EndpointSlice를 깊게 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/23-autoscaling.html" aria-label="오토스케일링"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>오토스케일링</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/25-service.html" aria-label="Service"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>Service</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

@@ -33,7 +33,7 @@
     </script>
     <title>CH17. 패키지 관리 | 앤디 블로그</title><meta name="description" content="APK의 물리적 구조부터 v1~v4 서명 체계, RRO 오버레이, pm install 이면의 설치 파이프라인과 PackageManagerService, 그리고 커스텀 기기의 시스템 앱 프리로드·롤백까지 안드로이드 패키지 관리 전반을 해부한다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/17-package-management.html-C7CBWDJc.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/17-package-management.html-DOcaXUU3.js">
     
   </head>
   <body>
@@ -141,6 +141,6 @@
 <span class="line"><span class="token comment"># 수동 롤백 커밋 (테스트용)</span></span>
 <span class="line">pm rollback-app com.example.app</span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><p>커스텀 기기에서는 A/B 파티션(<a href="/study/android-internals/06-images-updates">CH6</a>)과 조합해, OTA 실패 시 슬롯 전체를 되돌리는 시스템 레벨 롤백과 개별 앱 롤백을 함께 설계하는 것이 안전하다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>APK는 ZIP 컨테이너로, 바이너리 매니페스트·classes.dex·resources.arsc·res/assets·lib/&lt;abi&gt;·META-INF로 구성되며 zipalign으로 mmap 정렬된다.</li><li>서명은 v1(JAR, 파일 단위) → v2/v3(APK Signing Block, 바이트 단위·키 로테이션) → v4(fs-verity 증분 설치)로 진화했고 apksigner로 관리한다.</li><li>플랫폼 서명(platform/shared/media/releasekey 4종)은 system UID 공유와 signature 권한의 전제이며, 릴리스 키는 vendor/.../security에 만들어 유출 없이 보관한다.</li><li>RRO는 소스 포크 없이 리소스를 런타임에 덮어쓰며, static overlay로 커스텀 기기의 config·브랜딩을 오버라이드하는 데 쓴다.</li><li>pm install은 session → 검증 → installd(디렉토리·dexopt) → PMS 등록(packages.xml/list) 파이프라인을 거친다.</li><li>시스템 앱은 PRODUCT_PACKAGES로 프리로드하고, 런처는 CATEGORY_HOME 앱을 단일화해 지정하며, SystemUI는 RRO로 덮되 동작 변경은 소스 수정이 필요하다.</li><li>사일런트 설치는 플랫폼 서명+INSTALL_PACKAGES 또는 Device Owner로 권한을 얻어 PackageInstaller 세션으로 구현한다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/android-internals/18-app-anatomy">CH18. 애플리케이션 해부</a>에서는 4대 컴포넌트의 프레임워크 관점 실체, Launcher 탭에서 첫 프레임까지의 앱 시작 시퀀스, Looper/Handler/MessageQueue 이벤트 루프, JNI, 그리고 oom_adj 기반 앱 생명주기를 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><!----><a class="route-link auto-link next" href="/study/android-internals/18-app-anatomy.html" aria-label="CH18. 애플리케이션 해부"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>CH18. 애플리케이션 해부</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

@@ -33,7 +33,7 @@
     </script>
     <title>CH28. DroneCAN — CAN 버스로 연결하는 스마트 주변장치 | 앤디 블로그</title><meta name="description" content="PWM의 한계와 CAN 버스 도입 이유부터 AP_CANManager/AP_DroneCAN 구조, DNA 동적 노드 주소 할당, 주변장치 구독/브로드캐스트 패턴, AP_Periph 개념까지 ArduPilot 소스 코드로 분석한다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/28-dronecan.html-DScVfgzK.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/28-dronecan.html-DaPWmJpl.js">
     
   </head>
   <body>
@@ -161,6 +161,6 @@
     CAN_PHY --&gt;|CAN H/L\n2가닥| FC_Bus[FC CAN 버스\nAP_DroneCAN]
     FC_Bus --&gt;|AP_GPS_DroneCAN\n콜백| AHRS[AHRS/EKF3]
 </pre><p>FC는 GPS 모듈의 내부 동작을 전혀 알 필요가 없다. 그냥 <code>uavcan.equipment.gnss.Fix2</code> 메시지가 버스에 올라오면 받아서 처리하면 된다. GPS 모듈을 교체해도 DroneCAN 메시지 형식만 같다면 FC 펌웨어를 수정할 필요가 없다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>CAN 버스는 2선 꼬임쌍선으로 8개 ESC를 데이지 체인 연결한다. PWM 대비 배선 수와 노이즈 취약성을 대폭 줄인다.</li><li><code>AP_CANManager</code>는 물리 CAN IFace와 프로토콜 드라이버를 분리 관리한다. <code>CAN_D1_PROTOCOL</code> 파라미터로 드라이버 선택.</li><li><code>AP_DroneCAN</code>은 <code>AP_CANDriver</code>와 <code>AP_ESC_Telem_Backend</code>를 상속한다. 초기화 시 GPS/Compass/Baro/Battery 등 12종 이상 드라이버의 <code>subscribe_msgs()</code>를 일괄 등록한다.</li><li>DNA 서버는 장치 고유 ID(UUID)를 FNV-1a 해시로 압축해 <code>NodeRecord</code>에 저장한다. 재부팅 후에도 동일 ID를 유지한다.</li><li><code>AP_Periph</code>는 CAN 노드 내부 MCU에 탑재되는 경량 ArduPilot 펌웨어로, 센서 데이터를 DroneCAN 메시지로 변환해 버스에 내보낸다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/ardupilot/29-parameters">CH29. 파라미터 시스템</a>에서는 앞 챕터들에서 계속 등장한 파라미터(<code>EK3_*</code>, <code>ATC_*</code>, <code>CAN_D1_PROTOCOL</code> 등)가 EEPROM에 저장되고 부팅 시 로드되는 범용 KV 스토어 메커니즘을 분석한다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/ardupilot/27-mavlink.html" aria-label="CH27. MAVLink — 드론의 공용어"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>CH27. MAVLink — 드론의 공용어</span></div><!--]--></a><a class="route-link auto-link next" href="/study/ardupilot/29-parameters.html" aria-label="CH29. 파라미터 시스템 — 수천 개 설정값의 KV 스토어"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>CH29. 파라미터 시스템 — 수천 개 설정값의 KV 스토어</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

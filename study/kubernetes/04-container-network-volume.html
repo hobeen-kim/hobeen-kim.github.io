@@ -33,7 +33,7 @@
     </script>
     <title>컨테이너 네트워크와 볼륨 | 앤디 블로그</title><meta name="description" content="bridge·host·none·overlay 네트워크 드라이버와 포트 매핑·DNS, 볼륨과 바인드 마운트로 데이터를 영속화하는 법, Docker Compose 기초를 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/04-container-network-volume.html-DzvFq4-X.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/04-container-network-volume.html-BmPvcKw-.js">
     
   </head>
   <body>
@@ -138,6 +138,6 @@
     Vol --&gt; S2
     S1 -. &quot;db:5432 (DNS)&quot; .-&gt; S2
 </pre><p>Compose의 &quot;여러 컨테이너를 선언적으로 묶는다&quot;는 발상은 쿠버네티스의 매니페스트와 곧장 연결된다. 다만 Compose는 단일 호스트 중심이고, 쿠버네티스는 다중 노드 클러스터에서 스케줄링·자가치유·확장까지 책임진다는 점이 다르다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li><strong>bridge</strong>가 단일 호스트 기본 네트워크이며 NAT로 외부와 연결된다. host는 격리를 버린 고성능, none은 완전 격리, overlay는 멀티 호스트용이다.</li><li><strong>포트 매핑(-p)</strong>은 iptables DNAT로 호스트 포트를 컨테이너 포트에 연결한다. EXPOSE는 문서일 뿐 실제 매핑이 아니다.</li><li><strong>사용자 정의 네트워크</strong>에서는 내장 DNS로 컨테이너 이름 통신이 가능하다. 기본 bridge에는 이 기능이 없다.</li><li>영속 데이터는 <strong>볼륨</strong>에 둔다(컨테이너는 일회용). 바인드 마운트는 개발용 소스 공유에 한정한다.</li><li><strong>Docker Compose</strong>는 다중 컨테이너 앱을 YAML로 선언해 한 번에 띄우며, 쿠버네티스 매니페스트의 사고방식으로 이어진다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>도커 위에서 컨테이너를 다뤄봤으니, 이제 그 아래에서 컨테이너를 실제로 실행하는 엔진을 들여다본다. <a href="/study/kubernetes/05-container-runtime">컨테이너 런타임 심화</a>에서 OCI 표준·runc·containerd·CRI와 샌드박스 런타임을 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/03-dockerfile-image.html" aria-label="Dockerfile과 이미지 빌드"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>Dockerfile과 이미지 빌드</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/05-container-runtime.html" aria-label="컨테이너 런타임 심화"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>컨테이너 런타임 심화</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

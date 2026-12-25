@@ -33,7 +33,7 @@
     </script>
     <title>스노트 규칙 읽기 | 앤디 블로그</title><meta name="description" content="처음 쓴 스노트 규칙 한 줄을 헤더 일곱 칸과 옵션으로 나눠 읽는다. content의 위치 옵션 넷을 자로 재듯 대 보고, 횟수로 거르는 유형마다 경보를 세고, 규칙을 직접 쓰고 고친다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/59-snort-rules.html-CW-yW2DA.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/59-snort-rules.html-CLmcjove.js">
     
   </head>
   <body>
@@ -103,6 +103,6 @@
 <span class="line">  detection_filter:track by_src, count 3, seconds 60; \</span>
 <span class="line">  sid:1000701; rev:1;)</span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><p>채점 기준(4점씩)</p><ul><li>헤더: <code>alert tcp !10.20.0.0/16 any -&gt; 10.20.3.21 21</code>을 썼다. 느낌표나 방향이나 <span class="gl-term" data-g="infosec-engineer" data-t="port-number" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false">포트</span>의 자리가 하나 틀리면 2점이다.</li><li><code>flow:to_server,established</code>와 <code>msg</code>, <code>sid</code>, <code>rev</code>를 맞게 썼다. 세미콜론이나 따옴표를 빠뜨리면 2점이다.</li><li><code>USER</code>에 <code>offset:0; depth:4;</code>를, <code>anonymous</code>는 그 뒤에 오게 쓰고 둘 다 <code>nocase</code>를 붙였다. 위치나 대소문자 가운데 하나만 맞으면 2점이다.</li><li><code>detection_filter:track by_src, count 3, seconds 60;</code>을 썼다. <code>threshold</code>의 세 유형으로 쓰면 넘은 뒤부터 시도마다 알리지 못하므로 1점이다.</li></ul><p><code>depth:4</code>만 적어도 처음 네 바이트를 보므로 <code>offset:0</code>은 빼도 된다. <code>USER</code>와 <code>anonymous</code>를 <code>content:&quot;USER anonymous&quot;</code> 하나로 묶으면 빈칸이 둘인 요청을 놓친다.</p><!--]--></div><!----><!----></section><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/infosec-engineer/60-firewall">방화벽</a>에서는 찾아내는 장치에서 막는 장치로 넘어간다. 무엇을 열고 무엇을 닫을지 정책으로 적고, <span class="gl-term" data-g="infosec-engineer" data-t="firewall" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false">방화벽</span>을 어디에 놓는지 구성도에서 읽는다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/infosec-engineer/58-ids-ips.html" aria-label="침입탐지와 침입방지"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>침입탐지와 침입방지</span></div><!--]--></a><a class="route-link auto-link next" href="/study/infosec-engineer/60-firewall.html" aria-label="방화벽"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>방화벽</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

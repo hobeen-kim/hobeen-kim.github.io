@@ -33,7 +33,7 @@
     </script>
     <title>종합 실습 | 앤디 블로그</title><meta name="description" content="API 서버 + DB로 구성된 웹앱을 Dockerfile 빌드부터 이미지 푸시, 매니페스트(Deployment/Service/Ingress/ConfigMap/Secret/PVC) 작성, 배포, HPA·probe·RBAC 적용, 롤링 업데이트, 트러블슈팅까지 하나의 시나리오로 엮어 처음부터 끝까지 따라간다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/47-practice.html-Bq5CC5im.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/47-practice.html-C3Gg0L-3.js">
     
   </head>
   <body>
@@ -345,6 +345,6 @@
 <span class="line">kubectl get endpoints api-svc <span class="token parameter variable">-n</span> todo</span>
 <span class="line">kubectl get pods <span class="token parameter variable">-n</span> todo --show-labels</span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><p>체계적인 디버깅 흐름은 <a href="https://kubernetes.io/docs/tasks/debug/debug-application/" target="_blank" rel="noopener noreferrer">애플리케이션 트러블슈팅 문서</a>를 참고한다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>하나의 애플리케이션은 이미지 빌드·푸시 → ConfigMap/Secret → DB(PVC/StatefulSet) → API(Deployment/probe/resources) → RBAC → Service → Ingress → HPA 순으로 쌓아 올린다.</li><li>probe와 리소스 requests는 자가 치유·HPA·무중단 배포의 전제 조건이다. 빠뜨리면 롤링 업데이트와 자동 확장이 의도대로 동작하지 않는다.</li><li>RBAC는 전용 ServiceAccount에 최소 권한만 부여하고 <code>kubectl auth can-i</code>로 검증한다.</li><li>트러블슈팅은 <code>get → describe(Events) → logs(--previous) → exec → endpoints</code> 순으로 좁혀 가는 것이 정석이다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>이것으로 컨테이너부터 클러스터 운영, 멀티테넌시, 종합 실습까지 한 바퀴를 돌았다. 이후 부록에서는 실무에서 곧바로 꺼내 쓰는 <a href="/study/kubernetes/appendix-kubectl-cheatsheet">kubectl 치트시트</a>로 자주 쓰는 명령을 카테고리별로 정리한다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/46-multi-tenancy-cluster.html" aria-label="멀티테넌시와 멀티클러스터"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>멀티테넌시와 멀티클러스터</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/appendix-imperative-drills.html" aria-label="imperative 명령 드릴"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>imperative 명령 드릴</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

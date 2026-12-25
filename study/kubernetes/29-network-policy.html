@@ -33,7 +33,7 @@
     </script>
     <title>NetworkPolicy | 앤디 블로그</title><meta name="description" content="기본적으로 모두 허용인 Pod 네트워크를 명시적으로 통제하는 NetworkPolicy — default allow에서 deny로의 전환, ingress/egress 규칙, podSelector/namespaceSelector/ipBlock, CNI 지원 요건을 실제 정책 YAML과 함께 깊게 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/29-network-policy.html-8QUJH61-.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/29-network-policy.html-DVadV6qU.js">
     
   </head>
   <body>
@@ -158,6 +158,6 @@
 <span class="line"><span class="token comment"># 차단 검증 (frontend에서 db로의 접근은 거부돼야 한다)</span></span>
 <span class="line">kubectl <span class="token builtin class-name">exec</span> <span class="token parameter variable">-it</span> frontend-pod -- <span class="token function">nc</span> <span class="token parameter variable">-zv</span> db <span class="token number">5432</span>   <span class="token comment"># 실패해야 정상</span></span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>기본 상태는 모두 허용이며, NetworkPolicy가 하나라도 적용된 Pod는 해당 방향에 대해 기본 거부로 바뀐다.</li><li>NetworkPolicy는 화이트리스트(허용만 존재)이며, 보통 default deny를 깔고 필요한 통신만 추가한다.</li><li>ingress는 from으로 들어오는 트래픽을, egress는 to로 나가는 트래픽을 제어하며 egress 차단 시 DNS를 별도 허용해야 한다.</li><li>podSelector/namespaceSelector/ipBlock으로 대상을 고르며, 같은 요소냐 별도 요소냐에 따라 AND/OR이 갈린다.</li><li>NetworkPolicy는 CNI가 시행해야 동작하므로 Calico·Cilium처럼 정책을 지원하는 CNI가 필요하다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>지금까지 네트워킹 전반을 다뤘다. 이제 데이터를 영속적으로 저장하는 스토리지로 넘어간다. 다음 챕터 <a href="/study/kubernetes/30-volume-pv-pvc">Volume과 PV/PVC</a>에서는 일시적인 Pod 너머에서 데이터를 유지하는 볼륨 추상화를 깊게 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/28-dns-discovery.html" aria-label="DNS와 서비스 디스커버리"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>DNS와 서비스 디스커버리</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/30-volume-pv-pvc.html" aria-label="Volume과 PV/PVC"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>Volume과 PV/PVC</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

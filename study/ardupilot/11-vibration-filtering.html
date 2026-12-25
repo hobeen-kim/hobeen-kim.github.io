@@ -33,7 +33,7 @@
     </script>
     <title>CH11. 진동과 필터링 | 앤디 블로그</title><meta name="description" content="모터·프로펠러 진동이 IMU 신호를 오염시키는 원리와 ArduPilot의 대응 전략을 분석한다. 하모닉 노치필터의 구현(HarmonicNotch), 스로틀 기반 동적 주파수 추적, FFT 연계, 온도 드리프트 보정(TCal 4차 다항식)을 코드로 따라간다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/11-vibration-filtering.html-2OIEM8fh.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/11-vibration-filtering.html-BxDb8xgH.js">
     
   </head>
   <body>
@@ -98,6 +98,6 @@
     D --&gt; E[&quot;위치/속도 추정 악화&quot;]
     E --&gt; F[&quot;Loiter/자동비행 불안정&quot;]
 </pre><p>그래서 진동 관리와 필터링은 단지 자이로 한 채널의 문제가 아니라, 위쪽의 자세 제어부터 EKF의 위치 추정까지 전체 추정·제어 스택의 토대가 된다. EKF의 융합 메커니즘 자체는 섹션 5(향후 챕터)에서 본격적으로 다룬다. 여기서는 &quot;진동을 잡아야 EKF가 가속도계를 믿고, 그래야 위치를 안다&quot;는 인과 사슬만 기억하면 된다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>모터·프로펠러 진동(100~300Hz)은 IMU에 섞여 들어와, 제어기가 가짜 흔들림을 잡으려다 진짜 진동을 키우는 악순환을 만든다.</li><li>LPF는 고주파를 통째로 자르므로 간단하지만, 진짜 비행 신호를 깎고 레이턴시를 늘리는 한계가 있다.</li><li>하모닉 노치필터(<code>HarmonicNotch</code>)는 진동 봉우리와 그 고조파만 정밀하게 도려낸다. <code>calculated_notch_freq_hz[]</code>는 실시간으로 갱신되는 노치 주파수다.</li><li>노치 주파수는 스로틀 기반(<code>setup_throttle_gyro_harmonic_notch</code>, 싸지만 부정확) 또는 FFT 기반(<code>get_gyro_for_fft</code>, 정확하지만 무거움)으로 동적 추적한다.</li><li>모든 필터는 <code>_notify_new_gyro_raw_sample</code> → <code>apply_gyro_filters</code> → <code>_publish_gyro</code> 흐름에서 샘플마다 적용되어, 제어기는 깨끗한 자이로만 본다.</li><li>온도 드리프트는 TCal이 <code>PolyFit&lt;4&gt;</code> 4차 다항식으로 학습·보정한다. <code>LearnCalibration</code> 모드가 비행 중 데이터를 모으고, <code>finish/save_calibration</code>이 계수를 확정·저장한다.</li><li>진동이 심하면 EKF의 가속도계 이노베이션이 커져 위치 추정이 무너진다 — 필터링은 전체 추정 스택의 토대다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>다음 챕터에서는 드론이 자신의 절대 위치를 아는 수단, <a href="/study/ardupilot/12-gps">CH12. GPS</a>를 다룬다. 진동·온도로 정제한 IMU 신호가 EKF 안에서 GPS와 어떻게 융합되어 위치가 되는지, 그 한 축을 먼저 들여다본다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/ardupilot/10-imu.html" aria-label="CH10. IMU 기초"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>CH10. IMU 기초</span></div><!--]--></a><a class="route-link auto-link next" href="/study/ardupilot/12-gps.html" aria-label="CH12. GPS — 측위 원리와 드라이버 구조"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>CH12. GPS — 측위 원리와 드라이버 구조</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

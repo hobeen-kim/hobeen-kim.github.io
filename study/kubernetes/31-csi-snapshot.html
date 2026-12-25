@@ -33,7 +33,7 @@
     </script>
     <title>CSI와 동적 프로비저닝 | 앤디 블로그</title><meta name="description" content="스토리지 벤더를 쿠버네티스 코드 밖으로 분리한 CSI(Container Storage Interface) 아키텍처, PVC 한 장으로 디스크가 자동 생성되는 동적 프로비저닝의 내부 흐름, VolumeSnapshot으로 스냅샷을 뜨고 복원하는 방법, 그리고 운영 중 볼륨을 무중단 확장하는 방법까지 깊게 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/31-csi-snapshot.html-DclXNBbb.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/31-csi-snapshot.html-CNySA4Ym.js">
     
   </head>
   <body>
@@ -139,6 +139,6 @@
     K-&gt;&gt;K: NodeExpandVolume (파일시스템 resize)
     K--&gt;&gt;API: PVC status.capacity = 100Gi
 </pre><p>블록 디바이스를 키운 뒤, 파일시스템까지 늘려야 실제로 공간이 보인다. 대부분의 CSI 드라이버는 파일시스템 확장을 위해 Pod 재시작 없이 노드에서 온라인으로 처리하지만, 일부 환경에서는 Pod 재시작이 필요할 수 있다. PVC의 <code>status.capacity</code>가 새 값으로 바뀌면 확장이 끝난 것이다. 상세 조건은 <a href="https://kubernetes.io/docs/concepts/storage/persistent-volumes/#expanding-persistent-volumes-claims" target="_blank" rel="noopener noreferrer">Expanding Persistent Volumes Claims 문서</a>를 참고한다.</p><div class="hint-container warning"><p class="hint-container-title">확장은 비가역</p><p>볼륨은 늘릴 수만 있고 줄일 수 없다. 너무 크게 잡으면 클라우드 비용이 그대로 누적되므로, 필요한 만큼 단계적으로 키우는 편이 안전하다.</p></div><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>CSI는 스토리지 벤더 코드를 쿠버네티스 본체 밖으로 분리한 표준 gRPC 인터페이스로, Identity·Controller·Node 서비스로 구성된다.</li><li>external-provisioner 등 사이드카가 쿠버네티스 오브젝트를 감시하다 적절한 시점에 벤더 드라이버를 호출한다.</li><li>동적 프로비저닝은 provision(디스크 생성·PV 바인딩)과 attach/mount(노드에 마운트) 두 단계로 나뉜다.</li><li>VolumeSnapshot은 VolumeSnapshotClass·VolumeSnapshot·VolumeSnapshotContent로 구성되며, dataSource로 복원·복제할 수 있다.</li><li>볼륨 확장은 allowVolumeExpansion과 드라이버 지원이 전제이고, 블록 디바이스→파일시스템 두 단계로 진행되며 축소는 불가능하다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>지금까지 스토리지를 동적으로 만들고 스냅샷·확장하는 메커니즘을 봤다. 이제 이 영속 스토리지를 데이터베이스 같은 스테이트풀 애플리케이션에 어떻게 결합하는지가 남았다. 다음 챕터 <a href="/study/kubernetes/32-statefulset-storage">StatefulSet 스토리지 패턴</a>에서는 volumeClaimTemplates로 Pod마다 안정적인 스토리지를 주는 방법과 스테이트풀 앱 배포·스케일·백업 패턴을 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/30-volume-pv-pvc.html" aria-label="Volume과 PV/PVC"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>Volume과 PV/PVC</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/32-statefulset-storage.html" aria-label="StatefulSet 스토리지 패턴"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>StatefulSet 스토리지 패턴</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

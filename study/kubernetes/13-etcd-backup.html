@@ -33,7 +33,7 @@
     </script>
     <title>etcd 백업과 복구 | 앤디 블로그</title><meta name="description" content="클러스터의 단일 진실 공급원인 etcd의 데이터 구조를 이해하고, etcdctl 스냅샷으로 백업·복구하며 재해 복구 시나리오를 설계한다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/13-etcd-backup.html-p3GzLnQy.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/13-etcd-backup.html-DeXK8JK7.js">
     
   </head>
   <body>
@@ -133,6 +133,6 @@
 <span class="line">## 검증 훈련</span>
 <span class="line">- 분기 1회 격리 환경 복구, RTO 실측 기록</span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>etcd는 클러스터의 유일한 진실 공급원이며, 오직 kube-apiserver만 직접 통신한다. etcd를 잃으면 클러스터 상태 전체를 잃는다.</li><li>백업은 반드시 <code>etcdctl snapshot save</code>로 일관된 스냅샷을 만든다. 파일 복사는 일관성을 보장하지 못한다.</li><li>복구는 control plane 정지 → <code>snapshot restore</code>로 새 data-dir 생성 → etcd manifest 경로 갱신 → 재기동 순서다.</li><li>스냅샷에는 모든 Secret이 들어 있으므로 암호화·오프사이트 보관·복구 훈련을 운영 정책으로 못 박는다.</li><li>홀수 멤버(3/5)로 회복력을 확보하면 1노드 장애는 멤버 교체로 처리되고, 스냅샷 복구는 quorum이 깨진 최후의 수단으로 남는다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>etcd 백업으로 데이터 측면의 안전망을 갖췄다. 그런데 etcd·apiserver·kubelet은 모두 인증서로 서로를 신뢰한다. 이 인증서가 어떻게 구성되고 만료되며 갱신되는지 모르면 어느 날 클러스터가 통째로 멈출 수 있다. <a href="/study/kubernetes/14-pki-kubeconfig">CH14. 인증서·PKI·kubeconfig</a>에서 클러스터 PKI 구조, 인증서 갱신, kubeconfig 구조를 다룬다.</p><ul><li>이전: <a href="/study/kubernetes/12-upgrade-maintenance">CH12. 업그레이드와 유지보수</a></li><li>다음: <a href="/study/kubernetes/14-pki-kubeconfig">CH14. 인증서·PKI·kubeconfig</a></li></ul></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/12-upgrade-maintenance.html" aria-label="업그레이드와 유지보수"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>업그레이드와 유지보수</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/14-pki-kubeconfig.html" aria-label="인증서·PKI·kubeconfig"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>인증서·PKI·kubeconfig</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

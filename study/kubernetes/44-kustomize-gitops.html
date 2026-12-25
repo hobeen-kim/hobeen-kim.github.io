@@ -33,7 +33,7 @@
     </script>
     <title>Kustomize와 GitOps | 앤디 블로그</title><meta name="description" content="템플릿 없이 patch로 매니페스트를 합성하는 Kustomize(base/overlays)와 Helm과의 비교, 그리고 Git을 단일 진실의 원천으로 삼는 GitOps 원칙과 ArgoCD·Flux의 동기화 동작을 흐름도와 실제 예제로 깊게 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/44-kustomize-gitops.html-C0gNJ0E6.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/44-kustomize-gitops.html-_9OTht_S.js">
     
   </head>
   <body>
@@ -147,6 +147,6 @@
         end
     end
 </pre><p>ArgoCD와 Flux는 둘 다 Kustomize와 Helm을 입력으로 받으므로, 앞서 다룬 base/overlays나 차트가 그대로 GitOps 파이프라인의 소스가 된다. 어느 쪽을 쓰든 핵심은 &quot;사람은 Git에만 변경을 가하고, 클러스터 적용은 에이전트에 맡긴다&quot;는 원칙을 지키는 것이다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>Kustomize는 템플릿 없이 base 매니페스트에 patch를 오버레이해 환경별 구성을 만들고, <code>kubectl apply -k</code>로 적용한다.</li><li>base/overlays 구조로 공통 부분과 환경별 차이를 분리하며, strategic merge·JSON 6902 patch와 generator를 쓴다.</li><li>Helm은 템플릿·패키징에, Kustomize는 순수 YAML 유지에 강하며 둘을 결합할 수도 있다.</li><li>GitOps는 선언적·버전관리·자동 당겨오기·지속 조정의 네 원칙으로, Git을 단일 진실의 원천으로 삼는 pull 방식 운영이다.</li><li>ArgoCD(Application CRD, UI)와 Flux(다중 컨트롤러)는 fetch→diff→apply→reconcile 사이클로 drift를 자동 복구한다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>지금까지 애플리케이션을 패키징하고 배포하는 방법을 다뤘다. 마이크로서비스가 많아지면 서비스 간 통신의 보안·관측·제어가 새로운 문제로 떠오른다. 다음 챕터 <a href="/study/kubernetes/45-service-mesh">서비스 메시</a>에서 사이드카·mTLS·트래픽 관리로 이 문제를 다루는 Istio·Linkerd를 살펴본다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/43-helm.html" aria-label="Helm"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>Helm</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/45-service-mesh.html" aria-label="서비스 메시"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>서비스 메시</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

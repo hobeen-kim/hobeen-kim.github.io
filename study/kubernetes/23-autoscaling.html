@@ -33,7 +33,7 @@
     </script>
     <title>오토스케일링 | 앤디 블로그</title><meta name="description" content="부하에 따라 워크로드를 자동으로 늘리고 줄이는 네 가지 축 — HPA(메트릭 기반 수평 확장)와 metrics-server, VPA(수직 확장), Cluster Autoscaler(노드 확장), KEDA(이벤트 기반 확장)를 깊게 파고, 이들을 안전하게 조합하는 전략까지 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/23-autoscaling.html-BjXkjH9O.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/23-autoscaling.html-B5DJ8-Ps.js">
     
   </head>
   <body>
@@ -138,6 +138,6 @@
   CA확장 --&gt; 안정
   안정 --&gt; 한가함: 부하 ↓&lt;br&gt;안정화 후 축소
 </pre><div class="hint-container warning"><p class="hint-container-title">Warning</p><p>오토스케일링의 가장 흔한 실패는 <strong>진동(thrashing)</strong>이다. 늘렸다 줄였다를 반복하면 오히려 불안정해진다. HPA의 <code>behavior.scaleDown.stabilizationWindowSeconds</code>(축소 안정화 창)를 충분히 길게 잡고, requests를 현실적으로 설정하며, 스케일업은 빠르게·스케일다운은 보수적으로 가는 비대칭 정책이 안전하다.</p></div><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>HPA는 메트릭을 읽어 Pod 개수를 조정하며, CPU/메모리 메트릭에는 metrics-server가 필수다.</li><li>VPA는 Pod의 requests/limits를 조정하지만 재시작을 유발하고 같은 메트릭의 HPA와 충돌하므로 신호를 분리한다.</li><li>Cluster Autoscaler는 Pending Pod의 requests를 보고 노드를 늘리며, 축소 시 PDB와 안전 어노테이션을 존중한다.</li><li>KEDA는 큐 길이 등 이벤트로 확장하고 scale-to-zero를 지원하며, 내부적으로 표준 HPA 위에서 동작한다.</li><li>조합 시 HPA+CA는 정석, HPA+VPA는 신호 분리가 필요하며, 진동을 막으려 비대칭 스케일 정책을 쓴다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>워크로드의 배치와 자원, 동적 확장까지 다뤘다. 다음 챕터 <a href="/study/kubernetes/24-networking-cni">네트워킹과 CNI</a>에서는 Pod 간 통신의 토대가 되는 클러스터 네트워크 모델과 CNI 플러그인을 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/22-resource-qos.html" aria-label="리소스 관리와 QoS"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>리소스 관리와 QoS</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/24-networking-cni.html" aria-label="네트워킹 모델과 CNI"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>네트워킹 모델과 CNI</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

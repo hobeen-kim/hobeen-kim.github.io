@@ -33,7 +33,7 @@
     </script>
     <title>CH13. 기압계·나침반·거리센서 | 앤디 블로그</title><meta name="description" content="고도를 재는 기압계(MS5611 PROM 보정), yaw 기준을 잡는 나침반(구 피팅 캘리브레이션), 지면 거리를 측정하는 거리센서(초음파·레이저)의 동작 원리와 ArduPilot 드라이버 코드를 분석한다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/13-baro-compass-rangefinder.html-FiUJcHWU.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/13-baro-compass-rangefinder.html-BB24cT4d.js">
     
   </head>
   <body>
@@ -179,6 +179,6 @@
       제한된 범위
       착륙 및 지형 추종
 </pre><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>기압계는 US 표준대기 1976 모델(<code>atmospheric_1976_consts</code>, AP_Baro_atmosphere.cpp:82)로 압력→고도를 역산한다. 등온층과 경사층을 구분해 <code>get_altitude_from_pressure()</code>(AP_Baro_atmosphere.cpp:160)에서 계산한다.</li><li>MS5611은 100Hz 주기 콜백(AP_Baro_MS5611.cpp:178)으로 ADC를 읽고, PROM 보정 계수 C1~C6으로 온도 보상한 압력을 계산한다(AP_Baro_MS5611.cpp:366).</li><li>나침반은 자이로 yaw 드리프트를 보정하는 절대 기준이다. 모터 전류 자기장 간섭이 주요 약점이며 <code>AP_COMPASS_MOT_COMP_THROTTLE/CURRENT</code>로 보정한다(AP_Compass.h:21).</li><li><code>CompassCalibrator</code>는 300샘플(CompassCalibrator.h:9)로 구 피팅(STEP1, 4 파라미터)→타원체 피팅(STEP2, 9 파라미터)을 수행해 <code>ofs/diag/offdiag</code>를 산출한다.</li><li>armed 상태에서는 <code>get_soft_armed()</code> 체크로 캘리브레이션이 즉시 차단된다(AP_Compass_Calibration.cpp:16).</li><li>거리센서는 최대 10 인스턴스(AP_RangeFinder.h:30)를 지원하며 Analog/I2C/Serial/CAN 버스별 백엔드를 가진다.</li><li>IMU(고속/드리프트)·GPS(절대위치/느림)·기압계(고도/기상오차)·나침반(yaw/모터간섭)·거리센서(근거리/범위제한)의 약점은 서로 보완 관계여서 EKF 센서 융합이 필요하다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/ardupilot/14-sensor-fusion-intro">CH14. 센서 융합 입문</a> — EKF(Extended Kalman Filter)가 IMU·GPS·기압계·나침반 데이터를 확률적으로 융합해 항법 상태를 추정하는 원리와 ArduPilot AP_NavEKF3 코드 구조를 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/ardupilot/12-gps.html" aria-label="CH12. GPS — 측위 원리와 드라이버 구조"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>CH12. GPS — 측위 원리와 드라이버 구조</span></div><!--]--></a><a class="route-link auto-link next" href="/study/ardupilot/14-sensor-fusion-intro.html" aria-label="CH14. 센서 퓨전 입문"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>CH14. 센서 퓨전 입문</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

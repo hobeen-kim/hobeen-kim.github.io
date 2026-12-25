@@ -33,7 +33,7 @@
     </script>
     <title>CH10. 설정과 관리 | 앤디 블로그</title><meta name="description" content="멀티 유저 uid 모델부터 config.xml·RRO·CarrierConfig·settings·device_config·sysconfig까지, 안드로이드가 설정값을 층층이 쌓아 실효값을 만드는 구조와 커스텀 기기에서 시스템 앱 권한을 부여하는 법을 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/10-configuration.html-9-4lOpXQ.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/10-configuration.html-BHmkt8qc.js">
     
   </head>
   <body>
@@ -86,6 +86,6 @@
 <span class="line">  for package com.example.device.telemetry (/product/priv-app/Telemetry) not</span>
 <span class="line">  in privapp-permissions allowlist</span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><p><code>ro.control_privapp_permissions</code>가 <code>enforce</code>면 이 로그와 함께 앱이 비활성화되거나 부팅 루프가 발생한다. <code>log</code>로 두면 경고만 남기고 통과시키므로, 개발 중에는 <code>log</code>로 두고 양산 전에 allowlist를 완성한 뒤 <code>enforce</code>로 조이는 흐름이 일반적이다.</p></details><p>이 sysconfig 계층은 <a href="/study/android-internals/16-selinux-avb">CH16 SELinux와 Verified Boot</a>의 SELinux 정책, <a href="/study/android-internals/17-package-management">CH17 패키지 관리</a>의 서명·설치 위치와 함께 &quot;커스텀 시스템 앱을 어떻게 신뢰된 컴포넌트로 올릴 것인가&quot;라는 하나의 큰 그림을 이룬다. 네이티브 데몬을 서비스로 올리는 실전 흐름은 <a href="/study/android-internals/23-native-daemon-case-study">CH23 네이티브 데몬 서비스 만들기</a>에서 종합한다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>uid는 <code>userId × 100000 + appId</code>로 조합되며, 같은 앱이라도 사용자가 다르면 uid가 달라 데이터가 격리된다. 단일 사용자 장비도 &quot;항상 user 0&quot; 형태로 이 골격을 그대로 쓴다.</li><li>설정은 config.xml(빌드타임) → RRO 오버레이 → CarrierConfig → settings(런타임) → device_config(원격) 순으로 층층이 오버라이드돼 실효값이 된다.</li><li>settings는 system/secure/global 세 네임스페이스로 나뉘고, <code>settings get/put</code> 명령으로 즉시 읽고 쓸 수 있다.</li><li>device_config는 원격 기능 플래그, aconfig(14+)는 빌드타임 기능 플래그 시스템이다.</li><li>sysconfig의 privapp-permissions는 커스텀 시스템 앱에 특권 권한을 부여하는 필수 관문이며, 누락 시 권한 거부나 부팅 실패로 이어진다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/android-internals/11-linux-lens">CH11. 리눅스 렌즈로 본 애플리케이션</a>에서는 안드로이드 앱을 프레임워크가 아니라 리눅스 프로세스로 내려다본다. <code>/proc</code> 훑기, VSS/RSS/PSS/USS 메모리 지표, lmkd의 OOM 처리, cgroup과 태스크 프로파일, ELF 네이티브 바이너리까지 파헤친다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><!----><a class="route-link auto-link next" href="/study/android-internals/11-linux-lens.html" aria-label="CH11. 리눅스 렌즈로 본 애플리케이션"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>CH11. 리눅스 렌즈로 본 애플리케이션</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

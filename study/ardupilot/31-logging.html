@@ -33,7 +33,7 @@
     </script>
     <title>CH31. 로깅 | 앤디 블로그</title><meta name="description" content="ArduPilot의 블랙박스 시스템을 분석한다. SD카드/FLASH/MAVLink 백엔드, LogStructure 자기기술 포맷, Write API, Arm 전후 지속 기록 메커니즘, 그리고 사후 분석 도구까지 소스로 따라간다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/31-logging.html-Cc7EjA7d.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/31-logging.html-B2ppho-s.js">
     
   </head>
   <body>
@@ -182,6 +182,6 @@
     C --&gt; F[ATT + BARO 중첩&lt;br&gt;자세·고도 변화 분석]
     C --&gt; G[쿼리 필터링&lt;br&gt;특정 구간 추출]
 </pre><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li><strong>세 가지 백엔드</strong>: <code>AP_Logger_File</code>(SD), <code>AP_Logger_Flash_JEDEC/W25NXX</code>(온보드 FLASH), <code>AP_Logger_MAVLink</code>(GCS 스트리밍). 비트마스크 파라미터 <code>LOG_BACKEND_TYPE</code>으로 복수 동시 활성화 가능 <code>(AP_Logger.cpp:244)</code>.</li><li><strong>LogStructure 자기기술</strong>: <code>msg_type</code>, <code>msg_len</code>, <code>name</code>, <code>format</code>, <code>labels</code>, <code>units</code>, <code>multipliers</code> 필드가 파싱 스키마를 내장 <code>(LogStructure.h:166)</code>. 소스코드 없이 파싱 가능.</li><li><strong>매직 바이트</strong>: 모든 패킷은 <code>0xA3 0x95</code>로 시작하고 그 뒤에 <code>msgid</code>가 따른다 <code>(LogStructure.h:125)</code>.</li><li><strong>Write_Error / LOGGER_WRITE_ERROR</strong>: 30장의 페일세이프 핸들러가 이 API로 ERR 메시지를 남긴다. <code>LogErrorSubsystem::FAILSAFE_RADIO/BATT/GCS/CPU</code> 등으로 subsystem을 구분 <code>(AP_Logger.h:112, AP_Logger.cpp:1525)</code>.</li><li><strong>WriteCriticalBlock</strong>: Arm/Disarm, 페일세이프 같은 중요 이벤트는 버퍼 드롭 없이 반드시 기록한다.</li><li><strong>HAL_LOGGER_ARM_PERSIST = 15초</strong>: Disarm 또는 Arm 실패 후에도 15초간 로그를 계속 기록해 착지 데이터를 보존한다 <code>(AP_Logger.cpp:56, AP_Logger.cpp:1542)</code>.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/ardupilot/32-sitl">CH32. SITL</a> — 실제 하드웨어 없이 ArduPilot을 실행하는 Software In The Loop 시뮬레이터를 다룬다. SITL 빌드, MAVProxy 연결, 가상 비행 환경 구성을 소스 수준에서 분석한다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/ardupilot/30-arming-failsafe.html" aria-label="CH30. Arming과 Failsafe"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>CH30. Arming과 Failsafe</span></div><!--]--></a><a class="route-link auto-link next" href="/study/ardupilot/32-sitl.html" aria-label="CH32. SITL 시뮬레이션"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>CH32. SITL 시뮬레이션</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

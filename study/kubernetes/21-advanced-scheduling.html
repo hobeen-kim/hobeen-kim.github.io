@@ -33,7 +33,7 @@
     </script>
     <title>고급 스케줄링 | 앤디 블로그</title><meta name="description" content="운영 규모에서 마주치는 고급 스케줄링 주제 — PriorityClass와 preemption으로 우선순위 경쟁을 다루고, topology spread constraints로 균등 분산을, descheduler로 재배치를, 멀티 스케줄러로 워크로드별 정책을, 그리고 eviction의 종류와 동작까지 깊게 파헤친다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/21-advanced-scheduling.html-DKL8G18r.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/21-advanced-scheduling.html-ClgLzViE.js">
     
   </head>
   <body>
@@ -143,6 +143,6 @@
   강제종료 --&gt; 재스케줄
   재스케줄 --&gt; 정상
 </pre><details class="hint-container details"><summary>preemption과 eviction은 무엇이 다른가</summary><p>preemption은 <strong>스케줄러</strong>가 높은 우선순위 Pod를 배치하려고 낮은 Pod를 내보내는 것이고, node-pressure eviction은 <strong>kubelet</strong>이 노드 자원을 지키려고 Pod를 내보내는 것이다. 둘 다 Pod를 쫓아내지만 주체와 트리거가 다르다. API-initiated eviction은 또 별개로, 관리자/컨트롤러가 Eviction API로 의도적으로 내보내는 경우다. 자세한 내용은 <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/" target="_blank" rel="noopener noreferrer">API-initiated Eviction 문서</a>와 <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/" target="_blank" rel="noopener noreferrer">Node-pressure Eviction 문서</a>에 정리돼 있다.</p></details><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>PriorityClass는 Pod 우선순위를 정하고, 자리가 없으면 preemption으로 낮은 우선순위 Pod를 evict해 자리를 만든다.</li><li>topology spread constraints는 maxSkew로 존·노드 간 균등 분산 정도를 선언적으로 제어하며, anti-affinity보다 가볍다.</li><li>descheduler는 시간이 지나며 어긋난 배치를 evict해 재배치를 유도하는 별도 컴포넌트로, PDB를 존중한다.</li><li>멀티 스케줄러는 schedulerName으로 워크로드별 다른 정책을 적용할 수 있으나, 정책만 바꿀 땐 스케줄링 프로파일이 더 쉽다.</li><li>eviction은 API-initiated(PDB 존중)와 node-pressure(PDB 무시, QoS 낮은 순) 두 종류로 동작이 다르다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>스케줄링은 결국 노드 자원을 어떻게 나눠 쓰느냐의 문제다. 다음 챕터 <a href="/study/kubernetes/22-resource-qos">리소스 관리와 QoS</a>에서는 requests/limits, CPU와 메모리의 동작 차이(throttle vs OOMKill), QoS 클래스, LimitRange와 ResourceQuota를 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/20-scheduler.html" aria-label="스케줄러와 배치"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>스케줄러와 배치</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/22-resource-qos.html" aria-label="리소스 관리와 QoS"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>리소스 관리와 QoS</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

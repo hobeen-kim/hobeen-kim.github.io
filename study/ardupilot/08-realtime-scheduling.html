@@ -33,7 +33,7 @@
     </script>
     <title>CH8. 협조적 스케줄링과 실시간성 | 앤디 블로그</title><meta name="description" content="ArduPilot이 RTOS 없이도 실시간성을 확보하는 협조적 스케줄링의 원리를 분석한다. run() 내부의 태스크 건너뛰기 로직, 오버런·슬립 감지, extra_loop_us 동적 조정을 코드로 따라간다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/08-realtime-scheduling.html-Ch0zu05H.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/08-realtime-scheduling.html-DSz9-pRm.js">
     
   </head>
   <body>
@@ -173,6 +173,6 @@
     section 남은 시간
         spare (905μs)              : done, 1595, 2500
 </pre><p>EKF가 정상 예상(~400μs)보다 많이 걸려 550μs를 소비했다고 가정하면, <code>read_inertia</code> 이후 SCHED_TASK에게 남은 <code>time_available</code>이 줄어든다. 시간이 부족한 SCHED_TASK는 건너뛰어지고, 다음 루프에서 <code>slip_count</code>가 증가한다.</p><p>FAST_TASK인 EKF(<code>read_AHRS</code>)는 오버런 통계는 기록되지만 건너뛰이지는 않는다. FAST_TASK는 항상 실행된다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>멀티콥터는 본질적으로 불안정하며, 150Hz급 진동을 제어하려면 나이퀴스트 정리에 따라 300Hz 이상 루프가 필요하다. 400Hz는 이 마진을 여유 있게 확보한다.</li><li>ArduPilot은 RTOS 없이 협조적 스케줄링을 사용한다. 각 태스크가 return할 때까지 CPU를 독점하며, 컨텍스트 스위칭 오버헤드와 공유 자원 락이 없다.</li><li><code>run()</code> 내부에서 SCHED_TASK는 두 조건(interval 미충족, 시간 부족)이 각각 독립적으로 건너뛰기를 결정한다.</li><li>FAST_TASK(priority ≤ 2)는 두 조건 모두 적용받지 않고 루프마다 무조건 실행된다.</li><li>PerfInfo::TaskInfo는 min/max/elapsed 실행 시간, slip_count, overrun_count를 태스크별로 추적한다. PERF 메시지로 GCS에 전송된다.</li><li>CPU 과부하 시 <code>extra_loop_us</code>가 100μs씩 최대 5ms까지 증가해 태스크 실행 예산을 늘린다. 부하가 완화되면 50μs씩 감소한다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/ardupilot/09-sensor-architecture">CH9. 센서 아키텍처</a> — IMU·GPS·기압계·나침반 드라이버의 구조를 분석하고, 각 센서가 스케줄러와 어떻게 연계되는지 살펴본다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/ardupilot/07-scheduler.html" aria-label="CH7. 메인 루프와 스케줄러"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>CH7. 메인 루프와 스케줄러</span></div><!--]--></a><a class="route-link auto-link next" href="/study/ardupilot/09-sensor-architecture.html" aria-label="CH9. 센서 드라이버 아키텍처"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>CH9. 센서 드라이버 아키텍처</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

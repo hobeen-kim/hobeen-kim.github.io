@@ -33,7 +33,7 @@
     </script>
     <title>실습 환경 | 앤디 블로그</title><meta name="description" content="본문의 요청과 응답을 직접 돌려 볼 수 있는 Keycloak 환경을 내려받아 띄우고, 가상의 서비스 새싹농장을 만드는 방법.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/appendix-lab.html-1s90ehXg.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/appendix-lab.html-HAMaPdf0.js">
     
   </head>
   <body>
@@ -56,6 +56,6 @@
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div></div></div><h2 id="_5-잘-안-될-때" tabindex="-1"><a class="header-anchor" href="#_5-잘-안-될-때"><span>5. 잘 안 될 때</span></a></h2><p>8180이나 8025, 서버의 상태를 보여 주는 9180 포트를 다른 프로그램이 쓰고 있으면 컨테이너가 뜨지 않는다. <code>compose.yaml</code>의 <code>ports</code>에서 그 숫자를 바꾸면 되고, 8180을 바꿨다면 두 스크립트에도 새 주소를 알려 준다. 8280으로 바꿨을 때의 예는 다음과 같다.</p><div class="language-bash line-numbers-mode" data-highlighter="prismjs" data-ext="sh" data-title="sh"><pre><code><span class="line"><span class="token assign-left variable">KC_BASE</span><span class="token operator">=</span>http://localhost:8280 python3 realm.py saessak</span>
 <span class="line">python3 login.py saessak farm-web minji <span class="token parameter variable">--base</span> http://localhost:8280</span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div></div></div><p>메모리가 모자라면 Keycloak이 뜨는 도중에 꺼지고, <code>docker compose ps -a</code>에 <code>Exited (137)</code>로 나온다. Docker에 준 메모리가 2GB라면 3GB 이상으로 늘리고 <code>docker compose up -d</code>로 다시 띄운다.</p><p><code>realm.py</code>가 <code>Connection refused</code>나 <code>Connection reset by peer</code> 같은 연결 오류로 끝나면 Keycloak이 아직 준비되지 않은 것이다. 로그에 <code>Listening on</code>이 나온 뒤에 다시 돌린다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/oauth/29-capstone.html" aria-label="종합: 농장 플랫폼의 로그인 설계하기"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>종합: 농장 플랫폼의 로그인 설계하기</span></div><!--]--></a><a class="route-link auto-link next" href="/study/oauth/appendix-glossary.html" aria-label="용어 사전"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>용어 사전</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

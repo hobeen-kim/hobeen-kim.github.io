@@ -33,7 +33,7 @@
     </script>
     <title>도커에서 카프카 접근하기 | 앤디 블로그</title><meta name="description" content="도커에서 카프카 연결하는 방법">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/2025-01-18-kafkadocker.html-IAaVG_a3.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/2025-01-18-kafkadocker.html-SY3-qos8.js">
     
   </head>
   <body>
@@ -43,6 +43,6 @@
 <span class="line">echo &quot;listener.security.protocol.map=LOCAL:PLAINTEXT,DOCKER:PLAINTEXT&quot; &gt;&gt; ~/kafka/kafka_2.13-3.9.0/config/server.properties</span>
 <span class="line">echo &quot;inter.broker.listener.name=LOCAL&quot; &gt;&gt; ~/kafka/kafka_2.13-3.9.0/config/server.properties</span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><h2 id="_2-1-설정-설명" tabindex="-1"><a class="header-anchor" href="#_2-1-설정-설명"><span>2.1 설정 설명</span></a></h2><ul><li>listeners <ul><li>Kafka 브로커가 <strong>실제로 바인딩하는</strong> 네트워크 인터페이스와 포트</li><li>localhost:9092 와 localhost:29092 에서만 연결을 수신한다. 생산자와 소비자는 해당 도메인으로 접근해야 한다. 즉 로컬에서만 접근할 수 있다. 0.0.0.0 으로 하면 퍼블릭하게 접근할 수 있다는 뜻이다.</li></ul></li><li>advertised.listeners <ul><li>Kafka가 클라이언트에게 <strong>알려주는</strong> 연결 주소로 클라이언트가 실제로 연결할 때 사용하는 주소다.</li><li>로컬 클라이언트와 도커 클라이언트는 <code>localhost:9092</code> 또는 <code>host.docker.internal:29092</code>로 접속해야 한다.</li></ul></li><li>listener.security.protocol.map <ul><li>리스너가 어떤 보안 프로토콜을 사용할지 정의하는 설정 <ul><li>PLAINTEXT: 암호화되지 않은 일반 TCP 연결</li><li>SSL: SSL/TLS 암호화 통신</li><li>SASL_PLAINTEXT: SASL 인증 (암호화 없음)</li><li>SASL_SSL: SASL 인증 + SSL 암호화</li></ul></li><li>LOCAL:PLAINTEXT 이면 LOCAL 을 사용하는 도메인은 PLAINTEXT 를 사용한다는 뜻이다.</li></ul></li><li>inter.broker.listener.name <ul><li>Kafka 브로커들 간의 내부 통신에 사용할 리스너를 지정하는 설정</li><li>LOCAL 이므로 localhost:9092 를 사용한다는 뜻이다</li></ul></li></ul><h1 id="_2-2-참고사항" tabindex="-1"><a class="header-anchor" href="#_2-2-참고사항"><span>2.2 참고사항</span></a></h1><ul><li>advertised.listeners 을 설정할 때 포트가 겹치면 안된다. 나는 9092 와 29092 로 나눴다.</li><li>kafka 가 실행안된다면 <code>~/kafka/kafka_2.13-3.9.0/logs/server.log</code> 에서 로그를 확인할 수 있다.</li></ul><h1 id="ref" tabindex="-1"><a class="header-anchor" href="#ref"><span>Ref.</span></a></h1><p><a href="https://stackoverflow.com/questions/62213671/how-to-solve-kafka-errors-kafkatimeouterror-kafkatimeouterror-failed-to-update" target="_blank" rel="noopener noreferrer">https://stackoverflow.com/questions/62213671/how-to-solve-kafka-errors-kafkatimeouterror-kafkatimeouterror-failed-to-update</a></p><nav class="vp-page-nav" aria-label="page navigation" data-v-06448ae6><!----><!----></nav></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><!----><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

@@ -33,7 +33,7 @@
     </script>
     <title>ArduPilot 프로젝트 개관 | 앤디 블로그</title><meta name="description" content="ArduPilot 역사·라이선스, 레포지토리 디렉토리 구조, 공통 라이브러리 공유 방식, waf 빌드 시스템, 진입점 AP_HAL_MAIN_CALLBACKS 분석.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/03-ardupilot-overview.html-2t6El7L1.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/03-ardupilot-overview.html-w7f9V8X9.js">
     
   </head>
   <body>
@@ -159,6 +159,6 @@
         RTOS-&gt;&gt;COPTER: copter.loop() — 반복 실행
     end
 </pre><p><code>AP_HAL_MAIN_CALLBACKS</code>를 통해 ArduCopter·ArduPlane·Rover·ArduSub 모두 동일한 패턴을 쓴다. 차량별로 다른 <code>Copter</code>, <code>Plane</code>, <code>Rover</code> 객체를 넘길 뿐이다. HAL이 이 차이를 완전히 흡수하는 덕분에 차량 코드는 하드웨어를 전혀 신경 쓰지 않는다. HAL의 역할은 04장에서 자세히 다룬다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>ArduPilot은 2010년부터 GPLv3 오픈소스로 개발됐다. C++ 약 1,642개 파일, 154개 라이브러리 규모다(<code>README.md</code>).</li><li>레포지토리 루트에 6종 차량 디렉토리 + <code>libraries/</code> + <code>Tools/</code> + <code>modules/</code>(서브모듈)가 있다.</li><li>모든 차량이 공유하는 라이브러리는 <code>COMMON_VEHICLE_DEPENDENT_LIBRARIES</code>(<code>ardupilotwaf.py:27</code>)에 정의된다. 차량별 추가는 각 <code>wscript</code>에서 붙인다.</li><li><code>AC_*</code>는 ArduCopter 전용 라이브러리, <code>AP_*</code>는 범차량 공통 라이브러리 네이밍 규칙이다.</li><li>빌드는 <code>./waf configure --board CubeOrange</code> → <code>./waf copter</code>로 이루어진다. <code>boards.py:1152</code>의 <code>chibios</code> 클래스가 <code>arm-none-eabi</code> 툴체인을 지정하고, 결과물은 <code>arducopter.apj</code>다.</li><li>진입점 <code>AP_HAL_MAIN_CALLBACKS(&amp;copter)</code>(<code>Copter.cpp:1005</code>)는 <code>AP_HAL_Main.h:35</code>의 매크로가 <code>hal.run()</code>을 호출하는 <code>main()</code> 함수로 전개된다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/ardupilot/04-hal">04. HAL이란</a> — <code>AP_HAL</code> 설계 원칙과 인터페이스 클래스 구조를 파고든다. <code>hal.run()</code>이 어떻게 ChibiOS·Linux·SITL에서 동일하게 동작하는지 살펴본다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/ardupilot/02-embedded-basics.html" aria-label="임베디드 시스템 기초"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>임베디드 시스템 기초</span></div><!--]--></a><a class="route-link auto-link next" href="/study/ardupilot/04-hal.html" aria-label="HAL이란"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>HAL이란</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

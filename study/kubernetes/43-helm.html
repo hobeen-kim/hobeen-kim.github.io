@@ -33,7 +33,7 @@
     </script>
     <title>Helm | 앤디 블로그</title><meta name="description" content="쿠버네티스 패키지 매니저 Helm — 차트 구조(Chart.yaml/templates/values), Go 템플릿 문법과 함수, install/upgrade/rollback 릴리스 관리, 의존성과 리포지토리까지 실제 명령과 차트 예제로 깊게 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/43-helm.html-jvYxUJQn.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/43-helm.html-CwWR58vp.js">
     
   </head>
   <body>
@@ -147,6 +147,6 @@
 <span class="line">helm push myapp-0.2.0.tgz oci://registry.example.com/charts</span>
 <span class="line">helm <span class="token function">install</span> myapp oci://registry.example.com/charts/myapp <span class="token parameter variable">--version</span> <span class="token number">0.2</span>.0</span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><p>의존성과 리포지토리 운용의 상세는 <a href="https://helm.sh/docs/helm/helm_dependency/" target="_blank" rel="noopener noreferrer">Chart Dependencies</a>와 <a href="https://helm.sh/docs/topics/chart_repository/" target="_blank" rel="noopener noreferrer">Helm Repository Guide</a>를 참고한다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>Helm은 쿠버네티스 매니페스트 묶음을 차트로 패키징하고 values로 렌더링해 릴리스 단위로 관리하는 패키지 매니저다.</li><li>차트는 Chart.yaml(메타데이터)·values.yaml(기본값)·templates(Go 템플릿)로 구성되며, version과 appVersion은 별개다.</li><li>템플릿은 Go template + Sprig 함수로 동작하고, <code>.Values</code>·<code>.Release</code>·<code>.Chart</code> 빌트인과 include·toYaml·nindent로 매니페스트를 동적으로 만든다.</li><li>install/upgrade/rollback으로 리비전 이력을 관리하며, <code>--atomic --wait</code>으로 실패 시 자동 롤백을 보장할 수 있다.</li><li>서브차트로 의존성을 가져오고, HTTP 또는 OCI 리포지토리로 차트를 공유·배포한다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>Helm은 템플릿으로 매니페스트를 생성하는 접근이다. 같은 문제를 템플릿 없이 패치(patch) 합성으로 푸는 도구가 Kustomize이고, 이렇게 만든 매니페스트를 Git을 단일 진실의 원천으로 삼아 자동 배포하는 방식이 GitOps다. 다음 챕터 <a href="/study/kubernetes/44-kustomize-gitops">Kustomize와 GitOps</a>에서 base/overlays 구조와 ArgoCD·Flux의 동기화를 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/42-troubleshooting.html" aria-label="트러블슈팅"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>트러블슈팅</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/44-kustomize-gitops.html" aria-label="Kustomize와 GitOps"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>Kustomize와 GitOps</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

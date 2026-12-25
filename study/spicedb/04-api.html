@@ -33,7 +33,7 @@
     </script>
     <title>CH4. API 전체 | 앤디 블로그</title><meta name="description" content="SpiceDB의 핵심 5개 API — Check/Expand/LookupResources/LookupSubjects/Watch를 각각의 쓰임과 내부 동작, 성능 특성으로 정리한다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/04-api.html-B7mrc3F7.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/04-api.html-BRjrMPr6.js">
     
   </head>
   <body>
@@ -123,6 +123,6 @@
     S--&gt;&gt;App: doc:1, doc:3, doc:7 ... 권한 있음
     App--&gt;&gt;U: 권한 있는 문서만 렌더
 </pre><p>여기서 LookupResources를 먼저 부르지 않은 이유는 단순하다. 제목 필터가 강하므로 DB가 50개로 먼저 좁혀주고, 그 위에 BulkCheck를 한 번 돌리는 게 훨씬 싸다. 만약 &quot;사용자가 볼 수 있는 전체 문서&quot; 같은 전체 목록 페이지라면 LookupResources가 맞다. 상황에 따라 두 접근을 섞는다.</p><h2 id="흔한-실수" tabindex="-1"><a class="header-anchor" href="#흔한-실수"><span>흔한 실수</span></a></h2><div class="hint-container warning"><p class="hint-container-title">피해야 할 패턴</p><ul><li>Expand를 매 요청마다 호출 — 지연과 대역폭이 금방 터진다. UI 렌더 한정으로만 쓴다.</li><li>LookupResources 결과를 캐시하지 않음 — 동일한 &quot;my stuff&quot; 화면을 짧은 시간 내 여러 번 계산하게 된다.</li><li>Watch 재연결 시 cursor를 초기화 — 누락이 발생한다. cursor는 반드시 durable storage에.</li><li>CheckPermission을 loop로 N번 — CheckBulkPermissions으로 묶자.</li><li>Check의 consistency를 항상 <code>fully_consistent</code> — hot path라면 대부분 <code>at_least_as_fresh</code>로 충분하다. <a href="/study/spicedb/03-relationship-zedtoken">CH3. ZedToken</a>의 옵션 표를 다시 보자.</li></ul></div><h2 id="핵심-정리" tabindex="-1"><a class="header-anchor" href="#핵심-정리"><span>핵심 정리</span></a></h2><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>Check는 hot path. boolean 하나를 빠르게. CheckBulkPermissions으로 묶을 수 있으면 묶는다.</li><li>Expand는 UI 렌더용. 멤버 트리를 통째로 받아 화면에서 그린다. hot path 금지.</li><li>LookupResources는 &quot;내가 볼 수 있는 것들&quot; 역방향 질의. 권한 범위가 크면 DB 후보를 먼저 좁히고 BulkCheck로 필터하는 패턴이 안전하다.</li><li>LookupSubjects는 &quot;이걸 볼 수 있는 사람들&quot;. 공유/관리 UI에서 주로 쓴다.</li><li>Watch는 변경 이벤트 스트림. 캐시 무효화·외부 동기화·감사 로그의 출발점이다. cursor를 durable storage에 저장하는 것이 실전의 핵심.</li><li>성능 특성이 각각 다르다. 한 API에 모든 요구를 태우지 말고, 질문 형태별로 나눠 쓰자.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>다섯 API를 무기 삼아, 다음 챕터부터는 본격적인 모델링으로 들어간다. Google Drive 같은 계층 공유, GitHub 같은 조직/리포지토리, 그리고 멀티테넌시를 SpiceDB schema로 어떻게 짜는지 실물 예제로 본다.</p><ul><li><a href="/study/spicedb/05-modeling-patterns">CH5. 모델링 패턴</a></li></ul></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/spicedb/03-relationship-zedtoken.html" aria-label="CH3. Relationship과 ZedToken"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>CH3. Relationship과 ZedToken</span></div><!--]--></a><!----></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

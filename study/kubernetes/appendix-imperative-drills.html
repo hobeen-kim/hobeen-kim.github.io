@@ -33,7 +33,7 @@
     </script>
     <title>imperative 명령 드릴 | 앤디 블로그</title><meta name="description" content="kubectl 명령형으로 리소스를 빠르게 생성·편집하는 속도 훈련">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/appendix-imperative-drills.html-DTN-uRWS.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/appendix-imperative-drills.html-CligRG0d.js">
     
   </head>
   <body>
@@ -91,6 +91,6 @@
 <span class="line">kubectl create rolebinding ci-bot-read <span class="token punctuation">\</span></span>
 <span class="line">  <span class="token parameter variable">--role</span><span class="token operator">=</span>pod-reader <span class="token parameter variable">--serviceaccount</span><span class="token operator">=</span>default:ci-bot</span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><p>ServiceAccount, Role, RoleBinding 세 개를 모두 명령형으로 만들 수 있다. <code>--serviceaccount</code>는 <code>&lt;네임스페이스&gt;:&lt;이름&gt;</code> 형식이고, Role/RoleBinding은 네임스페이스 범위이므로 최소 권한 원칙에 맞는다.</p></details><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>긴급·일회성 작업은 명령형, 버전 관리·재현이 필요한 작업은 선언형으로 가른다.</li><li><code>--dry-run=client -o yaml &gt; file.yaml</code>은 손으로 YAML을 쓰는 시간을 없애는 핵심 패턴이다. 플래그로 안 되는 필드만 편집한다.</li><li>Pod는 <code>run</code>, 그 밖의 워크로드·리소스는 <code>create</code>, 노출은 <code>expose</code>로 만든다.</li><li>수정·운영은 <code>set image</code>·<code>scale</code>·<code>rollout</code>·<code>label</code>로 라이브 리소스를 바로 건드리되, 평상시엔 선언형으로 되돌려 드리프트를 줄인다.</li><li>alias·completion·<code>explain</code>·<code>--field-selector</code>·<code>-o jsonpath</code>를 깔아두면 모든 명령이 짧아진다.</li></ul></div></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/47-practice.html" aria-label="종합 실습"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>종합 실습</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/appendix-kubectl-cheatsheet.html" aria-label="부록 A. kubectl 치트시트"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>부록 A. kubectl 치트시트</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

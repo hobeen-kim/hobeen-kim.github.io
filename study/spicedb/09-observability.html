@@ -33,7 +33,7 @@
     </script>
     <title>CH9. 관측성과 튜닝 | 앤디 블로그</title><meta name="description" content="SpiceDB가 노출하는 Prometheus 메트릭, OpenTelemetry 트레이싱, pprof 프로파일링으로 권한 시스템을 운영자 시선으로 들여다본다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/09-observability.html-CocqQM_5.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/09-observability.html-DCeSU7Vd.js">
     
   </head>
   <body>
@@ -72,6 +72,6 @@
     DS--&gt;&gt;S: user:alice found
     S--&gt;&gt;C: true (8 spans, 42ms)
 </pre><p>한 번의 Check가 dispatch cache MISS → datastore 조회 → arrow 따라 folder로 재귀 → 다시 MISS → datastore 조회 순으로 이어진다. trace view에서 각 화살표가 span으로 보인다. 이 그림에서 병목은 &quot;MISS 뒤 datastore 조회 2회&quot;다. cache warm-up을 늘리거나 해당 relation의 TTL을 늘리면 바로 개선된다.</p><h2 id="실전-운영-팁" tabindex="-1"><a class="header-anchor" href="#실전-운영-팁"><span>실전 운영 팁</span></a></h2><div class="hint-container warning"><p class="hint-container-title">메트릭 수집 자체가 부하가 되는 함정</p><p><code>/metrics</code> 엔드포인트는 고카디널리티 라벨이 붙으면 scrape 비용이 폭발한다. <code>grpc_method</code> 정도까지는 괜찮지만, 사용자 ID·리소스 ID 같은 라벨을 커스텀으로 달면 안 된다. 그건 trace에서 할 일이다.</p></div><details class="hint-container details"><summary>Authzed Cloud vs Self-hosted 관측성 차이</summary><p>Authzed 관리형(Cloud) 플랜을 쓰면 대시보드가 기본 제공된다. Self-hosted라면 Grafana·Tempo·Loki·Alertmanager를 직접 운영해야 한다. 조직 규모가 크지 않다면 관리형이 TCO에서 유리할 수 있다. 특히 감사 로그 보관 비용은 숨은 지뢰다.</p></details><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/spicedb/10-schema-migration">CH10. 스키마 마이그레이션</a>에서는 relation 이름 변경·permission 재정의·Caveat 추가 같은 파괴적 변경을 무중단으로 넘기는 3단계 패턴(Expand-Migrate-Contract)과 버저닝 전략을 다룬다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>관측성은 Metrics·Tracing·Logs 3축으로 구성되며, 권한 시스템은 셋 다 없으면 디버깅이 거의 불가능하다.</li><li>대시보드 상단 고정 패널은 Check p99, 캐시 hit rate, Datastore p99 세 줄이면 충분하다.</li><li>느린 Check의 원인은 메트릭이 아니라 trace에 있다. tail-based sampling으로 느린 요청은 100% 수집한다.</li><li>알림은 Check p99·캐시 hit rate·Datastore 풀·Watch lag 네 가지가 최소 셋이다.</li><li>튜닝 체크리스트 10항목은 대부분 1~3개에서 원인이 드러난다. Schema 복잡도와 consistency 오남용이 단골 범인이다.</li></ul></div></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/spicedb/08-caching-performance.html" aria-label="CH8. 캐싱과 성능"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>CH8. 캐싱과 성능</span></div><!--]--></a><a class="route-link auto-link next" href="/study/spicedb/10-schema-migration.html" aria-label="CH10. 스키마 마이그레이션"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>CH10. 스키마 마이그레이션</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

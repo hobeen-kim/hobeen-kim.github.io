@@ -33,7 +33,7 @@
     </script>
     <title>API와 오브젝트 모델 | 앤디 블로그</title><meta name="description" content="쿠버네티스 API가 group/version/resource로 어떻게 구조화되는지, 모든 오브젝트가 공유하는 spec·status·metadata의 의미, 오브젝트가 etcd에 저장되는 방식, 그리고 alpha/beta/stable API 버전과 deprecation 정책까지 오브젝트 모델의 전모를 정리한다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/08-api-objects.html-CoZS_wcq.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/08-api-objects.html-cUCchTfq.js">
     
   </head>
   <body>
@@ -128,6 +128,6 @@
 <span class="line">kubectl explain deployment.spec.replicas</span>
 <span class="line">kubectl explain pod --api-version<span class="token operator">=</span>v1  <span class="token comment"># 특정 버전 스키마 확인</span></span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><p><code>kubectl explain</code>은 클러스터에 실제 등록된 스키마를 보여주므로, 문서를 찾기 전에 가장 빠르게 필드 구조와 버전을 확인하는 방법이다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>쿠버네티스 API의 모든 리소스는 <strong>group·version·resource</strong> 좌표로 식별되며, 이것이 매니페스트의 <code>apiVersion</code>/<code>kind</code>와 REST 경로에 그대로 드러난다. core 리소스는 그룹명이 빈 <code>/api/v1/...</code>을 쓴다.</li><li>거의 모든 오브젝트는 사용자가 쓰는 <strong>spec(desired)</strong>과 시스템이 채우는 <strong>status(current)</strong>로 나뉘며, 컨트롤러가 둘을 비교해 수렴시킨다.</li><li>metadata의 <strong>labels는 선택(selection)용</strong>, <strong>annotations는 선택에 안 쓰이는 부가 정보용</strong>이다. namespace는 격리·권한·쿼터의 경계다.</li><li>오브젝트는 apiserver를 거쳐 <strong>etcd에 <code>/registry/...</code> 키로 저장</strong>되며, resourceVersion 기반 낙관적 동시성과 watch가 그 위에서 동작한다.</li><li>API는 <strong>alpha → beta → stable</strong>로 성숙하며, stable API는 명시적 <strong>deprecation 정책</strong>으로 보호된다. 업그레이드 전 deprecated API migration guide 확인은 필수다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>API와 오브젝트 모델을 알았으니, 이제 그것을 실제로 다루는 도구를 손에 쥘 차례다. <a href="/study/kubernetes/09-kubectl-declarative">9장 kubectl과 선언형 관리</a>에서 kubectl의 구조와 kubeconfig, 명령형과 선언형의 차이, <code>kubectl apply</code>의 3-way merge, 그리고 매니페스트 작성 패턴을 본다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/07-cluster-architecture.html" aria-label="클러스터 아키텍처"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>클러스터 아키텍처</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/09-kubectl-declarative.html" aria-label="kubectl과 선언형 관리"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>kubectl과 선언형 관리</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

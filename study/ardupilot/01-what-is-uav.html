@@ -33,7 +33,7 @@
     </script>
     <title>UAV란 무엇인가 | 앤디 블로그</title><meta name="description" content="드론의 정의와 종류, 멀티콥터의 비행 원리, 오토파일럿이 필요한 이유, ArduPilot이 지원하는 6종 차량 개관.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/01-what-is-uav.html-BwrFNgB0.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/01-what-is-uav.html-TglJrzCb.js">
     
   </head>
   <body>
@@ -123,6 +123,6 @@
     RC2 --&gt; CTL2
     CTL2 --&gt; GCS2
 </pre><p>각 블록이 이 스터디에서 다루는 섹션이다.</p><table><thead><tr><th>블록</th><th>스터디 섹션</th></tr></thead><tbody><tr><td>HAL / 하드웨어 추상화</td><td>섹션 2 (04~06장)</td></tr><tr><td>AP_Scheduler</td><td>섹션 3 (07~08장)</td></tr><tr><td>센서 드라이버</td><td>섹션 4 (09~13장)</td></tr><tr><td>AHRS / EKF3</td><td>섹션 5 (14~18장)</td></tr><tr><td>PID / 자세·위치 제어</td><td>섹션 6 (19~23장)</td></tr><tr><td>RC 입력 / 비행 모드</td><td>섹션 7 (24~26장)</td></tr><tr><td>MAVLink / 안전 / 로그</td><td>섹션 8 (27~31장)</td></tr><tr><td>SITL / 스크립팅 / 통합</td><td>섹션 9 (32~34장)</td></tr></tbody></table><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>UAV는 조종사 없이 비행하는 무인항공기다. ArduPilot은 6종(멀티콥터·고정익·로버·잠수정·비행선·안테나추적기)을 하나의 코드베이스로 지원한다(<code>README.md</code>).</li><li>오토파일럿은 센서 → 상태추정 → 제어 → 액추에이터의 폐루프를 초당 수백 번 반복한다.</li><li>멀티콥터는 본질적으로 불안정하다. 4개 모터 추력 차이로 자세를 제어하며, ArduCopter는 이 때문에 400 Hz 제어 루프를 사용한다(<code>AP_Scheduler.cpp:44</code>).</li><li>고정익은 기본 안정성이 있어 50 Hz로도 충분하다. 이 차이가 이후 스케줄러·실시간성 챕터의 출발점이다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/ardupilot/02-embedded-basics">02. 임베디드 시스템 기초</a> — ArduPilot이 동작하는 하드웨어(MCU), RTOS, 실시간성 개념을 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link route-link-active auto-link prev" href="/study/ardupilot/" aria-label="ArduPilot로 배우는 UAV 임베디드 시스템"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>ArduPilot로 배우는 UAV 임베디드 시스템</span></div><!--]--></a><a class="route-link auto-link next" href="/study/ardupilot/02-embedded-basics.html" aria-label="임베디드 시스템 기초"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>임베디드 시스템 기초</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

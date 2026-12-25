@@ -33,7 +33,7 @@
     </script>
     <title>컨테이너란 무엇인가 | 앤디 블로그</title><meta name="description" content="VM과 컨테이너의 차이, 리눅스 namespace·cgroup·UnionFS로 본 격리의 원리와 보안 한계까지 컨테이너의 본질을 파고든다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/01-container-basics.html-EU9tNK4i.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/01-container-basics.html-DuE3FWWu.js">
     
   </head>
   <body>
@@ -110,6 +110,6 @@
 <span class="line">  --read-only <span class="token punctuation">\</span></span>
 <span class="line">  nginx</span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><p>이 주제들은 쿠버네티스의 <a href="/study/kubernetes/35-pod-security">Pod 보안과 seccomp</a> 챕터에서 SecurityContext·Pod Security Standards와 함께 다시 깊이 다룬다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>컨테이너는 호스트 커널을 공유하는 <strong>격리된 프로세스</strong>일 뿐, 별도 OS가 아니다. 그래서 가볍지만 격리는 VM보다 약하다.</li><li><strong>namespace</strong>는 &quot;무엇을 볼 수 있는가&quot;를, <strong>cgroup</strong>은 &quot;얼마나 쓸 수 있는가&quot;를 격리·제한한다. 이 둘이 컨테이너의 양대 기둥이다.</li><li>이미지는 <strong>OverlayFS</strong> 위에 읽기 전용 레이어를 쌓고, 컨테이너는 그 위에 Copy-on-Write 쓰기 레이어를 얹어 디스크와 네트워크를 절약한다.</li><li>커널 공유라는 본질적 한계 때문에 non-root·capability drop·seccomp·샌드박스 런타임 같은 다층 방어가 필요하다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>컨테이너의 원리를 이해했으니, 이제 이 원리를 사용 가능한 도구로 묶은 <a href="/study/kubernetes/02-docker-basics">Docker 기초</a>로 넘어가 이미지·컨테이너·레지스트리와 핵심 명령어를 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link route-link-active auto-link prev" href="/study/kubernetes/" aria-label="쿠버네티스 &amp; 도커"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>쿠버네티스 &amp; 도커</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/02-docker-basics.html" aria-label="Docker 기초"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>Docker 기초</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

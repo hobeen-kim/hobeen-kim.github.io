@@ -33,7 +33,7 @@
     </script>
     <title>자바 Pass By Value | 앤디 블로그</title><meta name="description" content="자바의 Pass by Value 에 대한 이해와 예시">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/2025-09-23-referencevalue.html-Dz9Fn0uf.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/2025-09-23-referencevalue.html-DLtzZ5EC.js">
     
   </head>
   <body>
@@ -132,6 +132,6 @@
 <span class="line">}</span>
 <span class="line"></span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><p>위 코드에서 <code>originArr[0]</code> 의 출력은 3 이 나오게 된다.</p><p><code>change()</code> 함수의 <code>int*&amp; arr</code> (포인터 참조 전달)은 스택 메모리에 따로 저장 되지 않는다. <code>arr</code>는 별칭(alias)이기 때문에, 스택에 &quot;arr=0x002&quot; 같은 슬롯이 생기지 않고, 컴파일러가 originArr를 직접 가리키도록 번역한다.</p><p>따라서 <code>arr = new int[2]{3, 4}</code> 가 실행 될 때 다음과 같이 동작된다.</p><p><img src="/images/2025-09-23-referencevalue/image-20250923162538945.png" alt="image-20250923162538945"></p><h1 id="ref" tabindex="-1"><a class="header-anchor" href="#ref"><span>Ref.</span></a></h1><ul><li><a href="https://medium.com/@samurai.stateless.coder/i-asked-50-java-developers-this-question-their-answers-will-shock-you-5964e9e5a2e3" target="_blank" rel="noopener noreferrer">https://medium.com/@samurai.stateless.coder/i-asked-50-java-developers-this-question-their-answers-will-shock-you-5964e9e5a2e3</a></li><li><a href="https://mangkyu.tistory.com/106" target="_blank" rel="noopener noreferrer">https://mangkyu.tistory.com/106</a></li></ul><nav class="vp-page-nav" aria-label="page navigation" data-v-06448ae6><!----><!----></nav></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><!----><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

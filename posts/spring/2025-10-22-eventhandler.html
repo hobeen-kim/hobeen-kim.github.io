@@ -33,7 +33,7 @@
     </script>
     <title>SpringEvent 에서 트랜잭션 범위 설정 | 앤디 블로그</title><meta name="description" content="이벤트를 발행할 때 반드시 보장되어야할 행동과 그렇지 않은 행동을 구분해서 개발">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/2025-10-22-eventhandler.html-CMMPu_lv.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/2025-10-22-eventhandler.html-ChfUy_es.js">
     
   </head>
   <body>
@@ -102,6 +102,6 @@
 <span class="line">    <span class="token punctuation">)</span></span>
 <span class="line"><span class="token punctuation">}</span></span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><h1 id="결론" tabindex="-1"><a class="header-anchor" href="#결론"><span>결론</span></a></h1><p>최종적으로 아래와 같이 만들어진다.</p><p><img src="/images/2025-10-22-eventhandler/image-20251022192641599.png" alt="image-20251022192641599"></p><ul><li>Post 가 이벤트를 발행하고 Notification 이 수신하여 처리한다.</li><li><strong>Post 트랜잭션(작성)과 Notification 트랜잭션(알림 저장)은 <code>AFTER_COMMIT + REQUIRES_NEW</code>로 분리</strong>된다. <ul><li>Post 실패 → 이벤트 미발행(알림 시도 없음)</li><li>Notification 실패 → Post 커밋 유지, 알림만 롤백 및 재처리 전략으로 보완</li></ul></li><li>Post 가 실패하면 이벤트가 발행되지 않는다.</li></ul><h1 id="ref" tabindex="-1"><a class="header-anchor" href="#ref"><span>Ref.</span></a></h1><ul><li><a href="https://techblog.woowahan.com/7835/" target="_blank" rel="noopener noreferrer">회원시스템 이벤트기반 아키텍처 구축하기</a></li></ul><nav class="vp-page-nav" aria-label="page navigation" data-v-06448ae6><!----><!----></nav></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><!----><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

@@ -33,7 +33,7 @@
     </script>
     <title>Pod 보안과 seccomp | 앤디 블로그</title><meta name="description" content="Pod Security Standards(privileged/baseline/restricted)와 이를 강제하는 Pod Security Admission, SecurityContext의 runAsNonRoot·readOnlyRootFilesystem·capabilities, 그리고 seccomp·AppArmor 프로파일로 커널 공격면을 줄이는 방법까지 깊게 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/35-pod-security.html-CLh7xY0d.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/35-pod-security.html-Dr1Bi9CQ.js">
     
   </head>
   <body>
@@ -107,6 +107,6 @@
     SCX --&gt; SECCOMP[&quot;seccomp&lt;br&gt;syscall 제한&quot;]
     SCX --&gt; AA[&quot;AppArmor&lt;br&gt;파일·리소스 접근 제한&quot;]
 </pre><p>PSA가 입구에서 위험한 Pod를 막고, SecurityContext가 컨테이너 권한을 좁히며, seccomp·AppArmor가 커널 수준에서 한 번 더 가둔다. 어느 한 층이 뚫려도 다음 층이 피해를 제한한다. 새 애플리케이션은 처음부터 restricted를 목표로 SecurityContext를 채우고 <code>RuntimeDefault</code> seccomp를 켜는 것을 기본값으로 삼는 게 좋다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>Pod Security Standards는 privileged → baseline → restricted 누적 단계로 보안 수준을 정의한다.</li><li>Pod Security Admission은 네임스페이스 라벨로 PSS를 enforce/audit/warn 모드로 강제하며, warn→enforce 단계 적용이 안전하다.</li><li>SecurityContext의 runAsNonRoot·readOnlyRootFilesystem·capability drop·allowPrivilegeEscalation:false가 restricted의 핵심 설정이다.</li><li>seccomp는 syscall을, AppArmor는 파일·리소스 접근을 제한하며 RuntimeDefault가 손쉬운 출발점이다.</li><li>PSA·SecurityContext·seccomp·AppArmor가 층층이 겹쳐 심층 방어를 이룬다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>Pod 자체의 보안을 다졌다. 하지만 그 Pod가 실행하는 이미지가 변조됐다면 어떨까? 다음 챕터 <a href="/study/kubernetes/36-supplychain-runtime-security">공급망·런타임 보안</a>에서는 cosign 이미지 서명·검증과 스캔, etcd 저장 데이터 암호화, 그리고 Falco 기반 런타임 위협 탐지를 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/34-admission-control.html" aria-label="Admission Control"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>Admission Control</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/36-supplychain-runtime-security.html" aria-label="공급망·런타임 보안"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>공급망·런타임 보안</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

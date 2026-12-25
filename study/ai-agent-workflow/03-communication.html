@@ -33,7 +33,7 @@
     </script>
     <title>CH3. 에이전트 간 소통 — 레지스트리 훅 방식 | 앤디 블로그</title><meta name="description" content="오케스트레이터가 어떻게 올바른 에이전트를 찾고 통신하는가. 레지스트리 설계와 두 가지 핵심 문제를 해결한다">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/03-communication.html-CxkzeiUX.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/03-communication.html-C2O15Q4z.js">
     
   </head>
   <body>
@@ -117,6 +117,6 @@
     O-&gt;&gt;V: 결과물 전달 (동일 방식으로 Verifier ID 조회)
     V--&gt;&gt;O: 완료 선언 또는 피드백
 </pre><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>레지스트리가 없으면 Orchestrator는 에이전트 위치를 알 수 없고, 중복 생성과 메시지 유실이 반복된다.</li><li>PreToolUse 훅이 TeamCreate를 가로채 레지스트리를 조회하고, 중복이면 차단하고 기존 ID를 반환한다.</li><li>stale 에이전트는 <code>last_ping</code> 임계값 초과로 감지하며, 감지 즉시 삭제하고 재생성을 허용한다.</li><li>PostToolUse 훅이 에이전트 활동마다 <code>last_ping</code>을 갱신하여 정상 에이전트가 stale 판정되는 것을 방지한다.</li><li>Orchestrator는 에이전트 상태를 기억하지 않는다. 항상 레지스트리를 조회해 ID를 얻는다.</li></ul><p>다음 챕터: <a href="/study/ai-agent-workflow/04-registry-hook">CH4. TypeScript 레지스트리 훅 구현</a></p></div></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/ai-agent-workflow/02-agent-design.html" aria-label="CH2. 어떤 에이전트를 만들 것인가"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>CH2. 어떤 에이전트를 만들 것인가</span></div><!--]--></a><a class="route-link auto-link next" href="/study/ai-agent-workflow/04-registry-hook.html" aria-label="CH4. TypeScript 레지스트리 훅 구현"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>CH4. TypeScript 레지스트리 훅 구현</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

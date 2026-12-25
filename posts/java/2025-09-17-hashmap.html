@@ -33,7 +33,7 @@
     </script>
     <title>해시맵 내부 동작 파헤쳐보기 | 앤디 블로그</title><meta name="description" content="해시맵을 내부적으로 확인해보자">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/2025-09-17-hashmap.html-C_KTSR48.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/2025-09-17-hashmap.html-CCWsU5L-.js">
     
   </head>
   <body>
@@ -232,6 +232,6 @@
 <span class="line">  prev = ai.get();          // 기대값 읽기</span>
 <span class="line">} while (!ai.compareAndSet(prev, prev + 1)); // 실패 시 재시도</span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><p><code>ConcurrentHashMap</code>도 빈 버킷엔 CAS, 이미 차 있으면 버킷 헤드만 동기화하는 하이브리드 전략을 사용한다.</p><h4 id="메모리-가시성-자바-메모리-모델" tabindex="-1"><a class="header-anchor" href="#메모리-가시성-자바-메모리-모델"><span>메모리 가시성(자바 메모리 모델)</span></a></h4><ul><li><code>Atomic*</code>의 <code>compareAndSet</code>은 원자성 + 가시성을 보장한다. 성공한 CAS는 사실상 volatile 읽기/쓰기의 효과가 있어, 다른 스레드에서 즉시 관찰된다. JDK 9+의 <code>VarHandle</code>도 <code>compareAndSet</code>, <code>weakCompareAndSet*</code> 등으로 비슷하게 보장한다.</li></ul><h4 id="장단점" tabindex="-1"><a class="header-anchor" href="#장단점"><span>장단점</span></a></h4><p><strong>장점</strong></p><ul><li>락 오버헤드/컨텍스트 스위치 없음 → <strong>낮은 지연, 높은 처리량</strong></li><li>데드락, 우선순위 역전 같은 <strong>락 특유의 문제 회피</strong></li></ul><p><strong>단점</strong></p><ul><li><strong>경쟁이 심하면</strong> 실패→재시도 루프가 길어져 <strong>CPU 낭비</strong>(스핀) 가능</li><li><strong>공정성 없음</strong>: 운 나쁜 스레드가 계속 지는 <strong>스타베이션</strong> 가능</li><li><strong>ABA 문제</strong>: 값이 A→B→A로 돌아오면 “안 바뀌었다”고 착각할 수 있음 → 해결: <strong>버전 태그</strong>를 함께 비교(예: <code>AtomicStampedReference</code>, <code>AtomicMarkableReference</code>)</li></ul><nav class="vp-page-nav" aria-label="page navigation" data-v-06448ae6><!----><!----></nav></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><!----><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

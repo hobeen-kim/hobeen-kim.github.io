@@ -33,7 +33,7 @@
     </script>
     <title>EKS 의 DNS resolve 문제 | 앤디 블로그</title><meta name="description" content="EKS 에서 DNS resolve 문제와 해결">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/2025-01-24-eksdnsresolve.html-CEOiA1ru.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/2025-01-24-eksdnsresolve.html-BMJ2kWqL.js">
     
   </head>
   <body>
@@ -60,6 +60,6 @@
 <span class="line">      - name: ndots</span>
 <span class="line">        value: &quot;5&quot;</span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><h3 id="_1-1-1-dnspolicy-clusterfirst" tabindex="-1"><a class="header-anchor" href="#_1-1-1-dnspolicy-clusterfirst"><span>1.1.1 DnsPolicy: ClusterFirst</span></a></h3><p>기본은 ClusterFisrt 다. CoreDNS 파드에 먼저 질의를 한 후 nameserver 에 질의를 한다. CoreDNS 에서는 쿠버네티스의 서비스명으로 dns 를 해석할 수 있다.</p><h2 id="_1-2-coredns-위치" tabindex="-1"><a class="header-anchor" href="#_1-2-coredns-위치"><span>1.2 CoreDNS 위치</span></a></h2><blockquote><p>EKS CoreDNS 관련 자료 : https://docs.aws.amazon.com/ko_kr/eks/latest/userguide/managing-coredns.html</p></blockquote><p>CoreDNS 는 Deployment 로 2개의 파드가 배포된다.</p><p><img src="/images/2025-01-24-eksdnsresolve/image-20250908001547213.png" alt="image-20250908001547213"></p><p>위에서 Node3 이 Node1 또는 2에 접근이 안된다면 coreDNS 에 접근할 수 없다.</p><h2 id="_1-3-coredns-포트" tabindex="-1"><a class="header-anchor" href="#_1-3-coredns-포트"><span>1.3 CoreDNS 포트</span></a></h2><p>하지만 나는 보안그룹에서 노드 간 모든 포트에서 통신이 가능하도록 열어놨다. (노드에서 오는 TCP 0 - 65535 개방)</p><p>그런데 찾아보니 DNS 쿼리는 UDP 53번 포트로 통신했다(!). 따라서 <strong>문제는 Node3 이 Prod NodeGroup 의 UDP 53번 포트에 접근할 수 없어서 였다.</strong></p><h1 id="_2-해결" tabindex="-1"><a class="header-anchor" href="#_2-해결"><span>2. 해결</span></a></h1><p>해결 방법은 2가지인데,</p><ol><li>Test Group 에도 coreDNS 배포</li><li>보안그룹에서 Test Group -&gt; Prod Group UDP 53번 포트 개방</li></ol><p>나는 kube-system 의 파드 설정을 건드리기보다 UDP 53번 포트를 개방해 간단하게 해결했다.</p><nav class="vp-page-nav" aria-label="page navigation" data-v-06448ae6><!----><!----></nav></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><!----><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

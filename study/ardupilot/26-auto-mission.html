@@ -33,7 +33,7 @@
     </script>
     <title>CH26. 자동 비행과 미션 | 앤디 블로그</title><meta name="description" content="ArduCopter의 자동 비행 시스템을 분석한다. AP_Mission의 명령 저장 구조, ModeAuto의 서브모드 디스패치와 명령 디스패치, 이륙 시퀀스, Guided 모드의 외부 실시간 명령 주입, RTL 상태 머신을 소스로 따라간다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/26-auto-mission.html-DWcWWV8W.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/26-auto-mission.html-DrS2Kf01.js">
     
   </head>
   <body>
@@ -235,6 +235,6 @@
     FINAL_DESCENT --&gt; LAND : RTL_ALT_FINAL 이하
     LAND --&gt; [*] : 착륙 완료&lt;br&gt;모터 정지
 </pre><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>AP_Mission은 MAVLink 명령 목록을 15바이트 단위(<code>AP_MISSION_EEPROM_COMMAND_SIZE</code>)로 EEPROM/SD에 저장한다. Mission_Command는 index/id/p1/content(유니온) 구조다.</li><li>mission_state는 STOPPED/RUNNING/COMPLETE 세 상태다. <code>start()</code>, <code>update()</code>, <code>stop()</code>으로 제어한다.</li><li>ModeAuto의 <code>init()</code>은 착지 + 아밍 상태에서 첫 명령이 <code>NAV_TAKEOFF</code>가 아니면 진입을 거부한다. <code>run()</code>은 <code>mission.update()</code> → <code>start_command()</code> 콜백 → SubMode 전환 → 서브모드 컨트롤러 실행 구조로 동작한다.</li><li>이륙은 <code>_AutoTakeoff</code>가 담당한다. 낮은 고도에서는 수평 위치 제어를 끄고 수직 상승만 한다. 목표 고도 도달 시 <code>complete = true</code>가 되어 다음 명령으로 넘어간다.</li><li>ModeGuided는 TakeOff/WP/Pos/VelAccel/PosVelAccel/Accel/Angle 7개 SubMode를 가진다. 드론 SDK 자율비행이 이 모드를 사용한다. <code>Guided_Limit</code>으로 타임아웃/고도/수평 이동 안전 제한을 건다.</li><li>RTL은 STARTING → INITIAL_CLIMB → RETURN_HOME → LOITER_AT_HOME → FINAL_DESCENT → LAND 6단계 상태 머신으로 동작한다. INITIAL_CLIMB가 먼저인 이유는 장애물 회피 고도 확보다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/ardupilot/27-mavlink">CH27. MAVLink 프로토콜</a>에서는 GCS와 FC 사이의 MAVLink 메시지 포맷, 패킷 구조, 미션 업로드/다운로드 핸드셰이크, HEARTBEAT와 상태 메시지 스트리밍을 분석한다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/ardupilot/25-flight-modes.html" aria-label="CH25. 비행 모드 구조"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>CH25. 비행 모드 구조</span></div><!--]--></a><a class="route-link auto-link next" href="/study/ardupilot/27-mavlink.html" aria-label="CH27. MAVLink — 드론의 공용어"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>CH27. MAVLink — 드론의 공용어</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

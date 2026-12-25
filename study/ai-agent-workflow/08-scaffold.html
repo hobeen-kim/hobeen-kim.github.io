@@ -33,7 +33,7 @@
     </script>
     <title>CH8. Scaffold — 바로 복사해서 쓰는 템플릿 | 앤디 블로그</title><meta name="description" content="이 챕터의 파일들을 복사하면 에이전트 워크플로우가 즉시 작동한다">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/08-scaffold.html-B2gWDHlS.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/08-scaffold.html-yrs2A8mr.js">
     
   </head>
   <body>
@@ -452,6 +452,6 @@
 <span class="line"><span class="token comment"># 등록된 에이전트 목록 확인</span></span>
 <span class="line"><span class="token function">cat</span> ~/.claude/registry/orchestrator.json</span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><p>Claude Code에서 동일한 이름의 에이전트를 두 번 생성하려 할 때 훅이 차단 메시지를 반환하면 정상 동작이다.</p><h2 id="_6-자주-발생하는-문제" tabindex="-1"><a class="header-anchor" href="#_6-자주-발생하는-문제"><span>6. 자주 발생하는 문제</span></a></h2><table><thead><tr><th>문제</th><th>원인</th><th>해결</th></tr></thead><tbody><tr><td>훅이 실행 안 됨</td><td>settings.json 경로 오류</td><td>절대경로로 수정</td></tr><tr><td>stale 판정 너무 빠름</td><td>STALE_THRESHOLD_MS 값</td><td>값 늘리기 (기본 5분)</td></tr><tr><td>registry 파일 없음</td><td>디렉토리 미생성</td><td>registry.ts의 mkdirSync 확인</td></tr><tr><td>ts-node 명령 없음</td><td>npm install 미실행</td><td><code>npm install</code> 실행</td></tr></tbody></table><h2 id="마무리" tabindex="-1"><a class="header-anchor" href="#마무리"><span>마무리</span></a></h2><p>팀이 커지면 agents/ 에 파일만 추가하면 된다. Specialist 역할이 필요하면 agents/design.md 또는 agents/qa.md를 추가하고 registry에 등록한다. 원칙이 흔들리면 CONSTITUTION.md로 돌아온다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><p>원칙 → 역할 → 소통 → 구현 → 문서화 → 헌법 → 실행</p><p>이 순서가 최고의 에이전트 워크플로우를 만든다.</p></div></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/ai-agent-workflow/07-constitution.html" aria-label="CH7. 에이전트 헌법"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>CH7. 에이전트 헌법</span></div><!--]--></a><!----></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

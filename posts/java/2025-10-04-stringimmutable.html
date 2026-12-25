@@ -33,7 +33,7 @@
     </script>
     <title>String 은 불변인가요? | 앤디 블로그</title><meta name="description" content="String 의 불변 특성에 대해 알아보자">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/2025-10-04-stringimmutable.html-DtaOA9fJ.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/2025-10-04-stringimmutable.html-CpgCINa4.js">
     
   </head>
   <body>
@@ -62,6 +62,6 @@
 <span class="line"></span>
 <span class="line"><span class="token function">concatAll</span><span class="token punctuation">(</span><span class="token string">&quot;String&quot;</span><span class="token punctuation">,</span> <span class="token string">&quot;is&quot;</span><span class="token punctuation">,</span> <span class="token string">&quot;immutable&quot;</span><span class="token punctuation">,</span> <span class="token string">&quot;class&quot;</span><span class="token punctuation">)</span><span class="token punctuation">;</span></span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><p><code>concatAll()</code> 메서드 안에서는 stringBuilder 객체만 하나 생성될 뿐이다. 따라서 변경이 필요한 값은 String 을 사용하는 것보다 StringBuilder 가 메모리 사용 측면에서 효율적이다.</p><blockquote><p><code>a + b + c + d;</code> 와 같은 코드는 컴파일될 때 자동으로 StringBuilder 로 치환된다.</p></blockquote><h2 id="_2-2-stringbuffer" tabindex="-1"><a class="header-anchor" href="#_2-2-stringbuffer"><span>2.2 StringBuffer</span></a></h2><p>StringBuffer 는 StringBuilder 와 같은 메서드 (append 등)를 제공하는 가변 문자열 클래스다.반면 동기화 블럭(syncronized)를 통해 멀티스레드 환경에서도 데이터 무결성을 보장한다.</p><p>따라서 여러 스레드가 동시에 접근하더라도 데이터를 안전하게 다룰 수 있지만 동기화로 인해 성능이 약간 떨어질 수 있다.</p><h1 id="ref" tabindex="-1"><a class="header-anchor" href="#ref"><span>Ref.</span></a></h1><ul><li><a href="https://medium.com/javarevisited/my-interviewer-asked-so-is-string-immutable-in-java-5e22579bc69f" target="_blank" rel="noopener noreferrer">my-interviewer-asked-so-is-string-immutable-in-java</a></li><li><a href="https://medium.com/@sunil17bbmp/top-15-java-string-interview-questions-and-answers-for-experienced-professionals-e1f7ab430ae1" target="_blank" rel="noopener noreferrer">top-15-java-string-interview-questions-and-answers-for-experienced-professionals</a></li></ul></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><!----><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

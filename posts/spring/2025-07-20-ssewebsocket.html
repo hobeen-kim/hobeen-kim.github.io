@@ -33,7 +33,7 @@
     </script>
     <title>WebSocket 과 SSE | 앤디 블로그</title><meta name="description" content="실시간 통신, WebSocket이 항상 정답일까? SSE와 비교하며 최적의 기술 찾기">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/2025-07-20-ssewebsocket.html-CKeOg42r.js"><link rel="modulepreload" href="/assets/image-20250802153517306-B8z-jszq.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/2025-07-20-ssewebsocket.html-D96zzPMC.js"><link rel="modulepreload" href="/assets/image-20250802153517306-B8z-jszq.js">
     
   </head>
   <body>
@@ -88,6 +88,6 @@
 <span class="line">    <span class="token punctuation">}</span></span>
 <span class="line"><span class="token punctuation">}</span></span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><p><strong>주요 특징</strong></p><ul><li><code>Flux&lt;ServerSentEvent&lt;...&gt;&gt;</code>를 리턴함으로써 스트리밍 형태의 응답을 구성</li><li><code>TEXT_EVENT_STREAM_VALUE</code>는 SSE 전용 Media Type</li><li>구독한 클라이언트는 서버로부터 지속적으로 이벤트를 수신</li></ul><p>SSE 예시 코드에서 볼 수 있듯, 클라이언트의 색상 변경 요청은 일반적인 <code>POST</code> 요청으로 처리하고, 서버는 이 요청을 받은 뒤 연결된 모든 SSE 클라이언트에게 <code>gridUpdate</code> 이벤트를 전송한다. 이는 우리 프로젝트의 요구사항과 정확히 일치하는 흐름이다.</p><h2 id="_4-최종-선택과-결론" tabindex="-1"><a class="header-anchor" href="#_4-최종-선택과-결론"><span>4. 최종 선택과 결론</span></a></h2><p>결론적으로, 프로젝트에서는 SSE를 채택했다. 이 선택의 핵심 이유는 &#39;<strong>필요한 만큼의 기술</strong>&#39;을 사용하는 것이 가장 효율적이라는 판단 때문이었다. WebSocket의 강력한 양방향성은 매력적이지만, 우리에게는 서버에서 클라이언트로의 단방향 푸시만으로 충분했다. SSE는 더 가볍고, 구현이 간단하며, 자동 재연결과 같은 편의 기능까지 제공한다.</p><nav class="vp-page-nav" aria-label="page navigation" data-v-06448ae6><!----><!----></nav></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><!----><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

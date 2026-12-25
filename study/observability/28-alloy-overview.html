@@ -33,7 +33,7 @@
     </script>
     <title>Alloy 개요와 컴포넌트 모델 | 앤디 블로그</title><meta name="description" content="Grafana Agent의 후속인 Alloy가 OpenTelemetry Collector 배포판 위에 독자적인 Alloy 구문(구 River)을 얹은 구조임을 설명하고, 컴포넌트 그래프(DAG)·export/reference 연결 방식·배포 모드까지 수집 계층의 핵심 개념을 정리한다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/28-alloy-overview.html-D69AOz7h.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/28-alloy-overview.html-BFMdsKCA.js">
     
   </head>
   <body>
@@ -63,6 +63,6 @@
 <span class="line">  }</span>
 <span class="line">}</span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><p>clustering을 켜면 각 인스턴스가 전체 타깃 목록 중 자신이 담당할 몫만 실제로 스크레이프하므로, 레플리카 수를 늘려 스크레이프 부하를 수평 확장할 수 있다. DaemonSet에는 보통 clustering이 필요 없다 — 이미 &quot;이 노드는 이 인스턴스가 담당한다&quot;는 배치 자체가 분배 역할을 하기 때문이다. clustering은 주로 중앙 게이트웨이형 StatefulSet 배포에서 타깃을 여러 레플리카에 나눌 때 쓴다. 타깃 분배의 구체적인 동작은 <a href="/study/observability/29-alloy-pipelines">다음 챕터 6절</a>에서 파이프라인 예제와 함께 다룬다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>Alloy는 Grafana Agent의 후속이며, OpenTelemetry Collector 배포판 위에 Alloy 구문(구 River)과 Prometheus/Loki/Pyroscope 네이티브 컴포넌트를 얹은 통합 에이전트다.</li><li>설정은 컴포넌트 간 export/reference로 이어지는 DAG로 표현되며, 데이터 흐름이 설정 파일에서 바로 드러난다.</li><li>Alloy 구문은 HCL 계열로, <code>component_type.label.export_name</code> 참조와 내장 함수를 지원한다.</li><li><code>discovery.*</code>/<code>prometheus.*</code>/<code>loki.*</code>/<code>otelcol.*</code>/<code>pyroscope.*</code> 접두사로 컴포넌트 소속 생태계를 구분한다.</li><li><code>otelcol.*</code> 컴포넌트는 신규 구현이 아니라 OpenTelemetry Collector 코드베이스를 그대로 감싼 것이다.</li><li>DaemonSet은 노드 로컬 신호에, StatefulSet + clustering은 중앙 집중형 타깃 분배에 적합하다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>컴포넌트 모델의 원리를 익혔다면, 다음은 실제로 신호별 파이프라인을 조립할 차례다. <a href="/study/observability/29-alloy-pipelines">Alloy 파이프라인 구성</a>에서는 메트릭·로그·트레이스·프로파일 각각의 구체적인 컴포넌트 체인과, tail sampling·clustering을 실전 설정으로 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/observability/27-flamegraph-trace-integration.html" aria-label="플레임그래프와 트레이스 연계"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>플레임그래프와 트레이스 연계</span></div><!--]--></a><a class="route-link auto-link next" href="/study/observability/29-alloy-pipelines.html" aria-label="Alloy 파이프라인 구성"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>Alloy 파이프라인 구성</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

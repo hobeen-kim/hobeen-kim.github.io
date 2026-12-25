@@ -33,7 +33,7 @@
     </script>
     <title>CH7. 메인 루프와 스케줄러 | 앤디 블로그</title><meta name="description" content="ArduPilot의 400Hz 메인 루프가 어떻게 동작하는지, AP_Scheduler가 수십 개의 태스크를 어떤 순서와 우선순위로 실행하는지 코드 레벨에서 분석한다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/07-scheduler.html-DGurQ4g4.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/07-scheduler.html-jTIYdb-Y.js">
     
   </head>
   <body>
@@ -127,6 +127,6 @@
     E --&gt; I[&quot;extra_loop_us 동적 조정&quot;]
     I --&gt; A
 </pre><p><code>run()</code>의 핵심 로직은 우선순위 순으로 두 테이블(vehicle_tasks + common_tasks)을 병합해 순회한다. 우선순위가 같으면 vehicle_tasks가 우선한다 <code>(AP_Scheduler.cpp:207-209)</code>.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>ArduPilot 메인 루프는 <code>AP_HAL_MAIN_CALLBACKS</code> → <code>AP_Vehicle::loop()</code> → <code>AP_Scheduler::loop()</code>로 진입한다.</li><li><code>AP_Scheduler::loop()</code>는 IMU 샘플을 기다렸다가(<code>wait_for_sample</code>) tick을 올리고 <code>run()</code>을 호출한다.</li><li>Task 구조체는 function / name / rate_hz / max_time_micros / priority 5개 필드를 가진다.</li><li>FAST_TASK는 priority=0, rate_hz=0, max_time_micros=0으로, 루프마다 시간 예산 체크 없이 무조건 실행된다.</li><li>Copter의 FAST_TASK 순서는 IMU → Rate PID → 모터 출력 → EKF → 위치추정 → 비행모드 순이며, 각 단계가 다음 단계의 입력을 생산한다.</li><li>Copter/Sub는 400Hz, Plane/Rover는 50Hz가 기본이며, <code>SCHED_LOOP_RATE</code> 파라미터로 조정 가능하다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/ardupilot/08-realtime-scheduling">CH8. 협조적 스케줄링과 실시간성</a> — <code>run()</code> 내부의 태스크 건너뛰기 로직, 오버런·슬립 감지, <code>extra_loop_us</code> 동적 조정을 코드 레벨에서 분석한다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/ardupilot/06-comm-bus.html" aria-label="통신 버스"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>통신 버스</span></div><!--]--></a><a class="route-link auto-link next" href="/study/ardupilot/08-realtime-scheduling.html" aria-label="CH8. 협조적 스케줄링과 실시간성"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>CH8. 협조적 스케줄링과 실시간성</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

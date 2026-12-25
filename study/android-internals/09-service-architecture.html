@@ -33,7 +33,7 @@
     </script>
     <title>CH9. 서비스 아키텍처 | 앤디 블로그</title><meta name="description" content="안드로이드에서 '서비스'의 세 가지 의미, 왜 소켓이 아닌 Binder인가, 세 개의 Binder 도메인(framework/vnd/hw), ServiceManager 부트스트랩, VINTF, 그리고 system_server의 3단계 기동과 서비스 그룹을 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/09-service-architecture.html-DdQMHzDU.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/09-service-architecture.html-DAoB_QBM.js">
     
   </head>
   <body>
@@ -69,6 +69,6 @@
 <span class="line"><span class="token comment"># SurfaceFlinger에 트랜잭션 코드 1013을 호출해 프레임 카운트 조회 (예시)</span></span>
 <span class="line">adb shell <span class="token function">service</span> call SurfaceFlinger <span class="token number">1013</span></span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><p>커스텀 네이티브 데몬을 Binder 서비스로 올린 뒤에는, <code>service list</code>(또는 vendor 도메인 조회)로 등록 여부를 확인하고 <code>dumpsys</code>로 상태를 노출하도록 만드는 것이 표준적인 운영 관측 방법이다. 이 전 과정을 <a href="/study/android-internals/23-native-daemon-case-study">CH23</a>에서 CAN 데몬으로 직접 구현한다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>&quot;서비스&quot;는 init service(네이티브 데몬), system service(system_server 안 Binder 서비스), app Service(앱 컴포넌트) 셋으로 갈리며, 프레임워크 호출은 Manager → 프록시 → Binder → 실제 서비스 4단 패턴을 따른다.</li><li>Binder를 택한 이유는 객체(핸들) 전달, 커널이 보증하는 호출자 uid/pid, 참조 카운팅·death notification, 동기 RPC+스레드 풀이며, 이는 소켓으로는 각각 직접 구현해야 하는 것들이다.</li><li>Binder 도메인은 <code>/dev/binder</code>(framework)·<code>/dev/vndbinder</code>(vendor끼리)·<code>/dev/hwbinder</code>(HAL)로 분리되고, 네이티브 vendor 데몬은 기본적으로 vndbinder를, HAL로 노출하면 VINTF에 등록된 AIDL HAL 경로를 쓴다.</li><li>ServiceManager는 이름→핸들 레지스트리이며, 자신을 고정 핸들 0(context manager)으로 등록해 부트스트랩 문제를 푼다.</li><li>system_server는 Zygote가 첫 fork한 프로세스로, startBootstrap/Core/OtherServices 3단계로 AMS·PMS·WMS 등을 올려 ServiceManager에 등록하고, Watchdog이 블로킹을 감지하면 스스로 재시작한다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/android-internals/10-configuration">CH10. 설정과 관리</a>에서는 시스템 설정 데이터베이스(Settings provider), 디바이스 정책, 그리고 런타임 구성 관리를 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/android-internals/08-init-zygote.html" aria-label="CH8. init과 Zygote"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>CH8. init과 Zygote</span></div><!--]--></a><!----></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

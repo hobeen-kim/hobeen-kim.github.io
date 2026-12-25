@@ -33,7 +33,7 @@
     </script>
     <title>DNS와 서비스 디스커버리 | 앤디 블로그</title><meta name="description" content="클러스터 내부에서 Service를 이름으로 찾는 메커니즘 — CoreDNS의 역할, Service/Pod의 DNS 레코드 규칙(svc.namespace.svc.cluster.local), dnsPolicy와 search 도메인, 그리고 서비스 디스커버리 패턴을 깊게 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/28-dns-discovery.html-DzKADoGI.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/28-dns-discovery.html-CPqCypEu.js">
     
   </head>
   <body>
@@ -93,6 +93,6 @@
         d1[&quot;언제든 이름 조회&quot;] --&gt; d2[&quot;항상 최신 ClusterIP&quot;]
     end
 </pre><p>일반 Service는 DNS가 ClusterIP를 주고 그 뒤를 kube-proxy가 로드밸런싱한다. 반면 headless Service는 DNS가 개별 Pod IP들을 직접 주므로, 클라이언트가 직접 멤버를 고르거나 모든 멤버에 연결하는 패턴(예: 분산 캐시, DB 클러스터)에 적합하다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>CoreDNS는 클러스터 기본 DNS로, API 서버를 감시해 Service·Pod 레코드를 동적으로 제공한다.</li><li>Service의 표준 DNS 이름은 svc.namespace.svc.cluster.local이며, 다른 네임스페이스는 이름에 명시해야 한다.</li><li>headless Service + StatefulSet은 db-0.svc.ns.svc.cluster.local 같은 안정적인 Pod별 이름을 제공한다.</li><li>search 도메인과 ndots 덕분에 짧은 이름이 FQDN으로 해석되며, dnsPolicy로 DNS 동작을 제어한다.</li><li>서비스 디스커버리는 생성 순서 한계가 있는 환경변수보다 항상 최신을 반영하는 DNS 방식이 표준이다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>지금까지 Pod끼리 어떻게 찾고 통신하는지를 다뤘다. 그런데 모든 Pod가 서로 자유롭게 통신할 수 있다는 기본 상태는 보안상 위험하다. 다음 챕터 <a href="/study/kubernetes/29-network-policy">NetworkPolicy</a>에서는 트래픽을 명시적으로 허용·차단하는 방화벽 규칙을 깊게 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/27-ingress-gateway.html" aria-label="Ingress와 Gateway API"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>Ingress와 Gateway API</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/29-network-policy.html" aria-label="NetworkPolicy"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>NetworkPolicy</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

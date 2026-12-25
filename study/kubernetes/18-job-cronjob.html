@@ -33,7 +33,7 @@
     </script>
     <title>Job과 CronJob | 앤디 블로그</title><meta name="description" content="한 번 실행하고 끝나는 배치 작업 Job과 주기적으로 스케줄링하는 CronJob — completion/parallelism, backoffLimit 재시도, cron 표현식, concurrencyPolicy, 배치 작업 패턴까지 깊게 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/18-job-cronjob.html-BIQd7OZe.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/18-job-cronjob.html-Bz9nkuMh.js">
     
   </head>
   <body>
@@ -150,6 +150,6 @@
 <span class="line">  <span class="token key atrule">parallelism</span><span class="token punctuation">:</span> <span class="token number">3</span></span>
 <span class="line">  <span class="token key atrule">completionMode</span><span class="token punctuation">:</span> Indexed</span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><p>이런 패턴들은 <a href="https://kubernetes.io/docs/concepts/workloads/controllers/job/#job-patterns" target="_blank" rel="noopener noreferrer">Job 패턴 문서</a>에서 더 다룬다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>Job은 Pod가 성공적으로 완료되는 것을 목표로 하며, restartPolicy는 Never 또는 OnFailure만 허용한다.</li><li>completions는 성공해야 할 Pod 수, parallelism은 동시 실행 수이며 이 조합으로 단일·고정완료·워크큐 패턴을 만든다.</li><li>backoffLimit으로 재시도 상한을, activeDeadlineSeconds로 전체 실행 시간을, podFailurePolicy로 세밀한 실패 규칙을 정한다.</li><li>CronJob은 cron 표현식으로 Job을 반복 생성하며, timeZone을 명시하는 것이 안전하다.</li><li>concurrencyPolicy(Allow/Forbid/Replace)와 startingDeadlineSeconds로 겹치는 실행과 놓친 스케줄을 제어한다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>배치 작업도 설정값과 비밀 정보가 필요하다. 다음 챕터 <a href="/study/kubernetes/19-configmap-secret">ConfigMap과 Secret</a>에서는 설정을 코드에서 분리하고, 환경변수·볼륨으로 주입하는 방법을 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/17-daemonset-statefulset.html" aria-label="DaemonSet과 StatefulSet"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>DaemonSet과 StatefulSet</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/19-configmap-secret.html" aria-label="ConfigMap과 Secret"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>ConfigMap과 Secret</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

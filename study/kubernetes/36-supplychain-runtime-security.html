@@ -33,7 +33,7 @@
     </script>
     <title>공급망·런타임 보안 | 앤디 블로그</title><meta name="description" content="cosign/sigstore 기반 이미지 서명·검증과 취약점 스캔, etcd 저장 데이터 암호화(EncryptionConfiguration·KMS), Falco를 활용한 런타임 위협 탐지, 그리고 최소 권한·격리를 종합한 심층 방어 전략까지 깊게 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/36-supplychain-runtime-security.html-yEhbBAlR.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/36-supplychain-runtime-security.html-ypIRRPbO.js">
     
   </head>
   <body>
@@ -116,6 +116,6 @@
     E --&gt; F[&quot;런타임&lt;br&gt;Falco 탐지&quot;]
     F --&gt;|이상 발견| G[&quot;대응 · 차단&quot;]
 </pre><p>핵심 원칙은 일관되게 둘이다. <strong>최소 권한</strong> — 사용자·ServiceAccount·컨테이너·이미지 모두에게 꼭 필요한 권한만 준다. <strong>격리</strong> — 네임스페이스, 네트워크 정책, seccomp/AppArmor로 폭발 반경(blast radius)을 좁혀 한 곳의 침해가 전체로 번지지 않게 한다. 어떤 단일 도구도 클러스터를 완전히 지키지 못하며, 이 층들이 함께 작동할 때 비로소 견고한 보안이 된다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>공급망 보안은 무결성(cosign/sigstore 서명 검증)과 취약점(Trivy 등 스캔) 두 축을 모두 확인한다.</li><li>서명·스캔 검증은 admission 정책으로 강제해 신뢰할 수 없는 이미지의 실행을 차단한다.</li><li>etcd의 Secret은 EncryptionConfiguration으로 암호화하고, 운영에선 KMS 봉투 암호화를 권장한다.</li><li>Falco는 syscall을 관찰해 런타임 이상 행위를 탐지하는 detection 도구로, prevention을 보완한다.</li><li>모든 보안 통제는 최소 권한과 격리를 원칙으로 한 심층 방어로 엮여 작동한다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>보안 영역을 마쳤다. 이제 쿠버네티스를 확장하는 방법으로 넘어간다. 다음 챕터 <a href="/study/kubernetes/37-crd">Custom Resource Definition(CRD)</a>에서는 쿠버네티스 API를 사용자 정의 리소스로 확장하고, 자신만의 선언적 API를 만드는 방법을 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/35-pod-security.html" aria-label="Pod 보안과 seccomp"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>Pod 보안과 seccomp</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/37-crd.html" aria-label="CRD와 커스텀 리소스"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>CRD와 커스텀 리소스</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

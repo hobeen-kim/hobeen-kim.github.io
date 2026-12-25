@@ -33,7 +33,7 @@
     </script>
     <title>Admission Control | 앤디 블로그</title><meta name="description" content="인가 다음 단계인 admission controller의 개념과 mutating→validating 처리 순서, 내장 컨트롤러, dynamic admission webhook, OPA/Gatekeeper·Kyverno 정책 엔진, 그리고 CEL 기반 ValidatingAdmissionPolicy까지 깊게 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/34-admission-control.html-BHcP5tTg.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/34-admission-control.html-CmhLQhQV.js">
     
   </head>
   <body>
@@ -133,6 +133,6 @@
     S1 --&gt;|복잡한 로직·생성 필요| ENG[&quot;정책 엔진&lt;br&gt;(Kyverno / Gatekeeper)&quot;]
     S1 --&gt;|외부 데이터·임의 코드 필요| WH[&quot;직접 만든 webhook&quot;]
 </pre><p>간단한 검증은 ValidatingAdmissionPolicy로 충분하고, mutate·generate나 외부 데이터 조회가 필요하면 정책 엔진이나 커스텀 웹훅으로 올라가는 식이다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>admission controller는 인가 후 etcd 저장 직전에 요청을 변형·검증하는 관문이다.</li><li>항상 mutating이 먼저, validating이 나중이다 — 변형 완료된 최종 객체를 검증해야 일관적이다.</li><li>내장 컨트롤러(LimitRanger·ResourceQuota·PodSecurity 등)는 빠르지만 임의 정책은 못 넣는다.</li><li>dynamic admission webhook으로 정책을 확장하며, failurePolicy 설계가 가용성·보안의 핵심이다.</li><li>복잡한 정책은 Gatekeeper/Kyverno로, 단순 검증은 apiserver 내장 CEL 기반 ValidatingAdmissionPolicy로 처리한다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>admission으로 정책을 강제하는 법을 배웠다. 가장 흔히 강제하는 정책이 바로 Pod의 보안 설정이다. 다음 챕터 <a href="/study/kubernetes/35-pod-security">Pod 보안과 seccomp</a>에서는 Pod Security Standards, Pod Security Admission, SecurityContext, 그리고 seccomp/AppArmor 프로파일을 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/33-authn-authz-rbac.html" aria-label="인증과 인가 (RBAC)"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>인증과 인가 (RBAC)</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/35-pod-security.html" aria-label="Pod 보안과 seccomp"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>Pod 보안과 seccomp</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

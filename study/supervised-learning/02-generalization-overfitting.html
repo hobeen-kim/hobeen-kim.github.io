@@ -33,7 +33,7 @@
     </script>
     <title>일반화와 과적합 | 앤디 블로그</title><meta name="description" content="암기와 일반화를 가르는 선을 짚고, train/valid/test 3분할이 왜 필요한지 설명한다. 학습 곡선으로 과적합·과소적합을 진단하고, 편향-분산 트레이드오프를 직관 중심으로 이해한 뒤 모델 복잡도를 제어하는 수단들을 개관한다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/02-generalization-overfitting.html-BLLGb4qr.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/02-generalization-overfitting.html-DEP-XTj2.js">
     
   </head>
   <body>
@@ -59,6 +59,6 @@
 <span class="line"><span class="token comment"># depth=None 은 train≈1.0 이지만 valid와 벌어지고,</span></span>
 <span class="line"><span class="token comment"># depth를 줄이면 격차가 좁아지다가 너무 줄이면 둘 다 떨어진다(과소적합).</span></span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><p><code>depth=None</code>에서 훈련 점수는 거의 1.0에 붙지만 검증 점수와 벌어진다. 깊이를 줄이면 격차가 좁혀지고, 지나치게 줄이면 이번엔 둘 다 낮아진다. 이 과정이 바로 U자 곡선 위를 오른쪽에서 왼쪽으로 걸어가는 것과 같다.</p><p>이 수단들은 모두 <strong>복잡도라는 하나의 손잡이를 어느 방향으로 돌리는가</strong>로 이해할 수 있다. 무엇을 쓰든 최종 판단은 검증 성능이 내린다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>목표는 훈련 데이터 암기가 아니라 새 데이터로의 일반화이며, 머신러닝 기법은 암기를 억제하는 장치다.</li><li>train은 학습, valid는 튜닝·모델 선택, test는 배포 직전 1회 측정에만 쓴다. test를 반복해서 보면 일반화 추정치 자격을 잃는다.</li><li>훈련↔검증 점수의 격차로 진단한다. 격차가 크면 과적합, 둘 다 낮으면 과소적합이다.</li><li>복잡도를 키우면 편향↓·분산↑, 줄이면 편향↑·분산↓ — 검증 오차는 U자를 그리고 골짜기가 최적점이다.</li><li>학습 오차만 보고 고르면 과적합으로 끌려가므로 반드시 검증셋으로 판단한다.</li><li>복잡도 제어 수단(규제·구조 제약·조기 종료·데이터·앙상블)은 모두 복잡도 손잡이를 조절하는 방식이다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>일반화가 잘됐는지 판단하려면 &quot;잘됐다&quot;를 재는 자가 필요하다. <a href="/study/supervised-learning/03-evaluation-metrics">모델 평가 지표</a>에서는 회귀와 분류 각각의 지표, 정확도의 함정, 불균형 데이터에서 갈리는 ROC-AUC와 PR-AUC, 그리고 &quot;지표는 비즈니스 비용에서 역산한다&quot;는 선택 기준을 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/supervised-learning/01-what-is-supervised-learning.html" aria-label="지도 학습이란"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>지도 학습이란</span></div><!--]--></a><a class="route-link auto-link next" href="/study/supervised-learning/03-evaluation-metrics.html" aria-label="모델 평가 지표"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>모델 평가 지표</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

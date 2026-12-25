@@ -33,7 +33,7 @@
     </script>
     <title>CH6. Check/Expand 평가 알고리즘 | 앤디 블로그</title><meta name="description" content="Zanzibar가 권한 질의(Check)를 어떻게 평가하는지 재귀 pointer chasing과 분산 dispatch의 동작 원리를 정리한다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/06-check-expand.html-sLJNsarv.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/06-check-expand.html-BIt9xlyg.js">
     
   </head>
   <body>
@@ -108,6 +108,6 @@
     B--&gt;&gt;A: true
     A--&gt;&gt;C: true
 </pre><p>위 sequenceDiagram이 말하는 것은 단순하다. Check 한 번이 <strong>내부적으로 여러 RPC 홉</strong>을 만들지만, 각 홉은 캐시와 local read로 매우 빠르게 끝난다. 클라이언트에서 보면 여전히 수 ms 내 boolean 하나가 돌아오는 API다.</p><h2 id="핵심-정리" tabindex="-1"><a class="header-anchor" href="#핵심-정리"><span>핵심 정리</span></a></h2><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>Check는 <code>(object, relation, user)</code>에 대해 boolean을 반환하는 Zanzibar의 가장 핵심적인 API이다.</li><li>relation에 userset rewrite가 있으면 Check는 단순 DB 조회가 아닌 userset tree의 재귀 평가가 된다.</li><li><code>_this</code>는 leaf 조회, <code>computed_userset</code>은 같은 object에서 다른 relation으로, <code>tuple_to_userset</code>은 object를 바꾸며 pointer chasing한다.</li><li>재귀는 consistent hashing 기반 dispatch로 여러 aclserver에 분산된다. 같은 <code>(object, relation)</code>은 같은 노드로 가서 캐시가 재사용된다.</li><li>Expand는 Check와 달리 userset 트리를 반환하며, UI에서 멤버 목록을 그릴 때 쓴다.</li><li>p50 3ms / p95 10ms는 분산 dispatch + 캐시 + Spanner local read + Leopard + hedging이 결합된 결과다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>권한 변경을 어떻게 스트리밍으로 외부에 알리고, 깊은 그룹 체인을 어떻게 precompute해 빠르게 답하는지는 다음 챕터에서 다룬다.</p><ul><li><a href="/study/zanzibar/07-watch-leopard">CH7. Watch와 Leopard 인덱스</a></li></ul></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/zanzibar/05-consistency-zookie.html" aria-label="CH5. Consistency와 Zookie"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>CH5. Consistency와 Zookie</span></div><!--]--></a><a class="route-link auto-link next" href="/study/zanzibar/07-watch-leopard.html" aria-label="CH7. Watch와 Leopard 인덱스"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>CH7. Watch와 Leopard 인덱스</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

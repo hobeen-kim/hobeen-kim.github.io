@@ -33,7 +33,7 @@
     </script>
     <title>꿈에도 배울 줄 몰랐던 C 언어 | 앤디 블로그</title><meta name="description" content="안녕하세요! 소프트웨어 엔지니어 앤디입니다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/2026-01-05-c.html-DlXaQipb.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/2026-01-05-c.html-DvA5Tbbd.js">
     
   </head>
   <body>
@@ -46,6 +46,6 @@
 <span class="line">    <span class="token keyword">return</span> <span class="token number">0</span><span class="token punctuation">;</span></span>
 <span class="line"><span class="token punctuation">}</span></span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><blockquote><p>성공적으로 컴파일 했다면 실행 결과</p><p>a[3] : 4</p><p>*(a+3) : 4</p><p>음... 이미 앞에서 다룬 내용을 모두 이해했더라면 위 정도쯤은 쉽게 이해할 수 있을 것입니다. 사실 컴퓨터는 C 에서 [] 라는 연산자가 쓰이면 자동적으로 위 처럼 형태로 바꾸어서 처리하게 됩니다. 즉, 우리가 arr[3] 이라 사용한 것은 사실 *(arr + 3) 으로 바뀌어서 처리가 된다는 뜻이지요. 그리고 arr 은 + 연산자와 사용되기 때문에 앞서 말했듯이 첫 번째 원소를 가리키는 포인터 로 변환 되어서 arr + 3 이 포인터 덧셈을 수행하게 됩니다. 그리고 이는 배열의 4 번째 원소를 가리키게 되겠지요.</p></blockquote><h2 id="_2-c-vs-java-이-책을-읽으며-특히-대비되는-지점" tabindex="-1"><a class="header-anchor" href="#_2-c-vs-java-이-책을-읽으며-특히-대비되는-지점"><span>2. C vs Java: 이 책을 읽으며 특히 대비되는 지점</span></a></h2><p>책이 직접 Java는 이렇고 C는 저렇다를 길게 비교하진 않지만, 읽다 보면 차이가 자연스럽게 보이기는 한다.</p><ul><li><strong>실행 모델</strong>: C는 보통 <em>기계어로 컴파일돼 바로 실행</em>되는 쪽에 가깝고, Java는 <em>JVM 위에서 바이트코드가 실행</em>되는 모델이라 한 겹 더 추상화가 더 있다. 책이 컴파일러를 강조하는 흐름 자체가 C의 관점을 보여준다.</li><li><strong>메모리 감각</strong>: C는 개발자가 메모리/주소 개념을 더 직접 다루는 언어고(포인터 등), Java는 GC와 런타임이 많은 부분을 대신 관리해주는 편이라 <strong>안전성과 생산성 vs 제어력</strong>의 결이 갈린다.</li><li><strong>언어 철학</strong>: Java는 객체지향과 표준 런타임 생태계를 강하게 전제하는 반면, C는 작지만 날것이라 컴퓨터 구조/OS/성능 감각이 키워진다. 책도 C 이후에 C++/Java 같은 OOP 언어로 확장하는 선택지를 언급하기도 한다.</li></ul><h1 id="_3-마무리하며" tabindex="-1"><a class="header-anchor" href="#_3-마무리하며"><span>3. 마무리하며</span></a></h1><p>결국 이 책이 말하는 핵심은 C가 멋있어서가 아니라, C를 거치면 추상화 아래를 볼 수 있게 된다는 점이었다. Java로 개발할 때는 런타임과 프레임워크가 많은 걸 대신해주니 편하지만, 문제가 생겼을 때 왜를 끝까지 따라가려면 결국 컴파일, 메모리, 실행 모델 같은 바닥 지식이 필요해진다. C는 그 바닥을 가장 직접적으로 보여주는 언어였고, 그 과정이 당장은 느리고 불편해도 앞으로 어떤 언어를 쓰든 설계와 디버깅의 기준을 한 단계 내려준다.</p><p>이제는 C를 옛날 언어로 보기보다, 내가 쓰는 언어들을 더 깊게 이해하게 해주는 언어로 보게 됐다. C++을 제대로 다루기 위해서 시작했지만, 생각보다 더 큰 수확은 컴퓨터랑 대화하는 방식을 배웠다는 점이다. 그래서 당장 C로 무언가를 만들 계획이 없어도, 한 번쯤은 이 책처럼 차근차근 밑바닥을 밟아보는 걸 추천하고 싶다.</p><nav class="vp-page-nav" aria-label="page navigation" data-v-06448ae6><!----><!----></nav></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><!----><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

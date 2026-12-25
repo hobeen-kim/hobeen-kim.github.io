@@ -33,7 +33,7 @@
     </script>
     <title>[구현] 싱글톤 객체 구현 | 앤디 블로그</title><meta name="description" content="싱글톤 패턴을 적용한 싱글톤 객체">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/2025-10-05-singleton.html-B15BBpi7.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/2025-10-05-singleton.html-C_mLmUMY.js">
     
   </head>
   <body>
@@ -63,6 +63,6 @@
 <span class="line">    <span class="token punctuation">}</span></span>
 <span class="line"><span class="token punctuation">}</span></span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><ol><li>프로그램이 시작해서 <code>Singleton</code> 클래스를 처음 참조할 때, JVM은 <code>Singleton</code> 클래스를 <strong>로드 및 초기화</strong>함. 하지만 이 시점에는 <strong><code>SingleInstanceHolder</code> 클래스는 로드되지 않음</strong></li><li>누군가 <code>Singleton.getInstance()</code>를 호출하는 순간, JVM은 내부 static 클래스인 <code>SingleInstanceHolder</code>를 <strong>처음으로 참조</strong>하게 됨.</li><li>그때 <strong><code>SingleInstanceHolder</code> 클래스가 로드 및 초기화되고</strong> 그 안의 static 필드 <code>INSTANCE = new Singleton()</code>이 실행됨</li></ol><p>즉, <code>INSTANCE</code> 객체는 <strong>getInstance()가 처음 호출될 때 단 한 번 생성</strong>된다.</p><h2 id="_3-3-이-패턴의-장점" tabindex="-1"><a class="header-anchor" href="#_3-3-이-패턴의-장점"><span>3.3 이 패턴의 장점</span></a></h2><ul><li><strong>Lazy Initialization</strong> : <code>Singleton</code> 인스턴스는 필요할 때까지 생성되지 않음 (처음부터 메모리를 차지하지 않음)</li><li><strong>Thread Safe</strong> : JVM의 클래스 로더 초기화 과정은 thread-safe하므로 별도의 synchronized 처리가 필요 없음</li><li><strong>성능 우수</strong> : 불필요한 동기화 비용 없이 지연 초기화를 구현 가능</li></ul><h1 id="ref" tabindex="-1"><a class="header-anchor" href="#ref"><span>Ref.</span></a></h1><ul><li><a href="https://inpa.tistory.com/entry/GOF-%F0%9F%92%A0-%EC%8B%B1%EA%B8%80%ED%86%A4Singleton-%ED%8C%A8%ED%84%B4-%EA%BC%BC%EA%BC%BC%ED%95%98%EA%B2%8C-%EC%95%8C%EC%95%84%EB%B3%B4%EC%9E%90" target="_blank" rel="noopener noreferrer">싱글톤(Singleton) 패턴 - 꼼꼼하게 알아보자</a></li></ul><nav class="vp-page-nav" aria-label="page navigation" data-v-06448ae6><!----><!----></nav></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><!----><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

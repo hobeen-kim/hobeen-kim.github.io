@@ -33,7 +33,7 @@
     </script>
     <title>CH23. 모터 믹싱 — roll/pitch/yaw/throttle을 각 모터 PWM으로 | 앤디 블로그</title><meta name="description" content="AP_MotorsMatrix의 믹싱 수식과 Quad-X 프레임 배치를 소스로 분석한다. add_motor_raw의 roll/pitch/yaw factor 계산, output_armed_stabilizing의 포화 방지 rpy_scale, Thrust_Linearization의 expo 보정과 배터리 전압 보상까지 모터 출력 파이프라인 전체를 따라간다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/23-motor-mixing.html-CAe6xQKo.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/23-motor-mixing.html-V1xg1h23.js">
     
   </head>
   <body>
@@ -243,6 +243,6 @@
     TL --&gt; TL_BLOCK
     TL_BLOCK --&gt;|&quot;PWM 신호&quot;| PWM[&quot;각 모터 ESC\n→ 프로펠러&quot;]
 </pre><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>Quad-X의 yaw는 CW/CCW 프로펠러 반작용 토크 차이로 만든다. 대각선 쌍이 동방향인 이유가 여기 있다.</li><li><code>add_motor</code>의 roll factor = <code>cos(θ+90°) = -sin(θ)</code>, pitch factor = <code>cos(θ)</code>. 이 공식이 모터 위치 각도에서 직접 기여도를 계산한다(<code>(libraries/AP_Motors/AP_MotorsMatrix.cpp:541~542)</code>).</li><li><code>output_armed_stabilizing</code>의 믹싱 공식: <code>out[i] = throttle + rpy_scale × (roll×rf[i] + pitch×pf[i] + yaw×yf[i])</code>. <code>rpy_scale</code>은 출력이 0~1을 벗어나지 않도록 전체 rpy 성분을 비례 축소한다(<code>(libraries/AP_Motors/AP_MotorsMatrix.cpp:360~395)</code>).</li><li><code>Thrust_Linearization.thrust_to_actuator()</code>는 expo=0.65(기본)로 추력∝RPM² 비선형을 보정해 스로틀 명령이 실제 추력에 선형 대응되게 한다(<code>(libraries/AP_Motors/AP_Motors_Thrust_Linearization.cpp:104~133)</code>).</li><li>배터리 전압 보상은 <code>compensation_gain = 1/lift_max</code>로 전압 저하분을 역수로 반영한다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/ardupilot/24-rc-telemetry">CH24. RC 입력과 텔레메트리</a></p><p>조종기 RC 신호가 ArduPilot에 어떻게 들어오고, MAVLink 텔레메트리로 GCS와 통신하는 구조를 분석한다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/ardupilot/22-position-nav.html" aria-label="CH22. 위치·경로 제어 — AC_PosControl과 AC_WPNav"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>CH22. 위치·경로 제어 — AC_PosControl과 AC_WPNav</span></div><!--]--></a><a class="route-link auto-link next" href="/study/ardupilot/24-rc-telemetry.html" aria-label="CH24. RC 입력과 텔레메트리 링크"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>CH24. RC 입력과 텔레메트리 링크</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

@@ -33,7 +33,7 @@
     </script>
     <title>CH10. IMU 기초 | 앤디 블로그</title><meta name="description" content="드론의 자세 측정 핵심인 IMU(자이로스코프+가속도계)의 원리와 ArduPilot 구현을 분석한다. get_gyro/get_accel API, 칩별 DevTypes, FIFO 배치 샘플링, 가속도계 캘리브레이션 파라미터를 코드로 따라간다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/10-imu.html-DmKiNGbt.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/10-imu.html-DgEOQ92G.js">
     
   </head>
   <body>
@@ -117,6 +117,6 @@
     D --&gt; E[&quot;EEPROM에 영구 저장&quot;]
     E --&gt; F[&quot;부팅 시 자동 로드&lt;br&gt;원시값에 적용&quot;]
 </pre><p><code>AP_GROUPINFO</code> 매크로로 등록된 파라미터는 단순한 변수가 아니다. 이 매크로가 파라미터를 비휘발성 저장소(EEPROM/플래시)에 매핑하므로, 한 번 캘리브레이션하면 전원을 꺼도 값이 유지된다. 다음 부팅 때 자동으로 로드되어 모든 가속도 읽기에 적용된다. 사용자가 매번 다시 캘리브레이션할 필요가 없는 이유다.</p><div class="hint-container warning"><p class="hint-container-title">진동과 온도는 별개 문제</p><p>6면 캘리브레이션은 정적인 스케일·오프셋 오차만 잡는다. 모터가 만드는 고주파 진동이 가속도계를 오염시키는 문제, 그리고 칩 온도가 변하면 바이어스가 흐르는 문제는 이것으로 해결되지 않는다. 진동을 걸러내는 노치 필터와 온도 보정은 다음 챕터에서 다룬다.</p></div><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>IMU는 자이로스코프(각속도, rad/s)와 가속도계(가속도, m/s²)로 구성된다. 자이로는 단기 정확·장기 드리프트, 가속도계는 중력 기준 제공·진동 취약으로 서로 상보적이다.</li><li>프론트엔드 <code>AP_InertialSensor</code>는 <code>get_gyro()</code> / <code>get_accel()</code>로 <code>Vector3f</code>(X·Y·Z) 값을, <code>get_gyro_rate_hz()</code>로 실제 샘플레이트를, <code>get_gyro_count()</code>로 멀티 IMU 인스턴스 수를 노출한다.</li><li>각 IMU 칩은 고유한 <code>DevType</code> 값으로 식별된다. 구형 MPU-6000은 가속도(0x13)·자이로(0x21)가 분리, 최신 칩은 <code>DEVTYPE_INS_*</code> 하나로 통합된다.</li><li>FIFO 배치 샘플링은 칩이 샘플을 내부에 쌓고 MCU가 일괄로 읽어가는 방식으로 인터럽트 부담을 줄인다. <code>register_periodic_callback</code>이 <code>read_fifo()</code>를 주기 호출하고, <code>BIT_READ_FLAG(0x80)</code>로 SPI 읽기를 표시한 뒤 <code>PACKED FIFOData</code> 구조체로 파싱한다.</li><li>가속도계는 6면 캘리브레이션으로 <code>_ACCSCAL</code>(스케일, 기본 1.0)·<code>_ACCOFFS</code>(오프셋, 기본 0)를 축별로 구해 EEPROM에 영구 저장한다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/ardupilot/11-vibration-filtering">CH11. 진동 필터링</a> — 모터 진동이 IMU를 오염시키는 문제를 다룬다. 노치 필터로 특정 주파수를 제거하고, 온도 변화에 따른 바이어스를 보정하는 ArduPilot의 신호 처리 파이프라인을 분석한다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/ardupilot/09-sensor-architecture.html" aria-label="CH9. 센서 드라이버 아키텍처"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>CH9. 센서 드라이버 아키텍처</span></div><!--]--></a><a class="route-link auto-link next" href="/study/ardupilot/11-vibration-filtering.html" aria-label="CH11. 진동과 필터링"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>CH11. 진동과 필터링</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

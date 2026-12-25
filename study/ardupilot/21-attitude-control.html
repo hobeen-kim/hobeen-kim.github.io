@@ -33,7 +33,7 @@
     </script>
     <title>CH21. 자세 제어 — 쿼터니언 오차에서 모터 토크까지 | 앤디 블로그</title><meta name="description" content="AC_AttitudeControl과 AC_AttitudeControl_Multi가 목표 자세를 쿼터니언으로 관리하고, 오차를 thrust/heading 분리→각속도 P 제어→Rate PID→모터 토크로 변환하는 전 과정을 소스로 분석한다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/21-attitude-control.html-CY4nINaQ.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/21-attitude-control.html-DSrOoTgh.js">
     
   </head>
   <body>
@@ -224,6 +224,6 @@
     HEAD_REMAIN --&gt; ERR_VEC
     ERR_VEC --&gt; P_CTRL[&quot;× kP\n(각도 P 제어)\n→ 각속도 목표&quot;]
 </pre><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li><code>AC_AttitudeControl</code>이 각도 P 제어를, <code>AC_AttitudeControl_Multi</code>가 각속도 Rate PID를 담당한다. 두 계층이 캐스케이드로 연결된다.</li><li><code>attitude_controller_run_quat</code>는 AHRS에서 현재 쿼터니언을 읽고, <code>thrust_heading_rotation_angles</code>로 오차를 thrust(x,y)와 heading(z)으로 분리해 계산한다. <code>(libraries/AC_AttitudeControl/AC_AttitudeControl.cpp:989)</code></li><li><code>update_ang_vel_target_from_att_error</code>는 각도 오차에 kP를 곱해 각속도 목표를 만든다. <code>(libraries/AC_AttitudeControl/AC_AttitudeControl.cpp:1345)</code></li><li><code>rate_controller_run_dt</code>는 IMU 자이로를 받아 3축 Rate PID를 실행하고, 결과를 <code>AP_Motors::set_roll/pitch/yaw</code>로 전달한다. <code>(libraries/AC_AttitudeControl/AC_AttitudeControl_Multi.cpp:457)</code></li><li>쿼터니언은 짐벌락과 180° 불연속 문제를 모두 해결한다.</li><li>롤/피치 Rate 기본 게인: P=0.135, I=0.135, D=0.0036. 요 D는 기본 0이다. <code>(libraries/AC_AttitudeControl/AC_AttitudeControl_Multi.h:10-39)</code></li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/ardupilot/22-position-nav">CH22. 위치/내비게이션 제어</a> — <code>AC_PosControl</code>이 GPS 위치 목표를 속도 목표로 변환하고, EKF 추정값을 이용해 자율비행 궤적을 추적하는 과정을 분석한다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/ardupilot/20-cascade-control.html" aria-label="CH20. 캐스케이드 제어 구조 — 중첩 루프로 드론을 안정화하는 방법"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>CH20. 캐스케이드 제어 구조 — 중첩 루프로 드론을 안정화하는 방법</span></div><!--]--></a><a class="route-link auto-link next" href="/study/ardupilot/22-position-nav.html" aria-label="CH22. 위치·경로 제어 — AC_PosControl과 AC_WPNav"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>CH22. 위치·경로 제어 — AC_PosControl과 AC_WPNav</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

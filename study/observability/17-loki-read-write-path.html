@@ -33,7 +33,7 @@
     </script>
     <title>읽기/쓰기 경로와 구성요소 | 앤디 블로그</title><meta name="description" content="Loki의 쓰기 경로(distributor→ingester→chunk→오브젝트 스토리지)와 읽기 경로(query-frontend→querier)를 구성하는 각 컴포넌트의 역할과 운영 포인트를 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/17-loki-read-write-path.html-vYMoEjYT.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/17-loki-read-write-path.html-LnGn7qx4.js">
     
   </head>
   <body>
@@ -68,6 +68,6 @@
 <span class="line"><span class="token key atrule">limits_config</span><span class="token punctuation">:</span></span>
 <span class="line">  <span class="token key atrule">retention_period</span><span class="token punctuation">:</span> 744h  <span class="token comment"># 31일</span></span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>쓰기 경로는 distributor(해싱·검증·rate limit) → ingester(메모리 청크·WAL) → 오브젝트 스토리지(flush) 순으로 흐른다.</li><li>distributor는 스테이트리스, ingester는 WAL을 갖는 상태 저장 컴포넌트라는 차이가 운영 방식을 가른다.</li><li>읽기 경로는 query-frontend가 쿼리를 분할·캐싱하고, querier가 ingester(최신)와 스토리지(과거)를 동시에 조회해 병합한다.</li><li>query-frontend의 시간 구간 분할과 결과 캐싱이 대규모 시간 범위 쿼리의 체감 성능을 좌우한다.</li><li>compactor는 단일 인스턴스로 인덱스 병합과 retention 삭제를 전담하며, 최신 Loki는 TSDB 인덱스 포맷을 쓴다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>컴포넌트 구조를 이해했다면, 이제 실제로 로그를 어떻게 질의하는지 볼 차례다. 다음 챕터 <a href="/study/observability/18-logql">LogQL</a>에서는 로그 스트림 셀렉터, 라인 필터, 파서, 메트릭 쿼리와 성능 튜닝 원칙을 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/observability/16-loki-architecture.html" aria-label="Loki 아키텍처와 라벨 철학"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>Loki 아키텍처와 라벨 철학</span></div><!--]--></a><a class="route-link auto-link next" href="/study/observability/18-logql.html" aria-label="LogQL"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>LogQL</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

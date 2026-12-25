@@ -33,7 +33,7 @@
     </script>
     <title>쿠버네티스 운영 환경 준비 하기 - 3. load test 와 성능 개선 | 앤디 블로그</title><meta name="description" content="부하테스트로 처리량 4배로 늘리기">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/2025-09-29-loadtest.html-CUJo-Fqx.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/2025-09-29-loadtest.html-B98_ZBso.js">
     
   </head>
   <body>
@@ -222,6 +222,6 @@
 <span class="line">  REFRESH MATERIALIZED <span class="token keyword">VIEW</span> CONCURRENTLY app_avg_rating<span class="token punctuation">;</span></span>
 <span class="line">$$<span class="token punctuation">)</span><span class="token punctuation">;</span></span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><p>그리고 cron 으로 1분마다 뷰를 리프레시하도록 등록한다.</p><p>이렇게 하면 요청 시마다 app 과 review 를 조인해서 결과를 만드는 것이 아니라, app_avg_rating 테이블만 조회해서 정렬하면 되기 때문에 DB 부하가 줄어든다.</p><h3 id="_2-2-6-세번째-테스트" tabindex="-1"><a class="header-anchor" href="#_2-2-6-세번째-테스트"><span>2.2.6 세번째 테스트</span></a></h3><h4 id="조건-2" tabindex="-1"><a class="header-anchor" href="#조건-2"><span><strong>조건</strong></span></a></h4><p>RPS 를 늘려서 테스트한다.</p><ul><li>duration : 10분, <strong>400 rps</strong></li></ul><h4 id="결과-2" tabindex="-1"><a class="header-anchor" href="#결과-2"><span><strong>결과</strong></span></a></h4><p><strong>응답시간</strong></p><p><img src="/images/2025-09-29-loadtest/image-20250930003649983.png" alt="image-20250930003649983"></p><ul><li>(첫 테스트보다 4배많은) 400RPS 임에도 p95 를 기준으로 응답 시간이 <strong>750ms ~ 760ms</strong> 로 상당히 개선되었다.</li></ul><p><strong>Database</strong></p><p><img src="/images/2025-09-29-loadtest/image-20250930003743155.png" alt="image-20250930003743155"></p><ul><li>데이터베이스는 CPU 를 90% 이상 소모했다. <strong>현재의 개선사항으로는 400 RPS 가 최선으로 보이며, 또 다시 데이터베이스가 다음 단계의 병목으로 보인다.</strong></li></ul><h1 id="마치며" tabindex="-1"><a class="header-anchor" href="#마치며"><span>마치며</span></a></h1><ul><li>리소스 추가 없이 100 RPS 에서 400 RPS 로 개선했다.</li><li>캐싱을 사용하지 않은 이유는 &quot;추가적인 리소스없이&quot; 개선하려고 했기 때문이다. 이번 테스트 간 나의 개선 순서는, <ul><li>비즈니스 로직 개선, 쿼리 개선 -&gt; 캐시 사용 -&gt; 리소스 추가 -&gt; 아키텍처 변경이다.</li></ul></li><li>리팩토링에서 테스트가 중요하다고 느꼈다. <strong>쿼리를 개선하면서 테스트를 깨트린 적이 여러 번 있었는데 테스트가 없었다면 배포하고 나서야 알 오류들이었다.</strong></li></ul><nav class="vp-page-nav" aria-label="page navigation" data-v-06448ae6><!----><!----></nav></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><!----><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

@@ -33,7 +33,7 @@
     </script>
     <title>컨트롤러와 reconcile 루프 | 앤디 블로그</title><meta name="description" content="쿠버네티스를 살아 움직이게 하는 컨트롤 루프의 원리를 파고든다. desired/current state를 끊임없이 조정하는 reconcile, controller-manager 안의 여러 컨트롤러, watch·informer·work queue 메커니즘, 그리고 선언형 시스템이 가지는 멱등성과 eventual consistency까지 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/10-controllers-reconcile.html-BpIMACVa.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/10-controllers-reconcile.html-D_xg9Zlm.js">
     
   </head>
   <body>
@@ -77,6 +77,6 @@
     Converged --&gt; Diverged: 외부 교란&lt;br&gt;(파드 사망·노드 다운)
     Converged --&gt; [*]: 안정 상태 유지
 </pre><p>이 모델의 실무적 함의는 분명하다. <code>kubectl apply</code> 직후 곧바로 <code>kubectl get</code>을 했을 때 아직 desired에 도달하지 않은 중간 상태가 보이는 것은 <strong>버그가 아니라 정상</strong>이다. 잠시 후 다시 보면 수렴해 있다. 외부 교란(파드 사망, 노드 다운)으로 다시 벗어나도, 컨트롤러가 자동으로 desired로 되돌린다. 이 &quot;벗어나도 결국 돌아온다&quot;는 성질이 셀프힐링의 본질이며, 6장에서 본 선언적 모델의 약속이 실제로 지켜지는 메커니즘이다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>쿠버네티스의 심장은 <strong>컨트롤 루프</strong>다. 온도 조절기처럼 desired와 current를 끊임없이 비교해 차이를 메운다.</li><li><strong>reconcile</strong>은 관찰 → 비교 → 조정의 한 사이클이며, 이벤트가 아니라 현재 상태(level)를 보는 <strong>level-triggered</strong> 방식이라 이벤트 유실·재시작에 강하다.</li><li>controller-manager 안에서 ReplicaSet·Deployment·Node 등 <strong>여러 컨트롤러가 각자의 책임만</strong> 맡아 apiserver를 통해 느슨하게 협력한다.</li><li>컨트롤러는 <strong>watch → informer(로컬 캐시) → work queue(중복 제거·backoff)</strong>의 공통 골격으로 효율과 복원력을 동시에 얻는다.</li><li>reconcile의 <strong>멱등성</strong> 덕에 재시도·중복이 안전하고, 시스템은 즉시가 아니라 <strong>eventually</strong> desired로 수렴한다. 이것이 셀프힐링의 본질이다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>여기까지가 쿠버네티스의 개념적 토대 — 무엇이고, 어떤 구조이며, 어떤 API로, 어떻게 선언형으로 다루고, 컨트롤러가 어떻게 그것을 실현하는가 — 였다. 이제 실제로 클러스터를 손으로 세울 차례다. <a href="/study/kubernetes/11-kubeadm-install">11장 클러스터 설치 (kubeadm)</a>에서 kubeadm으로 control plane과 worker를 구성하며, 지금까지 본 컴포넌트들을 실물로 만난다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/09-kubectl-declarative.html" aria-label="kubectl과 선언형 관리"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>kubectl과 선언형 관리</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/11-kubeadm-install.html" aria-label="클러스터 설치 (kubeadm)"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>클러스터 설치 (kubeadm)</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

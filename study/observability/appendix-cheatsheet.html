@@ -33,7 +33,7 @@
     </script>
     <title>PromQL/LogQL/TraceQL 치트시트 | 앤디 블로그</title><meta name="description" content="Prometheus PromQL, Loki LogQL, Tempo TraceQL에서 실무에 자주 쓰는 쿼리 패턴을 언어별로 코드 예제와 함께 정리한 레퍼런스. rate·histogram_quantile·burn rate부터 로그 파싱, 트레이스 구조 연산자까지 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/appendix-cheatsheet.html-UQYad-Iq.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/appendix-cheatsheet.html-X6MKGeBT.js">
     
   </head>
   <body>
@@ -74,6 +74,6 @@
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div></div></div><h2 id="traceql-—-구조-연산자" tabindex="-1"><a class="header-anchor" href="#traceql-—-구조-연산자"><span>TraceQL — 구조 연산자</span></a></h2><p>부모-자식, 후손 관계 같은 span 간 구조를 화살표 연산자로 표현한다. <code>&gt;&gt;</code>는 후손(descendant), <code>&gt;</code>는 직계 자식을 뜻한다.</p><div class="language-traceql line-numbers-mode" data-highlighter="prismjs" data-ext="traceql" data-title="traceql"><pre><code><span class="line">{ resource.service.name = &quot;gateway&quot; } &gt;&gt; { span.http.status_code = 500 }</span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div></div></div><h2 id="traceql-—-집계" tabindex="-1"><a class="header-anchor" href="#traceql-—-집계"><span>TraceQL — 집계</span></a></h2><p>트레이스/span 집합에 대해 <code>count</code>, <code>avg</code>, <code>sum</code> 같은 집계 함수를 적용해 span metrics 스타일 결과를 뽑는다.</p><div class="language-traceql line-numbers-mode" data-highlighter="prismjs" data-ext="traceql" data-title="traceql"><pre><code><span class="line">{ resource.service.name = &quot;checkout&quot; } | count() by (span.http.status_code)</span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div></div></div><p>이어지는 <a href="/study/observability/appendix-references">참고 자료</a>에서는 여기 정리한 쿼리 문법의 공식 레퍼런스와 더 깊이 파고들 자료를 모았다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/observability/appendix-glossary.html" aria-label="용어집"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>용어집</span></div><!--]--></a><a class="route-link auto-link next" href="/study/observability/appendix-references.html" aria-label="참고 자료"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>참고 자료</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

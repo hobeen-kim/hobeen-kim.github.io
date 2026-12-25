@@ -33,7 +33,7 @@
     </script>
     <title>Service | 앤디 블로그</title><meta name="description" content="Pod의 불안정한 IP를 안정적인 접근점으로 추상화하는 Service — 셀렉터와 EndpointSlice, ClusterIP/NodePort/LoadBalancer/ExternalName의 4가지 타입, headless service, 세션 어피니티까지 YAML 예제와 함께 깊게 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/25-service.html-16iiepfa.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/25-service.html-C75aIcDz.js">
     
   </head>
   <body>
@@ -136,6 +136,6 @@
 <span class="line">    <span class="token key atrule">clientIP</span><span class="token punctuation">:</span></span>
 <span class="line">      <span class="token key atrule">timeoutSeconds</span><span class="token punctuation">:</span> <span class="token number">10800</span>   <span class="token comment"># 3시간</span></span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><p>이는 클라이언트 IP 기반의 단순한 고정(stickiness)이며, NAT 뒤의 여러 클라이언트가 같은 IP로 보이면 한 Pod로 몰릴 수 있다는 한계가 있다. HTTP 쿠키 기반의 정교한 세션 고정이 필요하면 Service가 아니라 Ingress/Gateway 계층에서 처리한다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>Service는 변하지 않는 가상 IP와 DNS로 일시적인 Pod 집합을 추상화하고, 셀렉터로 백엔드를 묶는다.</li><li>ClusterIP는 내부 전용, NodePort는 노드 포트로 외부 노출, LoadBalancer는 클라우드 LB를 프로비저닝하며 타입은 포함 관계다.</li><li>ExternalName은 DNS CNAME 별칭이고, headless service는 가상 IP 없이 개별 Pod IP를 직접 반환한다.</li><li>EndpointSlice는 백엔드 목록을 조각내어 대규모 확장성을 제공하고, 준비 상태·토폴로지 정보를 담는다.</li><li>세션 어피니티 ClientIP로 같은 클라이언트를 같은 Pod로 고정할 수 있으나 NAT 환경의 한계가 있다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>Service는 추상화일 뿐이고, 실제로 가상 IP로 온 패킷을 Pod로 전달하는 일은 데이터플레인이 한다. 다음 챕터 <a href="/study/kubernetes/26-kube-proxy">kube-proxy와 데이터플레인</a>에서는 iptables·IPVS·eBPF가 이 라우팅을 어떻게 구현하는지 패킷 흐름과 함께 깊게 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/24-networking-cni.html" aria-label="네트워킹 모델과 CNI"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>네트워킹 모델과 CNI</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/26-kube-proxy.html" aria-label="kube-proxy와 데이터플레인"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>kube-proxy와 데이터플레인</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

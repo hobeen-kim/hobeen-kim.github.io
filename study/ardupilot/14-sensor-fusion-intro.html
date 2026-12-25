@@ -33,7 +33,7 @@
     </script>
     <title>CH14. 센서 퓨전 입문 | 앤디 블로그</title><meta name="description" content="불완전한 여러 센서로 드론의 진짜 상태를 추정하는 센서 퓨전의 개념을 이해한다. NED·body 좌표계, 오일러각과 쿼터니언, 각 센서의 강점과 약점을 ArduPilot 소스와 함께 분석한다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/14-sensor-fusion-intro.html-pkOGbEuL.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/14-sensor-fusion-intro.html-_SqqphlE.js">
     
   </head>
   <body>
@@ -139,6 +139,6 @@
     P --&gt; CTRL
     V --&gt; CTRL
 </pre><p>각 센서는 서로 다른 좌표계에서 서로 다른 주기로 데이터를 제공한다. EKF3는 이것들을 하나의 통합된 상태 벡터로 합친다. 이 상태 벡터에서 자세는 쿼터니언으로 표현되고, 필요하면 오일러각이나 회전 행렬로 변환해서 제어기에 넘긴다.</p><p>다음 챕터에서는 이 &quot;합치는&quot; 과정의 핵심 알고리즘인 칼만 필터를 직관적으로 살펴본다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>상태 추정: 불완전한 센서들을 조합해 자세·속도·위치를 추측하는 것</li><li>IMU는 빠르지만 드리프트, GPS/Baro/Compass는 느리지만 절대 기준 제공</li><li>NED: X→북, Y→동, Z→아래. body: X→전방, Y→우, Z→아래</li><li>두 좌표계 변환에 회전 행렬(Tbn) 또는 쿼터니언 사용</li><li>오일러각의 짐벌락 문제 → 쿼터니언으로 해결</li><li><code>from_euler</code> → 쿼터니언 변환, <code>rotation_matrix</code> → 3×3 행렬 생성</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/ardupilot/15-kalman-filter">CH15. 칼만 필터 직관</a> — 여러 센서를 &quot;어떻게&quot; 합치는지, 예측과 보정 두 단계의 수학적 직관을 1상태 toy 예제로 이해한다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/ardupilot/13-baro-compass-rangefinder.html" aria-label="CH13. 기압계·나침반·거리센서"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>CH13. 기압계·나침반·거리센서</span></div><!--]--></a><a class="route-link auto-link next" href="/study/ardupilot/15-kalman-filter.html" aria-label="CH15. 칼만 필터 직관"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>CH15. 칼만 필터 직관</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

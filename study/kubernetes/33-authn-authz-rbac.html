@@ -33,7 +33,7 @@
     </script>
     <title>인증과 인가 (RBAC) | 앤디 블로그</title><meta name="description" content="kube-apiserver의 요청 처리 3단계(인증→인가→admission)부터 인증서·토큰·OIDC 인증 방식, ServiceAccount, RBAC의 Role/ClusterRole/RoleBinding/ClusterRoleBinding, 그리고 최소 권한 설계까지 깊게 다룬다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/33-authn-authz-rbac.html-DYQrogSW.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/33-authn-authz-rbac.html-BGxKuBHI.js">
     
   </head>
   <body>
@@ -148,6 +148,6 @@
 <span class="line"><span class="token comment"># 내가 할 수 있는 모든 동작을 한눈에</span></span>
 <span class="line">kubectl auth can-i <span class="token parameter variable">--list</span> <span class="token parameter variable">--namespace</span><span class="token operator">=</span>payments</span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><p>이렇게 부여 → 검증 → 축소를 반복하며 권한을 깎아 나가는 것이 안전한 RBAC 운영의 핵심이다.</p><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>모든 API 요청은 인증(누구인가) → 인가(허용되는가) → admission(변형·검증) 순서로 처리된다.</li><li>쿠버네티스는 사용자 DB가 없다 — 인증은 인증서·베어러 토큰·OIDC 등 외부 모듈에 위임한다.</li><li>ServiceAccount는 Pod의 신원이며, bound token이 Pod 수명에 묶여 자동 주입·갱신된다.</li><li>RBAC은 Role/ClusterRole(권한 정의)과 RoleBinding/ClusterRoleBinding(주체에 부여)의 조합이고, 거부 규칙 없이 허용만 있다.</li><li>와일드카드·cluster-admin을 피하고 <code>kubectl auth can-i</code>로 검증하며 최소 권한을 설계한다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>인증과 인가를 통과한 요청도 곧바로 저장되지 않는다. 그 전에 한 단계가 더 있다. 다음 챕터 <a href="/study/kubernetes/34-admission-control">Admission Control</a>에서는 요청을 가로채 변형하고 검증하는 admission controller, dynamic webhook, 그리고 OPA/Gatekeeper·Kyverno·CEL 기반 정책 엔진까지 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/32-statefulset-storage.html" aria-label="StatefulSet 스토리지 패턴"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>StatefulSet 스토리지 패턴</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/34-admission-control.html" aria-label="Admission Control"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>Admission Control</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

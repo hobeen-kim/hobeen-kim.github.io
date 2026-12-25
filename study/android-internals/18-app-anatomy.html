@@ -33,7 +33,7 @@
     </script>
     <title>CH18. 애플리케이션 해부 | 앤디 블로그</title><meta name="description" content="4대 컴포넌트가 프레임워크 관점에서 무엇인지, Launcher 탭에서 첫 프레임까지의 앱 시작 시퀀스, Looper/Handler/MessageQueue 이벤트 루프와 ANR, JNI 호출 규약, oom_adj 기반 앱 생명주기, 그리고 디컴파일까지 안드로이드 앱의 내부를 해부한다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/18-app-anatomy.html-BlhTJqK_.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/18-app-anatomy.html-BY7rRmVa.js">
     
   </head>
   <body>
@@ -72,6 +72,6 @@
 <span class="line"><span class="token comment"># 리소스+smali로 분해</span></span>
 <span class="line">apktool d app.apk <span class="token parameter variable">-o</span> app_src</span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><div class="hint-container warning"><p class="hint-container-title">디컴파일과 권리</p><p>자사가 만든 앱이나 정당한 분석 목적이 아니면 타사 APK의 역컴파일은 라이선스·법적 문제가 될 수 있다. 커스텀 기기의 프리로드 앱 검증처럼 권한 범위 안에서만 사용한다.</p></div><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>4대 컴포넌트의 실체는 system_server(ATMS/AMS)가 관리하는 기록과 Binder 콜백이며, Intent resolution이 이들을 연결한다.</li><li>앱 시작은 Launcher → ATMS → Zygote fork/specialize → attachApplication → bindApplication → onCreate/Resume → 첫 프레임 순으로 진행된다.</li><li>메인 스레드는 Looper/Handler/MessageQueue 이벤트 루프이며, 큐가 비면 epoll_wait로 블록하고, 메인 스레드가 메시지를 제때 못 처리하면 ANR이 발생한다.</li><li>JNI는 JNI_OnLoad·정적/동적 메서드 등록·스레드별 JNIEnv·로컬/글로벌 레퍼런스로 자바-네이티브를 잇고, CriticalNative/FastNative로 오버헤드를 줄인다.</li><li>프로세스는 oom_adj로 우선순위가 매겨져 cached부터 죽으며, onSaveInstanceState로 상태를 복원한다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/android-internals/19-dalvik-dex">CH19. Dalvik과 DEX</a>에서는 레지스터 기반 Dalvik VM이 왜 만들어졌는지, DEX 파일 포맷의 헤더와 인덱스 테이블, 65536 메서드 한계와 multidex, 그리고 DEX 바이트코드와 smali를 손으로 읽는 법을 다룬다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/android-internals/17-package-management.html" aria-label="CH17. 패키지 관리"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>CH17. 패키지 관리</span></div><!--]--></a><a class="route-link auto-link next" href="/study/android-internals/19-dalvik-dex.html" aria-label="CH19. Dalvik과 DEX"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>CH19. Dalvik과 DEX</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

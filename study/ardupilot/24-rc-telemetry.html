@@ -33,7 +33,7 @@
     </script>
     <title>CH24. RC 입력과 텔레메트리 링크 | 앤디 블로그</title><meta name="description" content="조종기 스틱이 어떻게 비행 컨트롤러 안의 숫자로 변환되는지 분석한다. PWM 펄스와 SBUS/CRSF 직렬 스트림의 물리적 차이, AP_RCProtocol의 backend 패턴과 자동 프로토콜 감지 알고리즘, RC_Channel의 PWM → 각도/스로틀 변환, 그리고 SiK 라디오와 MAVLink 텔레메트리 링크를 소스로 따라간다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/24-rc-telemetry.html-CMykZ9Ll.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/24-rc-telemetry.html-DxLYg9XU.js">
     
   </head>
   <body>
@@ -193,6 +193,6 @@
     RX[&quot;수신기\nSBUS/CRSF&quot;] --&gt;|UART| RC_HW[&quot;AP_RCProtocol\nbackend[SBUS/CRSF]&quot;]
     RC_HW --&gt; RCChan
 </pre><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>PWM은 채널당 핀 1개, 1000~2000 μs 펄스폭으로 채널값을 나타낸다. SBUS/CRSF는 단일 UART 선에 다채널을 직렬 스트림으로 압축한다.</li><li>AP_RCProtocol은 <code>rcprotocol_t</code> 열거형 인덱스로 backend 배열을 관리한다. <code>init()</code>에서 모든 backend 인스턴스를 생성하고, 수신 데이터를 전체 backend에 던져 <code>rc_frame_count</code> 증가 여부로 프로토콜을 자동 감지한다.</li><li>CRC가 약한 DSM/SBUS/FPORT/CRSF/GHST는 <code>requires_3_frames()</code> 조건에 해당해 3프레임 연속 성공 후 확정된다.</li><li>RC_Channel은 <code>radio_min</code>(1100), <code>radio_trim</code>(1500), <code>radio_max</code>(1900) 파라미터를 기준으로 <code>pwm_to_angle()</code>은 centidegree, <code>pwm_to_range()</code>는 0~1000 범위로 변환한다. 데드존 구간에서는 0을 반환한다.</li><li>AUX_FUNC로 보조 채널에 RTL/AUTO/LAND/ARMDISARM 등 기능을 매핑한다.</li><li>SiK 라디오는 UART 직렬 MAVLink를 반송하는 투명 직렬 링크다. MAVLink RADIO backend는 GCS가 RC 채널값을 직접 주입할 수 있는 소프트웨어 경로를 제공한다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/ardupilot/25-flight-modes">CH25. 비행 모드 구조</a>에서는 Mode 베이스 클래스와 Stabilize/AltHold/Loiter/Auto 등 구체 모드의 run() 루프를 분석한다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/ardupilot/23-motor-mixing.html" aria-label="CH23. 모터 믹싱 — roll/pitch/yaw/throttle을 각 모터 PWM으로"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>CH23. 모터 믹싱 — roll/pitch/yaw/throttle을 각 모터 PWM으로</span></div><!--]--></a><a class="route-link auto-link next" href="/study/ardupilot/25-flight-modes.html" aria-label="CH25. 비행 모드 구조"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>CH25. 비행 모드 구조</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

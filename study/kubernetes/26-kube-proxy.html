@@ -33,7 +33,7 @@
     </script>
     <title>kube-proxy와 데이터플레인 | 앤디 블로그</title><meta name="description" content="Service의 가상 IP를 실제 Pod로 전달하는 데이터플레인 — kube-proxy의 역할, iptables 모드와 IPVS 모드의 차이, eBPF 기반 kube-proxy replacement(Cilium), 그리고 패킷이 흐르는 경로를 flowchart로 비교한다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-C_1BS-gD.js"><link rel="modulepreload" href="/assets/26-kube-proxy.html-Cbusyji3.js">
+    <link rel="modulepreload" href="/assets/app-19prwOES.js"><link rel="modulepreload" href="/assets/26-kube-proxy.html-5eh0W3Ww.js">
     
   </head>
   <body>
@@ -79,6 +79,6 @@
         c1[&quot;패킷/소켓&quot;] --&gt; c2[&quot;eBPF 훅&lt;br&gt;맵 조회&quot;] --&gt; c3[&quot;DNAT(체인 우회)&quot;] --&gt; c4[&quot;Pod&quot;]
     end
 </pre><p>핵심 차이를 정리하면 다음과 같다.</p><ul><li><strong>iptables</strong>: 규칙을 선형으로 순회하므로 규모에 따라 비용이 증가한다. 호환성이 가장 좋다.</li><li><strong>IPVS</strong>: 해시 조회와 전용 LB 알고리즘으로 대규모에서 성능이 일정하다.</li><li><strong>eBPF</strong>: 체인을 우회하고 커널 내에서 직접 처리해 가장 효율적이며, 정책·관측성과 통합된다.</li></ul><div class="hint-container tip"><p class="hint-container-title">핵심 정리</p><ul><li>kube-proxy는 Service 가상 IP로 온 패킷을 백엔드 Pod로 전달하는 데이터플레인 규칙을 노드마다 프로그래밍한다.</li><li>iptables 모드는 호환성이 좋지만 규칙이 선형으로 평가돼 대규모에서 성능과 갱신 비용 문제가 있다.</li><li>IPVS 모드는 해시 기반 조회와 다양한 LB 알고리즘으로 대규모에서 일정한 성능을 제공한다.</li><li>eBPF 기반 kube-proxy replacement는 규칙 체인을 우회해 커널 내에서 직접 로드밸런싱하며 정책·관측성과 통합된다.</li><li>세 모드의 본질적 차이는 &quot;백엔드 선택을 어떤 자료구조로 하느냐&quot;(선형 vs 해시 vs eBPF 맵)에 있다.</li></ul></div><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p>지금까지는 L4(IP·포트) 수준의 트래픽 전달을 다뤘다. 하지만 HTTP 호스트·경로 기반 라우팅, TLS 종료처럼 L7 기능이 필요할 때가 많다. 다음 챕터 <a href="/study/kubernetes/27-ingress-gateway">Ingress와 Gateway API</a>에서는 L7 라우팅을 다루는 두 가지 모델을 깊게 비교한다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/25-service.html" aria-label="Service"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>Service</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/27-ingress-gateway.html" aria-label="Ingress와 Gateway API"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>Ingress와 Gateway API</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-C_1BS-gD.js" defer></script>
+    <script type="module" src="/assets/app-19prwOES.js" defer></script>
   </body>
 </html>

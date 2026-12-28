@@ -108,7 +108,7 @@ PostgreSQL의 인덱스에는 "이 행이 지금 트랜잭션에게 보이는가
 :::
 
 ::: tip 시작하기 전에
-- 먼저 읽을 장: [데이터베이스 6장 서브쿼리](/study/database/06-subquery), [데이터베이스 14장 실행 계획](/study/database/14-execution-plan), [데이터베이스 16장 인덱스 설계](/study/database/16-index-strategy)
+- 먼저 읽을 장: [데이터베이스 20장 쿼리 속의 쿼리: 서브쿼리](/study/database/20-subquery), [데이터베이스 41장 EXPLAIN 읽기](/study/database/41-explain), [데이터베이스 42장 예상 말고 실제: EXPLAIN ANALYZE](/study/database/42-explain-analyze), [데이터베이스 36장 여러 컬럼 인덱스와 커버링 인덱스](/study/database/36-composite-covering)
 - 이 장에서 처음 나오는 말
   - 상관 서브쿼리: 바깥 쿼리의 컬럼을 참조해서, 바깥 행마다 다시 계산해야 하는 서브쿼리
   - 파생 테이블(derived table): FROM 절에 쓴 서브쿼리의 결과. 쿼리 안에서 임시 테이블처럼 쓴다
@@ -130,7 +130,7 @@ PostgreSQL의 인덱스에는 "이 행이 지금 트랜잭션에게 보이는가
 
 ### 바탕: 서브쿼리와 상관 서브쿼리
 
-서브쿼리는 쿼리 안에 괄호로 넣은 또 하나의 쿼리다([데이터베이스 6장 서브쿼리](/study/database/06-subquery)). 서브쿼리는 바깥 쿼리와의 관계에 따라 둘로 나뉜다.
+서브쿼리는 쿼리 안에 괄호로 넣은 또 하나의 쿼리다([데이터베이스 20장 쿼리 속의 쿼리: 서브쿼리](/study/database/20-subquery)). 서브쿼리는 바깥 쿼리와의 관계에 따라 둘로 나뉜다.
 
 | 종류 | 뜻 | 실행 횟수(개념상) |
 |---|---|---|
@@ -296,7 +296,7 @@ Hash Join (actual time=9.599..19.590 rows=24999.00 loops=1)
 Execution Time: 20.683 ms
 ```
 
-카테고리별 평균 100행으로 해시 테이블(메모리 안의 찾아보기 표)을 만들고, 상품 50,000행을 한 번 훑으며 해시 테이블에서 자기 카테고리 평균을 찾아 비교한다(Hash Join, [데이터베이스 15장 조인 알고리즘](/study/database/15-join-algorithm)). 정리하면 다음과 같다.
+카테고리별 평균 100행으로 해시 테이블(메모리 안의 찾아보기 표)을 만들고, 상품 50,000행을 한 번 훑으며 해시 테이블에서 자기 카테고리 평균을 찾아 비교한다(Hash Join, [데이터베이스 43장 JOIN은 어떻게 실행되나](/study/database/43-join-algorithms)). 정리하면 다음과 같다.
 
 | 쿼리 | MySQL 8.4 | PostgreSQL 18 |
 |---|---|---|
@@ -581,7 +581,7 @@ Execution Time: 0.070 ms
 
 ### 바탕: 인덱스로 찾고, 테이블에서 읽는다
 
-인덱스는 일부 컬럼을 정렬해 둔 복사본과, 원래 행으로 가는 주소를 함께 저장한 자료 구조다([데이터베이스 13장 인덱스의 구조](/study/database/13-index-structure)). 이 주소가 DBMS마다 다르다.
+인덱스는 일부 컬럼을 정렬해 둔 복사본과, 원래 행으로 가는 주소를 함께 저장한 자료 구조다([데이터베이스 35장 클러스터드 인덱스와 기본 키 고르기](/study/database/35-clustered-pk)). 이 주소가 DBMS마다 다르다.
 
 | DBMS | 세컨더리 인덱스(보조 인덱스)가 담은 주소 | 나머지 컬럼을 읽는 법 |
 |---|---|---|
@@ -667,7 +667,7 @@ Execution Time: 0.027 ms
 이 절은 PostgreSQL에서 Index Only Scan이 기대만큼 동작하지 않을 때 원인을 찾는 세부다. 처음에는 건너뛰고 "설계 원칙"으로 가도 된다.
 :::
 
-PostgreSQL은 같은 행의 여러 버전을 테이블에 함께 두고, 트랜잭션마다 어느 버전이 보이는지 판단한다(MVCC, [데이터베이스 20장 동시성 제어](/study/database/20-lock-mvcc)). 이 가시성 정보는 테이블의 행에만 있고 인덱스에는 없다. 그래서 인덱스만 읽어서는 "이 항목이 가리키는 행이 지금 나에게 보이는가"를 알 수 없다.
+PostgreSQL은 같은 행의 여러 버전을 테이블에 함께 두고, 트랜잭션마다 어느 버전이 보이는지 판단한다(MVCC, [데이터베이스 48장](/study/database/48-mvcc)). 이 가시성 정보는 테이블의 행에만 있고 인덱스에는 없다. 그래서 인덱스만 읽어서는 "이 항목이 가리키는 행이 지금 나에게 보이는가"를 알 수 없다.
 
 그래서 쓰는 것이 visibility map(가시성 맵)이다. 테이블 페이지마다 "이 페이지의 행은 모든 트랜잭션에게 보인다(all-visible)"는 비트를 하나씩 둔 작은 지도다. Index Only Scan은 이 비트가 켜진 페이지의 행만 테이블을 읽지 않고 넘어가고, 비트가 꺼진 페이지는 테이블을 읽어 확인한다. 그 횟수가 `Heap Fetches`다. 비트를 켜는 것은 VACUUM이다([11장 PostgreSQL 운영](/study/db-optimization/11-postgresql)).
 
@@ -703,7 +703,7 @@ CREATE INDEX idx_orders_user_status_incl ON orders (user_id, status) INCLUDE (cr
 2. ORDER BY 컬럼을 그 다음에 배치한다.
 3. SELECT 컬럼을 마지막에 추가한다.
 
-1번의 WHERE 조건은 등호(`=`) 조건일 때의 이야기다. 앞쪽 컬럼에 범위 조건(`<`, `BETWEEN`)을 걸면, 그 뒤 컬럼의 정렬 순서는 ORDER BY에 쓰이지 못한다([데이터베이스 16장 인덱스 설계](/study/database/16-index-strategy)).
+1번의 WHERE 조건은 등호(`=`) 조건일 때의 이야기다. 앞쪽 컬럼에 범위 조건(`<`, `BETWEEN`)을 걸면, 그 뒤 컬럼의 정렬 순서는 ORDER BY에 쓰이지 못한다([데이터베이스 37장 어떤 인덱스를 만들까](/study/database/37-index-design)).
 
 ```sql
 -- 쿼리 패턴
@@ -829,7 +829,7 @@ WHERE rn <= 3;
 
 두 방법을 실제로 실행해 보면 다음과 같다.
 - 방법 1은 MySQL 8.4에서 실행조차 되지 않는다. `ERROR 1235 (42000): This version of MySQL doesn't yet support 'LIMIT & IN/ALL/ANY/SOME subquery'`가 난다. IN 서브쿼리 안의 LIMIT을 지원하지 않기 때문이다. PostgreSQL 18에서는 실행되는데, 주석과 달리 카테고리마다가 아니라 상품 행마다(`loops=50000`) 서브쿼리를 실행했다(129ms).
-- 방법 2의 `ROW_NUMBER() OVER (PARTITION BY category_id ORDER BY created_at DESC)`는 카테고리별로 최신순 순번(1, 2, 3, ...)을 매긴다([데이터베이스 8장 윈도우 함수](/study/database/08-window-function)). 순번을 매기려면 상품 50,000행을 모두 카테고리와 날짜 순으로 정렬해야 한다. PostgreSQL 18은 이 정렬이 작업 메모리(`work_mem` 4MB)를 넘어 디스크를 썼고(`Sort Method: external merge  Disk: 2488kB`) 21ms가 걸렸다. MySQL 8.4는 93ms였다.
+- 방법 2의 `ROW_NUMBER() OVER (PARTITION BY category_id ORDER BY created_at DESC)`는 카테고리별로 최신순 순번(1, 2, 3, ...)을 매긴다([데이터베이스 23장 순위 매기기: 윈도우 함수](/study/database/23-window-ranking)). 순번을 매기려면 상품 50,000행을 모두 카테고리와 날짜 순으로 정렬해야 한다. PostgreSQL 18은 이 정렬이 작업 메모리(`work_mem` 4MB)를 넘어 디스크를 썼고(`Sort Method: external merge  Disk: 2488kB`) 21ms가 걸렸다. MySQL 8.4는 93ms였다.
 
 ### Lateral Join 사용
 
@@ -931,7 +931,7 @@ MySQL 8.4.13은 카테고리마다 해당 상품 500행을 인덱스로 모두 �
 
 거꾸로 LATERAL이 불리한 경우도 있다. 그룹이 몇 개 안 되는데 그룹마다 대부분의 행이 필요하면, 그룹마다 인덱스를 따로 찾아가는 것보다 한 번 훑어 정렬하는 윈도우 함수가 낫다. `(category_id, created_at)` 같은 복합 인덱스가 없으면 LATERAL은 카테고리마다 테이블을 다시 훑는 상관 서브쿼리와 다를 바 없다. 그리고 MySQL처럼 DBMS에 따라 기대한 계획이 나오지 않을 수 있으니, 바꾼 뒤에는 EXPLAIN ANALYZE로 그룹마다 읽은 행 수를 확인한다.
 
-LATERAL은 실행 계획으로 보면 바깥 테이블의 행마다 안쪽을 찾는 Nested Loop Join이다. 물리적 조인 알고리즘(Hash Join, Nested Loop Join, Merge Join)의 비용 모델은 [데이터베이스 15장 조인 알고리즘](/study/database/15-join-algorithm)에서 다룬다.
+LATERAL은 실행 계획으로 보면 바깥 테이블의 행마다 안쪽을 찾는 Nested Loop Join이다. 물리적 조인 알고리즘(Hash Join, Nested Loop Join, Merge Join)이 저마다 언제 빠른지는 [데이터베이스 43장 JOIN은 어떻게 실행되나](/study/database/43-join-algorithms)에서 다룬다.
 
 ::: tip 핵심 정리
 - 상관 서브쿼리는 바깥 행마다 다시 실행되어 O(N × M) 비용이 든다. 집계를 파생 테이블로 한 번 만든 뒤 JOIN하면 집계가 1번으로 줄어든다(실측 수백 배).

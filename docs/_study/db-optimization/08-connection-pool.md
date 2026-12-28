@@ -98,7 +98,7 @@ transaction 모드는 트랜잭션이 끝나면 서버 커넥션을 다른 클�
 :::
 
 ::: tip 시작하기 전에
-- 먼저 읽을 장: [데이터베이스 22장 운영의 기본: 커넥션 풀, 파티셔닝, 복제](/study/database/22-connection-partition-replication)(커넥션 풀 기초, 레플리카), [데이터베이스 18장 트랜잭션과 ACID](/study/database/18-transaction-acid)
+- 먼저 읽을 장: [데이터베이스 54장 커넥션 풀](/study/database/54-connection-pool), [데이터베이스 55장 복제: 같은 데이터를 여러 대에](/study/database/55-replication), [데이터베이스 45장 트랜잭션: 다 되거나, 하나도 안 되거나](/study/database/45-transaction-acid)
 - 이 장에서 처음 나오는 말
   - 커넥션(connection): 애플리케이션과 DB 사이에 열어 둔 통신 통로와, 그 통로마다 DB 서버에 생기는 세션
   - 커넥션 풀(connection pool): 커넥션을 미리 여러 개 만들어 두고 빌려주고 돌려받으며 재사용하는 장치
@@ -601,7 +601,7 @@ SAVE MYSQL QUERY RULES TO DISK;
 ![ProxySQL이 쓰기와 SELECT FOR UPDATE는 프라이머리로, 일반 SELECT는 레플리카로 보낸다](/images/study-db-optimization/08-proxysql-light.png)
 ![ProxySQL이 쓰기와 SELECT FOR UPDATE는 프라이머리로, 일반 SELECT는 레플리카로 보낸다](/images/study-db-optimization/08-proxysql-dark.png)
 
-ProxySQL 공식 문서는 이렇게 모든 SELECT를 정규식 하나로 레플리카에 보내는 규칙을 운영에 그대로 쓰지 말라고 경고한다. 트랜잭션, 세션 상태, 일관성 문제가 생기기 때문이다. 예를 들어 방금 쓴 데이터를 바로 읽는 SELECT가 레플리카로 가면 복제 지연 때문에 옛 값을 읽는다. 복제 지연은 [데이터베이스 22장](/study/database/22-connection-partition-replication)에서 다룬다. 공식 문서는 정규식보다 다이제스트(`match_digest`, 값만 다른 쿼리를 하나의 모양으로 묶은 것)로 규칙을 만들고, 레플리카로 보낼 쿼리를 하나씩 골라 정하라고 권한다.
+ProxySQL 공식 문서는 이렇게 모든 SELECT를 정규식 하나로 레플리카에 보내는 규칙을 운영에 그대로 쓰지 말라고 경고한다. 트랜잭션, 세션 상태, 일관성 문제가 생기기 때문이다. 예를 들어 방금 쓴 데이터를 바로 읽는 SELECT가 레플리카로 가면 복제 지연 때문에 옛 값을 읽는다. 복제 지연은 [데이터베이스 55장](/study/database/55-replication)에서 다룬다. 공식 문서는 정규식보다 다이제스트(`match_digest`, 값만 다른 쿼리를 하나의 모양으로 묶은 것)로 규칙을 만들고, 레플리카로 보낼 쿼리를 하나씩 골라 정하라고 권한다.
 
 ### 커넥션 풀러가 필요한 상황
 

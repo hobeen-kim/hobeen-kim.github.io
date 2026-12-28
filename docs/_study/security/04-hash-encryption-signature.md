@@ -204,7 +204,7 @@ resource "aws_iam_role_policy" "farm_api_contact" {
 | 디스크 | 막는다 | 읽힌다 | 읽힌다 |
 | 앱에서 칸마다 | 막는다 | 막는다 | 읽힌다 |
 
-아래로 갈수록 막는 것이 늘지만 맨 오른쪽 칸은 끝까지 읽힌다. API는 연락처를 읽는 것이 일이라, API가 된 공격자도 똑같이 읽는다. 여기부터는 암호화가 아니라 다른 겹이 할 일이다. 한 번에 꺼낼 수 있는 양을 줄이고, KMS에 풀어 달라는 부탁이 갑자기 늘면 알림을 받는다. 칸마다 잠그는 데는 값도 따른다. 잠긴 칸으로는 회원을 찾거나 순서대로 줄을 세우기가 어렵다. 데이터베이스 쪽의 자세한 이야기는 [데이터베이스 스터디 23장](/study/database/23-db-security)에 있다.
+아래로 갈수록 막는 것이 늘지만 맨 오른쪽 칸은 끝까지 읽힌다. API는 연락처를 읽는 것이 일이라, API가 된 공격자도 똑같이 읽는다. 여기부터는 암호화가 아니라 다른 겹이 할 일이다. 한 번에 꺼낼 수 있는 양을 줄이고, KMS에 풀어 달라는 부탁이 갑자기 늘면 알림을 받는다. 칸마다 잠그는 데는 값도 따른다. 잠긴 칸으로는 회원을 찾거나 순서대로 줄을 세우기가 어렵다. 데이터베이스 쪽의 자세한 이야기는 [데이터베이스 스터디 61장](/study/database/61-encryption-audit)에 있다.
 
 직접 코드를 쓰게 되더라도 암호를 새로 만들지는 않는다. AWS라면 봉투 암호화를 대신 해 주는 [AWS Encryption SDK](https://docs.aws.amazon.com/encryption-sdk/latest/developer-guide/introduction.html)가 있다. 다른 라이브러리를 고른다면 AES-GCM처럼 [바뀐 것까지 알아채는 방식](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html)인지 본다.
 

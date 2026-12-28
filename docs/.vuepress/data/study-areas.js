@@ -27,10 +27,10 @@ export const areas = [
     summary: '원리를 익히고, 느린 쿼리를 찾아 고치기까지',
     hue: 70,
     studies: [
-      { slug: 'database', title: '데이터베이스', summary: 'SQL, 설계, 인덱스, 트랜잭션, 운영을 처음 배우는 사람에게 맞춰 풀었다. 장마다 면접 질문과 답이 있다.' },
+      { slug: 'database', title: '데이터베이스', summary: '모종 가게 하나를 따라가며 SQL, 설계, 인덱스, 트랜잭션, 운영을 배운다. 장마다 면접 질문과 문제가 있다.' },
       { slug: 'db-optimization', title: 'DB 성능 최적화', summary: '슬로우 쿼리, N+1, 캐시, 커넥션, 무중단 마이그레이션을 다룬다.', after: 'database' },
     ],
-    planned: ['RDB', 'NoSQL', '데이터 엔지니어링'],
+    planned: ['NoSQL', '데이터 엔지니어링'],
   },
   {
     id: 'infra',

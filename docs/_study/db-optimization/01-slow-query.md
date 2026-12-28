@@ -105,7 +105,7 @@ pt-query-digest는 쿼리마다 살펴본 행 수(Rows examine)와 돌려준 행
 :::
 
 ::: tip 시작하기 전에
-- 먼저 읽을 장: 준비물 없음. 인덱스와 실행 계획이 처음이면 [데이터베이스 13장 인덱스의 구조](/study/database/13-index-structure)와 [데이터베이스 14장 실행 계획](/study/database/14-execution-plan)을 먼저 훑어 두면 5절이 쉽다.
+- 먼저 읽을 장: 준비물 없음. 인덱스와 실행 계획이 처음이면 [데이터베이스 34장 인덱스: 책 뒤의 찾아보기](/study/database/34-btree-index)와 [데이터베이스 41장 EXPLAIN 읽기](/study/database/41-explain)를 먼저 훑어 두면 5절이 쉽다.
 - 이 장에서 처음 나오는 말
   - 슬로우 쿼리: 정해 둔 기준 시간보다 오래 걸린 쿼리.
   - 커넥션 풀: 애플리케이션이 DB 연결을 미리 여러 개 만들어 두고 빌려 쓰는 묶음.
@@ -155,7 +155,7 @@ DB 커넥션은 제한된 자원이다. 슬로우 쿼리가 실행되는 동안 
 4. 기다리는 동안 그 요청을 처리하던 스레드도 묶여 있다. 스레드가 바닥나면 DB를 쓰지 않는 요청까지 응답하지 못한다.
 5. 응답이 늦으니 사용자가 새로 고치고 클라이언트가 재시도한다. 같은 느린 쿼리가 또 들어와 상황이 더 나빠진다.
 
-풀 크기를 무작정 키운다고 해결되지 않는다. DB가 동시에 처리할 수 있는 양에도 한계가 있어서, 커넥션만 늘리면 느린 쿼리가 DB 자체를 더 바쁘게 만든다. 커넥션 풀의 구조와 설정은 [8장 커넥션 관리](/study/db-optimization/08-connection-pool)와 [데이터베이스 22장](/study/database/22-connection-partition-replication)에서 다룬다.
+풀 크기를 무작정 키운다고 해결되지 않는다. DB가 동시에 처리할 수 있는 양에도 한계가 있어서, 커넥션만 늘리면 느린 쿼리가 DB 자체를 더 바쁘게 만든다. 커넥션 풀의 구조와 설정은 [8장 커넥션 관리](/study/db-optimization/08-connection-pool)와 [데이터베이스 54장](/study/database/54-connection-pool)에서 다룬다.
 
 ### 위험 3. 락을 오래 잡는다
 
@@ -163,7 +163,7 @@ DB 커넥션은 제한된 자원이다. 슬로우 쿼리가 실행되는 동안 
 
 슬로우 쿼리가 테이블이나 행 락을 오래 잡고 있으면, 다른 트랜잭션이 블로킹되어 연쇄적인 지연이 발생한다. 블로킹(blocking)은 락이 풀릴 때까지 다음 일을 못 하고 멈춰 기다리는 상태다.
 
-특히 인덱스를 못 타는 `UPDATE`, `DELETE`가 위험하다. MySQL 매뉴얼은 InnoDB에서 알맞은 인덱스가 없어 테이블 전체를 훑는 문장이 테이블의 모든 행을 잠가, 다른 사용자의 `INSERT`까지 막는다고 설명한다(기본 격리 수준인 REPEATABLE READ 기준). 기다리는 쪽은 `innodb_lock_wait_timeout`(MySQL 8.4 기본값 50초)이 지나면 오류를 받는다. 락의 종류와 동작은 [데이터베이스 20장](/study/database/20-lock-mvcc)에서 다룬다.
+특히 인덱스를 못 타는 `UPDATE`, `DELETE`가 위험하다. MySQL 매뉴얼은 InnoDB에서 알맞은 인덱스가 없어 테이블 전체를 훑는 문장이 테이블의 모든 행을 잠가, 다른 사용자의 `INSERT`까지 막는다고 설명한다(기본 격리 수준인 REPEATABLE READ 기준). 기다리는 쪽은 `innodb_lock_wait_timeout`(MySQL 8.4 기본값 50초)이 지나면 오류를 받는다. 락의 종류와 동작은 [데이터베이스 49장](/study/database/49-locks)에서 다룬다.
 
 정리하면, 느린 쿼리는 사용자 한 명을 느리게 하는 데서 끝나지 않는다. 꼬리 응답 시간, 커넥션, 락을 통해 서비스 전체에 영향을 준다. 그래서 느린 쿼리를 미리 찾아 두는 장치가 필요하다.
 
@@ -632,7 +632,7 @@ SELECT pg_stat_statements_reset();
 
 <strong>3단계: EXPLAIN ANALYZE</strong>
 
-[데이터베이스 14장 실행 계획](/study/database/14-execution-plan)에서 EXPLAIN 기초를 다룬다. EXPLAIN만으로는 예측값이고, EXPLAIN ANALYZE를 실행해야 실제 row 수와 실행 시간을 확인할 수 있다.
+[데이터베이스 41장 EXPLAIN 읽기](/study/database/41-explain)에서 EXPLAIN 기초를, [42장 예상 말고 실제: EXPLAIN ANALYZE](/study/database/42-explain-analyze)에서 EXPLAIN ANALYZE 읽는 법을 다룬다. EXPLAIN만으로는 예측값이고, EXPLAIN ANALYZE를 실행해야 실제 row 수와 실행 시간을 확인할 수 있다.
 
 ```sql
 -- MySQL
@@ -674,7 +674,7 @@ SELECT * FROM orders WHERE user_id = 1 AND status = 'PENDING';
 - `Index Cond: (user_id = 1)`은 인덱스로 찾은 조건, `Filter`는 찾은 뒤 하나씩 걸러 낸 조건이다. `Rows Removed by Filter: 10`은 10행을 읽고 모두 버렸다는 뜻이다.
 - `Buffers: shared read=12`는 블록 12개를 메모리 밖에서 읽었다는 뜻이다. 곧바로 한 번 더 실행하자 `shared hit=12`(12개 모두 메모리에서 찾음)로 바뀌고 실행 시간이 4.773ms에서 0.097ms로 줄었다. 같은 쿼리라도 캐시 상태에 따라 시간이 수십 배 달라진다. 개선 전후를 비교할 때 이 조건을 맞춰야 하는 이유다.
 
-두 DBMS 모두 "인덱스로 10행을 찾은 뒤 `status`를 일일이 확인해 버렸다"는 같은 이야기를 한다. `(user_id, status)` 복합 인덱스가 있으면 처음부터 맞는 행만 찾는다. 복합 인덱스 설계는 [데이터베이스 16장](/study/database/16-index-strategy)에서 다룬다.
+두 DBMS 모두 "인덱스로 10행을 찾은 뒤 `status`를 일일이 확인해 버렸다"는 같은 이야기를 한다. `(user_id, status)` 복합 인덱스가 있으면 처음부터 맞는 행만 찾는다. 복합 인덱스 설계는 [데이터베이스 37장](/study/database/37-index-design)에서 다룬다.
 
 ::: warning EXPLAIN ANALYZE는 진짜로 실행한다
 - 10초 걸리는 쿼리는 `EXPLAIN ANALYZE`도 10초 걸린다. 운영 DB에서 느린 쿼리를 여러 번 돌리면 그 자체가 부하다.
@@ -712,8 +712,8 @@ ROLLBACK;
 | 인덱스가 있는데 못 탄다 | [2장 인덱스가 안 타는 경우](/study/db-optimization/02-index-not-used) |
 | 같은 쿼리가 수없이 반복된다 | [3장 N+1 쿼리 문제](/study/db-optimization/03-n-plus-one) |
 | 서브쿼리, 페이징, 조인 모양이 비효율적이다 | [4장 쿼리 리팩토링](/study/db-optimization/04-query-refactoring) |
-| 인덱스 자체가 없거나 컬럼 순서가 맞지 않다 | [데이터베이스 16장 인덱스 설계](/study/database/16-index-strategy) |
-| 조인 방식이 이상하다 | [데이터베이스 15장 조인 알고리즘](/study/database/15-join-algorithm) |
+| 인덱스 자체가 없거나 컬럼 순서가 맞지 않다 | [데이터베이스 37장 어떤 인덱스를 만들까](/study/database/37-index-design) |
+| 조인 방식이 이상하다 | [데이터베이스 43장 JOIN은 어떻게 실행되나](/study/database/43-join-algorithms) |
 
 <strong>5단계: 재측정</strong>
 

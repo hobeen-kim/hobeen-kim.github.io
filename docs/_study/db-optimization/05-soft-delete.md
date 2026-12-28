@@ -108,7 +108,7 @@ is_deleted는 값이 true와 false 두 개뿐이라(카디널리티 2) `is_delet
 :::
 
 ::: tip 시작하기 전에
-- 먼저 읽을 장: [데이터베이스 4장 SQL 기초](/study/database/04-sql-basics), [데이터베이스 16장 인덱스 설계](/study/database/16-index-strategy), [데이터베이스 22장 운영의 기본: 커넥션 풀, 파티셔닝, 복제](/study/database/22-connection-partition-replication)
+- 먼저 읽을 장: [데이터베이스 15장 넣고, 고치고, 지우기: DML](/study/database/15-dml), [데이터베이스 37장 어떤 인덱스를 만들까](/study/database/37-index-design), [데이터베이스 56장 파티셔닝: 큰 테이블 쪼개기](/study/database/56-partitioning)
 - 이 장에서 처음 나오는 말
   - 물리 삭제(Hard Delete): `DELETE`로 행을 테이블에서 실제로 없애는 것.
   - Soft Delete(논리 삭제): 행은 남기고 "지워졌다"는 표시 컬럼만 바꾸는 것.
@@ -151,7 +151,7 @@ DELETE FROM orders WHERE id = 42;
 | 41 | 100 | 32000 | 0 | NULL |
 | 43 | 200 | 21000 | 0 | NULL |
 
-트랜잭션을 커밋한 뒤에는 되돌릴 수 없다. 되살리려면 백업에서 복원해야 한다(트랜잭션과 커밋은 [데이터베이스 18장](/study/database/18-transaction-acid)에서 다룬다).
+트랜잭션을 커밋한 뒤에는 되돌릴 수 없다. 되살리려면 백업에서 복원해야 한다(트랜잭션과 커밋은 [데이터베이스 45장](/study/database/45-transaction-acid)에서 다룬다).
 
 ### 1.2 Soft Delete: 표시만 바꾼다
 
@@ -254,7 +254,7 @@ SELECT COUNT(*) AS cnt, SUM(amount) AS total FROM orders WHERE user_id = 100 AND
 조건 누락은 실수하기 쉬우므로, ORM 레벨에서 자동화하는 방법이 권장된다. 방법을 정리하면 다음과 같다.
 
 1. ORM이 조건을 자동으로 붙이게 한다. JPA를 쓴다면 5절의 `@SQLRestriction`, `@SoftDelete`, Hibernate Filter가 이 역할을 한다.
-2. 살아 있는 행만 보여 주는 뷰를 만들고, 애플리케이션은 원본 테이블 대신 뷰를 읽게 한다. 뷰(view)는 SELECT 결과에 이름을 붙여 테이블처럼 쓰는 객체다([데이터베이스 9장](/study/database/09-db-objects)).
+2. 살아 있는 행만 보여 주는 뷰를 만들고, 애플리케이션은 원본 테이블 대신 뷰를 읽게 한다. 뷰(view)는 SELECT 결과에 이름을 붙여 테이블처럼 쓰는 객체다([데이터베이스 25장](/study/database/25-views)).
 3. 테스트 데이터에 삭제된 행을 일부러 넣고, 화면과 통계에 새어 나오지 않는지 확인한다.
 
 뷰 방법을 PostgreSQL에서 실행해 보자. 같은 4행에서 42번을 Soft Delete한 상태다.
@@ -283,14 +283,14 @@ SELECT id, user_id, amount FROM active_orders WHERE user_id = 100;
 
 ### 3.1 카디널리티 문제: 값이 두 개뿐인 컬럼
 
-인덱스의 효율은 <strong>카디널리티(Cardinality)</strong>, 즉 컬럼이 가질 수 있는 고유 값의 수에 크게 의존한다. `is_deleted` 컬럼은 `true` 또는 `false` 두 가지 값만 가지므로 카디널리티가 2에 불과하다.
+인덱스가 듣는지는 조건이 전체에서 얼마를 골라내느냐가 정한다. <strong>카디널리티(Cardinality)</strong>, 즉 컬럼에 든 서로 다른 값의 수가 적으면 값 하나가 차지하는 몫이 커지기 쉽다. `is_deleted` 컬럼은 `true` 또는 `false` 두 가지 값만 가지므로 카디널리티가 2에 불과하다.
 
 전화번호부로 비유하면 이렇다. 이름 순 색인은 "김민준"을 찾을 때 몇 쪽만 넘기면 된다. 그런데 "성별" 색인이 있다고 해 보자. "남자"를 찾으면 색인이 전화번호부의 절반을 가리킨다. 색인을 보고 한 명씩 찾아가느니 처음부터 끝까지 넘기는 편이 빠르다.
 
-Soft Delete에서는 사정이 더 나쁘다. 서비스마다 다르지만 삭제된 데이터 비율이 예를 들어 1~5% 수준이라면, 전체 행의 95~99%가 `is_deleted = false`다. 이렇게 조건에 맞는 행의 비율(선택도)이 크면, DB 옵티마이저(실행 방법을 고르는 DB의 두뇌)는 인덱스가 있어도 인덱스를 타지 않고 풀 테이블 스캔을 선택할 가능성이 높다. 카디널리티와 선택도는 [데이터베이스 16장](/study/database/16-index-strategy), 실행 계획 읽는 법은 [데이터베이스 14장](/study/database/14-execution-plan)에서 자세히 다룬다.
+Soft Delete에서는 사정이 더 나쁘다. 서비스마다 다르지만 삭제된 데이터 비율이 예를 들어 1~5% 수준이라면, 전체 행의 95~99%가 `is_deleted = false`다. 이렇게 조건에 맞는 행의 비율(선택도)이 크면, DB 옵티마이저(실행 방법을 고르는 DB의 두뇌)는 인덱스가 있어도 인덱스를 타지 않고 풀 테이블 스캔을 선택할 가능성이 높다. 카디널리티와 선택도는 [데이터베이스 37장](/study/database/37-index-design), 실행 계획 읽는 법은 [데이터베이스 41장](/study/database/41-explain)에서 자세히 다룬다.
 
 ```sql
--- 이 인덱스는 is_deleted의 카디널리티가 낮아 효과가 거의 없다
+-- is_deleted = false가 거의 전부라 이 인덱스는 효과가 거의 없다
 CREATE INDEX idx_orders_deleted ON orders(is_deleted);
 
 -- 옵티마이저가 풀 스캔을 선택할 수 있다
@@ -309,7 +309,7 @@ EXPLAIN SELECT * FROM orders WHERE is_deleted = false AND user_id = 100;
 | `is_deleted = false AND user_id = 100` | PostgreSQL | 풀 테이블 스캔(인덱스 무시) | 200,000 | 약 5ms |
 | 같은 쿼리 | MySQL | is_deleted 인덱스 | 194,000 | 약 75~105ms |
 
-PostgreSQL은 예상대로 인덱스를 무시했다. MySQL은 인덱스를 골랐지만(실행 계획의 예상 행 수 99,750), 실제로는 19만 4천 행을 인덱스를 거쳐 한 행씩 찾아가느라 풀 테이블 스캔보다 3배 이상 느렸다. 어느 쪽이든 is_deleted 단독 인덱스는 도움이 안 된다. 인덱스를 거쳐 행을 찾아가는 과정은 [데이터베이스 13장](/study/database/13-index-structure)의 세컨더리 인덱스(보조 인덱스) 설명을 참고한다.
+PostgreSQL은 예상대로 인덱스를 무시했다. MySQL은 인덱스를 골랐지만(실행 계획의 예상 행 수 99,750), 실제로는 19만 4천 행을 인덱스를 거쳐 한 행씩 찾아가느라 풀 테이블 스캔보다 3배 이상 느렸다. 어느 쪽이든 is_deleted 단독 인덱스는 도움이 안 된다. 인덱스를 거쳐 행을 찾아가는 과정은 [데이터베이스 35장](/study/database/35-clustered-pk)의 세컨더리 인덱스(보조 인덱스) 설명을 참고한다.
 
 반대 방향은 다르다. 삭제된 3%만 고르는 `WHERE is_deleted = true`에는 PostgreSQL도 이 인덱스를 썼다(약 0.5ms). 오래된 삭제 행을 찾는 아카이빙 배치(6절)라면 쓸모가 있다.
 
@@ -367,7 +367,7 @@ CREATE INDEX idx_orders_deleted_user ON orders(is_deleted, user_id);
 PostgreSQL Partial Index에 비해 인덱스 크기는 크지만, 없는 것보다는 쿼리 성능이 향상된다.
 
 ::: tip 컬럼 순서 팁
-`(user_id, is_deleted)`처럼 순서를 바꿔도 같은 쿼리는 똑같이 97행만 읽는다(실험 결과 같음). 차이는 다른 쿼리에서 난다. `WHERE user_id = 100`만 있는 쿼리에서 `(is_deleted, user_id)` 인덱스는 맨 앞 컬럼 조건이 없어 쓰이지 못했고(풀 테이블 스캔), `(user_id, is_deleted)`는 그대로 쓰였다. 삭제 행도 함께 보는 관리자 쿼리가 있다면 user_id를 앞에 두는 편이 쓸모가 넓다. 복합 인덱스의 컬럼 순서 규칙은 [데이터베이스 16장](/study/database/16-index-strategy)에서 다룬다.
+`(user_id, is_deleted)`처럼 순서를 바꿔도 같은 쿼리는 똑같이 97행만 읽는다(실험 결과 같음). 차이는 다른 쿼리에서 난다. `WHERE user_id = 100`만 있는 쿼리에서 `(is_deleted, user_id)` 인덱스는 맨 앞 컬럼 조건이 없어 쓰이지 못했고(풀 테이블 스캔), `(user_id, is_deleted)`는 그대로 쓰였다. 삭제 행도 함께 보는 관리자 쿼리가 있다면 user_id를 앞에 두는 편이 쓸모가 넓다. 복합 인덱스의 컬럼 순서 규칙은 [데이터베이스 37장](/study/database/37-index-design)에서 다룬다.
 :::
 
 세 인덱스를 한 그림으로 비교하면 다음과 같다.
@@ -383,7 +383,7 @@ PostgreSQL Partial Index에 비해 인덱스 크기는 크지만, 없는 것보�
 
 ## 4. 유니크 제약과 Soft Delete: 탈퇴한 회원의 이메일로 다시 가입하기
 
-면접에서 자주 나오는 문제다. 회원 테이블의 email에 유니크 제약(UNIQUE, 같은 값이 두 번 들어가지 못하게 막는 규칙)을 걸어 두었는데, 회원 탈퇴를 Soft Delete로 처리하면 탈퇴한 사람이 같은 이메일로 다시 가입할 수 없다. 이 절에서는 문제를 재현하고, DBMS마다 가능한 해결책을 실제로 실행해 본다. UNIQUE 제약 자체는 [데이터베이스 3장](/study/database/03-ddl-dcl)에서 다룬다.
+면접에서 자주 나오는 문제다. 회원 테이블의 email에 유니크 제약(UNIQUE, 같은 값이 두 번 들어가지 못하게 막는 규칙)을 걸어 두었는데, 회원 탈퇴를 Soft Delete로 처리하면 탈퇴한 사람이 같은 이메일로 다시 가입할 수 없다. 이 절에서는 문제를 재현하고, DBMS마다 가능한 해결책을 실제로 실행해 본다. UNIQUE 제약 자체는 [데이터베이스 10장](/study/database/10-constraints)에서 다룬다.
 
 ### 4.1 문제 재현
 
@@ -896,7 +896,7 @@ INSERT INTO orders_archive SELECT * FROM moved;
 이 절은 수백만 행 이상을 배치로 지울 때 필요한 운영 세부다. 처음에는 건너뛰고 6.4절로 가도 된다.
 :::
 
-수백만 행을 DELETE 한 문장으로 지우면 트랜잭션 하나가 오래 돈다. 그동안 지우는 행마다 락(lock, 잠금)이 잡혀 다른 쓰기가 기다리고, 언두 로그(롤백에 쓰려고 바꾸기 전 값을 남기는 로그)와 리두 로그·WAL(장애 복구를 위해 변경 내용을 먼저 적어 두는 로그)이 크게 쌓이고, 레플리카(복제본)가 그만큼 늦게 따라온다. MySQL 공식 문서는 `DELETE ... WHERE`가 검색하며 만나는 모든 레코드에 배타적 넥스트 키 락을 걸고, 알맞은 인덱스가 없어 테이블 전체를 훑으면 테이블의 모든 행이 잠겨 다른 사용자의 INSERT까지 막힌다고 설명한다(락은 [데이터베이스 20장](/study/database/20-lock-mvcc), 복제는 [데이터베이스 22장](/study/database/22-connection-partition-replication)).
+수백만 행을 DELETE 한 문장으로 지우면 트랜잭션 하나가 오래 돈다. 그동안 지우는 행마다 락(lock, 잠금)이 잡혀 다른 쓰기가 기다리고, 언두 로그(롤백에 쓰려고 바꾸기 전 값을 남기는 로그)와 리두 로그·WAL(장애 복구를 위해 변경 내용을 먼저 적어 두는 로그)이 크게 쌓이고, 레플리카(복제본)가 그만큼 늦게 따라온다. MySQL 공식 문서는 `DELETE ... WHERE`가 검색하며 만나는 모든 레코드에 배타적 넥스트 키 락을 걸고, 알맞은 인덱스가 없어 테이블 전체를 훑으면 테이블의 모든 행이 잠겨 다른 사용자의 INSERT까지 막힌다고 설명한다(락은 [데이터베이스 49장](/study/database/49-locks), 복제는 [데이터베이스 55장](/study/database/55-replication)).
 
 그래서 1,000행 정도씩 나눠 지우고, 지운 행이 0이 될 때까지 반복한다. MySQL은 DELETE에 `LIMIT`을 바로 쓸 수 있다.
 
@@ -925,7 +925,7 @@ WHERE id IN (
 
 ### 6.4 DROP PARTITION으로 공간 즉시 회수
 
-파티션 테이블을 사용하면 아카이빙을 훨씬 효율적으로 처리할 수 있다. 파티셔닝(partitioning)은 큰 테이블 하나를 기준 값(여기서는 날짜)에 따라 여러 조각으로 나눠 저장하되, 쿼리할 때는 하나의 테이블처럼 쓰게 하는 기능이다. 조각 하나를 파티션이라고 부른다([데이터베이스 22장](/study/database/22-connection-partition-replication)).
+파티션 테이블을 사용하면 아카이빙을 훨씬 효율적으로 처리할 수 있다. 파티셔닝(partitioning)은 큰 테이블 하나를 기준 값(여기서는 날짜)에 따라 여러 조각으로 나눠 저장하되, 쿼리할 때는 하나의 테이블처럼 쓰게 하는 기능이다. 조각 하나를 파티션이라고 부른다([데이터베이스 56장](/study/database/56-partitioning)).
 
 DELETE는 각 행을 하나씩 처리해 느리고 디스크 공간도 즉시 반환되지 않는다. 반면 DROP PARTITION은 파티션 전체를 O(1)로 삭제하며 공간을 즉시 회수한다. O(1)은 "행 수와 관계없이 거의 일정한 시간"이라는 뜻이다. 파티션 하나는 디스크에서 별도의 파일이므로, 행을 하나씩 건드리지 않고 파일을 통째로 지우고 테이블 정의(메타데이터)만 고치면 된다.
 
@@ -1044,7 +1044,7 @@ email 컬럼에는 평범한 UNIQUE 제약만 걸려 있었는데도 재가입�
 - 거래 기록처럼 다른 법령이 보존을 요구하는 데이터는 6.5절의 기간 동안 다른 개인정보와 분리해 보관하고(아카이브 테이블이나 별도 저장소), 기간이 끝나면 파기한다.
 - 백업과 아카이브에 남은 사본을 언제 어떻게 지울지도 정책으로 정해 둔다.
 
-어떤 데이터를 얼마나 보관할지는 서비스와 법령에 따라 다르므로 개인정보 보호 담당자와 함께 정한다. 데이터베이스 보안 전반은 [데이터베이스 23장](/study/database/23-db-security)에서 다룬다.
+어떤 데이터를 얼마나 보관할지는 서비스와 법령에 따라 다르므로 개인정보 보호 담당자와 함께 정한다. 저장한 개인정보를 암호화하고 누가 들여다봤는지 기록하는 법은 [데이터베이스 61장](/study/database/61-encryption-audit)에서 다룬다.
 
 ::: tip 핵심 정리
 - 물리 삭제는 행을 없애고, Soft Delete는 `is_deleted`나 `deleted_at` 표시만 바꾼다. Soft Delete는 복구와 감사 추적이 쉬운 대신 모든 조회에 삭제 조건이 필요하다.

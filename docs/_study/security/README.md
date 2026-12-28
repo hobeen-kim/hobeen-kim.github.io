@@ -109,6 +109,6 @@ glossary: false
 - [OAuth 2.0과 OIDC](/study/oauth/), [Keycloak](/study/keycloak/): 로그인과 토큰을 다룬다. 6장과 7장, 18장이 여기에 기댄다.
 - [쿠버네티스와 도커](/study/kubernetes/): 16장에 나오는 파드와 서비스 계정의 바탕이다. 권한과 파드 보안을 따로 다룬 장도 있다.
 - [관측성과 Grafana](/study/observability/): 기록을 모으고 알림을 거는 도구를 다룬다. 27장의 다음 이야기다.
-- [데이터베이스](/study/database/)의 [데이터베이스 보안](/study/database/23-db-security) 장: 권한과 암호화를 데이터베이스 안에서 본다.
+- [데이터베이스](/study/database/)의 [59장](/study/database/59-accounts-privileges), [60장](/study/database/60-sql-injection), [61장](/study/database/61-encryption-audit): 권한과 SQL 인젝션과 암호화를 데이터베이스 안에서 본다.
 - [CAN 통신 심화](/study/can/)의 [공격 경로](/study/can/22-attack-vectors) 장: 자동차와 농기계의 통신망이 어떻게 뚫리는지 본다.
 - 포스트: [KMS](/posts/infra/2025-11-17-kms)

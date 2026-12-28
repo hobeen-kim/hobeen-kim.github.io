@@ -42,7 +42,7 @@ VACUUM은 서비스를 멈추지 않고 Dead Tuple 자리를 "재사용 가능"�
 ::: details Q3. (기본) 오래 열린 트랜잭션은 왜 문제인가?
 열린 트랜잭션이 잡고 있는 스냅샷 이후에 생긴 Dead Tuple은 VACUUM이 지울 수 없어서, 트랜잭션 하나가 데이터베이스 전체의 청소를 멈춰 세우기 때문이다.
 
-VACUUM은 "아직 누군가 볼 수도 있는 옛 버전"을 남겨 둔다. BEGIN 뒤 커밋하지 않고 방치된 커넥션(idle in transaction)이나 몇 시간 도는 분석 쿼리가 있으면, 그 시작 시점 이후의 Dead Tuple이 모두 회수 대상에서 빠진다. 검증용 PostgreSQL 18.6에서 REPEATABLE READ 트랜잭션 하나를 열어 둔 채 10만 행을 UPDATE하고 VACUUM하자 `100000 are dead but not yet removable`이 나왔다. 그 트랜잭션을 커밋한 뒤에야 10만 개가 회수됐다.
+VACUUM은 "아직 누군가 볼 수도 있는 옛 버전"을 남겨 둔다. 몇 시간 도는 분석 쿼리나, 무언가를 고친 뒤 커밋하지 않고 방치된 커넥션(idle in transaction)이 있으면, 그 시작 시점 이후의 Dead Tuple이 모두 회수 대상에서 빠진다. 읽기만 한 커넥션은 격리 수준에 따라 다르다. 기본값인 READ COMMITTED에서는 문장이 끝나면 막지 않고, REPEATABLE READ로 열었다면 트랜잭션이 끝날 때까지 막는다([데이터베이스 48장](/study/database/48-mvcc)). 검증용 PostgreSQL 18.6에서 REPEATABLE READ 트랜잭션 하나를 열어 둔 채 10만 행을 UPDATE하고 VACUUM하자 `100000 are dead but not yet removable`이 나왔다. 그 트랜잭션을 커밋한 뒤에야 10만 개가 회수됐다.
 
 그 결과 테이블이 부풀고, 오래된 행을 얼리지도 못해 XID 나이가 계속 오른다. `pg_stat_activity`의 `xact_start`와 `backend_xmin`으로 찾고, `idle_in_transaction_session_timeout`으로 방치된 트랜잭션을 자동으로 끊는다. MySQL(InnoDB)에서도 긴 트랜잭션은 언두 로그 정리(퍼지)를 막아 같은 종류의 문제를 만든다. 자세한 설명은 6절.
 :::
@@ -57,7 +57,7 @@ InnoDB는 행을 제자리에서 고치고 옛 값을 언두 로그에 따로 �
 | 청소 | 퍼지(purge) 스레드가 언두 기록을 지운다 | VACUUM(autovacuum)이 Dead Tuple을 치운다 |
 | 대가 | 오래된 스냅샷은 언두 기록을 길게 따라가야 한다 | 청소가 밀리면 테이블과 인덱스가 부푼다 |
 
-PostgreSQL은 롤백이 빠르다. 실패한 트랜잭션의 새 버전은 "무효"로 보면 끝이라 되돌릴 일이 없다. 대신 청소를 VACUUM에 맡기므로 Bloat 관리가 운영의 큰 몫이 된다. InnoDB는 테이블이 덜 부풀지만, 큰 트랜잭션의 롤백은 언두 기록을 하나씩 되돌려야 해서 느리다. 두 DBMS 모두 오래 열린 트랜잭션이 청소를 막는다는 점은 같다. 자세한 설명은 1절, 바탕 개념은 데이터베이스 20장.
+PostgreSQL은 롤백이 빠르다. 실패한 트랜잭션의 새 버전은 "무효"로 보면 끝이라 되돌릴 일이 없다. 대신 청소를 VACUUM에 맡기므로 Bloat 관리가 운영의 큰 몫이 된다. InnoDB는 테이블이 덜 부풀지만, 큰 트랜잭션의 롤백은 언두 기록을 하나씩 되돌려야 해서 느리다. 두 DBMS 모두 오래 열린 트랜잭션이 청소를 막는다는 점은 같다. 자세한 설명은 1절, 바탕 개념은 데이터베이스 48장.
 :::
 
 ::: details Q5. (심화) Autovacuum이 못 따라가면 어떤 증상이 생기고 어떻게 튜닝하는가?
@@ -111,7 +111,7 @@ ACCESS EXCLUSIVE 락은 처음과 마지막에 아주 잠깐만 잡는다. 대�
 :::
 
 ::: tip 시작하기 전에
-- 먼저 읽을 장: [데이터베이스 20장 동시성 제어: 락, MVCC, 데드락](/study/database/20-lock-mvcc), [데이터베이스 12장 데이터는 어떻게 저장되는가](/study/database/12-storage-structure), [10장 모니터링 지표](/study/db-optimization/10-monitoring)
+- 먼저 읽을 장: [데이터베이스 48장 읽는 사람과 쓰는 사람이 서로 막지 않게: MVCC](/study/database/48-mvcc), [데이터베이스 33장 데이터는 디스크에 어떻게 놓이나](/study/database/33-pages-buffer-pool), [10장 모니터링 지표](/study/db-optimization/10-monitoring)
 - 이 장에서 처음 나오는 말
   - Dead Tuple: UPDATE나 DELETE 뒤에 남은 옛 행 버전 가운데, 이제 어떤 트랜잭션도 보지 않는 것.
   - VACUUM: Dead Tuple을 치워 그 자리를 다시 쓸 수 있게 하는 PostgreSQL의 청소 명령.
@@ -131,7 +131,7 @@ ACCESS EXCLUSIVE 락은 처음과 마지막에 아주 잠깐만 잡는다. 대�
 
 ### MVCC에서 Dead Tuple이 발생하는 원리
 
-MVCC(Multi-Version Concurrency Control, 다중 버전 동시성 제어)는 한 행의 여러 버전을 함께 두어, 읽는 트랜잭션과 쓰는 트랜잭션이 서로 기다리지 않게 하는 방식이다. 읽는 쪽은 스냅샷(어느 시점에 커밋돼 있던 데이터의 모습)에 맞는 버전을 고른다. MVCC의 바탕 개념은 [데이터베이스 20장](/study/database/20-lock-mvcc)에서 다룬다.
+MVCC(Multi-Version Concurrency Control, 다중 버전 동시성 제어)는 한 행의 여러 버전을 함께 두어, 읽는 트랜잭션과 쓰는 트랜잭션이 서로 기다리지 않게 하는 방식이다. 읽는 쪽은 스냅샷(어느 시점에 커밋돼 있던 데이터의 모습)에 맞는 버전을 고른다. MVCC의 바탕 개념은 [데이터베이스 48장](/study/database/48-mvcc)에서 다룬다.
 
 PostgreSQL은 MVCC(Multi-Version Concurrency Control) 방식으로 동시성을 처리한다. 트랜잭션이 행을 UPDATE하거나 DELETE할 때 기존 행을 제자리에서 변경하지 않는다. 대신 새 버전의 행을 삽입하고 기존 행에 삭제 표시(xmax)를 남긴다.
 
@@ -202,7 +202,7 @@ MySQL의 InnoDB도 MVCC를 쓰지만 방법이 다르다. 위 그림의 오른�
 | 청소가 밀리면 | 언두 로그가 쌓인다 (`SHOW ENGINE INNODB STATUS`의 History list length가 커진다) | 테이블과 인덱스가 부푼다 (Table Bloat) |
 | 롤백 | 언두 기록을 하나씩 되돌린다 | 새 버전을 무효로 보면 끝난다 |
 
-어느 쪽이 낫다기보다 청소의 짐을 어디에 두느냐의 차이다. PostgreSQL은 쓰기와 롤백이 단순한 대신, 테이블 안의 청소를 VACUUM이 맡는다. 그래서 PostgreSQL 운영의 큰 몫이 VACUUM 관리다. MVCC와 언두 로그의 바탕 개념은 [데이터베이스 20장](/study/database/20-lock-mvcc)에서 다룬다.
+어느 쪽이 낫다기보다 청소의 짐을 어디에 두느냐의 차이다. PostgreSQL은 쓰기와 롤백이 단순한 대신, 테이블 안의 청소를 VACUUM이 맡는다. 그래서 PostgreSQL 운영의 큰 몫이 VACUUM 관리다. MVCC와 언두 로그의 바탕 개념은 [데이터베이스 48장](/study/database/48-mvcc)에서 다룬다.
 
 ### pg_stat_user_tables로 Dead Tuple 확인
 
@@ -296,7 +296,7 @@ VACUUM은 테이블을 훑으며 네 가지를 한다.
 3. 가시성 맵(visibility map)에 "이 페이지의 행은 모두 누구에게나 보인다"는 표시를 켠다. Index Only Scan은 이 표시가 켜진 페이지에서 테이블을 다시 읽지 않는다.
 4. 충분히 오래된 행을 얼린다(freeze). 5절의 Transaction ID Wraparound를 막는 일이다.
 
-`VACUUM ANALYZE`로 돌리면 옵티마이저가 쓰는 통계도 함께 갱신한다. 통계와 실행 계획의 관계는 [데이터베이스 14장](/study/database/14-execution-plan)에서 다룬다.
+`VACUUM ANALYZE`로 돌리면 옵티마이저가 쓰는 통계도 함께 갱신한다. 통계와 실행 계획의 관계는 [데이터베이스 40장](/study/database/40-optimizer)에서 다룬다.
 
 ### VACUUM vs VACUUM FULL
 
@@ -840,7 +840,7 @@ removable cutoff: 1129, which was 0 XIDs old when operation ended
 - 첫 VACUUM은 하나도 치우지 못했다. 10만 개가 "죽었지만 아직 치울 수 없음"으로 남았다. `removable cutoff`가 세션 A의 스냅샷(XID 1103)에 묶여 있다.
 - 세션 A가 끝나자 같은 10만 개가 바로 회수됐다.
 
-격리 수준이 READ COMMITTED여도 쿼리 하나가 몇 시간 돌면 그 쿼리가 끝날 때까지 같은 일이 생긴다. 격리 수준과 스냅샷의 관계는 [데이터베이스 19장](/study/database/19-isolation-level)에서 다룬다.
+격리 수준이 READ COMMITTED여도 쿼리 하나가 몇 시간 돌면 그 쿼리가 끝날 때까지 같은 일이 생긴다. 격리 수준과 스냅샷의 관계는 [데이터베이스 48장](/study/database/48-mvcc)에서 다룬다.
 
 ### 오래 열린 트랜잭션 찾기
 
@@ -927,7 +927,7 @@ PostgreSQL 17부터는 `transaction_timeout`도 있다. 이 설정은 놀고 있
 | 복제 슬롯 | `SELECT slot_name, age(xmin), age(catalog_xmin) FROM pg_replication_slots;` | 받아 가는 쪽이 멈춘 복제 슬롯이 오래된 XID(`xmin`, `catalog_xmin`)를 붙잡는다 |
 | 레플리카의 긴 쿼리 | 레플리카의 `pg_stat_activity` | 레플리카가 `hot_standby_feedback = on`이면 레플리카의 긴 쿼리가 프라이머리의 VACUUM까지 막는다 |
 
-검증용 서버(레플리카 없음)에서 앞의 두 쿼리는 모두 0행이었다. 운영 서버에서 XID 나이가 줄지 않으면 이 표의 순서대로 확인한다. 복제 구성은 [데이터베이스 22장](/study/database/22-connection-partition-replication)에서 다룬다.
+검증용 서버(레플리카 없음)에서 앞의 두 쿼리는 모두 0행이었다. 운영 서버에서 XID 나이가 줄지 않으면 이 표의 순서대로 확인한다. 복제 구성은 [데이터베이스 55장](/study/database/55-replication)에서 다룬다.
 
 ::: tip 핵심 정리
 - PostgreSQL은 UPDATE와 DELETE 때 옛 버전을 테이블 안에 남긴다. 아무도 안 보게 된 옛 버전이 Dead Tuple이다. InnoDB는 같은 옛 값을 언두 로그에 둔다.

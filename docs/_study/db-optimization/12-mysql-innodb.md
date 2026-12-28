@@ -105,7 +105,7 @@ B+Tree 검색은 루트에서 리프까지 여러 페이지를 거친다. InnoDB
 :::
 
 ::: tip 시작하기 전에
-- 먼저 읽을 장: [데이터베이스 12장 데이터는 어떻게 저장되는가](/study/database/12-storage-structure), [데이터베이스 18장 트랜잭션과 ACID](/study/database/18-transaction-acid), [데이터베이스 22장 운영의 기본: 커넥션 풀, 파티셔닝, 복제](/study/database/22-connection-partition-replication)
+- 먼저 읽을 장: [데이터베이스 33장 데이터는 디스크에 어떻게 놓이나](/study/database/33-pages-buffer-pool), [데이터베이스 46장 꺼져도 잃지 않는 법: 로그와 회복](/study/database/46-log-recovery), [데이터베이스 55장 복제: 같은 데이터를 여러 대에](/study/database/55-replication)
 - 이 장에서 처음 나오는 말
   - 버퍼 풀: InnoDB가 디스크의 페이지를 올려 두는 메모리 캐시.
   - 히트율: 읽기 요청 가운데 디스크를 읽지 않고 버퍼 풀에서 끝난 비율.
@@ -129,7 +129,7 @@ InnoDB 버퍼 풀(Buffer Pool)은 디스크에서 읽은 데이터 페이지와 
 
 페이지는 InnoDB가 디스크와 메모리 사이에서 데이터를 주고받는 단위로, 기본 16KB다(`innodb_page_size` = 16384). 행 하나를 읽어도 그 행이 든 페이지 전체를 버퍼 풀에 올린다. 필요한 페이지가 버퍼 풀에 있으면 캐시 히트, 없어서 디스크를 읽으면 캐시 미스다.
 
-버퍼 풀이 가득 차면 오래 안 쓴 페이지부터 내보낸다(LRU 방식). InnoDB는 새로 읽은 페이지를 목록 맨 앞이 아니라 중간(뒤쪽 3/8 구간의 머리)에 넣는다. 한 번 크게 훑고 마는 풀 테이블 스캔이 자주 쓰는 페이지를 밀어내지 않게 하려는 장치다. 고친 페이지(더티 페이지)는 바로 디스크에 쓰지 않고 버퍼 풀에 두었다가 나중에 모아서 쓴다. 이런 바탕 개념은 [데이터베이스 12장](/study/database/12-storage-structure)에서 그림과 함께 다룬다.
+버퍼 풀이 가득 차면 오래 안 쓴 페이지부터 내보낸다(LRU 방식). InnoDB는 새로 읽은 페이지를 목록 맨 앞이 아니라 중간(뒤쪽 3/8 구간의 머리)에 넣는다. 한 번 크게 훑고 마는 풀 테이블 스캔이 자주 쓰는 페이지를 밀어내지 않게 하려는 장치다. 고친 페이지(더티 페이지)는 바로 디스크에 쓰지 않고 버퍼 풀에 두었다가 나중에 모아서 쓴다. 이런 바탕 개념은 [데이터베이스 33장](/study/database/33-pages-buffer-pool)에서 그림과 함께 다룬다.
 
 ### 권장 설정
 
@@ -327,7 +327,7 @@ Change Buffer가 비효율적인 워크로드:
 
 InnoDB는 B+Tree 인덱스를 기본으로 사용한다. 자주 조회되는 B+Tree 경로를 내부적으로 해시 구조로 캐싱하여 탐색 단계를 단축하는 것이 Adaptive Hash Index다.
 
-B+Tree에서 행 하나를 찾으려면 루트 페이지에서 시작해 리프 페이지까지 여러 단계를 내려간다(B+Tree의 구조는 [데이터베이스 13장](/study/database/13-index-structure)). InnoDB는 검색 패턴을 지켜보다가 같은 페이지를 같은 방식으로 자주 찾으면, 검색 키의 앞부분으로 해시 인덱스를 만들어 리프의 행 위치로 바로 간다.
+B+Tree에서 행 하나를 찾으려면 루트 페이지에서 시작해 리프 페이지까지 여러 단계를 내려간다(B+Tree의 구조는 [데이터베이스 34장](/study/database/34-btree-index)). InnoDB는 검색 패턴을 지켜보다가 같은 페이지를 같은 방식으로 자주 찾으면, 검색 키의 앞부분으로 해시 인덱스를 만들어 리프의 행 위치로 바로 간다.
 
 ![B+Tree는 루트에서 리프까지 내려가고, Adaptive Hash Index는 해시로 리프 위치를 바로 찾는다](/images/study-db-optimization/12-adaptive-hash-light.png)
 ![B+Tree는 루트에서 리프까지 내려가고, Adaptive Hash Index는 해시로 리프 위치를 바로 찾는다](/images/study-db-optimization/12-adaptive-hash-dark.png)
@@ -397,7 +397,7 @@ InnoDB의 Redo Log(WAL)는 트랜잭션 커밋 시 디스크에 기록된다. OS
 
 용어를 하나씩 풀어 보자.
 
-- WAL(Write-Ahead Logging): 데이터 페이지를 고치기 전에 "무엇을 고쳤는지"를 로그에 먼저 남기는 원칙이다. 장애가 나도 로그를 다시 적용하면 커밋된 변경을 되살릴 수 있다. 바탕 개념은 [데이터베이스 18장](/study/database/18-transaction-acid)에서 다룬다.
+- WAL(Write-Ahead Logging): 데이터 페이지를 고치기 전에 "무엇을 고쳤는지"를 로그에 먼저 남기는 원칙이다. 장애가 나도 로그를 다시 적용하면 커밋된 변경을 되살릴 수 있다. 바탕 개념은 [데이터베이스 46장](/study/database/46-log-recovery)에서 다룬다.
 - 리두 로그(redo log): InnoDB가 WAL로 쓰는 로그다. 커밋한 변경을 장애 뒤 다시 적용(redo)하는 데 쓴다.
 - 로그 버퍼: 리두 로그를 디스크에 쓰기 전에 mysqld 메모리에 모아 두는 곳이다(`innodb_log_buffer_size`, 8.4 기본 64MB).
 - OS 페이지 캐시: 프로그램이 파일에 `write()`해도 OS는 일단 커널 메모리에 받아 두고 나중에 디스크에 쓴다. mysqld가 죽어도 이 내용은 OS가 살아 있으면 디스크에 쓰인다. 하지만 OS가 죽거나 전원이 나가면 사라진다.
@@ -647,7 +647,7 @@ MySQL 복제는 다음 순서로 흐른다. 이 장에서는 쓰기를 받는 �
 2. 레플리카의 수신 스레드가 binlog를 받아 자기 디스크의 릴레이 로그(relay log)에 적는다.
 3. 레플리카의 적용 스레드(워커)가 릴레이 로그를 읽어 같은 변경을 적용한다.
 
-레플리카 지연(Replication Lag)은 3단계가 1단계를 못 따라갈 때 생긴다. 복제의 바탕 개념은 [데이터베이스 22장](/study/database/22-connection-partition-replication)에서 다룬다.
+레플리카 지연(Replication Lag)은 3단계가 1단계를 못 따라갈 때 생긴다. 복제의 바탕 개념은 [데이터베이스 55장](/study/database/55-replication)에서 다룬다.
 
 ### binlog와 레플리카 지연의 관계
 

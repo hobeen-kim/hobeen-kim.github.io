@@ -331,7 +331,7 @@ Invalid token issuer. Expected 'http://restore.localhost:8293/realms/saessak'
 
 그림의 시각은 예시다. 잃는 양은 백업의 간격이, 멈추는 시간은 되살리는 속도가 정한다. 둘을 줄이는 방법도 다르다.
 
-기록을 덜 잃으려면 PostgreSQL이 바뀐 내용을 적어 두는 기록([WAL](/study/database/18-transaction-acid))까지 계속 다른 곳에 복사한다. 이때 바탕이 되는 백업은 `pg_dump`가 아니라, DB의 파일을 통째로 복사한 것(`pg_basebackup`)이어야 한다. 그 위에 기록을 다시 적용하면 원하는 시각까지 갈 수 있다. 소라라면 Realm을 지우기 직전인 네 시 오십구 분으로 돌아간다. 이것을 시점 복구(Point-in-Time Recovery)라고 한다([PostgreSQL 문서](https://www.postgresql.org/docs/18/continuous-archiving.html)). 직접 꾸리기는 번거로워서 관리형 DB의 기능이나 pgBackRest 같은 도구를 쓴다.
+기록을 덜 잃으려면 PostgreSQL이 바뀐 내용을 적어 두는 기록([WAL](/study/database/46-log-recovery))까지 계속 다른 곳에 복사한다. 이때 바탕이 되는 백업은 `pg_dump`가 아니라, DB의 파일을 통째로 복사한 것(`pg_basebackup`)이어야 한다. 그 위에 기록을 다시 적용하면 원하는 시각까지 갈 수 있다. 소라라면 Realm을 지우기 직전인 네 시 오십구 분으로 돌아간다. 이것을 시점 복구(Point-in-Time Recovery)라고 한다([PostgreSQL 문서](https://www.postgresql.org/docs/18/continuous-archiving.html)). 직접 꾸리기는 번거로워서 관리형 DB의 기능이나 pgBackRest 같은 도구를 쓴다.
 
 멈춘 시간을 줄이려면 예비 DB를 옆에 두고 계속 복제한다. 다만 복제가 백업을 대신하지는 못한다. 소라가 지운 Realm은 예비 DB에서도 곧바로 지워진다. 복제는 서버가 죽은 날을 위한 것이고, 백업은 사람이 실수한 날을 위한 것이다.
 

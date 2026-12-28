@@ -20,7 +20,7 @@ next: /study/db-optimization/03-n-plus-one
 - 묵시적 형 변환이 일어난다: 문자열 컬럼을 숫자와 비교하는 `phone = 01012345678`
 - 앞이 와일드카드인 LIKE를 쓴다: `name LIKE '%Watch%'`
 - OR의 한쪽 컬럼에 인덱스가 없다: `user_id = 100 OR amount = 5000`
-- 복합 인덱스의 앞 컬럼 없이 뒤 컬럼으로만 찾는다([데이터베이스 16장](/study/database/16-index-strategy))
+- 복합 인덱스의 앞 컬럼 없이 뒤 컬럼으로만 찾는다([데이터베이스 36장](/study/database/36-composite-covering))
 
 인덱스를 쓸 수 있는데도 옵티마이저가 일부러 안 쓰는 경우도 있다. 조건에 맞는 행이 너무 많으면 풀 테이블 스캔이 더 싸기 때문이다. 확인은 `EXPLAIN`으로 한다. MySQL에서 `type`이 `ALL`이고 `key`가 `NULL`이면 인덱스를 쓰지 않은 것이다.
 
@@ -113,7 +113,7 @@ OR의 양쪽 컬럼에 모두 인덱스가 있으면 각 인덱스로 찾은 결
 :::
 
 ::: tip 시작하기 전에
-- 먼저 읽을 장: [1장 슬로우 쿼리 진단](/study/db-optimization/01-slow-query), [데이터베이스 13장 인덱스의 구조](/study/database/13-index-structure), [데이터베이스 14장 실행 계획](/study/database/14-execution-plan)
+- 먼저 읽을 장: [1장 슬로우 쿼리 진단](/study/db-optimization/01-slow-query), [데이터베이스 34장 인덱스: 책 뒤의 찾아보기](/study/database/34-btree-index), [데이터베이스 41장 EXPLAIN 읽기](/study/database/41-explain)
 - 이 장에서 처음 나오는 말
   - 인덱스 레인지 스캔: 정렬된 인덱스에서 시작점을 찾아 필요한 구간만 읽는 방식.
   - 풀 테이블 스캔: 테이블을 처음부터 끝까지 모두 읽는 방식.
@@ -131,7 +131,7 @@ OR의 양쪽 컬럼에 모두 인덱스가 있으면 각 인덱스로 찾은 결
 
 ### 인덱스는 정렬된 사본이다
 
-인덱스(index)는 테이블의 특정 컬럼 값을 정렬해 따로 저장해 둔 자료 구조다. MySQL(InnoDB)과 PostgreSQL의 기본 인덱스는 B+Tree다. 값이 정렬되어 있으므로 "2024-01-01부터 2024-12-31까지"처럼 범위의 시작점을 바로 찾고, 거기서부터 끝점까지만 읽을 수 있다. 이 방식을 인덱스 레인지 스캔(index range scan)이라 한다. 인덱스의 각 항목에는 실제 행을 찾아갈 위치(InnoDB는 기본 키 값, PostgreSQL은 행의 물리 주소)가 붙어 있다. 구조는 [데이터베이스 13장](/study/database/13-index-structure)에서 자세히 다룬다.
+인덱스(index)는 테이블의 특정 컬럼 값을 정렬해 따로 저장해 둔 자료 구조다. MySQL(InnoDB)과 PostgreSQL의 기본 인덱스는 B+Tree다. 값이 정렬되어 있으므로 "2024-01-01부터 2024-12-31까지"처럼 범위의 시작점을 바로 찾고, 거기서부터 끝점까지만 읽을 수 있다. 이 방식을 인덱스 레인지 스캔(index range scan)이라 한다. 인덱스의 각 항목에는 실제 행을 찾아갈 위치(InnoDB는 기본 키 값, PostgreSQL은 행의 물리 주소)가 붙어 있다. 구조는 [데이터베이스 34장](/study/database/34-btree-index)에서, 항목에 무엇이 붙는지는 [35장](/study/database/35-clustered-pk)에서 자세히 다룬다.
 
 이 장 전체를 꿰는 원칙은 하나다.
 
@@ -143,7 +143,7 @@ OR의 양쪽 컬럼에 모두 인덱스가 있으면 각 인덱스로 찾은 결
 
 ### 실행 계획에서 확인하기
 
-실행 계획(execution plan)은 DB가 쿼리를 어떤 방법으로 처리할지 정한 계획이고, 이것을 짜는 DB 안의 부품이 옵티마이저(optimizer)다. 쿼리 앞에 `EXPLAIN`을 붙이면 실행하지 않고 계획만 보여 준다. 읽는 법의 기초는 [데이터베이스 14장](/study/database/14-execution-plan)에 있고, 여기서는 이 장에 필요한 칸만 본다.
+실행 계획(execution plan)은 DB가 쿼리를 어떤 방법으로 처리할지 정한 계획이고, 이것을 짜는 DB 안의 부품이 옵티마이저(optimizer)다. 쿼리 앞에 `EXPLAIN`을 붙이면 실행하지 않고 계획만 보여 준다. 읽는 법의 기초는 [데이터베이스 41장](/study/database/41-explain)에 있고, 여기서는 이 장에 필요한 칸만 본다.
 
 MySQL `EXPLAIN`에서 볼 칸은 다음과 같다.
 
@@ -508,7 +508,7 @@ WHERE NOT EXISTS (
 | 4 | DELETED |
 | 5 | COMPLETED |
 
-같은 데이터에서 `WHERE o.id NOT IN (SELECT order_id FROM canceled_orders)`는 0행이다. 20만 행 실험에서도 `NOT EXISTS`는 196,000행을 돌려줬다. 서브쿼리에 `WHERE order_id IS NOT NULL`을 붙이거나 컬럼을 `NOT NULL`로 정의해도 해결된다. 서브쿼리 문법은 [데이터베이스 6장](/study/database/06-subquery)에서 다룬다.
+같은 데이터에서 `WHERE o.id NOT IN (SELECT order_id FROM canceled_orders)`는 0행이다. 20만 행 실험에서도 `NOT EXISTS`는 196,000행을 돌려줬다. 서브쿼리에 `WHERE order_id IS NOT NULL`을 붙이거나 컬럼을 `NOT NULL`로 정의해도 해결된다. 서브쿼리 문법은 [데이터베이스 20장](/study/database/20-subquery)에서, `NOT IN`이 NULL을 만났을 때의 이야기는 [21장](/study/database/21-exists-in)에서 다룬다.
 
 성능도 나쁘지 않다. MySQL 8.4의 `EXPLAIN FORMAT=TREE`로 보면 `NOT EXISTS`는 `Nested loop antijoin`으로 실행됐다. 안티 조인(anti join)은 "짝이 없는 행만 남기는" 조인이다. PostgreSQL 18은 같은 쿼리를 `Hash Anti Join`으로 실행했다. 반면 NULL이 들어갈 수 있는 컬럼에 대한 `NOT IN`은 NULL 처리 규칙을 지켜야 해서 안티 조인으로 바뀌지 않았다(MySQL은 서브쿼리 필터, PostgreSQL은 `hashed SubPlan`).
 
@@ -522,7 +522,7 @@ LEFT JOIN order_items oi ON o.id = oi.order_id
 WHERE oi.id IS NULL;   -- 주문 아이템이 없는 주문
 ```
 
-LEFT JOIN은 왼쪽 테이블의 행을 모두 남기고, 오른쪽에 짝이 없으면 오른쪽 컬럼을 NULL로 채운다. 그래서 오른쪽의 기본 키(`oi.id`)가 NULL인 행이 "짝이 없는" 행이다. JOIN은 [데이터베이스 5장](/study/database/05-join)에서 다룬다.
+LEFT JOIN은 왼쪽 테이블의 행을 모두 남기고, 오른쪽에 짝이 없으면 오른쪽 컬럼을 NULL로 채운다. 그래서 오른쪽의 기본 키(`oi.id`)가 NULL인 행이 "짝이 없는" 행이다. JOIN은 [데이터베이스 17장](/study/database/17-join)에서 다룬다.
 
 입력 `order_items`(위 `orders`와 함께):
 
@@ -794,7 +794,7 @@ BOOLEAN MODE에서 ngram 검색어는 조각들이 순서대로 붙어 있는 �
 
 ### 복합 인덱스와 LIKE 전략
 
-[데이터베이스 16장 인덱스 설계](/study/database/16-index-strategy)에서 복합 인덱스 기초를 다룬다. 복합 인덱스는 컬럼 여러 개를 묶어 앞 컬럼부터 차례로 정렬한 인덱스다. `(category, name)` 인덱스는 category로 먼저 정렬하고, category가 같은 행끼리는 name으로 정렬한다.
+[데이터베이스 36장 여러 컬럼 인덱스와 커버링 인덱스](/study/database/36-composite-covering)에서 복합 인덱스 기초를 다룬다. 복합 인덱스는 컬럼 여러 개를 묶어 앞 컬럼부터 차례로 정렬한 인덱스다. `(category, name)` 인덱스는 category로 먼저 정렬하고, category가 같은 행끼리는 name으로 정렬한다.
 
 LIKE를 복합 인덱스와 함께 사용할 때는 LIKE 컬럼을 인덱스 마지막에 배치한다.
 
@@ -834,7 +834,7 @@ WHERE category = 'ELECTRONICS' AND name LIKE 'Apple%';
 선택도(selectivity)는 조건에 맞는 행이 전체에서 차지하는 비율이다. `status = 'DELETED'`는 1%, `status = 'COMPLETED'`는 90%다. 선택도가 낮을수록(걸리는 행이 적을수록) 인덱스가 유리하다. 옵티마이저는 통계 정보(테이블 행 수, 값의 분포 등)로 선택도를 추정해 인덱스 경로와 풀 스캔의 비용을 계산하고, 더 싼 쪽을 고른다. 이런 옵티마이저를 비용 기반 옵티마이저라고 한다.
 
 ::: warning "선택도가 높다"는 말은 반대로도 쓰인다
-이 블로그는 [데이터베이스 14장](/study/database/14-execution-plan)처럼 선택도를 "조건에 맞는 행의 비율"로 쓴다. 그런데 자료에 따라 "서로 다른 값의 수 ÷ 전체 행 수"(1에 가까울수록 좋다)를 선택도라 부르기도 하고, 실무에서는 "선택도가 높다"를 "잘 골라낸다(걸리는 행이 적다)"는 뜻으로 쓰기도 한다. 그래서 높다와 낮다가 정반대로 쓰인다. 헷갈리면 "조건에 맞는 행이 몇 %인가"로 말하는 편이 안전하다. 면접에서도 그렇게 풀어 말하면 오해가 없다.
+이 블로그는 [데이터베이스 37장](/study/database/37-index-design)처럼 선택도를 "조건에 맞는 행의 비율"로 쓴다. 그런데 자료에 따라 "서로 다른 값의 수 ÷ 전체 행 수"(1에 가까울수록 좋다)를 선택도라 부르기도 하고, 실무에서는 "선택도가 높다"를 "잘 골라낸다(걸리는 행이 적다)"는 뜻으로 쓰기도 한다. 그래서 높다와 낮다가 정반대로 쓰인다. 헷갈리면 "조건에 맞는 행이 몇 %인가"로 말하는 편이 안전하다. 면접에서도 그렇게 풀어 말하면 오해가 없다.
 :::
 
 비슷한 말로 카디널리티(cardinality)가 있다. 인덱스에서 카디널리티는 컬럼의 서로 다른 값의 개수다. `status`처럼 값이 5종뿐이면 카디널리티가 낮고, 값 하나당 걸리는 행이 많아지기 쉽다.
@@ -858,15 +858,15 @@ MySQL 8.4에서 같은 `status` 인덱스로 걸리는 비율만 다르게 했�
 이 절은 옵티마이저의 추정이 빗나가는 경우를 다룬다. 처음에는 건너뛰고 다음 절로 가도 된다.
 :::
 
-위 표의 마지막 줄이 이상하다. 90%가 걸리는 `status = 'COMPLETED'`에서 MySQL은 인덱스를 골랐고, 실제로는 풀 스캔보다 1.4~2.6배 느렸다. `EXPLAIN`을 보면 `rows`가 99,792다. 실제 180,000행을 테이블의 절반쯤으로 낮게 추정했다. 같은 데이터에서 PostgreSQL은 180,107행으로 거의 정확히 추정하고 `Seq Scan`을 골랐다. 옵티마이저는 통계로 추정하므로 추정이 틀리면 계획도 틀린다.
+위 표의 마지막 줄이 이상하다. 90%가 걸리는 `status = 'COMPLETED'`에서 MySQL은 인덱스를 골랐고, 실제로는 풀 스캔보다 1.4~2.6배 느렸다. `EXPLAIN`을 보면 `rows`가 99,792다. 실제 180,000행을 테이블의 절반쯤으로 낮게 추정했다. InnoDB는 한 구간에 테이블의 절반이 넘게 들어 있다고는 추정하지 않는다. 그런데 이것만 바로잡아도 계획이 바뀐다는 보장은 없다. 값 하나를 찾는 길에서 MySQL은 테이블에 다녀오는 비용을 일정한 한도까지만 치므로, 행 수를 맞게 추정해도 인덱스 쪽이 싸게 나올 수 있다([데이터베이스 40장](/study/database/40-optimizer)에서 셈으로 확인한다). 같은 데이터에서 PostgreSQL은 180,107행으로 거의 정확히 추정하고 `Seq Scan`을 골랐다. 옵티마이저는 추정한 행 수를 비용으로 바꿔 고르므로, 추정이나 비용 계산이 실제와 어긋나면 계획도 어긋난다.
 
 또 하나, 4절에서 본 MySQL의 `status != 'COMPLETED'`(10%)는 데이터를 넣은 직후에는 `ALL`이었다가, 인덱스 페이지가 버퍼 풀(MySQL이 디스크 페이지를 올려 두는 메모리 영역)에 올라온 뒤에는 `range`로 바뀌었다. MySQL 매뉴얼은 메모리에서 읽는 비용(`memory_block_read_cost`, 기본값 0.25)과 디스크에서 읽는 비용(`io_block_read_cost`, 기본값 1)을 다르게 보기 때문에, 데이터가 버퍼 풀에 올라오기 전과 후에 같은 쿼리의 계획이 달라질 수 있다고 설명한다. 경계 근처의 쿼리일수록 이런 흔들림이 생긴다.
 
 옵티마이저가 틀린 계획을 고를 때 해 볼 순서는 다음과 같다.
 
-1. 통계를 새로 모은다. MySQL은 `ANALYZE TABLE`, PostgreSQL은 `ANALYZE`다.
+1. 통계를 새로 모은다. MySQL은 `ANALYZE TABLE`, PostgreSQL은 `ANALYZE`다. 통계가 낡았을 때 듣는 방법이고, 위의 예처럼 비용 계산이 원인이면 나아지지 않는다.
 2. 인덱스가 없는 컬럼의 분포를 알려 주는 히스토그램을 검토한다(MySQL 8.0의 `ANALYZE TABLE ... UPDATE HISTOGRAM ON 컬럼`). PostgreSQL은 `ANALYZE`가 컬럼 분포 통계를 기본으로 모은다.
-3. 쿼리에 필요한 컬럼을 모두 담은 커버링 인덱스를 검토한다. 커버링 인덱스면 테이블 본문을 오가지 않으므로 걸리는 행이 많아도 인덱스가 유리할 수 있다([데이터베이스 16장](/study/database/16-index-strategy), [4장 쿼리 리팩토링](/study/db-optimization/04-query-refactoring)).
+3. 쿼리에 필요한 컬럼을 모두 담은 커버링 인덱스를 검토한다. 커버링 인덱스면 테이블 본문을 오가지 않으므로 걸리는 행이 많아도 인덱스가 유리할 수 있다([데이터베이스 36장](/study/database/36-composite-covering), [4장 쿼리 리팩토링](/study/db-optimization/04-query-refactoring)).
 4. 마지막으로 힌트(`FORCE INDEX`, `IGNORE INDEX`)를 쓴다. 데이터 분포가 바뀌면 힌트가 오히려 해가 되니 이유를 주석으로 남긴다.
 
 ## 8. 한눈에 보기

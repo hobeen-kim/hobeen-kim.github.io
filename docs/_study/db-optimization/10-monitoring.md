@@ -100,7 +100,7 @@ MySQL은 레플리카에서 `SHOW REPLICA STATUS`의 `Seconds_Behind_Source`(초
 :::
 
 ::: tip 시작하기 전에
-- 먼저 읽을 장: [데이터베이스 12장 데이터는 어떻게 저장되는가: 페이지, 버퍼 풀, 스토리지 엔진](/study/database/12-storage-structure), [데이터베이스 22장 운영의 기본: 커넥션 풀, 파티셔닝, 복제](/study/database/22-connection-partition-replication), [옵저버빌리티 8장 Exporter와 애플리케이션 계측](/study/observability/08-exporters-instrumentation)
+- 먼저 읽을 장: [데이터베이스 33장 데이터는 디스크에 어떻게 놓이나](/study/database/33-pages-buffer-pool), [데이터베이스 54장 커넥션 풀](/study/database/54-connection-pool), [데이터베이스 55장 복제: 같은 데이터를 여러 대에](/study/database/55-replication), [옵저버빌리티 8장 Exporter와 애플리케이션 계측](/study/observability/08-exporters-instrumentation)
 - 이 장에서 처음 나오는 말:
   - 지표(메트릭, metric): 시간에 따라 재는 숫자. 예: 초당 쿼리 수
   - QPS(Queries Per Second): 초당 처리한 쿼리 수
@@ -259,7 +259,7 @@ DB Exporter의 기본 지표에는 쿼리 응답 시간의 분포가 들어 있�
 
 ### Connection Usage
 
-커넥션(connection)은 애플리케이션과 DB 사이의 연결 하나다. DB는 연결마다 스레드(MySQL)나 프로세스(PostgreSQL)와 메모리를 쓰기 때문에 받을 수 있는 수에 한도(`max_connections`)를 둔다. 한도에 닿으면 새 연결이 에러로 거부되고, 그 순간 그 연결을 기다리던 요청이 모두 실패한다. 그래서 한도에 얼마나 가까운지를 본다. 커넥션과 커넥션 풀의 기초는 [데이터베이스 22장](/study/database/22-connection-partition-replication)에서 다룬다.
+커넥션(connection)은 애플리케이션과 DB 사이의 연결 하나다. DB는 연결마다 스레드(MySQL)나 프로세스(PostgreSQL)와 메모리를 쓰기 때문에 받을 수 있는 수에 한도(`max_connections`)를 둔다. 한도에 닿으면 새 연결이 에러로 거부되고, 그 순간 그 연결을 기다리던 요청이 모두 실패한다. 그래서 한도에 얼마나 가까운지를 본다. 커넥션과 커넥션 풀의 기초는 [데이터베이스 54장](/study/database/54-connection-pool)에서 다룬다.
 
 ```sql
 -- MySQL: 현재 커넥션 상태
@@ -340,14 +340,14 @@ DB만 보면 안 되는 경우도 있다. 애플리케이션의 커넥션 풀(Hi
 
 레플리카에서 읽기 분산을 구성한 경우 Replication Lag이 커지면 오래된 데이터를 읽게 된다. 금융이나 재고 데이터는 레플리카 읽기를 사용하지 않거나 Lag 임계값을 엄격하게 설정해야 한다.
 
-복제(replication)는 프라이머리의 변경을 레플리카가 받아 따라 적용하는 것이고, 복제 지연(replication lag)은 레플리카가 프라이머리보다 뒤처진 정도다. 예전에는 Master/Slave라고 불렀다. 지연이 생기는 원인과 "방금 쓴 글이 목록에 없다" 같은 증상은 [데이터베이스 22장](/study/database/22-connection-partition-replication)에서 다룬다. 이 장에서는 어떻게 재고 언제 알릴지를 본다.
+복제(replication)는 프라이머리의 변경을 레플리카가 받아 따라 적용하는 것이고, 복제 지연(replication lag)은 레플리카가 프라이머리보다 뒤처진 정도다. 예전에는 Master/Slave라고 불렀다. 지연이 생기는 원인과 "방금 쓴 글이 목록에 없다" 같은 증상은 [데이터베이스 55장](/study/database/55-replication)에서 다룬다. 이 장에서는 어떻게 재고 언제 알릴지를 본다.
 
 - MySQL: 레플리카에서 `SHOW REPLICA STATUS`를 실행해 `Seconds_Behind_Source`(초)를 본다. MySQL 8.4에서 옛 명령 `SHOW SLAVE STATUS`를 실행하면 `ERROR 1064 (42000): You have an error in your SQL syntax`가 난다. 이 명령은 8.0.22에서 새 이름으로 바뀌었고 8.4에서 사라졌다. 레플리카가 아닌 서버에서 `SHOW REPLICA STATUS`를 실행하면 결과가 비어 있다.
 - PostgreSQL: 프라이머리의 `pg_stat_replication` 뷰에서 레플리카마다 WAL(Write-Ahead Log, 변경을 데이터보다 먼저 적는 로그) 위치와 지연 시간을 본다. 4절에서 자세히 다룬다.
 
 ### Buffer Pool Hit Rate
 
-버퍼 풀(buffer pool)은 디스크의 데이터 페이지(DB가 데이터를 읽고 쓰는 단위 블록, InnoDB는 16KB)를 메모리에 올려 두는 공간이다. 쿼리가 페이지를 찾을 때 버퍼 풀에 있으면 바로 쓰고(히트), 없으면 디스크에서 읽어 온다(미스). 메모리는 디스크보다 훨씬 빠르므로 히트가 많을수록 쿼리가 빠르다. 버퍼 풀이 어떻게 동작하는지는 [데이터베이스 12장](/study/database/12-storage-structure), 크기를 정하는 법은 [12장](/study/db-optimization/12-mysql-innodb)에서 다룬다.
+버퍼 풀(buffer pool)은 디스크의 데이터 페이지(DB가 데이터를 읽고 쓰는 단위 블록, InnoDB는 16KB)를 메모리에 올려 두는 공간이다. 쿼리가 페이지를 찾을 때 버퍼 풀에 있으면 바로 쓰고(히트), 없으면 디스크에서 읽어 온다(미스). 메모리는 디스크보다 훨씬 빠르므로 히트가 많을수록 쿼리가 빠르다. 버퍼 풀이 어떻게 동작하는지는 [데이터베이스 33장](/study/database/33-pages-buffer-pool), 크기를 정하는 법은 [12장](/study/db-optimization/12-mysql-innodb)에서 다룬다.
 
 ```sql
 -- MySQL InnoDB Buffer Pool Hit Rate
@@ -474,7 +474,7 @@ CREATE USER monitor_user WITH PASSWORD 'secret';
 GRANT pg_monitor TO monitor_user;  -- PostgreSQL 10+
 ```
 
-`pg_monitor`는 PostgreSQL 10부터 있는 기본 역할로, 통계 뷰와 설정을 읽을 권한만 묶어 둔 것이다. 슈퍼유저로 접속하지 않아도 모든 세션의 상태를 볼 수 있다. 최소 권한 원칙은 [데이터베이스 23장](/study/database/23-db-security)에서 다룬다.
+`pg_monitor`는 PostgreSQL 10부터 있는 기본 역할로, 통계 뷰와 설정을 읽을 권한만 묶어 둔 것이다. 슈퍼유저로 접속하지 않아도 모든 세션의 상태를 볼 수 있다. 최소 권한 원칙은 [데이터베이스 59장](/study/database/59-accounts-privileges)에서 다룬다.
 
 postgres_exporter 0.20.1의 수집기(collector) 중 `database`, `locks`, `replication`, `replication_slots`, `stat_activity`, `stat_replication`, `stat_user_tables` 등은 기본으로 켜져 있고, `stat_statements`(pg_stat_statements 기반)와 `long_running_transactions`는 기본으로 꺼져 있다. `--collector.stat_statements`처럼 켠다.
 
@@ -571,7 +571,7 @@ grafana.com에서 세 ID를 확인하면 9628은 "PostgreSQL Database", 7362는 
 
 ### 커스텀 메트릭: Dead Tuple 비율
 
-Dead Tuple이 많으면 테이블 스캔이 느려지고 VACUUM이 필요하다는 신호다. PostgreSQL은 행을 UPDATE하거나 DELETE할 때 옛 행을 바로 지우지 않고 남겨 둔다(MVCC, 여러 버전을 두고 읽기와 쓰기가 서로 기다리지 않게 하는 방식). 더는 아무도 볼 일이 없는 옛 행이 Dead Tuple(죽은 행)이고, VACUUM이 그 자리를 치운다. 원리는 [데이터베이스 20장](/study/database/20-lock-mvcc), 운영은 [11장](/study/db-optimization/11-postgresql)에서 다룬다.
+Dead Tuple이 많으면 테이블 스캔이 느려지고 VACUUM이 필요하다는 신호다. PostgreSQL은 행을 UPDATE하거나 DELETE할 때 옛 행을 바로 지우지 않고 남겨 둔다(MVCC, 여러 버전을 두고 읽기와 쓰기가 서로 기다리지 않게 하는 방식). 더는 아무도 볼 일이 없는 옛 행이 Dead Tuple(죽은 행)이고, VACUUM이 그 자리를 치운다. 원리는 [데이터베이스 48장](/study/database/48-mvcc), 운영은 [11장](/study/db-optimization/11-postgresql)에서 다룬다.
 
 ```promql
 # Dead Tuple 비율 (%) - PromQL
@@ -593,7 +593,7 @@ Legend의 `relname`은 라벨 값을 범례에 넣으라는 Grafana 문법이라
 
 ### 커스텀 메트릭: Lock Wait 시간
 
-락을 기다리는 쿼리가 늘면 응답 시간이 길어지고 결국 커넥션이 쌓인다. 락의 종류와 대기는 [데이터베이스 20장](/study/database/20-lock-mvcc)에서 다룬다.
+락을 기다리는 쿼리가 늘면 응답 시간이 길어지고 결국 커넥션이 쌓인다. 락의 종류와 대기는 [데이터베이스 49장](/study/database/49-locks)에서 다룬다.
 
 ```promql
 # Lock Wait 쿼리 수

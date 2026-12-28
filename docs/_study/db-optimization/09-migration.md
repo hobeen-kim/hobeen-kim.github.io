@@ -113,7 +113,7 @@ DB 마이그레이션(스키마 마이그레이션)은 테이블 구조를 바�
 :::
 
 ::: tip 시작하기 전에
-- 먼저 읽을 장: [데이터베이스 3장 DDL과 DCL](/study/database/03-ddl-dcl), [데이터베이스 20장 동시성 제어: 락, MVCC, 데드락](/study/database/20-lock-mvcc), [데이터베이스 22장 운영의 기본: 커넥션 풀, 파티셔닝, 복제](/study/database/22-connection-partition-replication)
+- 먼저 읽을 장: [데이터베이스 7장 테이블 만들고 고치기: DDL](/study/database/07-ddl), [데이터베이스 49장 락](/study/database/49-locks), [데이터베이스 55장 복제: 같은 데이터를 여러 대에](/study/database/55-replication)
 - 이 장에서 처음 나오는 말:
   - 스키마 마이그레이션: 테이블 구조 변경을 버전 붙은 파일로 쌓아 순서대로 적용하는 방식
   - Online DDL: 테이블을 쓰는 동안에도 구조를 바꾸는 MySQL 기능(INSTANT, INPLACE, COPY)
@@ -150,7 +150,7 @@ Git이 코드의 변경을 커밋으로 차곡차곡 쌓듯, 마이그레이션 
 
 ### 정확한 정의
 
-스키마(schema)는 테이블, 컬럼, 인덱스, 제약 조건처럼 데이터를 담는 그릇의 구조다. 스키마를 바꾸는 SQL을 DDL(Data Definition Language, 테이블 구조를 만들고 바꾸고 지우는 SQL. `CREATE`, `ALTER`, `DROP` 등)이라고 한다. DDL 문법은 [데이터베이스 3장](/study/database/03-ddl-dcl)에서 다룬다.
+스키마(schema)는 테이블, 컬럼, 인덱스, 제약 조건처럼 데이터를 담는 그릇의 구조다. 스키마를 바꾸는 SQL을 DDL(Data Definition Language, 테이블 구조를 만들고 바꾸고 지우는 SQL. `CREATE`, `ALTER`, `DROP` 등)이라고 한다. DDL 문법은 [데이터베이스 7장](/study/database/07-ddl)에서 다룬다.
 
 스키마 마이그레이션은 DDL을 버전 순서가 있는 파일로 저장해 두고, 도구가 다음 일을 하게 하는 방식이다.
 
@@ -415,7 +415,7 @@ liquibase rollback-count --count=1
 
 마이그레이션 파일은 결국 DB에서 ALTER TABLE 같은 DDL로 실행된다. 작은 테이블에서는 눈 깜짝할 새 끝나지만, 수천만 행짜리 테이블에서는 몇 분에서 몇 시간이 걸리기도 한다. 그동안 어떤 락이 걸리느냐가 장애가 나느냐를 가른다. 이 절은 MySQL(InnoDB)을 중심으로 보고 끝에 PostgreSQL을 짧게 비교한다.
 
-락은 여러 요청이 같은 데이터를 동시에 고치다 꼬이지 않도록 DB가 거는 잠금이다. 읽기끼리는 함께 해도 되는 공유 락(S 락)과 혼자만 쓰는 배타 락(X 락)이 기본이고, 락을 못 잡은 요청은 기다린다. 자세한 원리는 [데이터베이스 20장](/study/database/20-lock-mvcc)에서 다룬다.
+락은 여러 요청이 같은 데이터를 동시에 고치다 꼬이지 않도록 DB가 거는 잠금이다. 읽기끼리는 함께 해도 되는 공유 락(S 락)과 혼자만 쓰는 배타 락(X 락)이 기본이고, 락을 못 잡은 요청은 기다린다. 자세한 원리는 [데이터베이스 49장](/study/database/49-locks)에서 다룬다.
 
 ### 대형 테이블 ALTER의 테이블 락 문제
 
@@ -630,7 +630,7 @@ PostgreSQL 18 컨테이너의 50만 행 테이블로 같은 종류의 변경을 
 
 ### pt-online-schema-change (pt-osc)
 
-Percona Toolkit의 pt-osc는 트리거 기반으로 동작한다. 트리거(trigger)는 테이블에 INSERT, UPDATE, DELETE가 일어날 때 DB가 자동으로 실행하는 SQL이다([데이터베이스 9장](/study/database/09-db-objects)).
+Percona Toolkit의 pt-osc는 트리거 기반으로 동작한다. 트리거(trigger)는 테이블에 INSERT, UPDATE, DELETE가 일어날 때 DB가 자동으로 실행하는 SQL이다([데이터베이스 26장](/study/database/26-stored-programs)).
 
 동작 원리:
 1. 새 구조의 임시 테이블(`_orders_new`)을 생성한다. 원본과 같은 구조의 빈 테이블을 만들고 ALTER를 먼저 적용한다.
@@ -681,7 +681,7 @@ pt-online-schema-change \
 
 ### gh-ost (GitHub)
 
-gh-ost는 트리거 없이 MySQL binlog 스트림을 직접 파싱하여 변경사항을 동기화한다. GitHub이 수억 건 테이블을 운영하면서 개발하고 검증한 도구다. 바이너리 로그(binlog)는 MySQL이 데이터 변경을 일어난 순서대로 적어 두는 로그로, 레플리카는 이것을 받아 같은 변경을 따라 한다([데이터베이스 22장](/study/database/22-connection-partition-replication)). ROW 형식 binlog에는 바뀐 행의 값이 그대로 적혀서, gh-ost가 읽고 그대로 옮길 수 있다.
+gh-ost는 트리거 없이 MySQL binlog 스트림을 직접 파싱하여 변경사항을 동기화한다. GitHub이 수억 건 테이블을 운영하면서 개발하고 검증한 도구다. 바이너리 로그(binlog)는 MySQL이 데이터 변경을 일어난 순서대로 적어 두는 로그로, 레플리카는 이것을 받아 같은 변경을 따라 한다([데이터베이스 55장](/study/database/55-replication)). ROW 형식 binlog에는 바뀐 행의 값이 그대로 적혀서, gh-ost가 읽고 그대로 옮길 수 있다.
 
 동작 원리:
 1. 임시 테이블(`_orders_gho`)을 생성한다. 고스트(ghost) 테이블이라고 부르고, 진행 상황과 하트비트(살아 있다는 신호)를 적는 변경 기록 테이블 `_orders_ghc`도 함께 만든다.
@@ -976,7 +976,7 @@ ROLLBACK;
 | MySQL 8.4 | INSERT한 행과 `memo` 컬럼이 모두 남았다 | DDL을 실행하면 그 전까지의 작업이 암묵적으로 커밋되고, DDL 자체도 되돌릴 수 없다 |
 | PostgreSQL 18 | 행도 컬럼도 없다 (0행, 컬럼 `id`, `v`만) | DDL도 트랜잭션의 일부라 함께 취소된다 |
 
-트랜잭션과 커밋, 롤백은 [데이터베이스 18장](/study/database/18-transaction-acid)에서 다룬다. 이 차이 때문에 MySQL에서는 파일 하나에 DDL을 여러 개 넣으면 위험하다. MySQL에서 DDL 세 개 중 세 번째가 실패하는 파일(같은 컬럼을 두 번 추가)을 Flyway로 실행했다.
+트랜잭션과 커밋, 롤백은 [데이터베이스 45장](/study/database/45-transaction-acid)에서 다룬다. 이 차이 때문에 MySQL에서는 파일 하나에 DDL을 여러 개 넣으면 위험하다. MySQL에서 DDL 세 개 중 세 번째가 실패하는 파일(같은 컬럼을 두 번 추가)을 Flyway로 실행했다.
 
 1. 실행 결과: `Migration of schema ... failed! Please restore backups and roll back database and code!`, 원인은 `Duplicate column name 'email'`(1060).
 2. DB 상태: 앞의 두 문장(테이블 생성, `email` 추가)은 그대로 남았다. 이력 테이블에는 이 버전이 `success = 0`으로 기록되었다.
@@ -1020,7 +1020,7 @@ time gh-ost \
 
 이 절에서는 5절의 백필처럼 많은 행을 고치는 작업을 안전하게 하는 법을 본다. 수백만 건 UPDATE를 하나의 트랜잭션으로 실행하면 언두 로그가 폭발적으로 증가하고 락 범위가 넓어진다.
 
-- 언두 로그: 트랜잭션이 바꾸기 전의 값을 적어 두는 기록이다. ROLLBACK할 때와 다른 트랜잭션이 옛 값을 읽을 때(MVCC) 쓴다([데이터베이스 20장](/study/database/20-lock-mvcc)). 수백만 행을 한 트랜잭션에서 바꾸면 커밋할 때까지 수백만 행의 옛 값을 들고 있어야 한다. PostgreSQL은 언두 로그 대신 옛 행 버전을 테이블에 남기는데, 이 옛 버전(Dead Tuple)도 트랜잭션이 끝나야 정리할 수 있다([11장](/study/db-optimization/11-postgresql)).
+- 언두 로그: 트랜잭션이 바꾸기 전의 값을 적어 두는 기록이다. ROLLBACK할 때와 다른 트랜잭션이 옛 값을 읽을 때(MVCC) 쓴다([데이터베이스 48장](/study/database/48-mvcc)). 수백만 행을 한 트랜잭션에서 바꾸면 커밋할 때까지 수백만 행의 옛 값을 들고 있어야 한다. PostgreSQL은 언두 로그 대신 옛 행 버전을 테이블에 남기는데, 이 옛 버전(Dead Tuple)도 트랜잭션이 끝나야 정리할 수 있다([11장](/study/db-optimization/11-postgresql)).
 - 락: UPDATE한 행에는 배타 락이 걸리고 커밋할 때 풀린다. 그동안 같은 행을 고치려는 요청(예: 그 주문의 상태 변경)은 모두 기다린다.
 - 실패와 복제: 거의 다 하고 실패하면 전부 롤백되고, 롤백 자체도 오래 걸린다. 레플리카는 커밋된 큰 트랜잭션을 한꺼번에 받아 적용하느라 그만큼 뒤처진다.
 
@@ -1141,7 +1141,7 @@ CALL archive_old_orders();
 
 애플리케이션 코드에서 반복한다면 반복 전체를 `@Transactional` 하나로 감싸지 않는다. 감싸면 다시 트랜잭션 하나가 된다.
 
-청크 크기는 5,000~10,000 건이 일반적이다. 너무 작으면 오버헤드가, 너무 크면 락 경합이 증가한다. 테이블이 아주 크면 "아직 안 바뀐 행"을 매번 처음부터 찾는 대신, 5절의 백필처럼 기본 키 범위(`WHERE id BETWEEN ? AND ?`)로 차례로 나누는 편이 반복할수록 느려지지 않는다. 오래된 데이터를 옮기거나 지우는 일은 [5장 Soft Delete와 아카이빙](/study/db-optimization/05-soft-delete)과 [데이터베이스 17장 쿼리 튜닝](/study/database/17-query-tuning)에서 이어서 다룬다.
+청크 크기는 5,000~10,000 건이 일반적이다. 너무 작으면 오버헤드가, 너무 크면 락 경합이 증가한다. 테이블이 아주 크면 "아직 안 바뀐 행"을 매번 처음부터 찾는 대신, 5절의 백필처럼 기본 키 범위(`WHERE id BETWEEN ? AND ?`)로 차례로 나누는 편이 반복할수록 느려지지 않는다. 오래된 데이터를 옮기거나 지우는 일은 [5장 Soft Delete와 아카이빙](/study/db-optimization/05-soft-delete)과 [데이터베이스 15장 넣고, 고치고, 지우기: DML](/study/database/15-dml)에서 이어서 다룬다.
 
 ::: tip 핵심 정리
 - 마이그레이션은 데이터 이전이 아니라 스키마 변경 이력 관리다. Flyway는 SQL 파일과 이력 테이블로 단순하게, Liquibase는 changeset과 rollback 정의로 관리한다.

@@ -106,7 +106,7 @@ EAV(Entity-Attribute-Value)는 (엔티티 id, 속성 이름, 속성 값) 세 컬
 :::
 
 ::: tip 시작하기 전에
-- 먼저 읽을 장: [데이터베이스 10장 정규화](/study/database/10-normalization), [데이터베이스 7장 집계와 GROUP BY](/study/database/07-aggregation), [데이터베이스 9장 데이터베이스 객체: 뷰, 저장 프로시저, 트리거, 시퀀스](/study/database/09-db-objects)
+- 먼저 읽을 장: [데이터베이스 31장 정규화: 제1정규형에서 BCNF까지](/study/database/31-normalization), [데이터베이스 32장 더 나누기와 일부러 겹치기](/study/database/32-beyond-bcnf), [데이터베이스 16장 묶어서 세기: 집계와 GROUP BY](/study/database/16-aggregation), [데이터베이스 25장 뷰와 구체화된 뷰](/study/database/25-views), [데이터베이스 26장 DB 안에서 도는 코드](/study/database/26-stored-programs)
 - 이 장에서 처음 나오는 말
   - 반정규화(Denormalization): 읽기를 빠르게 하려고 일부러 데이터를 중복 저장하거나 미리 계산해 두는 설계.
   - 요약 테이블(Summary Table): 집계 결과를 미리 계산해 저장해 둔 테이블.
@@ -122,7 +122,7 @@ EAV(Entity-Attribute-Value)는 (엔티티 id, 속성 이름, 속성 값) 세 컬
 
 이 절에서는 정규화와 반정규화가 무엇을 맞바꾸는지 짧게 정리하고, 이 장에서 다룰 세 기법을 한눈에 본다.
 
-정규화(normalization)는 같은 사실을 한 곳에만 저장하도록 테이블을 나누는 설계다. 상품명이 상품 테이블에만 있으면 이름을 바꿀 때 한 곳만 고치면 되고, 곳곳에 다른 이름이 남는 이상 현상이 생기지 않는다. 대신 읽을 때 테이블을 조인하거나 행을 세고 더하는(집계) 일이 늘어난다. 정규화의 원리와 반정규화의 기본 개념은 [데이터베이스 10장](/study/database/10-normalization)에서 다룬다.
+정규화(normalization)는 같은 사실을 한 곳에만 저장하도록 테이블을 나누는 설계다. 상품명이 상품 테이블에만 있으면 이름을 바꿀 때 한 곳만 고치면 되고, 곳곳에 다른 이름이 남는 이상 현상이 생기지 않는다. 대신 읽을 때 테이블을 조인하거나 행을 세고 더하는(집계) 일이 늘어난다. 정규화의 원리는 [데이터베이스 31장](/study/database/31-normalization)에서, 반정규화의 기본 개념은 [32장](/study/database/32-beyond-bcnf)에서 다룬다.
 
 <strong>반정규화(Denormalization)</strong>는 그 반대 방향으로 한 걸음 물러서는 것이다. 자주 읽는 결과를 미리 만들어 두거나 데이터를 복사해 두어, 읽을 때 하는 일을 줄인다. 이 장의 세 기법이 무엇을 미리 만들어 두는지는 다음 그림과 같다.
 
@@ -158,7 +158,7 @@ GROUP BY DATE(created_at);
 
 - `DATE(created_at)`: 주문 시각에서 날짜만 뽑는다.
 - `GROUP BY DATE(created_at)`: 같은 날짜의 주문을 한 묶음으로 모은다.
-- `COUNT(*)`, `SUM(amount)`: 묶음마다 주문 수와 금액 합계를 구한다. 집계와 GROUP BY는 [데이터베이스 7장](/study/database/07-aggregation)에서 다룬다.
+- `COUNT(*)`, `SUM(amount)`: 묶음마다 주문 수와 금액 합계를 구한다. 집계와 GROUP BY는 [데이터베이스 16장](/study/database/16-aggregation)에서 다룬다.
 
 주문 30만 건(2024-01-01부터 1,037일치)을 PostgreSQL 18.6에 넣고 실행한 결과의 앞부분은 다음과 같다.
 
@@ -323,7 +323,7 @@ ON DUPLICATE KEY UPDATE
 
 같은 두 건으로 실행해 영향받은 행 수 1, 2와 함께 (2026-11-03, 2, 19000)을 얻었다.
 
-PostgreSQL에는 집계 결과를 저장해 두는 머티리얼라이즈드 뷰(materialized view)도 있다. 일반 뷰는 읽을 때마다 SELECT를 다시 실행하지만, 머티리얼라이즈드 뷰는 결과를 테이블처럼 저장해 두고 `REFRESH`할 때만 다시 계산한다. 요약 테이블과 배치를 DB가 대신 관리해 주는 셈이다. MySQL에는 이 기능이 없다.
+PostgreSQL에는 집계 결과를 저장해 두는 머티리얼라이즈드 뷰(materialized view)도 있다. 일반 뷰는 읽을 때마다 SELECT를 다시 실행하지만, 머티리얼라이즈드 뷰는 결과를 테이블처럼 저장해 두고 `REFRESH`할 때만 다시 계산한다. 요약 테이블과 배치를 DB가 대신 관리해 주는 셈이다. MySQL에는 이 기능이 없다. 오라클의 클라우드 서비스인 HeatWave만 예외다.
 
 ```sql
 CREATE MATERIALIZED VIEW daily_order_stats_mv AS
@@ -353,7 +353,7 @@ REFRESH MATERIALIZED VIEW CONCURRENTLY daily_order_stats_mv;
 | 실시간 증분 UPSERT | 즉시 | 주문마다 추가 쓰기, 한 행에 몰림 | 누락이나 중복을 바로잡기 어렵다 | 오늘 실시간 매출 |
 | 머티리얼라이즈드 뷰(PostgreSQL) | REFRESH 주기만큼 늦다 | 없음 | REFRESH하면 바로잡힌다 | 전체 재계산이 감당되는 크기 |
 
-실무에서는 실시간 증분으로 화면을 채우고, 밤 배치로 전날 값을 원본에서 다시 계산해 덮어쓰는 식으로 섞는다. 실시간 쪽이 어긋나도 다음 날이면 바로잡힌다. 더 큰 규모에서는 DB의 변경 내역을 스트림으로 받아 집계하는 CDC(Change Data Capture, 변경 데이터 캡처) 방식도 쓴다([데이터베이스 25장](/study/database/25-data-warehouse)).
+실무에서는 실시간 증분으로 화면을 채우고, 밤 배치로 전날 값을 원본에서 다시 계산해 덮어쓰는 식으로 섞는다. 실시간 쪽이 어긋나도 다음 날이면 바로잡힌다. 더 큰 규모에서는 DB의 변경 내역을 스트림으로 받아 집계하는 CDC(Change Data Capture, 변경 데이터 캡처) 방식도 쓴다([데이터베이스 64장](/study/database/64-distributed-transaction)).
 
 요약 테이블은 통계 대시보드처럼 약간의 지연이 허용되는 곳에 적합하다. 정확한 실시간 수치가 필요하면 실시간 집계 또는 카운터 캐시를 사용한다.
 
@@ -382,7 +382,7 @@ SELECT comment_count FROM posts WHERE id = 42;
 
 ### 3.2 트리거 vs 애플리케이션 레벨 업데이트
 
-카운터를 동기화하는 방법은 두 가지다. 첫째는 DB 트리거다. 트리거는 테이블에 INSERT, UPDATE, DELETE가 일어날 때 DB가 자동으로 실행하는 함수다([데이터베이스 9장](/study/database/09-db-objects)).
+카운터를 동기화하는 방법은 두 가지다. 첫째는 DB 트리거다. 트리거는 테이블에 INSERT, UPDATE, DELETE가 일어날 때 DB가 자동으로 실행하는 함수다([데이터베이스 26장](/study/database/26-stored-programs)).
 
 ```sql
 -- DB 트리거 방식 (PostgreSQL)
@@ -488,7 +488,7 @@ UPDATE posts SET comment_count = comment_count + 1 WHERE id = ?;
 ![읽고 더하고 쓰기에서 갱신 하나가 사라지는 과정과 원자적 UPDATE가 락으로 순서를 지키는 과정](/images/study-db-optimization/06-lost-update-light.png)
 ![읽고 더하고 쓰기에서 갱신 하나가 사라지는 과정과 원자적 UPDATE가 락으로 순서를 지키는 과정](/images/study-db-optimization/06-lost-update-dark.png)
 
-왼쪽에서 B는 A가 쓰기 전의 값 10을 읽었기 때문에 A의 증가를 덮어쓴다. 이렇게 한 요청의 갱신이 다른 요청의 갱신에 덮여 사라지는 현상을 갱신 손실(Lost Update)이라고 한다. 오른쪽의 `comment_count = comment_count + 1` 방식은 DB 레벨에서 원자적으로 처리되어 Race Condition을 방지한다. UPDATE가 행에 배타 락(X 락)을 잡으므로 B는 A가 커밋할 때까지 기다리고, 기다린 뒤에는 그때의 최신 값(11)에 1을 더한다. 락과 갱신 손실은 [데이터베이스 20장](/study/database/20-lock-mvcc)과 [21장](/study/database/21-optimistic-pessimistic-lock)에서 자세히 다룬다.
+왼쪽에서 B는 A가 쓰기 전의 값 10을 읽었기 때문에 A의 증가를 덮어쓴다. 이렇게 한 요청의 갱신이 다른 요청의 갱신에 덮여 사라지는 현상을 갱신 손실(Lost Update)이라고 한다. 오른쪽의 `comment_count = comment_count + 1` 방식은 DB 레벨에서 원자적으로 처리되어 Race Condition을 방지한다. UPDATE가 행에 배타 락(X 락)을 잡으므로 B는 A가 커밋할 때까지 기다리고, 기다린 뒤에는 그때의 최신 값(11)에 1을 더한다. 락과 갱신 손실은 [데이터베이스 49장](/study/database/49-locks)과 [52장](/study/database/52-stock-concurrency)에서 자세히 다룬다.
 
 정말 그런지 실제 동시 실행으로 확인했다. PostgreSQL 18.6 컨테이너 안의 부하 도구 pgbench로 여러 연결이 같은 게시글의 comment_count를 합계 1,000번 올리게 하고, 끝난 뒤의 값을 봤다. 방식마다 다음 스크립트를 썼다(`\gset`은 SELECT 결과를 `:cnt` 변수에 담는 pgbench 명령이다).
 
@@ -516,7 +516,7 @@ END;
 
 읽고 더하고 쓰기는 연결 2개일 때 정확히 절반(500)이 사라졌다. 두 요청이 번갈아 같은 값을 읽고 같은 값을 쓴 것이다. 연결이 20개면 1,000번 중 50~76번만 남았다. 트랜잭션으로 감싸도 그대로였다. PostgreSQL의 기본 격리 수준인 READ COMMITTED에서 일반 SELECT는 락을 걸지 않기 때문이다. MySQL도 같다. 클라이언트 10개가 100번씩 올리게 했더니 읽고 더하고 쓰기는 114~140, MySQL 기본인 REPEATABLE READ 트랜잭션으로 감싸도 115였고, 원자적 UPDATE는 1,000이었다.
 
-참고로 PostgreSQL에서 격리 수준을 REPEATABLE READ로 올리면 갱신 손실 대신 오류가 난다. 같은 실험을 두 번 했더니 1,000번 중 성공은 162번, 106번뿐이었고 나머지는 `ERROR:  could not serialize access due to concurrent update`(동시 갱신 때문에 직렬화할 수 없음) 오류로 실패했다. 최종값은 성공한 횟수와 정확히 같아 갱신 손실은 없었지만, 실패한 요청을 애플리케이션이 다시 시도해야 한다. 격리 수준별 동작은 [데이터베이스 19장](/study/database/19-isolation-level)에서 다룬다.
+참고로 PostgreSQL에서 격리 수준을 REPEATABLE READ로 올리면 갱신 손실 대신 오류가 난다. 같은 실험을 두 번 했더니 1,000번 중 성공은 162번, 106번뿐이었고 나머지는 `ERROR:  could not serialize access due to concurrent update`(동시 갱신 때문에 직렬화할 수 없음) 오류로 실패했다. 최종값은 성공한 횟수와 정확히 같아 갱신 손실은 없었지만, 실패한 요청을 애플리케이션이 다시 시도해야 한다. 격리 수준별 동작은 [데이터베이스 47장](/study/database/47-isolation-levels)에서 다룬다.
 
 `SELECT ... FOR UPDATE`(비관적 락)도 정확하지만, 읽기부터 쓰기까지 락을 잡고 있어 처리량이 낮다. 이 실험에서 20개 연결 기준 초당 처리 건수는 원자적 UPDATE가 약 4,900~7,200, FOR UPDATE가 약 2,500~4,500이었다. 그래서 단순 증감은 원자적 UPDATE를 먼저 쓰고, 읽은 값을 보고 판단해야 하는 경우(재고가 0보다 클 때만 차감 등)에 FOR UPDATE나 낙관적 락을 쓴다. 재고 차감이라면 `UPDATE ... SET stock = stock - 1 WHERE id = ? AND stock > 0`처럼 조건을 UPDATE에 넣어 원자적으로 처리할 수도 있다.
 

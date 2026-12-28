@@ -99,7 +99,7 @@ DB를 열 수 있게 되면 SQL로 바로 고치고 싶어진다. 두 가지 까
 
 ## 2. 연결 수 정하기
 
-Keycloak은 DB가 필요해지면 연결을 하나 빌려 쓰고 돌려준다. 연결을 새로 맺는 데 시간이 들기 때문에, 맺어 둔 연결을 모아 놓고 돌려쓴다. 이 모음이 **커넥션 풀**(connection pool)이다. 원리는 [데이터베이스 스터디 22장](/study/database/22-connection-partition-replication)에 있으니, 여기서는 몇 개로 정할지만 본다.
+Keycloak은 DB가 필요해지면 연결을 하나 빌려 쓰고 돌려준다. 연결을 새로 맺는 데 시간이 들기 때문에, 맺어 둔 연결을 모아 놓고 돌려쓴다. 이 모음이 **커넥션 풀**(connection pool)이다. 원리는 [데이터베이스 스터디 54장](/study/database/54-connection-pool)에 있으니, 여기서는 몇 개로 정할지만 본다.
 
 기본값은 서버 한 대에 최대 100개다. 넉넉해 보이지만 받아 주는 쪽도 봐야 한다. PostgreSQL의 한도(`max_connections`)는 기본 100개이고, 그 가운데 3개는 DB 관리자 몫으로 남겨 둔다. 한 대를 더 늘려 세 대가 됐다고 하자. 저마다 100개까지 열겠다고 하면 300개다.
 
@@ -218,7 +218,7 @@ kc.sh start --optimized --db-log-slow-queries-threshold=1000 --db-debug-jpql=tru
 
 로그의 `org.hibernate.SQL_SLOW`에 `Slow query took`으로 시작하는 줄이 나온다. 둘째 옵션은 SQL 앞에 Keycloak 코드의 어느 쿼리에서 나온 것인지 주석을 붙여 준다. DB 쪽 기록에도 이 주석이 보여서, 긴 SQL이 무슨 일을 하던 것인지 짐작하기 쉬워진다.
 
-찾은 SQL이 왜 느린지는 DB에서 본다. `pg_stat_statements`로 시간을 많이 쓴 쿼리를 고르는 법은 [DB 성능 최적화 스터디 1장](/study/db-optimization/01-slow-query)에 있다. 그 쿼리를 DB가 어떤 순서로 처리하는지는 실행 계획에 나오고, 읽는 법은 [데이터베이스 스터디 14장](/study/database/14-execution-plan)에 있다.
+찾은 SQL이 왜 느린지는 DB에서 본다. `pg_stat_statements`로 시간을 많이 쓴 쿼리를 고르는 법은 [DB 성능 최적화 스터디 1장](/study/db-optimization/01-slow-query)에 있다. 그 쿼리를 DB가 어떤 순서로 처리하는지는 실행 계획에 나오고, 읽는 법은 [데이터베이스 스터디 42장](/study/database/42-explain-analyze)에 있다.
 
 ### 인덱스를 더하기 전에
 

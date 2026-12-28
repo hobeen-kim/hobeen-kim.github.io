@@ -10,7 +10,7 @@ glossary: false
 
 [데이터베이스](/study/database/) 스터디가 원리를 다진다면, 이 스터디는 실제 서비스에서 만나는 DB 성능 문제를 찾고 고치는 법을 다룬다. 데이터베이스를 막 배운 사람과 백엔드 개발자 면접(신입~3년 차)을 준비하는 사람을 위해 썼다. 장마다 무엇이 왜 느려지는지를 그림과 실제 실행 결과로 먼저 보여 주고, 고치는 방법과 그 대가를 이어서 설명한다.
 
-데이터베이스 스터디를 17장(쿼리 튜닝)까지 읽었다면 1~4장을, 22장(운영의 기본)까지 읽었다면 모든 장을 따라올 수 있다. 장마다 먼저 읽을 데이터베이스 장은 아래 "연관 스터디" 절의 표에 모았다. 12장을 읽고 나면 다음을 할 수 있다.
+데이터베이스 스터디를 44장(느린 쿼리 고치기)까지 읽었다면 1~4장을, 56장(파티셔닝)까지 읽었다면 모든 장을 따라올 수 있다. 장마다 먼저 읽을 데이터베이스 장은 아래 "연관 스터디" 절의 표에 모았다. 12장을 읽고 나면 다음을 할 수 있다.
 
 - 느린 쿼리를 찾아내고, 실행 계획으로 인덱스를 타지 못하는 이유를 짚어 고친다
 - ORM의 N+1 문제와 깊은 페이지에서 느려지는 OFFSET 페이징을 알아보고 푼다
@@ -87,18 +87,18 @@ glossary: false
 
 | DB 성능 최적화 장 | 먼저 읽을 데이터베이스 장 |
 |---|---|
-| 1장 슬로우 쿼리 진단 | 없음. [13장 인덱스의 구조](/study/database/13-index-structure)와 [14장 실행 계획](/study/database/14-execution-plan)을 훑어 두면 쉽다 |
-| 2장 인덱스가 안 타는 경우 | [13장 인덱스의 구조](/study/database/13-index-structure), [14장 실행 계획](/study/database/14-execution-plan) |
-| 3장 N+1 쿼리 문제 | [5장 JOIN](/study/database/05-join) |
-| 4장 쿼리 리팩토링 | [6장 서브쿼리](/study/database/06-subquery), [14장 실행 계획](/study/database/14-execution-plan), [16장 인덱스 설계](/study/database/16-index-strategy) |
-| 5장 Soft Delete와 아카이빙 | [4장 SQL 기초](/study/database/04-sql-basics), [16장 인덱스 설계](/study/database/16-index-strategy), [22장 운영의 기본](/study/database/22-connection-partition-replication) |
-| 6장 반정규화 실전 | [7장 집계와 GROUP BY](/study/database/07-aggregation), [9장 데이터베이스 객체](/study/database/09-db-objects), [10장 정규화](/study/database/10-normalization) |
-| 7장 캐시 전략과 Redis | [12장 데이터는 어떻게 저장되는가](/study/database/12-storage-structure) |
-| 8장 커넥션 관리 | [18장 트랜잭션과 ACID](/study/database/18-transaction-acid), [22장 운영의 기본](/study/database/22-connection-partition-replication) |
-| 9장 DB 마이그레이션 | [3장 DDL과 DCL](/study/database/03-ddl-dcl), [20장 동시성 제어: 락, MVCC, 데드락](/study/database/20-lock-mvcc), [22장 운영의 기본](/study/database/22-connection-partition-replication) |
-| 10장 모니터링 지표 | [12장 데이터는 어떻게 저장되는가](/study/database/12-storage-structure), [22장 운영의 기본](/study/database/22-connection-partition-replication). Prometheus가 처음이면 [옵저버빌리티 스터디 8장](/study/observability/08-exporters-instrumentation)도 본다 |
-| 11장 PostgreSQL 운영 | [12장 데이터는 어떻게 저장되는가](/study/database/12-storage-structure), [20장 동시성 제어: 락, MVCC, 데드락](/study/database/20-lock-mvcc) |
-| 12장 MySQL InnoDB 튜닝 | [12장 데이터는 어떻게 저장되는가](/study/database/12-storage-structure), [18장 트랜잭션과 ACID](/study/database/18-transaction-acid), [22장 운영의 기본](/study/database/22-connection-partition-replication) |
+| 1장 슬로우 쿼리 진단 | 없음. [34장 인덱스](/study/database/34-btree-index)와 [41장 EXPLAIN 읽기](/study/database/41-explain)를 훑어 두면 쉽다 |
+| 2장 인덱스가 안 타는 경우 | [34장 인덱스](/study/database/34-btree-index), [41장 EXPLAIN 읽기](/study/database/41-explain) |
+| 3장 N+1 쿼리 문제 | [17장 JOIN](/study/database/17-join) |
+| 4장 쿼리 리팩토링 | [20장 서브쿼리](/study/database/20-subquery), [36장 커버링 인덱스](/study/database/36-composite-covering), [41장 EXPLAIN 읽기](/study/database/41-explain), [42장 EXPLAIN ANALYZE](/study/database/42-explain-analyze) |
+| 5장 Soft Delete와 아카이빙 | [15장 DML](/study/database/15-dml), [37장 어떤 인덱스를 만들까](/study/database/37-index-design), [56장 파티셔닝](/study/database/56-partitioning) |
+| 6장 반정규화 실전 | [16장 집계와 GROUP BY](/study/database/16-aggregation), [25장 뷰](/study/database/25-views), [26장 트리거](/study/database/26-stored-programs), [31장 정규화](/study/database/31-normalization), [32장 반정규화](/study/database/32-beyond-bcnf) |
+| 7장 캐시 전략과 Redis | [33장 페이지와 버퍼 풀](/study/database/33-pages-buffer-pool) |
+| 8장 커넥션 관리 | [45장 트랜잭션](/study/database/45-transaction-acid), [54장 커넥션 풀](/study/database/54-connection-pool), [55장 복제](/study/database/55-replication) |
+| 9장 DB 마이그레이션 | [7장 DDL](/study/database/07-ddl), [49장 락](/study/database/49-locks), [55장 복제](/study/database/55-replication) |
+| 10장 모니터링 지표 | [33장 페이지와 버퍼 풀](/study/database/33-pages-buffer-pool), [54장 커넥션 풀](/study/database/54-connection-pool), [55장 복제](/study/database/55-replication). Prometheus가 처음이면 [옵저버빌리티 스터디 8장](/study/observability/08-exporters-instrumentation)도 본다 |
+| 11장 PostgreSQL 운영 | [33장 페이지와 버퍼 풀](/study/database/33-pages-buffer-pool), [48장 MVCC](/study/database/48-mvcc) |
+| 12장 MySQL InnoDB 튜닝 | [33장 페이지와 버퍼 풀](/study/database/33-pages-buffer-pool), [46장 로그와 회복](/study/database/46-log-recovery), [55장 복제](/study/database/55-replication) |
 
 ## 연관 블로그 포스트
 

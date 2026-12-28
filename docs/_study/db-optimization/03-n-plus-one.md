@@ -100,7 +100,7 @@ DB에서 LIMIT 없이 조인 결과를 전부 읽어 온 뒤 애플리케이션 
 :::
 
 ::: tip 시작하기 전에
-- 먼저 읽을 장: [데이터베이스 5장 JOIN](/study/database/05-join), [1장 슬로우 쿼리 진단](/study/db-optimization/01-slow-query)
+- 먼저 읽을 장: [데이터베이스 17장 테이블 잇기: JOIN](/study/database/17-join), [1장 슬로우 쿼리 진단](/study/db-optimization/01-slow-query)
 - 이 장에서 처음 나오는 말
   - ORM: 테이블의 행을 프로그래밍 언어의 객체로 바꿔 주는 도구. Java에서는 JPA 표준과 그 구현체인 Hibernate를 주로 쓴다
   - 엔티티: 테이블 하나에 대응하는 클래스. 객체 하나가 행 하나다

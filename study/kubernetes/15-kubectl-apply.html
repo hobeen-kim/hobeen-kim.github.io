@@ -33,7 +33,7 @@
     </script>
     <title>kubectl과 선언형 관리 | 앤디 블로그</title><meta name="description" content="손으로 늘려 둔 파드가 다음 배포에서 말없이 줄어드는 까닭을 찾는다. kubectl이 접속할 곳을 고르는 법, apply가 견주는 세 가지, 파일에 적은 칸과 뺀 칸이 어떻게 되는지를 실제 출력으로 따라간다.">
     <link rel="preload" href="/assets/style-DmWnu50_.css" as="style"><link rel="stylesheet" href="/assets/style-DmWnu50_.css">
-    <link rel="modulepreload" href="/assets/app-DRWJiJpx.js"><link rel="modulepreload" href="/assets/15-kubectl-apply.html-2WTPcyo6.js">
+    <link rel="modulepreload" href="/assets/app-H-ChLd_6.js"><link rel="modulepreload" href="/assets/15-kubectl-apply.html-g31mfmt1.js">
     
   </head>
   <body>
@@ -214,6 +214,6 @@
 <span class="line">kubectl scale deployment farm-web <span class="token parameter variable">--replicas</span><span class="token operator">=</span><span class="token number">5</span></span>
 <span class="line">kubectl apply <span class="token parameter variable">-f</span> farm-web.yaml                       <span class="token comment"># replicas 줄을 지웠다</span></span>
 <span class="line"></span></code></pre><div class="line-numbers" aria-hidden="true" style="counter-reset:line-number 0;"><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div><div class="line-number"></div></div></div><!--]--></div><div class="qz-blanks"><!--[--><label class="qz-blank"><span class="qz-blank-name">답</span><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" class=""><!----></label><!--]--></div><div class="qz-actions"><button type="button" class="qz-button" disabled>답 확인</button><button type="button" class="qz-text-button">모르겠다</button></div><div class="qz-result" role="status"><!----></div><div style="display:none;" class="qz-explain"><p class="qz-explain-title">해설</p><!--[--><p>셋째 명령에서 4가 파일의 2로 돌아간다. 이때 지난번 파일로 적히는 내용에도 <code>replicas: 2</code>가 들어 있다. 다섯째 명령에서는 지난번에 있던 줄이 이번에는 없으니, <code>apply</code>가 그 칸을 지우고 기본값 1이 들어간다.</p><p>5라고 답했다면 파일에 없는 칸은 늘 그대로 남는다고 본 것이다. 그대로 남는 것은 지난번 파일에도 없던 칸이다. 다섯째 명령까지 치르고 난 뒤라면 <code>scale</code>로 바꾼 수가 남는다.</p><!--]--></div><!----><!----></section><h2 id="다음-챕터" tabindex="-1"><a class="header-anchor" href="#다음-챕터"><span>다음 챕터</span></a></h2><p><a href="/study/kubernetes/16-controllers">컨트롤러와 조정 루프</a>에서는 파일을 넣은 뒤에 클러스터 안에서 벌어지는 일을 따라간다. 적힌 수와 떠 있는 수를 쉬지 않고 견주는 이가 누구이고, 바뀐 것을 어떻게 알아채는지 본다.</p></div><!--[--><!--]--></div><footer class="vp-page-meta"><!----><div class="vp-meta-item git-info"><!----><!----></div></footer><nav class="vp-page-nav" aria-label="page navigation"><a class="route-link auto-link prev" href="/study/kubernetes/14-objects-manifests.html" aria-label="오브젝트와 매니페스트"><!--[--><div class="hint"><span class="arrow left"></span> Prev</div><div class="link"><span>오브젝트와 매니페스트</span></div><!--]--></a><a class="route-link auto-link next" href="/study/kubernetes/16-controllers.html" aria-label="컨트롤러와 조정 루프"><!--[--><div class="hint">Next <span class="arrow right"></span></div><div class="link"><span>컨트롤러와 조정 루프</span></div><!--]--></a></nav><!--[--><!--]--></main><!--]--></div><!--[--><!----><!----><!--]--><!--]--></div>
-    <script type="module" src="/assets/app-DRWJiJpx.js" defer></script>
+    <script type="module" src="/assets/app-H-ChLd_6.js" defer></script>
   </body>
 </html>

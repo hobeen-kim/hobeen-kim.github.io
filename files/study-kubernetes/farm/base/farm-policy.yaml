@@ -1,0 +1,112 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}                   # 이 네임스페이스의 파드 모두
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: farm-web
+spec:
+  podSelector:
+    matchLabels:
+      app: farm-web
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports:                        # 화면은 누구나 볼 수 있다
+        - {protocol: TCP, port: 80}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: farm-api
+      ports:
+        - {protocol: TCP, port: 8080}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: farm-api
+spec:
+  podSelector:
+    matchLabels:
+      app: farm-api
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:              # 화면과 새벽의 통계
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [farm-web, field-stats]
+        - namespaceSelector:        # api.saessak.example로 바로 오는 것
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app: traefik
+      ports:
+        - {protocol: TCP, port: 8080}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: farm-db
+      ports:
+        - {protocol: TCP, port: 5432}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: farm-db
+spec:
+  podSelector:
+    matchLabels:
+      app: farm-db
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: farm-api
+      ports:
+        - {protocol: TCP, port: 5432}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: field-stats
+spec:
+  podSelector:
+    matchLabels:
+      app: field-stats
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: farm-api
+      ports:
+        - {protocol: TCP, port: 8080}

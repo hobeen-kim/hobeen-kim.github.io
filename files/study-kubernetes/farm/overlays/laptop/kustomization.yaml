@@ -1,0 +1,10 @@
+# 노트북의 kind 클러스터에서만 다른 것
+resources:
+  - ../../base
+  - farm-db.yaml                    # 데이터베이스를 클러스터 안에 띄운다
+namespace: farm
+images:
+  - name: farm-api
+    newTag: "1.0"
+patches:
+  - path: hpa.yaml

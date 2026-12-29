@@ -1,0 +1,14 @@
+# 운영에서만 다른 것
+resources:
+  - ../../base
+  - farm-db.yaml                    # 관리형 데이터베이스로 가는 이름
+namespace: farm
+images:                             # 다이제스트는 레지스트리에 올릴 때 나온 값
+  - name: farm-api
+    newName: registry.saessak.example/farm-api
+    newTag: "1.0"
+    digest: sha256:f2520921e460e715df99a1da7ba69641199bd643f0483975aad8e716f4f202a5
+  - name: farm-web
+    newName: registry.saessak.example/farm-web
+    newTag: "1.0"
+    digest: sha256:128d5a2ac1ab32d78f22a62297b66cc4eef93a66623ecd39098e3f0c86451579

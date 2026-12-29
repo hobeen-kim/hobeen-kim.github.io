@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: farm-db
+spec:
+  clusterIP: None
+  selector:
+    app: farm-db
+  ports:
+    - port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: farm-db
+spec:
+  serviceName: farm-db
+  replicas: 1
+  selector:
+    matchLabels:
+      app: farm-db
+  template:
+    metadata:
+      labels:
+        app: farm-db
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999              # 이미지 안의 postgres 사용자
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: db
+          image: postgres:18
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: POSTGRES_USER
+              value: farm
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: farm-db
+                  key: password
+          readinessProbe:
+            exec:
+              command: [pg_isready, -h, 127.0.0.1, -U, farm]
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 1Gi

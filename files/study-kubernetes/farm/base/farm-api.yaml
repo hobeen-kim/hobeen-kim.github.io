@@ -1,0 +1,90 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: farm-api
+spec:                               # replicas는 HPA가 정하므로 적지 않는다
+  selector:
+    matchLabels:
+      app: farm-api
+  template:
+    metadata:
+      labels:
+        app: farm-api
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - topologyKey: kubernetes.io/hostname
+          maxSkew: 1
+          whenUnsatisfiable: ScheduleAnyway     # 못 지키더라도 띄운다
+          labelSelector:
+            matchLabels:
+              app: farm-api
+          matchLabelKeys: [pod-template-hash]   # 새 판의 파드끼리만 센다
+      containers:
+        - name: api
+          image: farm-api:1.0
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          envFrom:
+            - configMapRef:
+                name: farm-config
+          env:
+            - name: DB_HOST
+              value: farm-db
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: farm-db
+                  key: password
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            periodSeconds: 3
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: farm-api
+spec:
+  selector:
+    app: farm-api
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: farm-api
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: farm-api
+  minReplicas: 3
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

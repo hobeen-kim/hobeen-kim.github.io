@@ -1,0 +1,83 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: farm-web
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: farm-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: farm-web
+  template:
+    metadata:
+      labels:
+        app: farm-web
+    spec:
+      serviceAccountName: farm-web
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101              # 이미지 안의 nginx 사용자
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - topologyKey: kubernetes.io/hostname
+          maxSkew: 1
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: farm-web
+          matchLabelKeys: [pod-template-hash]   # 새 판의 파드끼리만 센다
+      containers:
+        - name: web
+          image: farm-web:1.0
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 3
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 10
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: conf
+              mountPath: /etc/nginx/conf.d
+            - name: cache           # nginx가 쓰는 두 곳만 연다
+              mountPath: /var/cache/nginx
+            - name: run
+              mountPath: /run
+      volumes:
+        - name: conf
+          configMap:
+            name: farm-web
+        - name: cache
+          emptyDir: {}
+        - name: run
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: farm-web
+spec:
+  selector:
+    app: farm-web
+  ports:
+    - port: 80
+      targetPort: 80

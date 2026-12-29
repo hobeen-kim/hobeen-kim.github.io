@@ -39,7 +39,7 @@ description: hobeen-kim.github.io 블로그에 이미 있는 스터디(공부하
 5. 따라 고친다.
    - 그림에 틀린 값이나 말이 있으면 스크립트를 고쳐 다시 그리고 두 장을 모두 열어 본다. 그림 헬퍼(`_diagrams/_common.py`)가 없는 스터디는 `bash .claude/skills/study-add/scripts/setup_study.sh {slug}`를 먼저 돌린다.
    - 새 용어가 생겼고 그 스터디에 용어 사전이 있으면 사전에 넣는다.
-   - 내용이 달라졌으면 그 장의 핵심 정리, 확인 문제나 면접 질문, description을 맞춘다.
+   - 내용이 달라졌으면 그 장의 핵심 정리와 description을 맞춘다. 확인 문제나 면접 질문이 이미 있으면 그것도 맞춘다. 없던 스터디에 새로 넣지는 않는다.
    - 같은 틀린 내용이 다른 장에도 있는지 찾는다: `grep -rn "<틀린 표현>" docs/_study/{slug}`
 6. 검증하고 배포한다(아래 "검증과 배포").
 

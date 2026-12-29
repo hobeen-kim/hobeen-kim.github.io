@@ -22,7 +22,7 @@
 
 점검 항목(괄호 안은 출력에 붙는 종류 이름):
 - 형식: frontmatter 필수 키, h1, prev/next 체인, sidebar와 공부하기 목록 등록,
-  확인 문제 또는 면접 질문, 다이어그램 2개 이상, light/dark 짝
+  다이어그램 2개 이상, light/dark 짝
 - 빌드와 렌더링: <br/>, 본문의 여는 중괄호 두 개, GitHub callout, 체크박스, mermaid, 깨지는 굵게(bold-break),
   깨진 내부 링크, 링크 글자와 다른 장 번호(chapter-number), 없는 절을 가리키는 말(section-ref), 없는 이미지, 한글 앵커(ko-anchor), 겹치거나 짝이 안 맞는 컨테이너(container-nest)
 - 문체: 줄표(dash), 경어체(honorific), 학습 목표 개수와 동사(objective-*), 같은 예고 문장 틀(frame-opener),
@@ -498,9 +498,6 @@ def lint_file(fname, lines, ctx):
             add("WARN", start + 1, "h1", "h1 대신 <Header />를 쓴다. 새 장은 # 제목을 쓴다")
         else:
             add("ERROR", start + 1, "h1", "frontmatter 직후 h1(# 제목)이 없다")
-    if is_chapter and not any(re.match(r"^:::\s*details\s+확인 문제", l) or re.match(r"^## 면접 질문\s*$", l)
-                              or RE_QUIZ.match(l) for l in lines):
-        add("WARN", 0, "self-check", "풀어 볼 문제(::: quiz)나 면접 질문(## 면접 질문)이나 확인 문제(::: details 확인 문제)가 없다")
 
     # 줄표는 frontmatter와 코드 블록 안까지 본다. 코드 주석도 독자가 읽는 글이다
     for i, line in enumerate(lines):

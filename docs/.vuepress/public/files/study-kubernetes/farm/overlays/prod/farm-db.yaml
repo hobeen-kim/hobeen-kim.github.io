@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: farm-db                     # 앱은 노트북에서와 같은 이름을 부른다
+spec:
+  type: ExternalName
+  externalName: db.saessak.example
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: farm-api-to-managed-db
+spec:
+  podSelector:
+    matchLabels:
+      app: farm-api
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 10.20.0.0/16      # 데이터베이스가 있는 주소의 범위
+      ports:
+        - {protocol: TCP, port: 5432}

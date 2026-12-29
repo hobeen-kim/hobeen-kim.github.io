@@ -192,7 +192,7 @@ adb shell cat /sys/kernel/debug/binder/stats               # Binder 트랜잭션
 이 Androidism들의 관리 방식도 진화했다. Android 11부터 본격화한 <strong>GKI(Generic Kernel Image)</strong>는 "구글이 유지하는 공통 커널(core)"과 "벤더가 제공하는 커널 모듈(vendor module)"을 분리한다. 예전에는 SoC 벤더마다 커널을 통째로 포크해서 파편화가 심했는데, GKI는 커널 코어를 표준화하고 하드웨어 의존 코드만 로드 가능한 모듈로 빼내 이 파편화를 줄인다. 임베디드 보드에서 커널을 다룰 때, 우리가 건드리는 건 대개 이 vendor module과 Device Tree 쪽이다. GKI와 vendor module의 구체적 경계는 [CH2](/study/android-internals/02-hardware-soc)와 [CH7](/study/android-internals/07-boot-process)에서 이어진다.
 
 ::: tip cgroup·namespace는 리눅스 공통 기반
-Binder·ashmem 같은 건 안드로이드 고유지만, 프로세스 격리에 쓰이는 cgroup과 namespace는 리눅스 커널 공통 기능이다. 안드로이드는 이 위에 앱 격리를 얹는다. 같은 커널 기능을 컨테이너 관점에서 본 설명은 [Kubernetes 스터디 CH1](/study/kubernetes/01-container-basics)에 정리돼 있다.
+Binder·ashmem 같은 건 안드로이드 고유지만, 프로세스 격리에 쓰이는 cgroup과 namespace는 리눅스 커널 공통 기능이다. 안드로이드는 이 위에 앱 격리를 얹는다. 같은 커널 기능을 컨테이너 관점에서 본 설명은 [쿠버네티스와 도커 스터디 3장](/study/kubernetes/03-namespaces-cgroups)에 정리돼 있다.
 :::
 
 ## 안드로이드 파생 OS

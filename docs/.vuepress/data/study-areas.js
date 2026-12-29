@@ -38,7 +38,7 @@ export const areas = [
     summary: '서비스를 띄우고, 들여다보고, 연결하는 기술',
     hue: 245,
     studies: [
-      { slug: 'kubernetes', title: '쿠버네티스와 도커', summary: '컨테이너의 원리에서 출발해 쿠버네티스 구조, 운영, 보안, 확장까지 공식 문서를 따라간다.' },
+      { slug: 'kubernetes', title: '쿠버네티스와 도커', summary: '앱 하나를 컨테이너로 만들어 여러 서버로 옮기고 지키고 키운다. 명령과 출력은 실제 클러스터의 것이다.' },
       { slug: 'observability', title: '관측성과 Grafana', summary: '메트릭, 로그, 트레이스, 프로파일을 모으고 알림을 설계한다.' },
       { slug: 'webrtc', title: 'WebRTC', summary: '연결 원리부터 AWS 관리형 서비스까지, 원격 영상과 제어를 다룬다.' },
       { slug: 'android-internals', title: 'Android Internals', summary: 'AOSP를 고쳐 임베디드 장비용 안드로이드를 만드는 관점에서 부팅, init, 파티션, Binder까지 OS 속을 본다.' },

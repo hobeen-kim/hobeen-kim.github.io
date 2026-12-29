@@ -22,7 +22,7 @@ tags: [android, aosp, storage, apex, vold, mount, mainline]
 
 <strong>bind mount</strong>는 이미 존재하는 디렉토리(또는 파일)를 <strong>다른 경로에도 동시에 보이게</strong> 하는 마운트다. 데이터를 복사하지 않고 같은 것을 두 위치에서 접근하게 만든다. APEX가 버전 붙은 경로(`/apex/<name>@ver`)를 버전 없는 경로(`/apex/<name>`)로 노출할 때, 그리고 외부 스토리지의 여러 뷰를 만들 때 쓰인다.
 
-<strong>mount namespace</strong>는 리눅스 네임스페이스의 하나로, <strong>프로세스마다 다른 마운트 뷰</strong>를 갖게 한다. 안드로이드는 이걸로 앱마다 `/storage`를 다르게 보여준다. 어떤 앱은 자기 파일만, 다른 앱은 공유 미디어까지 — 같은 경로인데 프로세스별로 실제 내용이 다르다. 이 격리 개념은 컨테이너와 뿌리가 같아 [Kubernetes 스터디 CH1](/study/kubernetes/01-container-basics)의 namespace 설명과 통한다.
+<strong>mount namespace</strong>는 리눅스 네임스페이스의 하나로, <strong>프로세스마다 다른 마운트 뷰</strong>를 갖게 한다. 안드로이드는 이걸로 앱마다 `/storage`를 다르게 보여준다. 어떤 앱은 자기 파일만, 다른 앱은 공유 미디어까지 — 같은 경로인데 프로세스별로 실제 내용이 다르다. 이 격리 개념은 컨테이너와 뿌리가 같아 [쿠버네티스와 도커 스터디 3장](/study/kubernetes/03-namespaces-cgroups)의 namespace 설명과 통한다.
 
 ### fs_mgr와 fstab.{hardware}
 

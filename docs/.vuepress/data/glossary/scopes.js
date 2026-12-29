@@ -10,6 +10,7 @@ export const glossaryScopes = [
   { id: 'security', prefix: '_study/security/', page: '/study/security/appendix-glossary' },
   { id: 'infosec-engineer', prefix: '_study/infosec-engineer/', page: '/study/infosec-engineer/appendix-glossary' },
   { id: 'smart-agriculture', prefix: '_study/smart-agriculture/', page: '/study/smart-agriculture/appendix-glossary' },
+  { id: 'kubernetes', prefix: '_study/kubernetes/', page: '/study/kubernetes/appendix-glossary' },
 ]
 
 const STUDY_NAMES = {
@@ -20,6 +21,7 @@ const STUDY_NAMES = {
   security: '보안',
   'infosec-engineer': '정보보안기사',
   'smart-agriculture': '스마트농업',
+  kubernetes: '쿠버네티스',
 }
 
 // from: 링크를 보여 주는 페이지 경로. 다른 스터디의 장을 가리키면 스터디 이름을 앞에 붙인다

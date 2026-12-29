@@ -102,7 +102,7 @@ storage_config:
     cache_location: /loki/tsdb-cache
 ```
 
-`schema_config`는 시간 구간별로 인덱스 포맷(store)과 오브젝트 스토어를 지정한다. 스키마를 바꾸려면 새 `from` 날짜로 새 항목을 추가해야 하며, 과거 데이터는 이전 스키마 그대로 남는다 — Prometheus의 TSDB 블록처럼 스키마가 시간 구간에 못박힌다는 점을 기억해야 한다. 쿠버네티스 환경에서의 Loki 배포는 [Kubernetes 관측성](/study/kubernetes/41-logging-tracing) 챕터의 로깅 아키텍처 논의와도 이어진다.
+`schema_config`는 시간 구간별로 인덱스 포맷(store)과 오브젝트 스토어를 지정한다. 스키마를 바꾸려면 새 `from` 날짜로 새 항목을 추가해야 하며, 과거 데이터는 이전 스키마 그대로 남는다 — Prometheus의 TSDB 블록처럼 스키마가 시간 구간에 못박힌다는 점을 기억해야 한다. 쿠버네티스 환경에서의 Loki 배포는 [쿠버네티스의 지표와 로그](/study/kubernetes/56-metrics-logs) 챕터의 로깅 아키텍처 논의와도 이어진다.
 
 ::: tip 핵심 정리
 - Loki는 로그 본문을 인덱싱하지 않고 라벨만 인덱싱하는 "Prometheus for logs" 철학을 따른다.

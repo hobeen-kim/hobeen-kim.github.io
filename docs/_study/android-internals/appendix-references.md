@@ -90,7 +90,7 @@ tags: [android, aosp, references, reference]
 | --- | --- | --- | --- |
 | CAN 통신 심화 | [/study/can/](/study/can/) | [CH23](/study/android-internals/23-native-daemon-case-study), [CH11](/study/android-internals/11-linux-lens) | SocketCAN·프레임 구조·필터링을 다룬다. 데몬이 여는 CAN 소켓의 기반이다. [CAN CH13](/study/can/13-socketcan-basics)가 특히 직결된다. |
 | ISOBUS | [/study/isobus/](/study/isobus/) | [CH23](/study/android-internals/23-native-daemon-case-study) | 농기계 표준 프로토콜(ISO 11783). AgIsoStack++ 데몬이 구현하는 상위 규격이다. |
-| Kubernetes(컨테이너 기초) | [/study/kubernetes/01-container-basics](/study/kubernetes/01-container-basics) | [CH11](/study/android-internals/11-linux-lens) | cgroup·namespace를 컨테이너 관점에서 설명. 안드로이드의 프로세스 격리와 비교해 읽으면 좋다. |
+| 쿠버네티스와 도커(네임스페이스와 cgroup) | [/study/kubernetes/03-namespaces-cgroups](/study/kubernetes/03-namespaces-cgroups) | [CH11](/study/android-internals/11-linux-lens) | cgroup·namespace를 컨테이너 관점에서 설명. 안드로이드의 프로세스 격리와 비교해 읽으면 좋다. |
 | 관측성(eBPF) | [/study/observability/26-profile-types-ebpf](/study/observability/26-profile-types-ebpf) | [CH12](/study/android-internals/12-logging-monitoring) | eBPF 프로파일링을 다룬다. 안드로이드의 eBPF 기반 통계 수집과 맞닿는다. |
 
 ::: tip 핵심 정리

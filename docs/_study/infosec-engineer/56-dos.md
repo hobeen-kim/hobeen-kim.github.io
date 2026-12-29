@@ -64,7 +64,7 @@ next: /study/infosec-engineer/57-ddos
 | 프로세스 | 새 명령이 실행되지 않는다 | `nproc` |
 | 열린 파일 | `Too many open files` 오류 | `nofile` |
 
-`nproc`와 `nofile`은 `/etc/security/limits.conf`에 적어 두면 로그인할 때 33장의 PAM 모듈 `pam_limits`가 읽어서 건다. `@farm hard nproc 200`이라고 적으면 farm 그룹의 사람은 저마다 프로세스를 200개까지만 만들 수 있다. 자신을 복제해 프로세스를 바닥내는 포크 폭탄(fork bomb)도 이 한도에 걸려 멈춘다. 컨테이너로 돌리는 프로그램이라면 컨테이너마다 CPU와 메모리의 한도를 건다(쿠버네티스 스터디의 [22장](/study/kubernetes/22-resource-qos)).
+`nproc`와 `nofile`은 `/etc/security/limits.conf`에 적어 두면 로그인할 때 33장의 PAM 모듈 `pam_limits`가 읽어서 건다. `@farm hard nproc 200`이라고 적으면 farm 그룹의 사람은 저마다 프로세스를 200개까지만 만들 수 있다. 자신을 복제해 프로세스를 바닥내는 포크 폭탄(fork bomb)도 이 한도에 걸려 멈춘다. 컨테이너로 돌리는 프로그램이라면 컨테이너마다 CPU와 메모리의 한도를 건다(쿠버네티스 스터디의 [25장](/study/kubernetes/25-requests-limits)).
 
 ## 2. 죽음의 핑, 티어드롭, 랜드, 스머프
 

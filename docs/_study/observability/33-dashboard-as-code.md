@@ -126,7 +126,7 @@ grafonnet이든 Operator든 Terraform이든, 최종적으로 Grafana가 받아�
 ![Git 리포지토리의 jsonnet 대시보드 정의가 CI 파이프라인에서 JSON으로 컴파일되고 ConfigMap 매니페스트로 생성된 뒤, GitOps 컨트롤러(ArgoCD/Flux)가 클러스터에 동기화하고, 쿠버네티스 클러스터 안에서 grafana_dashboard=1 라벨이 붙은 ConfigMap을 k8s-sidecar가 watch해 파일을 Grafana로 동기화하는 GitOps 배포 파이프라인 다이어그램](/images/study-observability/33-gitops-pipeline-light.png)
 ![Git 리포지토리의 jsonnet 대시보드 정의가 CI 파이프라인에서 JSON으로 컴파일되고 ConfigMap 매니페스트로 생성된 뒤, GitOps 컨트롤러(ArgoCD/Flux)가 클러스터에 동기화하고, 쿠버네티스 클러스터 안에서 grafana_dashboard=1 라벨이 붙은 ConfigMap을 k8s-sidecar가 watch해 파일을 Grafana로 동기화하는 GitOps 배포 파이프라인 다이어그램](/images/study-observability/33-gitops-pipeline-dark.png)
 
-이 파이프라인은 [44장 쿠버네티스 스터디의 Kustomize/GitOps](/study/kubernetes/44-kustomize-gitops)에서 다룬 선언적 배포 원칙을 그대로 관측성 스택에 적용한 것이다. jsonnet 컴파일 결과를 Kustomize overlay로 관리하면 환경별(스테이징/운영) 대시보드 변형(예: 알림 임계치 차이)도 base + patch 구조로 깔끔하게 표현할 수 있다.
+이 파이프라인은 [쿠버네티스 스터디 55장의 GitOps](/study/kubernetes/55-gitops)에서 다룬 선언적 배포 원칙을 그대로 관측성 스택에 적용한 것이다. jsonnet 컴파일 결과를 Kustomize overlay로 관리하면 환경별(스테이징/운영) 대시보드 변형(예: 알림 임계치 차이)도 base + patch 구조로 깔끔하게 표현할 수 있다.
 
 ::: tip 핵심 정리
 - UI 전용 대시보드 관리는 버전관리·재현성·리뷰 가능성이 없어, 운영 핵심 자산을 as-code로 옮기는 것이 표준이다.

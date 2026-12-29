@@ -162,4 +162,5 @@ glossary: false
 | 8부 운영하고 키우기 | [8장 커넥션 관리](/study/db-optimization/08-connection-pool), [10장 모니터링 지표](/study/db-optimization/10-monitoring), [11장 PostgreSQL 운영](/study/db-optimization/11-postgresql) |
 
 - [보안](/study/security/) 스터디의 [입력이 명령이 될 때](/study/security/10-injection-rce) 장은 60장의 SQL 인젝션을 사고 쪽에서 본다.
+- [쿠버네티스와 도커](/study/kubernetes/) 스터디의 [42장](/study/kubernetes/42-database-on-k8s)은 데이터베이스를 클러스터에서 돌려도 되는지 따진다.
 - 포스트: [실행 계획으로 확인하는 Like 검색 최적화](/posts/database/2025-09-30-likesearch), [Lateral Join을 사용해보자](/posts/database/2025-04-20-leteraljoin)

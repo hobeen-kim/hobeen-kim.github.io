@@ -17,7 +17,7 @@ next: /study/security/17-lateral-movement
 :::
 
 ::: tip 시작하기 전에
-쿠버네티스를 써 본 적이 없다면 [쿠버네티스란](/study/kubernetes/06-what-is-k8s)과 [Pod](/study/kubernetes/15-pod)를 먼저 읽는다.
+쿠버네티스를 써 본 적이 없다면 [쿠버네티스가 하는 일](/study/kubernetes/11-why-kubernetes)과 [파드](/study/kubernetes/17-pod)를 먼저 읽는다.
 :::
 
 앞 장은 물음 하나를 남겼다. 서버 안에서 공격자의 코드가 돌기 시작하면 어떻게 되는가? 새싹농장의 프로그램은 모두 컨테이너에 담겨 쿠버네티스에서 돈다. 컨테이너는 프로그램을 가둬 두는 상자처럼 보이니, 하나가 뚫려도 피해가 그 안에 머물 것 같다. 이 기대는 반만 맞다. 상자가 얼마나 단단한지는 그것을 어떻게 띄웠느냐에 달려 있다.
@@ -67,7 +67,7 @@ next: /study/security/17-lateral-movement
 ![뚫린 파드에서 노드의 열쇠로, 다시 클러스터의 관리 서버와 클라우드로 번지는 길](/images/study-security/16-pod-node-cluster-light.png)
 ![뚫린 파드에서 노드의 열쇠로, 다시 클러스터의 관리 서버와 클라우드로 번지는 길](/images/study-security/16-pod-node-cluster-dark.png)
 
-노드에는 다른 앱의 파드도 함께 떠 있다. 파드가 쿠버네티스에 자기를 밝힐 때 쓰는 계정을 [서비스 계정](/study/kubernetes/33-authn-authz-rbac)이라고 하는데, 그 계정임을 보이는 토큰이 파드 안에 파일로 놓인다. 특권 파드에 들어온 사람은 그 노드에서 쓰이는 [모든 비밀값에 닿을 수 있다](https://kubernetes.io/docs/concepts/configuration/secret/). 노드마다 도는 관리 프로그램 kubelet도 제 이름의 자격 증명을 갖고 있다. 하나하나는 작은 열쇠라도 그 가운데 권한이 큰 것이 하나만 섞여 있으면, 클러스터의 관리 서버(API 서버)를 거쳐 다른 노드와 앱으로 이어진다.
+노드에는 다른 앱의 파드도 함께 떠 있다. 파드가 쿠버네티스에 자기를 밝힐 때 쓰는 계정을 [서비스 계정](/study/kubernetes/44-service-accounts)이라고 하는데, 그 계정임을 보이는 토큰이 파드 안에 파일로 놓인다. 특권 파드에 들어온 사람은 그 노드에서 쓰이는 [모든 비밀값에 닿을 수 있다](https://kubernetes.io/docs/concepts/configuration/secret/). 노드마다 도는 관리 프로그램 kubelet도 제 이름의 자격 증명을 갖고 있다. 하나하나는 작은 열쇠라도 그 가운데 권한이 큰 것이 하나만 섞여 있으면, 클러스터의 관리 서버(API 서버)를 거쳐 다른 노드와 앱으로 이어진다.
 
 그림 아래쪽의 점선은 노드를 빼앗지 않고도 가는 지름길이다. 파드 안에서 [15장](/study/security/15-ssrf)의 메타데이터에 물으면 파드의 것이 아니라 노드의 역할이 나온다. 막아 두지 않으면 그 노드에 뜨는 파드는 모두 노드의 역할을 빌려 쓸 수 있다.
 
@@ -88,7 +88,7 @@ next: /study/security/17-lateral-movement
 
 대신 끊을 수 있던 자리는 또렷하다. CI의 계정은 앱을 배포하는 데 그치지 않고 네트워크를 맡은 파드에까지 들어갈 수 있었다. 들어간 곳은 특권 파드였다. 데이터베이스의 비밀번호는 환경 변수에 있었다. 비밀번호를 두는 자리는 [8장](/study/security/08-secrets-and-leftover-access)에서 다뤘고, 처음에 받은 압축 파일을 어떻게 열어야 하는지는 [5장](/study/security/05-social-engineering)에 있다. 여기서는 계정과 특권 파드를 새싹농장에 대 본다.
 
-계정부터 보자. 새싹농장에서 새 이미지로 파드를 바꾸는 일은 클러스터 안의 배포 도구가 맡는다. 그 도구의 계정은 `farm` 이름공간의 배포를 바꾸는 일만 하면 된다. 이름공간은 클러스터 안을 나누는 칸이다. 다른 칸에는 손대지 못하게 하고, 도는 파드에 들어가는 권한(`pods/exec`)도 뺀다. [권한을 적는 법](/study/kubernetes/33-authn-authz-rbac)은 쿠버네티스 스터디에 있다.
+계정부터 보자. 새싹농장에서 새 이미지로 파드를 바꾸는 일은 클러스터 안의 배포 도구가 맡는다. 그 도구의 계정은 `farm` 이름공간의 배포를 바꾸는 일만 하면 된다. 이름공간은 클러스터 안을 나누는 칸이다. 다른 칸에는 손대지 못하게 하고, 도는 파드에 들어가는 권한(`pods/exec`)도 뺀다. [권한을 적는 법](/study/kubernetes/43-auth-rbac)은 쿠버네티스 스터디에 있다.
 
 그래도 남는 것이 있다. 배포를 바꿀 수 있으면 파드를 띄울 수 있고, 파드를 띄울 수 있으면 특권 파드도 띄울 수 있다. 그래서 어떤 모양의 파드가 떠도 되는지는 계정이 아니라 이름공간에서 정한다.
 
@@ -195,7 +195,7 @@ metadata_options {
 
 ### 오가는 길은 적어 둔 것만
 
-규칙을 하나도 정하지 않은 클러스터에서는 모든 파드가 서로에게, 그리고 인터넷으로 [마음대로 접속한다](https://kubernetes.io/docs/concepts/services-networking/network-policies/). 3절의 공격자가 새 파드마다 바깥에서 프로그램을 내려받게 할 수 있던 것도 이 길이 열려 있어서다(추론). [NetworkPolicy](/study/kubernetes/29-network-policy)는 파드가 오갈 수 있는 곳을 적어 두고 나머지를 막는 규칙이다.
+규칙을 하나도 정하지 않은 클러스터에서는 모든 파드가 서로에게, 그리고 인터넷으로 [마음대로 접속한다](https://kubernetes.io/docs/concepts/services-networking/network-policies/). 3절의 공격자가 새 파드마다 바깥에서 프로그램을 내려받게 할 수 있던 것도 이 길이 열려 있어서다(추론). [NetworkPolicy](/study/kubernetes/38-network-policy)는 파드가 오갈 수 있는 곳을 적어 두고 나머지를 막는 규칙이다.
 
 적기 전에 확인할 것이 있다. 이 규칙을 지키게 하는 것은 클러스터의 네트워크 프로그램이다. 지원하지 않는 프로그램을 쓰고 있으면 규칙을 만들어도 아무 일이 일어나지 않고, 오류도 나지 않는다. EKS에서는 기본으로 깔리는 네트워크 프로그램에서 [이 기능을 따로 켜야 한다](https://docs.aws.amazon.com/eks/latest/userguide/cni-network-policy-configure.html). 새싹농장 API의 규칙은 이렇게 적는다.
 
@@ -287,7 +287,7 @@ spec:
 
 ## 5. 은퇴한 부품
 
-파드를 다 조여도 낡은 부품 하나가 남아 있으면 그리로 들어온다. 클러스터에는 바깥에서 온 요청을 알맞은 파드로 보내 주는 [입구](/study/kubernetes/27-ingress-gateway)가 있다. 그 입구로 널리 쓰이던 것이 ingress-nginx다. 쿠버네티스 운영위원회는 [절반쯤 되는 환경이 여기에 기댄다](https://kubernetes.io/blog/2026/01/29/ingress-nginx-statement/)고 적었다.
+파드를 다 조여도 낡은 부품 하나가 남아 있으면 그리로 들어온다. 클러스터에는 바깥에서 온 요청을 알맞은 파드로 보내 주는 [입구](/study/kubernetes/36-ingress)가 있다. 그 입구로 널리 쓰이던 것이 ingress-nginx다. 쿠버네티스 운영위원회는 [절반쯤 되는 환경이 여기에 기댄다](https://kubernetes.io/blog/2026/01/29/ingress-nginx-statement/)고 적었다.
 
 2025년 3월 이 부품에서 심각한 취약점이 나왔다. IngressNightmare라고 불린 CVE-2025-1974다. ingress-nginx에는 설정이 맞는지 미리 검사하는 창구가 있는데, 파드 네트워크에 닿는 것이면 무엇이든 로그인 없이 이 창구로 [클러스터를 빼앗을 수 있었다](https://kubernetes.io/blog/2025/03/24/ingress-nginx-cve-2025-1974/). 기본 설정의 ingress-nginx가 클러스터의 모든 비밀값을 읽을 수 있던 탓이다. 이때는 수정판이 함께 나왔다.
 
@@ -317,7 +317,7 @@ kubectl get pods --all-namespaces --selector app.kubernetes.io/name=ingress-ngin
 
 위의 두 줄은 테슬라에서 실제로 쓰인 방법이다. 그다음 두 줄은 2021년부터 리눅스 서버 수천 대에 퍼진 악성코드가 썼다. 한 관리자는 CPU 경보를 받고 서버에 들어갈 때마다 [프로세스가 멈췄다가, 나오면 다시 돌았다](https://arstechnica.com/security/2024/10/persistent-stealthy-linux-malware-has-infected-thousands-since-2021/)고 적었다. 들어가서 보는 것만으로는 찾지 못한다는 뜻이다. 마지막 줄은 파드가 아니라 클라우드 계정에서 벌어진다. Microsoft가 본 공격에서는 피해 회사에 [30만 달러가 넘는 요금](https://www.microsoft.com/en-us/security/blog/2023/07/25/cryptojacking-understanding-and-defending-against-cloud-compute-resource-abuse/)이 나온 일도 있었다.
 
-오른쪽 칸은 모두 평소와 견줘야 보이는 것들이다. 컨테이너는 견주기 쉬운 편이다. 같은 이미지로 뜬 파드는 늘 같은 프로그램을 돌리고 같은 곳에 접속한다. 새싹농장 API의 파드에서 처음 보는 프로그램이 돌거나 처음 보는 곳으로 접속이 나가면, 그 자체가 신호다. [Falco](/study/kubernetes/36-supplychain-runtime-security) 같은 도구가 이런 움직임을 지켜본다. AWS의 GuardDuty도 관리 화면이 인터넷에 열렸을 때, 시스템 파드에 누가 들어갔을 때, 낯설게 특권 파드가 떴을 때 [경보를 낸다](https://docs.aws.amazon.com/guardduty/latest/ug/guardduty-finding-types-eks-audit-logs.html). 어떤 경보로 사람을 깨울지는 [27장](/study/security/27-detection)에서 고른다.
+오른쪽 칸은 모두 평소와 견줘야 보이는 것들이다. 컨테이너는 견주기 쉬운 편이다. 같은 이미지로 뜬 파드는 늘 같은 프로그램을 돌리고 같은 곳에 접속한다. 새싹농장 API의 파드에서 처음 보는 프로그램이 돌거나 처음 보는 곳으로 접속이 나가면, 그 자체가 신호다. [Falco](/study/kubernetes/47-supply-chain-secrets) 같은 도구가 이런 움직임을 지켜본다. AWS의 GuardDuty도 관리 화면이 인터넷에 열렸을 때, 시스템 파드에 누가 들어갔을 때, 낯설게 특권 파드가 떴을 때 [경보를 낸다](https://docs.aws.amazon.com/guardduty/latest/ug/guardduty-finding-types-eks-audit-logs.html). 어떤 경보로 사람을 깨울지는 [27장](/study/security/27-detection)에서 고른다.
 
 채굴 프로그램이 나왔다면 파드를 지우는 것으로 끝내지 않는다. 지우면 어떻게 들어왔는지 알려 줄 흔적도 함께 사라지고, 문이 그대로면 다시 들어온다. 사본을 먼저 뜬다. 그다음 그 파드가 닿을 수 있던 비밀값과 역할을 모두 바꾸고, 특권 파드였다면 같은 노드의 다른 파드까지 의심한다. 처음 한 시간의 순서는 [28장](/study/security/28-incident-response)에 있다.
 

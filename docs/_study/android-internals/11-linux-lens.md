@@ -156,7 +156,7 @@ adb shell logcat -b all | grep -i lowmemorykiller
 
 ## cgroup과 태스크 프로파일
 
-메모리와 별개로, CPU를 어떻게 나눠 쓸지는 <strong>cgroup</strong>이 결정한다. 안드로이드는 리눅스 cgroup(control group)으로 프로세스를 스케줄링 그룹에 배치해, 포그라운드 앱은 빠르게·백그라운드는 절약해 돌린다. cgroup의 개념 자체는 컨테이너 격리와 뿌리가 같아 [Kubernetes 스터디 CH1 컨테이너 기초](/study/kubernetes/01-container-basics)와 직접 연결된다 — 컨테이너가 격리를 위해 쓰는 바로 그 커널 기능을, 안드로이드는 앱 스케줄링에 쓴다.
+메모리와 별개로, CPU를 어떻게 나눠 쓸지는 <strong>cgroup</strong>이 결정한다. 안드로이드는 리눅스 cgroup(control group)으로 프로세스를 스케줄링 그룹에 배치해, 포그라운드 앱은 빠르게·백그라운드는 절약해 돌린다. cgroup의 개념 자체는 컨테이너 격리와 뿌리가 같아 [쿠버네티스와 도커 스터디 3장](/study/kubernetes/03-namespaces-cgroups)과 직접 연결된다 — 컨테이너가 격리를 위해 쓰는 바로 그 커널 기능을, 안드로이드는 앱 스케줄링에 쓴다.
 
 ![cgroup·태스크 프로파일 — cgroup v2 루트 아래 top-app·foreground·background·system-background 그룹이 나뉘고 각 그룹이 task_profiles.json을 통해 cpuset·uclamp·cpu.shares 컨트롤러에 매핑된다](/images/study-android-internals/11-cgroup-hierarchy-light.png)
 ![cgroup·태스크 프로파일 — cgroup v2 루트 아래 top-app·foreground·background·system-background 그룹이 나뉘고 각 그룹이 task_profiles.json을 통해 cpuset·uclamp·cpu.shares 컨트롤러에 매핑된다](/images/study-android-internals/11-cgroup-hierarchy-dark.png)

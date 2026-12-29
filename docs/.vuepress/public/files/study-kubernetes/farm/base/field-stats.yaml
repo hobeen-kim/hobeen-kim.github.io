@@ -1,0 +1,45 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: field-stats
+spec:
+  schedule: "0 3 * * *"
+  timeZone: Asia/Seoul
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600     # 한 시간 안에 시작하지 못하면 건너뛴다
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app: field-stats        # 네트워크 폴리시가 이 라벨에 길을 연다
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: stats
+              image: farm-api:1.0
+              command:
+                - python
+                - -c
+                - |
+                  import collections, json, urllib.request
+                  fields = json.load(urllib.request.urlopen("http://farm-api/fields", timeout=5))
+                  crops = collections.Counter(f["crop"] for f in fields)
+                  print("밭", len(fields), "곳:", dict(crops))
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 64Mi

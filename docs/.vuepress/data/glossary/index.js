@@ -7,6 +7,7 @@ import keycloak from './keycloak.js'
 import security from './security.js'
 import infosecEngineer from './infosec-engineer.js'
 import smartAgriculture from './smart-agriculture.js'
+import kubernetes from './kubernetes.js'
 
 export const glossaries = {
   isobus,
@@ -16,6 +17,7 @@ export const glossaries = {
   security,
   'infosec-engineer': infosecEngineer,
   'smart-agriculture': smartAgriculture,
+  kubernetes,
 }
 
 export { glossaryScopes, seeLabel } from './scopes.js'

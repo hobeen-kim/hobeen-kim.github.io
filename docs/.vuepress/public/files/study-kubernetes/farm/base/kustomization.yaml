@@ -1,0 +1,18 @@
+# 노트북에서나 운영에서나 같은 것
+resources:
+  - namespace.yaml
+  - farm-api.yaml
+  - farm-web.yaml
+  - field-stats.yaml
+  - farm-pdb.yaml
+  - farm-policy.yaml
+  - farm-gateway.yaml
+  - farm-web-route.yaml
+  - farm-api-route.yaml
+configMapGenerator:
+  - name: farm-config
+    literals:
+      - GREETING=새싹농장에 오신 것을 환영합니다
+  - name: farm-web
+    files:
+      - default.conf

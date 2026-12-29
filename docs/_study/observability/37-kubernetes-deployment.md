@@ -20,7 +20,7 @@ next: /study/observability/38-production-troubleshooting
 
 ## 1. kube-prometheus-stack
 
-쿠버네티스 위에 Prometheus 생태계를 직접 하나씩 배포하는 방식은 CRD 등록 순서, RBAC, 서비스 계정, 웹훅 인증서 관리까지 손이 많이 간다. 실무에서는 사실상 표준으로 굳어진 [kube-prometheus-stack](https://github.com/prometheus-community/helm-charts/tree/main/charts/kube-prometheus-stack) Helm 차트를 쓴다. Helm 차트 자체의 구조와 배포 메커니즘은 [Helm](/study/kubernetes/43-helm) 챕터에서 다뤘으므로, 여기서는 이 차트가 무엇을 번들링하는지에 집중한다.
+쿠버네티스 위에 Prometheus 생태계를 직접 하나씩 배포하는 방식은 CRD 등록 순서, RBAC, 서비스 계정, 웹훅 인증서 관리까지 손이 많이 간다. 실무에서는 사실상 표준으로 굳어진 [kube-prometheus-stack](https://github.com/prometheus-community/helm-charts/tree/main/charts/kube-prometheus-stack) Helm 차트를 쓴다. Helm 차트 자체의 구조와 배포 메커니즘은 [Helm](/study/kubernetes/53-helm) 챕터에서 다뤘으므로, 여기서는 이 차트가 무엇을 번들링하는지에 집중한다.
 
 kube-prometheus-stack은 단일 컴포넌트가 아니라 여러 서브차트와 리소스 묶음이다.
 
@@ -66,7 +66,7 @@ helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheu
 
 ## 2. Prometheus Operator와 CRD
 
-[Prometheus Operator](/study/kubernetes/38-operator)는 쿠버네티스 컨트롤러 패턴을 그대로 따른다. CRD를 watch하다가 변경을 감지하면 실제 리소스(StatefulSet, Secret, ConfigMap)를 조정(reconcile)한다. 등록하는 주요 CRD는 다섯 가지다.
+[Prometheus Operator](/study/kubernetes/59-operator)는 쿠버네티스 컨트롤러 패턴을 그대로 따른다. CRD를 watch하다가 변경을 감지하면 실제 리소스(StatefulSet, Secret, ConfigMap)를 조정(reconcile)한다. 등록하는 주요 CRD는 다섯 가지다.
 
 | CRD | 역할 |
 |---|---|

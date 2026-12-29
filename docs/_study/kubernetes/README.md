@@ -1,179 +1,158 @@
 ---
-title: "쿠버네티스 & 도커"
-description: "컨테이너의 원리부터 쿠버네티스 아키텍처·운영·보안·확장·관측성까지 — 공식 문서를 따라 깊게 파고드는 쿠버네티스 완전 정복"
-date: 2026-06-15
-tags: [Kubernetes, Docker, Container, CNI, RBAC, Operator, Helm, GitOps]
+title: "쿠버네티스와 도커"
+description: "노트북에서 돌던 앱 하나를 컨테이너로 만들고, 서버 여러 대로 옮기고, 지키고 키우는 과정을 62장으로 따라간다. 명령과 출력은 실제 클러스터에서 돌린 것이고, 장마다 면접 질문과 직접 푸는 문제가 있다."
+date: 2026-12-24
+tags: [쿠버네티스, 도커, 컨테이너, 배포, 면접]
+glossary: false
 ---
 
-# 쿠버네티스 & 도커
+# 쿠버네티스와 도커
 
-<strong>쿠버네티스(Kubernetes)</strong>는 컨테이너화된 애플리케이션의 배포·확장·운영을 자동화하는 오픈소스 오케스트레이션 플랫폼이다. 이 스터디는 도커로 컨테이너의 원리를 다진 뒤, 쿠버네티스의 아키텍처·워크로드·네트워킹·스토리지·보안·확장·관측성까지 운영자와 개발자 양쪽 관점에서 빠짐없이 다룬다.
+개발자의 노트북에서는 잘 돌던 앱이 서버에서는 뜨지 않는다. 겨우 띄워 놓았더니 새벽에 서버가 죽었는데, 아침까지 아무도 모른다. 손님이 몰리는 봄에는 서버를 늘려야 하지만 어느 서버에 무엇이 떠 있는지 적어 둔 표는 벌써 어긋나 있다.
 
-각 장은 [쿠버네티스 공식 문서](https://kubernetes.io/docs/home/)를 기준으로 개념을 설명하고, 실제 매니페스트와 명령어로 확인한다.
+이 스터디는 그 앱 하나를 붙들고 끝까지 간다. 컨테이너로 만들어 서버 한 대에서 돌리다가, 그 한 대로는 버틸 수 없게 되면 쿠버네티스로 옮긴다. 옮긴 다음에는 접속을 끊지 않고 새 판으로 바꾸고, 손님이 몰리면 늘리고, 데이터를 남기고, 아무나 닿지 못하게 막는다. 마지막 장에서는 이 모든 것을 파일 한 벌로 묶어 빈 클러스터에 올리고, 일부러 고장을 내 본다.
 
-이 스터디에서 배우는 것:
+서버 개발은 해 봤지만 컨테이너와 쿠버네티스는 처음인 사람을 위해 썼다. 리눅스 명령을 쳐 본 적이 있고 HTTP와 포트가 무엇인지 알면 된다. 다 읽고 나면 다음을 할 수 있다.
 
-- **컨테이너의 원리** — namespace·cgroup부터 OCI 런타임, containerd, CRI까지
-- **클러스터 아키텍처** — control plane / node 컴포넌트, 선언적 API와 컨트롤러 패턴
-- **워크로드** — Pod, Deployment, StatefulSet, Job 등 모든 워크로드 리소스
-- **스케줄링·리소스** — affinity, taint, QoS, 오토스케일링
-- **네트워킹** — CNI, Service, Ingress, Gateway API, NetworkPolicy
-- **스토리지** — PV/PVC, CSI, 동적 프로비저닝
-- **보안** — RBAC, Admission Control, Pod Security, 공급망/런타임 보안
-- **확장과 운영** — CRD/Operator, 관측성, 트러블슈팅, Helm/GitOps, 서비스 메시
+- 내 앱을 작고 안전한 이미지로 구워 클러스터에 올린다
+- 접속을 끊지 않고 새 판으로 바꾸고, 잘못되면 되돌린다
+- 파드가 뜨지 않거나 접속이 안 될 때 어디부터 볼지 안다
+- 메모리 한도, 프로브, 권한처럼 빠뜨리면 사고가 되는 설정을 까닭과 함께 정한다
+- 클러스터를 스스로 돌볼 때 할 일을 알고, 관리형 서비스에 무엇을 맡길지 고른다
+- 면접에서 파드 하나가 뜨기까지의 길을 자기 말로 설명한다
+
+## 이 스터디를 읽는 법
+
+무대는 농장주가 밭의 작업 기록을 적는 가상의 서비스 "새싹농장"이다. 운영을 맡은 소라가 작업 기록 API인 farm-api를 옮기고 키우는 이야기로 이어진다. 회사와 사람은 모두 지어낸 것이다. [데이터베이스](/study/database/), [보안](/study/security/), [스마트농업](/study/smart-agriculture/) 스터디에도 같은 이름이 나온다.
+
+- 읽기만 하지 말고 쳐 본다. 1부는 도커만 있으면 되고, [12장](/study/kubernetes/12-first-deploy)에서 노트북 안에 서버 세 대짜리 클러스터를 만든다. 그 뒤로는 대부분 이 클러스터에서 따라 할 수 있다.
+- 본문의 출력은 쿠버네티스 1.37 클러스터에서 받은 것이다. 파드 이름의 끝 다섯 글자와 IP 주소는 돌릴 때마다 달라진다.
+- 노트북에서 해 볼 수 없어 공식 문서로만 쓴 것은 그 자리에서 밝혔다. 노드 자동 확장이나 관리형 쿠버네티스가 그렇다.
+- 장의 맨 위에 면접 질문이 있다. 처음 배운다면 건너뛰고 본문부터 읽는다. 다 읽고 돌아와 소리 내어 답해 본 다음, 질문을 눌러 답과 맞춰 본다. (기본)은 신입 면접에도 나오는 질문이고 (심화)는 꼬리 질문이다.
+- 장의 끝에는 문제가 셋 있다. 답을 고르거나 적고 확인을 누르면 맞았는지와 풀이가 나온다.
+- 본문에서 점선 밑줄이 그어진 낱말을 누르면 용어 풀이가 뜬다. 전체 목록은 [용어 사전](/study/kubernetes/appendix-glossary)에 있다.
+
+순서대로 읽는 것이 가장 쉽다. 급하면 아래에서 골라 시작한다.
+
+- 도커를 이미 쓰고 있다면 [11장](/study/kubernetes/11-why-kubernetes)부터 읽는다. 다만 [3장](/study/kubernetes/03-namespaces-cgroups)의 네임스페이스와 cgroup은 뒤에서 자주 되짚으니 먼저 훑어 둔다.
+- 이미 도는 클러스터에 앱을 올려야 하는 개발자라면 2부와 3부(11~24장)를 읽고 [25장](/study/kubernetes/25-requests-limits), [32장](/study/kubernetes/32-service), [57장](/study/kubernetes/57-troubleshooting)을 더 본다. 자바 앱이라면 [Spring Boot 앱 올리기](/study/kubernetes/appendix-spring-boot)도 있다.
+- 지금 뜨지 않는 파드가 있다면 [57장](/study/kubernetes/57-troubleshooting)으로 바로 간다.
+- 면접이 며칠 남지 않았다면 장마다 맨 위의 질문에만 먼저 답해 보고, 막힌 장만 읽는다. 그럴 시간도 없으면 [13장](/study/kubernetes/13-cluster-components)(클러스터의 부품), [18장](/study/kubernetes/18-pod-lifecycle)(파드의 한살이), [20장](/study/kubernetes/20-deployment)(판 바꾸기), 25장(요청과 한도), 32장(서비스), [43장](/study/kubernetes/43-auth-rbac)(권한)의 차례로 본다.
 
 ## 학습 로드맵
 
-```mermaid
-flowchart TD
-    subgraph S1["컨테이너 기초 (01~05)"]
-        A["컨테이너 원리"] --> B["Docker / 이미지"] --> C["런타임 심화"]
-    end
-    subgraph S2["입문·아키텍처 (06~10)"]
-        D["쿠버네티스란"] --> E["클러스터 아키텍처"] --> F["API·컨트롤러"]
-    end
-    subgraph S3["구축·운영 (11~14)"]
-        G["kubeadm 설치"] --> H["업그레이드·etcd·PKI"]
-    end
-    subgraph S4["워크로드 (15~19)"]
-        I["Pod·Deployment"] --> J["StatefulSet·Job·Config"]
-    end
-    subgraph S5["스케줄링·리소스 (20~23)"]
-        K["스케줄러·QoS·오토스케일링"]
-    end
-    subgraph S6["네트워킹 (24~29)"]
-        L["CNI·Service·Ingress·NetworkPolicy"]
-    end
-    subgraph S7["스토리지 (30~32)"]
-        M["PV/PVC·CSI"]
-    end
-    subgraph S8["보안 (33~36)"]
-        N["RBAC·Admission·Pod 보안"]
-    end
-    subgraph S9["확장·운영 (37~46)"]
-        O["CRD·Operator"] --> P["관측성·트러블슈팅"] --> Q["Helm·GitOps·메시"]
-    end
-    S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7 --> S8 --> S9 --> R["47 종합 실습"]
-```
+컨테이너가 무엇인지 모르고 시작하면 쿠버네티스는 외워야 할 낱말의 더미가 된다. 그래서 1부에서 컨테이너의 속을 열어 보고, 2부에서 첫 클러스터에 앱을 올리며 쿠버네티스가 움직이는 방식을 익힌다. 3부까지 읽으면 앱 하나를 제대로 돌릴 수 있다. 4부부터 7부까지는 모두 3부를 바탕으로 하니 급한 부부터 골라 읽어도 된다. 그 뒤는 클러스터를 돌보고, 배포를 자동으로 하고, 쿠버네티스에 없는 기능을 더하는 이야기다.
 
-## 전체 목차
+![쿠버네티스와 도커 스터디 학습 로드맵: 열한 부와 62장의 흐름](/images/study-kubernetes/readme-roadmap-light.png)
+![쿠버네티스와 도커 스터디 학습 로드맵: 열한 부와 62장의 흐름](/images/study-kubernetes/readme-roadmap-dark.png)
 
-### 컨테이너 기초와 런타임 (01~05)
+## 목차
 
-| 챕터 | 제목 | 한줄 설명 |
-|------|------|-----------|
-| 01 | [컨테이너란 무엇인가](/study/kubernetes/01-container-basics) | VM과의 차이, namespace·cgroup·UnionFS로 본 격리 원리 |
-| 02 | [Docker 기초](/study/kubernetes/02-docker-basics) | 이미지·컨테이너·레지스트리 개념과 핵심 명령어 |
-| 03 | [Dockerfile과 이미지 빌드](/study/kubernetes/03-dockerfile-image) | 레이어 캐시, 멀티스테이지 빌드, 이미지 최적화 |
-| 04 | [컨테이너 네트워크와 볼륨](/study/kubernetes/04-container-network-volume) | bridge 네트워크, 볼륨, Docker Compose |
-| 05 | [컨테이너 런타임 심화](/study/kubernetes/05-container-runtime) | OCI, runc, containerd, CRI, gVisor/Kata |
+### 1부. 컨테이너
 
-### 쿠버네티스 입문과 아키텍처 (06~10)
+- [1장 컨테이너는 왜 생겼나](/study/kubernetes/01-why-containers): 노트북에서 잘 돌던 앱이 서버에서는 뜨지 않는다. 직접 깔던 때와 가상 머신을 거쳐, 커널 하나를 나눠 쓰는 컨테이너가 이 문제를 어떻게 풀었고 대신 무엇을 내주었는지 실제 출력으로 따라간다.
+- [2장 도커로 첫 컨테이너 띄우기](/study/kubernetes/02-first-container): 노트북에 도커를 깔고 nginx를 띄운다. 이미지 하나로 컨테이너를 여럿 만들고, 들여다보고, 멈추고, 지워 본 다음, 띄우자마자 꺼지는 컨테이너의 까닭을 종료 코드와 로그에서 찾는다.
+- [3장 컨테이너의 속: 네임스페이스와 cgroup](/study/kubernetes/03-namespaces-cgroups): 컨테이너를 둘러싼 칸막이를 안과 밖에서 들여다본다. 무엇이 보이는지를 나누는 리눅스 네임스페이스, 얼마나 쓰는지를 나누는 cgroup, 한도를 넘겼을 때 생기는 일을 실제 출력으로 따라간다.
+- [4장 이미지는 층으로 쌓인다](/study/kubernetes/04-image-layers): 이미지를 열어 층과 설정을 보고, 컨테이너가 고친 파일이 어디에 적히는지 따라간다. 이미지 여럿이 자리를 덜 차지하는 까닭과, 같은 태그가 어제와 오늘 다른 이미지를 가리키는 까닭을 실제 출력으로 확인한다.
+- [5장 Dockerfile로 이미지 굽기](/study/kubernetes/05-dockerfile): 파일 셋으로 farm-api 이미지를 굽고, 줄마다 무슨 일을 하는지 읽는다. 끝내라는 신호가 앱에 닿지 않는 까닭, 두 번째 빌드가 빠른 까닭을 직접 재 보고 레지스트리에 올린다.
+- [6장 작고 안전한 이미지](/study/kubernetes/06-small-safe-images): 컴파일러 때문에 448MB로 불어난 이미지를 여러 단계 빌드로 80MB까지 줄인다. 바탕 이미지를 고르는 기준, root로 돌리지 않는 법, 구울 때 쓴 비밀값이 남는 곳을 직접 확인한다.
+- [7장 컨테이너 네트워크](/study/kubernetes/07-container-network): 컨테이너가 받는 주소와 그 주소가 통하는 범위, 포트를 여는 -p와 방화벽의 관계, 이름으로 부르는 네트워크, 컨테이너에서 내 노트북을 부르는 법을 실제 출력으로 따라간다.
+- [8장 데이터 남기기: 볼륨](/study/kubernetes/08-volumes): 컨테이너를 지웠더니 작업 기록이 사라진 일에서 출발해, 볼륨으로 데이터를 남기고 내 폴더를 컨테이너에 붙인다. 권한에 막히는 까닭, 이름 없는 볼륨에서 기록을 되찾는 법, 백업까지 실제 출력으로 따라간다.
+- [9장 도커 컴포즈로 한꺼번에 띄우기](/study/kubernetes/09-compose): 화면과 API와 데이터베이스를 파일 하나에 적어 한 번에 띄운다. 데이터베이스가 준비되기 전에 온 기록이 사라지는 것을 재 보고, 기다리게 고치고, 비밀번호를 파일 밖으로 빼낸다.
+- [10장 도커 아래의 부품들](/study/kubernetes/10-container-runtime): 오타 하나가 낸 긴 오류를 따라 도커 엔진의 속으로 내려간다. dockerd, containerd, shim, runc가 나눠 맡은 일을 눈으로 확인하고, 쿠버네티스에서 도커가 빠졌다는 말의 뜻과 더 단단히 가두는 런타임까지 본다.
 
-| 챕터 | 제목 | 한줄 설명 |
-|------|------|-----------|
-| 06 | [쿠버네티스란](/study/kubernetes/06-what-is-k8s) | 오케스트레이션의 필요성, 선언적 모델, 등장 배경 |
-| 07 | [클러스터 아키텍처](/study/kubernetes/07-cluster-architecture) | control plane / node 컴포넌트와 상호작용 |
-| 08 | [API와 오브젝트 모델](/study/kubernetes/08-api-objects) | API 그룹/버전, 오브젝트 spec/status, etcd |
-| 09 | [kubectl과 선언형 관리](/study/kubernetes/09-kubectl-declarative) | apply, manifest, 선언형 vs 명령형 |
-| 10 | [컨트롤러와 reconcile 루프](/study/kubernetes/10-controllers-reconcile) | 컨트롤 루프, desired/current state 조정 |
+### 2부. 쿠버네티스 첫걸음
 
-### 클러스터 구축과 운영 (11~14)
+- [11장 서버가 여러 대가 되면](/study/kubernetes/11-why-kubernetes): 서버 한 대가 새벽에 죽은 일에서 출발해, 여러 서버에 컨테이너를 돌릴 때 사람이 떠안는 일을 따져 본다. 바라는 모습을 적어 두면 맞춰지는 방식을 짧은 스크립트로 만들어 보고, 쿠버네티스를 언제 쓰고 언제 쓰지 않을지 고른다.
+- [12장 클러스터를 만들고 첫 배포](/study/kubernetes/12-first-deploy): 노트북에 서버 세 대짜리 쿠버네티스 클러스터를 만들고 앱을 올린다. 지우면 다시 생기고, 파일 한 줄로 판이 바뀌고, 잘못 올린 판을 되돌리는 모습을 실제 출력으로 따라간다.
+- [13장 클러스터의 부품](/study/kubernetes/13-cluster-components): 지운 파드를 누가 채우고 누가 자리를 골랐는지 이벤트에서 이름을 찾아, 컨트롤 플레인의 네 부품과 노드의 부품을 실제 클러스터에서 확인한다. 파드 하나가 뜨는 순서와, 부품이 멈췄을 때 이어지는 일과 끊기는 일을 따라간다.
+- [14장 오브젝트와 매니페스트](/study/kubernetes/14-objects-manifests): 매니페스트의 네 칸을 읽는 법부터 익힌다. 같은 이름의 앱을 네임스페이스로 나눠 띄우고, 라벨 하나로 파드를 떼어 내고, 지워지지 않는 네임스페이스를 풀어 본다. 옛 글에서 가져온 파일이 거절당하는 까닭도 찾는다.
+- [15장 kubectl과 선언형 관리](/study/kubernetes/15-kubectl-apply): 손으로 늘려 둔 파드가 다음 배포에서 말없이 줄어드는 까닭을 찾는다. kubectl이 접속할 곳을 고르는 법, apply가 견주는 세 가지, 파일에 적은 칸과 뺀 칸이 어떻게 되는지를 실제 출력으로 따라간다.
+- [16장 컨트롤러와 조정 루프](/study/kubernetes/16-controllers): 지우는 족족 되살아나는 파드를 따라가며 누가 무엇을 보고 맞추는지 찾는다. 컨트롤러가 차례로 일을 넘기는 모습, 소식을 놓쳐도 괜찮은 까닭, 주인을 지울 때의 순서를 실제 출력으로 확인한다.
 
-| 챕터 | 제목 | 한줄 설명 |
-|------|------|-----------|
-| 11 | [클러스터 설치 (kubeadm)](/study/kubernetes/11-kubeadm-install) | kubeadm으로 control plane·worker 구성 |
-| 12 | [업그레이드와 유지보수](/study/kubernetes/12-upgrade-maintenance) | 버전 스큐, drain/cordon, 무중단 업그레이드 |
-| 13 | [etcd 백업과 복구](/study/kubernetes/13-etcd-backup) | etcdctl 스냅샷, 복구 절차 |
-| 14 | [인증서·PKI·kubeconfig](/study/kubernetes/14-pki-kubeconfig) | 클러스터 PKI, 인증서 갱신, kubeconfig 구조 |
+### 3부. 앱 돌리기
 
-### 워크로드 (15~19)
+- [17장 파드](/study/kubernetes/17-pod): nginx 곁에 알림을 적어 주는 도우미를 붙여 보며 파드가 왜 필요한지 본다. 한 파드의 컨테이너가 함께 쓰는 것, 데이터베이스까지 한 파드에 넣으면 깨지는 것, 파드를 직접 만들지 않는 까닭을 실제 출력으로 확인한다.
+- [18장 파드의 한살이](/study/kubernetes/18-pod-lifecycle): 파드가 뜨고, 죽고, 다시 뜨고, 끝나는 동안 벌어지는 일을 차례로 따라간다. 새 판을 올리는 동안 끊기는 요청을 직접 세어 보고, 설정 몇 줄로 줄인다.
+- [19장 살아 있나, 준비됐나: 프로브](/study/kubernetes/19-probes): 떠 있는데 답하지 않는 파드를 쿠버네티스가 알아채게 한다. readiness, liveness, startup 프로브를 하나씩 붙여 보고, 데이터베이스까지 확인하는 프로브가 장애를 키우는 모습을 재 본다.
+- [20장 디플로이먼트: 멈추지 않고 판 바꾸기](/study/kubernetes/20-deployment): 판마다 레플리카셋이 하나씩 생겨 한쪽은 늘고 한쪽은 주는 롤아웃을 출력으로 따라간다. 몇 개씩 바꿀지 셈하고, 멈춘 배포를 그 자리에서 알아채고, 되돌리고, 새 판을 일부에게만 먼저 내보낸다.
+- [21장 설정과 비밀값](/study/kubernetes/21-configmap-secret): 이미지에 박혀 있던 주소와 인사말을 컨피그맵으로, 비밀번호를 시크릿으로 빼낸다. 고친 값이 언제 앱에 닿는지 재 보고, base64가 왜 암호화가 아닌지 확인하고, 설정까지 함께 되돌아가게 만든다.
+- [22장 데몬셋: 노드마다 하나씩](/study/kubernetes/22-daemonset): 로그를 모으는 프로그램은 노드마다 꼭 하나씩 있어야 한다. 파드의 수 대신 노드를 세는 데몬셋을 만들어 보고, 컨트롤 플레인에도 띄우고, 새 판으로 바꿀 때 무엇이 다른지 본다.
+- [23장 스테이트풀셋: 이름이 있는 파드](/study/kubernetes/23-statefulset): 디플로이먼트로 띄운 데이터베이스는 파드가 바뀔 때마다 기록을 잃는다. 번호가 붙은 이름, 저마다의 주소, 저마다의 디스크를 하나씩 더해 가며 파드를 지워도 기록이 남는 farm-db를 만든다.
+- [24장 잡과 크론잡](/study/kubernetes/24-job-cronjob): 새벽마다 밭 통계를 내는 배치를 클러스터에 맡긴다. 끝나는 일을 잡으로 띄우고, 실패하면 다시 하게 하고, 크론잡으로 시각을 정한 다음, 겹치거나 건너뛸 때 무슨 일이 생기는지 재 본다.
 
-| 챕터 | 제목 | 한줄 설명 |
-|------|------|-----------|
-| 15 | [Pod](/study/kubernetes/15-pod) | 라이프사이클, multi-container, init, probe |
-| 16 | [ReplicaSet과 Deployment](/study/kubernetes/16-deployment) | 롤링 업데이트, 롤백, 배포 전략 |
-| 17 | [DaemonSet과 StatefulSet](/study/kubernetes/17-daemonset-statefulset) | 노드별 파드, 안정적 식별자·순서 보장 |
-| 18 | [Job과 CronJob](/study/kubernetes/18-job-cronjob) | 배치 작업, 병렬성, 스케줄 실행 |
-| 19 | [ConfigMap과 Secret](/study/kubernetes/19-configmap-secret) | 설정 분리, 시크릿 주입, 마운트 방식 |
+### 4부. 자원과 자리
 
-### 스케줄링과 리소스 관리 (20~23)
+- [25장 CPU와 메모리: 요청과 한도](/study/kubernetes/25-requests-limits): 파드가 쓸 CPU와 메모리를 요청과 한도로 적는다. 한도를 일부러 넘겨 느려지는 것과 죽는 것을 보고, 실제로 쓰는 양을 재서 숫자를 정하고, 네임스페이스에 울타리를 친다.
+- [26장 스케줄러는 어디에 두나](/study/kubernetes/26-scheduler): 노드는 놀고 있는데 파드가 Pending에서 움직이지 않는다. 스케줄러가 노드를 거르고 점수를 매기는 순서를 따라가며 까닭을 읽고, 노드를 고르는 규칙과 파드끼리 떼어 놓는 규칙을 적어 본다.
+- [27장 노드를 가리고 고르게 펴기](/study/kubernetes/27-taints-spread): 노드 하나를 통계에만 내주려고 테인트와 톨러레이션을 쓴다. 노드가 죽고 5분이 넘어서야 파드가 옮겨지는 까닭을 같은 장치로 풀고, 파드를 노드와 가용 영역에 고르게 펴다가 셋째가 멈추는 함정을 겪는다.
+- [28장 자리가 모자랄 때: 우선순위와 쫓아내기](/study/kubernetes/28-priority-eviction): 아무도 지우지 않은 파드가 사라지는 까닭을 하나씩 만들어 본다. 급한 파드가 밀어낼 때, 노드가 힘들어 내보낼 때, 사람이 노드를 비울 때를 구분하고, 한꺼번에 비지 않게 PodDisruptionBudget을 적는다.
+- [29장 파드 수 자동으로 늘리기: HPA](/study/kubernetes/29-hpa): 아침마다 손으로 고치던 파드의 수를 HPA에 맡긴다. 몇 개로 늘릴지 셈하는 법을 익히고, 부하를 주어 늘고 주는 모습을 시각과 함께 지켜본 다음, 늘어나지 않을 때 어디를 볼지 정리한다.
+- [30장 크기와 노드 늘리기](/study/kubernetes/30-vpa-node-autoscaling): 파드의 수를 늘리는 것만으로 풀리지 않는 일을 다룬다. 크기를 재서 맞추는 VPA, 노드를 더하고 합치는 Cluster Autoscaler와 Karpenter, 일이 없으면 0개까지 줄이는 KEDA를 새벽 통계를 옮기며 살펴본다.
 
-| 챕터 | 제목 | 한줄 설명 |
-|------|------|-----------|
-| 20 | [스케줄러와 배치](/study/kubernetes/20-scheduler) | nodeSelector, affinity, taint/toleration |
-| 21 | [고급 스케줄링](/study/kubernetes/21-advanced-scheduling) | priority/preemption, topology spread |
-| 22 | [리소스 관리와 QoS](/study/kubernetes/22-resource-qos) | requests/limits, QoS, LimitRange, ResourceQuota |
-| 23 | [오토스케일링](/study/kubernetes/23-autoscaling) | HPA, VPA, Cluster Autoscaler, KEDA |
+### 5부. 네트워크
 
-### 네트워킹 (24~29)
+- [31장 파드의 주소와 CNI](/study/kubernetes/31-pod-network): 다른 노드에 있는 파드끼리 어떻게 문을 내지 않고도 서로 부르는지 따라간다. 노드의 라우팅 표를 읽고, 바깥 컨테이너에 길을 한 줄 적어 주고, 길이 끊겼을 때 볼 곳과 CNI를 고르는 기준까지 다룬다.
+- [32장 서비스: 바뀌지 않는 주소](/study/kubernetes/32-service): 배포할 때마다 바뀌는 파드의 주소 앞에 바뀌지 않는 주소를 세운다. 뒤에 선 파드의 목록을 읽고, 포트의 이름들을 가르고, 거절당한 접속의 까닭을 찾고, 헤드리스 서비스와 가까운 곳으로 보내기까지 해 본다.
+- [33장 밖에서 들어오는 길](/study/kubernetes/33-nodeport-loadbalancer): 클러스터 밖의 손님이 앱에 닿게 한다. 노드에 문을 열고, 노트북에서 로드밸런서의 주소를 받아 보고, 로그에서 사라진 손님의 주소를 되찾는다. 거꾸로 클러스터 안에서 바깥의 서버를 이름으로 부르는 법도 다룬다.
+- [34장 kube-proxy: 가짜 주소의 비밀](/study/kubernetes/34-kube-proxy): 서비스의 주소를 가진 장비는 어디에도 없다. 노드의 iptables 규칙을 한 줄씩 따라가며 목적지가 바뀌는 자리를 찾고, 늘린 파드가 노는 까닭과 nftables, IPVS, eBPF의 지금을 본다.
+- [35장 클러스터의 이름 찾기: DNS](/study/kubernetes/35-cluster-dns): farm-api라고만 불러도 되는 까닭을 파드 안의 파일 한 장에서 찾는다. 이름의 규칙을 익히고, 바깥 이름을 부를 때 나가는 헛걸음을 세어 보고, 이름이 안 풀릴 때 볼 순서를 정한다.
+- [36장 인그레스](/study/kubernetes/36-ingress): 주소 하나로 여러 앱을 받는다. 규칙만 적으면 아무 일도 생기지 않는 까닭을 보고, 컨트롤러를 깔아 이름과 경로로 요청을 나누고 인증서를 단다. 인그레스로 못 하는 일과 ingress-nginx의 은퇴까지 짚는다.
+- [37장 게이트웨이 API](/study/kubernetes/37-gateway-api): 문과 규칙을 나눠 적어 저마다 자기 것만 고친다. 인그레스가 못 하던 경로 고치기, 새 판에 10퍼센트만 보내기, 네임스페이스를 건너는 길까지 Traefik으로 돌려 보고, 인그레스에서 옮겨 가는 순서를 정한다.
+- [38장 네트워크 폴리시](/study/kubernetes/38-network-policy): 처음에는 어느 파드든 데이터베이스까지 닿는다. 모두 막은 다음 이름 풀이부터 하나씩 열어 가며 누가 누구에게 닿는지 표로 견주고, 하이픈 하나로 옆방 전체가 열리는 함정을 피한다.
 
-| 챕터 | 제목 | 한줄 설명 |
-|------|------|-----------|
-| 24 | [네트워킹 모델과 CNI](/study/kubernetes/24-networking-cni) | 쿠버네티스 네트워크 모델, CNI 플러그인 |
-| 25 | [Service](/study/kubernetes/25-service) | ClusterIP/NodePort/LoadBalancer/headless |
-| 26 | [kube-proxy와 데이터플레인](/study/kubernetes/26-kube-proxy) | iptables/IPVS/eBPF, Cilium |
-| 27 | [Ingress와 Gateway API](/study/kubernetes/27-ingress-gateway) | L7 라우팅, Ingress Controller, Gateway API |
-| 28 | [DNS와 서비스 디스커버리](/study/kubernetes/28-dns-discovery) | CoreDNS, 서비스/파드 DNS 레코드 |
-| 29 | [NetworkPolicy](/study/kubernetes/29-network-policy) | 파드 간 트래픽 제어, ingress/egress 규칙 |
+### 6부. 저장소
 
-### 스토리지 (30~32)
+- [39장 볼륨](/study/kubernetes/39-k8s-volumes): 컨테이너가 다시 뜨면 안에 적은 파일이 사라진다. 파드에 딸린 emptyDir, 노드의 폴더를 붙이는 hostPath, 설정과 이미지를 파일로 붙이는 볼륨을 돌려 보며 무엇이 언제까지 남는지 가른다.
+- [40장 PV와 PVC: 디스크를 신청해서 쓰기](/study/kubernetes/40-pv-pvc): PVC로 디스크를 신청하면 PV가 생겨 묶이기까지를 이벤트로 따라간다. 디스크를 쥔 앱의 롤아웃이 멈추는 까닭, 지운 PVC의 디스크를 되살리는 법, 묶이지 않을 때 읽을 이벤트를 실제 출력으로 본다.
+- [41장 CSI와 스냅샷](/study/kubernetes/41-csi-snapshot): 디스크를 만들고 붙이고 늘리고 찍어 두는 일을 누가 하는지 본다. 연습용 CSI 드라이버를 깔아 디스크를 늘리고, 지운 기록을 스냅샷에서 되살리고, 스냅샷만으로는 백업이 되지 못하는 까닭을 따진다.
+- [42장 쿠버네티스에서 데이터베이스를 돌릴까](/study/kubernetes/42-database-on-k8s): 디스크가 붙었다고 데이터베이스를 맡길 수 있는 것은 아니다. CloudNativePG로 PostgreSQL 셋을 띄워 프라이머리가 죽었을 때를 겪어 보고, 디스크를 고르고, 관리형 서비스와 견주어 어디에 둘지 정한다.
 
-| 챕터 | 제목 | 한줄 설명 |
-|------|------|-----------|
-| 30 | [Volume과 PV/PVC](/study/kubernetes/30-volume-pv-pvc) | Volume 종류, PV/PVC 바인딩, StorageClass |
-| 31 | [CSI와 동적 프로비저닝](/study/kubernetes/31-csi-snapshot) | CSI 드라이버, 동적 프로비저닝, 볼륨 스냅샷 |
-| 32 | [StatefulSet 스토리지 패턴](/study/kubernetes/32-statefulset-storage) | volumeClaimTemplates, 데이터 영속성 |
+### 7부. 보안
 
-### 보안 (33~36)
+- [43장 누구인가, 무엇을 할 수 있나: 인증과 RBAC](/study/kubernetes/43-auth-rbac): 개발자에게 farm 네임스페이스만 열어 주는 롤과 롤바인딩을 적고, 거절 메시지를 읽어 모자란 규칙을 채운다. 파드를 만들 권한이 왜 시크릿을 볼 권한과 같은지도 직접 돌려 확인한다.
+- [44장 파드의 신원: 서비스 어카운트](/study/kubernetes/44-service-accounts): 파드가 API 서버에 말을 걸 때 누구로 보이는지, 그 토큰이 어디서 와서 언제 못 쓰게 되는지 열어 보며 확인한다. 필요 없는 파드에서는 끄고, 클라우드의 권한은 열쇠 파일 없이 받는다.
+- [45장 파드를 단단하게](/study/kubernetes/45-pod-security): 파드를 띄울 수 있다는 것만으로 노드의 파일이 지워지는 모습을 보고, 보안 문맥을 한 칸씩 켜며 무엇이 막히는지 확인한다. 잠그지 않은 파드는 네임스페이스에 들어오지 못하게 한다.
+- [46장 들어오는 요청 걸러 내기: 어드미션](/study/kubernetes/46-admission-policy): 저장되기 직전에 매니페스트를 열어 고치거나 거절하는 문을 들여다본다. 새싹농장만의 규칙을 CEL로 적어 걸고, 빈칸을 채워 넣고, 웹훅 서버가 죽었을 때 배포가 어떻게 되는지 직접 본다.
+- [47장 이미지와 비밀값 지키기](/study/kubernetes/47-supply-chain-secrets): 도는 이미지가 정말 우리가 만든 것인지 서명으로 확인하고, 스캔 결과에서 고칠 것을 가려낸다. 시크릿이 etcd에 어떻게 들어 있는지 직접 보고, 원본을 둘 곳과 누가 읽었는지 찾는 법까지 정한다.
 
-| 챕터 | 제목 | 한줄 설명 |
-|------|------|-----------|
-| 33 | [인증과 인가 (RBAC)](/study/kubernetes/33-authn-authz-rbac) | 인증 방식, RBAC, ServiceAccount |
-| 34 | [Admission Control](/study/kubernetes/34-admission-control) | validating/mutating webhook, OPA/Kyverno |
-| 35 | [Pod 보안과 seccomp](/study/kubernetes/35-pod-security) | Pod Security Standards, SecurityContext, seccomp/AppArmor |
-| 36 | [공급망·런타임 보안](/study/kubernetes/36-supplychain-runtime-security) | 이미지 스캔, etcd 암호화, Falco |
+### 8부. 클러스터 세우고 돌보기
 
-### 확장 (37~39)
+- [48장 kubeadm으로 클러스터 세우기](/study/kubernetes/48-kubeadm): kind가 대신해 준 일을 진짜 서버에서 하나씩 한다. 노드를 준비하고, kubeadm init이 만드는 것을 단계마다 들여다보고, CNI를 깔아 노드를 준비 상태로 만든 다음, 컨트롤 플레인을 셋으로 늘린다.
+- [49장 판 올리기와 노드 점검](/study/kubernetes/49-upgrade-drain): 쿠버네티스는 한 해에 세 번쯤 새 판이 나오고 판마다 14개월쯤 돌봐 준다. 사라질 API를 찾고, 컨트롤 플레인부터 한 판씩 올리고, 앱을 멈추지 않고 노드를 비웠다가 되돌리는 순서를 실제 출력으로 따라간다.
+- [50장 etcd 백업과 되살리기](/study/kubernetes/50-etcd-backup): 클러스터의 기억이 담긴 etcd를 열어 보고, 스냅샷을 떠서 따로 띄운 etcd에 되살린다. 되살린 뒤 번호가 뒤로 가서 컨트롤러가 소식을 놓치는 모습과 막는 방법, 스냅샷에 들어 있지 않은 것까지 확인한다.
+- [51장 인증서와 접속 권한](/study/kubernetes/51-certificates-access): 아무도 건드리지 않은 클러스터가 한 해 만에 접속을 거절하는 까닭을 인증서의 만료에서 찾는다. 갱신이 저절로 되는 것과 안 되는 것을 가르고, 사람의 신분증을 만들고 거두는 법을 정한다.
+- [52장 관리형 쿠버네티스](/study/kubernetes/52-managed-kubernetes): 손으로 돌보던 컨트롤 플레인을 클라우드에 맡기면 무엇이 사라지고 무엇이 남는지 본다. EKS를 예로 노드를 맡기는 정도, 노트북의 매니페스트에서 고칠 줄, 한 달 값이 새는 곳을 따라간다.
 
-| 챕터 | 제목 | 한줄 설명 |
-|------|------|-----------|
-| 37 | [CRD와 커스텀 리소스](/study/kubernetes/37-crd) | CustomResourceDefinition, 스키마 검증 |
-| 38 | [Operator 패턴](/study/kubernetes/38-operator) | controller-runtime, Operator SDK |
-| 39 | [API Aggregation과 Webhook](/study/kubernetes/39-api-extension) | Aggregation Layer, 동적 admission webhook |
+### 9부. 배포와 관찰
 
-### 관측성과 운영 (40~42)
+- [53장 헬름](/study/kubernetes/53-helm): 시험용과 운영용으로 거의 같은 매니페스트가 두 벌씩 생겼을 때, 다른 곳만 값으로 빼서 한 벌로 관리한다. 차트를 직접 만들어 깔고 올리고 되돌리면서, 성공이라고 했는데 뜨지 않은 배포와 되돌아오지 않는 것을 확인한다.
+- [54장 Kustomize](/study/kubernetes/54-kustomize): 매니페스트에 구멍을 뚫지 않고 바탕은 그대로 둔 채, 환경마다 다른 줄만 덧씌운다. 패치를 틀리게 적었을 때 무슨 일이 생기는지, 설정이 바뀌면 파드가 저절로 다시 뜨게 하는 법은 무엇인지 돌려 본다.
+- [55장 GitOps](/study/kubernetes/55-gitops): 사람이 노트북에서 apply를 치는 대신, 클러스터 쪽에서 Git을 들여다보고 스스로 맞춘다. 짧은 반복문으로 원리를 직접 돌려 본 다음 Argo CD로 옮겨 가고, 비밀값과 이미지의 판과 되돌리기를 정한다.
+- [56장 지표와 로그](/study/kubernetes/56-metrics-logs): 어제 아침에 느렸다는 전화를 받고 클러스터를 뒤져 보지만 남은 것이 없다. top과 로그와 이벤트가 저마다 어디에서 오고 얼마나 남는지 확인하고, 무엇을 지켜보고 무엇을 따로 모아 둘지 정한다.
+- [57장 문제 해결](/study/kubernetes/57-troubleshooting): 고장 여덟 가지를 한꺼번에 만들어 놓고 찾아가는 순서를 익힌다. 목록의 세 칸에서 시작해 이벤트와 마지막 상태와 로그로 좁히고, 접속이 안 될 때는 밖에서 안으로 한 걸음씩 들어간다.
 
-| 챕터 | 제목 | 한줄 설명 |
-|------|------|-----------|
-| 40 | [메트릭과 모니터링](/study/kubernetes/40-metrics-monitoring) | metrics-server, Prometheus, Grafana |
-| 41 | [로깅과 트레이싱](/study/kubernetes/41-logging-tracing) | EFK/Loki, OpenTelemetry |
-| 42 | [트러블슈팅](/study/kubernetes/42-troubleshooting) | 노드/파드/네트워크/컨트롤플레인 디버깅 |
+### 10부. 쿠버네티스 넓히기
 
-### 배포와 생태계 (43~46)
+- [58장 CRD: 나만의 오브젝트](/study/kubernetes/58-crd): 밭 보고서라는 새 종류를 클러스터에 등록한다. 틀린 값을 거절하는 스키마와 규칙을 달고, 컬럼과 상태를 붙이고, 칸 이름을 바꿨을 때 값이 사라지는 것과 종류를 지웠을 때 벌어지는 일을 실제 출력으로 본다.
+- [59장 오퍼레이터](/study/kubernetes/59-operator): 보고서 부탁을 지켜보다가 잡을 띄우고, 다 되면 상태를 적고, 지우면 함께 치우는 컨트롤러를 파이썬으로 만들어 돌린다. 그다음 진짜로 만들 때 쓰는 도구와 남이 만든 오퍼레이터를 고르는 눈을 다룬다.
+- [60장 서비스 메시](/study/kubernetes/60-service-mesh): 앱 하나가 느려지자 줄줄이 멈춘 아침에서 시작한다. 시간 제한과 다시 시도와 암호화를 앱 밖의 프록시에 맡기는 서비스 메시를 사이드카와 엔비언트로 풀고, 새싹농장에 들일지 값으로 따진다.
+- [61장 여러 팀, 여러 클러스터](/study/kubernetes/61-multi-tenancy): 통계 팀이 생겨 클러스터 하나를 나눠 쓰게 된 날에서 시작한다. 네임스페이스에 네 가지 울타리를 치고 팀이 그것을 지울 수 있는지 시험한 다음, 클러스터를 나눠야 할 때와 여러 개를 다루는 법을 본다.
 
-| 챕터 | 제목 | 한줄 설명 |
-|------|------|-----------|
-| 43 | [Helm](/study/kubernetes/43-helm) | 차트 구조, 템플릿, 릴리스 관리 |
-| 44 | [Kustomize와 GitOps](/study/kubernetes/44-kustomize-gitops) | Kustomize 오버레이, ArgoCD/Flux |
-| 45 | [서비스 메시](/study/kubernetes/45-service-mesh) | Istio/Linkerd, 사이드카, mTLS |
-| 46 | [멀티테넌시와 멀티클러스터](/study/kubernetes/46-multi-tenancy-cluster) | namespace 격리, 멀티클러스터 패턴 |
+### 11부. 종합
 
-### 종합 실습 (47)
-
-| 챕터 | 제목 | 한줄 설명 |
-|------|------|-----------|
-| 47 | [종합 실습](/study/kubernetes/47-practice) | 앱 빌드부터 배포·운영까지 전 과정 시나리오 |
+- [62장 종합: 새싹농장을 클러스터에 올리기](/study/kubernetes/62-capstone): 컴포즈로 시작한 앱을 네임스페이스부터 게이트웨이까지 한 벌로 갖춰 빈 클러스터에 올린다. 파드를 지우고, 없는 판을 올리고, 부하를 주고, 노드를 비우며 무엇이 버티고 무엇이 멈추는지 본다.
 
 ### 부록
 
-| | 제목 | 설명 |
-|--|------|------|
-| | [imperative 명령 드릴](/study/kubernetes/appendix-imperative-drills) | kubectl 명령형으로 리소스를 빠르게 생성·편집하는 속도 훈련 |
-| | [kubectl 치트시트](/study/kubernetes/appendix-kubectl-cheatsheet) | 자주 쓰는 kubectl 명령어 모음 |
-| | [용어집](/study/kubernetes/appendix-glossary) | 쿠버네티스 핵심 용어 정리 |
-| | [참고 자료](/study/kubernetes/appendix-references) | 공식 문서·표준·심화 학습 링크 |
+- [명령어 모음](/study/kubernetes/appendix-kubectl): 본문에 나온 kubectl과 도커 명령을 하려는 일에 따라 모았다.
+- [Spring Boot 앱 올리기](/study/kubernetes/appendix-spring-boot): 이미지 층, 메모리 한도, 프로브, 끝내기를 자바 앱에 맞춰 다시 정한다.
+- [용어 사전](/study/kubernetes/appendix-glossary): 본문에 나온 용어를 분야별로 모아 쉬운 말로 풀었다.
+- [참고 자료](/study/kubernetes/appendix-references): 본문에 인용한 공식 문서 가운데 다시 찾아 읽을 만한 것을 골라 모았다.
 
-## 대상
+## 이어서 읽기
 
-컨테이너와 쿠버네티스를 체계적으로 깊게 학습하려는 개발자·운영자를 위한 스터디다. 도커 기초부터 시작하므로 컨테이너를 처음 접해도 따라올 수 있으며, 클러스터 운영·보안·확장까지 다루므로 실무 운영자에게도 참조 자료가 된다.
+- [관측성과 Grafana](/study/observability/): 56장에서 맛본 지표와 로그를 모으고 알림을 거는 법을 끝까지 다룬다.
+- [보안](/study/security/): [16장](/study/security/16-container-kubernetes)이 컨테이너와 쿠버네티스에서 난 사고를 처음부터 따라간다. 이 스터디의 7부가 막는 법이라면 그쪽은 뚫린 이야기다.
+- [데이터베이스](/study/database/): 42장이 묻는 "데이터베이스를 여기서 돌려도 되나"에 답하려면 복제와 백업을 알아야 한다. [55장](/study/database/55-replication)과 [57장](/study/database/57-backup)이 맡는다.
+- [Keycloak](/study/keycloak/): 로그인 서버를 클러스터에 올리는 장이 있다.

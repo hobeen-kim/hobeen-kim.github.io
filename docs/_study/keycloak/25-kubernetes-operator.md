@@ -55,7 +55,7 @@ spec:
 
 쿠버네티스는 이런 사정을 모른다. Keycloak을 아는 사람이 옆에 붙어 있어야 하는데, 그 사람이 할 일을 프로그램으로 만들어 쿠버네티스 안에 세워 둔 것이 **Operator**다.
 
-Operator에게 일을 시키는 방법은 주문서를 내는 것과 같다. "계정 서버 두 대, DB는 여기, 주소는 이것"이라고 적어 내면 Operator가 읽고 StatefulSet과 Service를 만든다. 그 뒤로도 주문서와 실제를 견주다가 어긋나면 다시 맞춘다. 쿠버네티스에서는 이 주문서를 커스텀 리소스(Custom Resource)라고 부른다. 쿠버네티스는 본래 `Keycloak`이라는 종류의 리소스를 모르므로, Operator를 설치할 때 그런 종류가 있다고 함께 등록한다. 이 등록 정보가 CRD다. 종류를 등록하는 원리와 Operator가 상태를 맞추는 방식은 쿠버네티스 스터디의 [37장](/study/kubernetes/37-crd)과 [38장](/study/kubernetes/38-operator)에 있다.
+Operator에게 일을 시키는 방법은 주문서를 내는 것과 같다. "계정 서버 두 대, DB는 여기, 주소는 이것"이라고 적어 내면 Operator가 읽고 StatefulSet과 Service를 만든다. 그 뒤로도 주문서와 실제를 견주다가 어긋나면 다시 맞춘다. 쿠버네티스에서는 이 주문서를 커스텀 리소스(Custom Resource)라고 부른다. 쿠버네티스는 본래 `Keycloak`이라는 종류의 리소스를 모르므로, Operator를 설치할 때 그런 종류가 있다고 함께 등록한다. 이 등록 정보가 CRD다. 종류를 등록하는 원리와 Operator가 상태를 맞추는 방식은 쿠버네티스 스터디의 [58장](/study/kubernetes/58-crd)과 [59장](/study/kubernetes/59-operator)에 있다.
 
 ![우리가 적는 리소스를 Operator가 읽어 StatefulSet과 Service 같은 것을 만들고, 데이터베이스는 따로 있는 모습](/images/study-keycloak/25-operator-structure-light.png)
 ![우리가 적는 리소스를 Operator가 읽어 StatefulSet과 Service 같은 것을 만들고, 데이터베이스는 따로 있는 모습](/images/study-keycloak/25-operator-structure-dark.png)
@@ -223,7 +223,7 @@ spec:
             kubernetes.io/metadata.name: ingress
 ```
 
-맨 아랫줄의 `ingress`는 Ingress를 처리하는 프로그램(컨트롤러)이 설치된 네임스페이스의 이름이다. 이렇게 적으면 Operator가 2절에서 본 `saessak-kc-network-policy`에 옮겨 적고, 그 네임스페이스에서 온 연결만 8080에 닿는다. 연결을 실제로 막는 일은 쿠버네티스의 네트워크 플러그인이 하므로, 쓰는 플러그인이 NetworkPolicy를 지원하는지 확인한다([쿠버네티스 스터디 29장](/study/kubernetes/29-network-policy)).
+맨 아랫줄의 `ingress`는 Ingress를 처리하는 프로그램(컨트롤러)이 설치된 네임스페이스의 이름이다. 이렇게 적으면 Operator가 2절에서 본 `saessak-kc-network-policy`에 옮겨 적고, 그 네임스페이스에서 온 연결만 8080에 닿는다. 연결을 실제로 막는 일은 쿠버네티스의 네트워크 플러그인이 하므로, 쓰는 플러그인이 NetworkPolicy를 지원하는지 확인한다([쿠버네티스 스터디 38장](/study/kubernetes/38-network-policy)).
 
 23장에서 헤더를 지키려고 함께 한 나머지 둘은 이렇게 달라진다. 밖에서 붙여 온 헤더를 지우고 새로 적는 일은 이제 Ingress의 몫이다. 프록시의 주소를 적어 두는 `--proxy-trusted-addresses`는 쓰기 어렵다. Ingress도 Pod에서 도는 프로그램이라, 새로 뜰 때마다 주소가 바뀌기 때문이다.
 
@@ -313,7 +313,7 @@ spec:
 이 컨트롤러가 다른 네임스페이스에서 돈다면 앞의 `networkPolicy.http`에 그 네임스페이스도 더한다. 빠뜨리면 Ingress까지 온 요청이 Pod 앞에서 막힌다.
 :::
 
-`ingressClassName`에는 설치된 컨트롤러의 이름을 적는다. 널리 쓰이던 ingress-nginx는 2026년 3월에 유지보수가 끝났으므로([공지](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/)), 새로 고른다면 다른 컨트롤러나 Gateway API를 본다([쿠버네티스 스터디 27장](/study/kubernetes/27-ingress-gateway)).
+`ingressClassName`에는 설치된 컨트롤러의 이름을 적는다. 널리 쓰이던 ingress-nginx는 2026년 3월에 유지보수가 끝났으므로([공지](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/)), 새로 고른다면 다른 컨트롤러나 Gateway API를 본다([쿠버네티스 스터디 37장](/study/kubernetes/37-gateway-api)).
 
 인증서는 `auth-tls`라는 Secret에 들어 있다. 만료를 놓치면 그날 모든 앱의 로그인이 멈추므로, 발급과 갱신은 사람이 기억하지 않고 cert-manager 같은 도구에 맡긴다.
 
@@ -429,7 +429,7 @@ spec:
 
 메모리는 적지 않았다. 비워 두면 Operator가 요청 1700MiB, 한도 2GiB를 넣는다. 공식 시험에서는 캐시를 채운 한 대가 1250MB쯤을 썼으므로 이 기본값은 넉넉한 편이다. 처음에는 그대로 두고 [29장](/study/keycloak/29-events-monitoring)의 지표를 보며 줄인다. 컨테이너 안의 Keycloak은 한도의 70%를 자바 힙으로 잡으므로 `-Xmx`를 따로 적을 일은 없다.
 
-붐비는 때에만 대수를 늘리고 싶다면 쿠버네티스의 HPA가 StatefulSet이 아니라 `Keycloak` 리소스를 가리키게 한다. 대수를 정하는 자리가 `instances`이기 때문이다. HPA는 [쿠버네티스 스터디 23장](/study/kubernetes/23-autoscaling)에 있다.
+붐비는 때에만 대수를 늘리고 싶다면 쿠버네티스의 HPA가 StatefulSet이 아니라 `Keycloak` 리소스를 가리키게 한다. 대수를 정하는 자리가 `instances`이기 때문이다. HPA는 [쿠버네티스 스터디 29장](/study/kubernetes/29-hpa)에 있다.
 
 ### 탐침 세 가지
 
@@ -514,7 +514,7 @@ spec:
 
 ## 6. 저장소로 관리하기
 
-지금까지 만든 파일을 소라의 노트북에만 두면, 누가 언제 무엇을 바꿨는지 알 길이 없다. 그래서 파일을 Git 저장소에 두고, 저장소의 내용과 쿠버네티스의 상태를 견주어 맞추는 일을 도구에 맡긴다. 이 방식을 GitOps라고 하고, 대표 도구가 Argo CD와 Flux다([쿠버네티스 스터디 44장](/study/kubernetes/44-kustomize-gitops)).
+지금까지 만든 파일을 소라의 노트북에만 두면, 누가 언제 무엇을 바꿨는지 알 길이 없다. 그래서 파일을 Git 저장소에 두고, 저장소의 내용과 쿠버네티스의 상태를 견주어 맞추는 일을 도구에 맡긴다. 이 방식을 GitOps라고 하고, 대표 도구가 Argo CD와 Flux다([쿠버네티스 스터디 55장](/study/kubernetes/55-gitops)).
 
 ```text
 keycloak-deploy/

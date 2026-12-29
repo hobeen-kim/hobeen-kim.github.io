@@ -25,7 +25,7 @@ next: /study/observability/21-opentelemetry
 ![트레이싱 없이는 서비스별 독립 로그로 같은 요청을 연결할 수 없지만, 트레이싱은 공통 trace_id로 parent/child 경로를 복원함을 비교한 다이어그램](/images/study-observability/20-tracing-vs-nothing-light.png)
 ![트레이싱 없이는 서비스별 독립 로그로 같은 요청을 연결할 수 없지만, 트레이싱은 공통 trace_id로 parent/child 경로를 복원함을 비교한 다이어그램](/images/study-observability/20-tracing-vs-nothing-dark.png)
 
-쿠버네티스 환경에서 서비스가 Pod 단위로 흩어져 있고 사이드카·인그레스까지 거치는 구조라면 이 문제는 더 심각해진다. 클러스터 로깅 아키텍처는 [쿠버네티스 로깅과 트레이싱](/study/kubernetes/41-logging-tracing) 챕터에서 다룬 바 있는데, 이번 스터디에서는 트레이싱 신호 자체를 Tempo와 OpenTelemetry 기준으로 깊게 파고든다.
+쿠버네티스 환경에서 서비스가 Pod 단위로 흩어져 있고 사이드카·인그레스까지 거치는 구조라면 이 문제는 더 심각해진다. 클러스터 로깅 아키텍처는 [쿠버네티스의 지표와 로그](/study/kubernetes/56-metrics-logs) 챕터에서 다룬 바 있는데, 이번 스터디에서는 트레이싱 신호 자체를 Tempo와 OpenTelemetry 기준으로 깊게 파고든다.
 
 ## 2. span과 trace — parent/child, trace tree
 

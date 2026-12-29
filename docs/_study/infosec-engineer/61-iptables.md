@@ -299,7 +299,7 @@ iptables -t nat -A POSTROUTING -s 192.168.30.0/24 -o eth1 -j SNAT --to-source 20
 iptables -t nat -I POSTROUTING -s 192.168.30.11 -d 203.0.113.1 -j ACCEPT
 ```
 
-DNAT에 포트까지 적으면 같은 주소로 온 것도 포트마다 다른 서버로 보낼 수 있다. `web`의 목적지를 바꾼 규칙에 `-p tcp --dport 8443`을 더하고 목적지를 `192.168.10.10:443`으로 적으면, 8443번으로 온 것만 `web`의 443번으로 간다. 이것을 포트 포워딩(port forwarding)이라고 한다. 쿠버네티스의 [kube-proxy](/study/kubernetes/26-kube-proxy)도 서비스의 주소로 온 것을 파드로 넘길 때 이런 DNAT 규칙을 스스로 만들어 건다.
+DNAT에 포트까지 적으면 같은 주소로 온 것도 포트마다 다른 서버로 보낼 수 있다. `web`의 목적지를 바꾼 규칙에 `-p tcp --dport 8443`을 더하고 목적지를 `192.168.10.10:443`으로 적으면, 8443번으로 온 것만 `web`의 443번으로 간다. 이것을 포트 포워딩(port forwarding)이라고 한다. 쿠버네티스의 [kube-proxy](/study/kubernetes/34-kube-proxy)도 서비스의 주소로 온 것을 파드로 넘길 때 이런 DNAT 규칙을 스스로 만들어 건다.
 
 응답을 되돌리는 규칙은 적지 않는다. 연결 표가 바꾸기 전과 후를 함께 적어 두었다가 알아서 되돌리기 때문이다. 밖에서 `web`에 접속해 둔 채로 그 표를 읽으면(`conntrack -L`) 한 연결에 두 방향이 나란히 있다. 한 줄로 나오는 것을 셋으로 나눠 적었다.
 

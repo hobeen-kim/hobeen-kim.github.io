@@ -243,7 +243,7 @@ C/C++ 세계다. 농기계 CAN 데몬을 서비스로 올리는 작업이 바로
 | Doze | Doze Mode | 유휴 시 백그라운드 활동을 억제해 절전하는 모드. App Standby와 짝이다. | [CH13](/study/android-internals/13-power-management) |
 | suspend | Suspend-to-RAM | 램만 유지하고 대부분을 끄는 저전력 상태. wakeup source가 이를 깨운다. | [CH13](/study/android-internals/13-power-management) |
 | PSI | Pressure Stall Information | CPU·메모리·IO 압박을 수치화한 커널 지표. lmkd가 종료 판단에 쓴다. | [CH13](/study/android-internals/13-power-management) |
-| cgroup | Control Group | 프로세스 자원(CPU·메모리)을 그룹 단위로 제한하는 커널 기능. 스케줄 정책에 쓰인다. [Kubernetes CH1](/study/kubernetes/01-container-basics) 참고. | [CH11](/study/android-internals/11-linux-lens) |
+| cgroup | Control Group | 프로세스 자원(CPU·메모리)을 그룹 단위로 제한하는 커널 기능. 스케줄 정책에 쓰인다. [쿠버네티스와 도커 3장](/study/kubernetes/03-namespaces-cgroups) 참고. | [CH11](/study/android-internals/11-linux-lens) |
 
 ## 11. CAN·임베디드 연계
 

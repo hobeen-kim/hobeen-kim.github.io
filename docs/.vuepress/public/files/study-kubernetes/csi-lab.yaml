@@ -1,0 +1,132 @@
+# 새싹농장 연습용: csi-hostpath 드라이버와 스냅샷 컨트롤러를 네임스페이스 하나에 띄운다.
+# 공식 배포 파일(csi-driver-host-path v1.19.0, external-snapshotter v8.7.1)을 줄인 것이다.
+# 드라이버 파드가 노드의 폴더를 특권으로 쓴다. 연습용 클러스터에만 깔고, 끝나면 지운다.
+# 스냅샷의 CRD를 먼저 깐다(41장에 명령이 있다).
+apiVersion: v1
+kind: Namespace
+metadata: {name: csi-lab}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: csi, namespace: csi-lab}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: csi-lab}
+rules:
+- {apiGroups: [""], resources: [persistentvolumes], verbs: [get, list, watch, create, patch, update, delete]}
+- {apiGroups: [""], resources: [persistentvolumeclaims], verbs: [get, list, watch, update, patch]}
+- {apiGroups: [""], resources: [persistentvolumeclaims/status], verbs: [patch, update]}
+- {apiGroups: [""], resources: [events], verbs: [list, watch, create, update, patch]}
+- {apiGroups: [""], resources: [nodes, pods], verbs: [get, list, watch]}
+- {apiGroups: [storage.k8s.io], resources: [storageclasses, csinodes, volumeattributesclasses], verbs: [get, list, watch]}
+- {apiGroups: [storage.k8s.io], resources: [volumeattachments], verbs: [get, list, watch, patch]}
+- {apiGroups: [storage.k8s.io], resources: [volumeattachments/status], verbs: [patch]}
+- {apiGroups: [snapshot.storage.k8s.io, groupsnapshot.storage.k8s.io], resources: ["*"], verbs: [create, get, list, watch, update, patch, delete]}
+- {apiGroups: [coordination.k8s.io], resources: [leases], verbs: [get, list, watch, create, update, patch, delete]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: csi-lab}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: csi-lab}
+subjects: [{kind: ServiceAccount, name: csi, namespace: csi-lab}]
+---
+apiVersion: storage.k8s.io/v1
+kind: CSIDriver
+metadata: {name: hostpath.csi.k8s.io}
+spec:
+  volumeLifecycleModes: [Persistent, Ephemeral]
+  podInfoOnMount: true
+  fsGroupPolicy: File
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: snapshot-controller, namespace: csi-lab}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: snapshot-controller}}
+  template:
+    metadata: {labels: {app: snapshot-controller}}
+    spec:
+      serviceAccountName: csi
+      containers:
+      - name: snapshot-controller
+        image: registry.k8s.io/sig-storage/snapshot-controller:v8.7.1
+        args: ["--v=2", "--leader-election=false"]
+        resources: {limits: {memory: 64Mi}}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: csi-hostpath, namespace: csi-lab}
+spec:
+  serviceName: csi-hostpath
+  replicas: 1
+  selector: {matchLabels: {app: csi-hostpath}}
+  template:
+    metadata: {labels: {app: csi-hostpath}}
+    spec:
+      serviceAccountName: csi
+      containers:
+      - name: hostpath                       # 저장소 회사가 만드는 부분
+        image: registry.k8s.io/sig-storage/hostpathplugin:v1.19.0
+        args: ["--drivername=hostpath.csi.k8s.io", "--v=5", "--endpoint=unix:///csi/csi.sock", "--nodeid=$(KUBE_NODE_NAME)"]
+        env: [{name: KUBE_NODE_NAME, valueFrom: {fieldRef: {fieldPath: spec.nodeName}}}]
+        securityContext: {privileged: true}
+        volumeMounts:
+        - {name: socket-dir, mountPath: /csi}
+        - {name: pods-dir, mountPath: /var/lib/kubelet/pods, mountPropagation: Bidirectional}
+        - {name: plugins-dir, mountPath: /var/lib/kubelet/plugins, mountPropagation: Bidirectional}
+        - {name: data-dir, mountPath: /csi-data-dir}
+        - {name: dev-dir, mountPath: /dev}
+        resources: {limits: {memory: 96Mi}}
+      - name: node-driver-registrar          # 아래 다섯은 쿠버네티스 쪽이 만들어 주는 사이드카
+        image: registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.18.0
+        args: ["--csi-address=/csi/csi.sock", "--kubelet-registration-path=/var/lib/kubelet/plugins/csi-hostpath/csi.sock"]
+        securityContext: {privileged: true}
+        volumeMounts: [{name: socket-dir, mountPath: /csi}, {name: registration-dir, mountPath: /registration}]
+        resources: {limits: {memory: 48Mi}}
+      - name: csi-provisioner
+        image: registry.k8s.io/sig-storage/csi-provisioner:v6.4.1
+        args: ["--csi-address=/csi/csi.sock", "--feature-gates=Topology=true"]
+        securityContext: {privileged: true}
+        volumeMounts: [{name: socket-dir, mountPath: /csi}]
+        resources: {limits: {memory: 64Mi}}
+      - name: csi-attacher
+        image: registry.k8s.io/sig-storage/csi-attacher:v4.13.1
+        args: ["--csi-address=/csi/csi.sock"]
+        securityContext: {privileged: true}
+        volumeMounts: [{name: socket-dir, mountPath: /csi}]
+        resources: {limits: {memory: 48Mi}}
+      - name: csi-resizer
+        image: registry.k8s.io/sig-storage/csi-resizer:v2.3.1
+        args: ["--csi-address=/csi/csi.sock"]
+        securityContext: {privileged: true}
+        volumeMounts: [{name: socket-dir, mountPath: /csi}]
+        resources: {limits: {memory: 48Mi}}
+      - name: csi-snapshotter
+        image: registry.k8s.io/sig-storage/csi-snapshotter:v8.7.1
+        args: ["--csi-address=/csi/csi.sock", "--extra-create-metadata", "--feature-gates=CSIVolumeGroupSnapshot=true"]
+        securityContext: {privileged: true}
+        volumeMounts: [{name: socket-dir, mountPath: /csi}]
+        resources: {limits: {memory: 48Mi}}
+      volumes:
+      - {name: socket-dir, hostPath: {path: /var/lib/kubelet/plugins/csi-hostpath, type: DirectoryOrCreate}}
+      - {name: pods-dir, hostPath: {path: /var/lib/kubelet/pods, type: DirectoryOrCreate}}
+      - {name: registration-dir, hostPath: {path: /var/lib/kubelet/plugins_registry, type: Directory}}
+      - {name: plugins-dir, hostPath: {path: /var/lib/kubelet/plugins, type: Directory}}
+      - {name: data-dir, hostPath: {path: /var/lib/csi-hostpath-data/, type: DirectoryOrCreate}}
+      - {name: dev-dir, hostPath: {path: /dev, type: Directory}}
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata: {name: csi-lab}
+provisioner: hostpath.csi.k8s.io
+reclaimPolicy: Delete
+volumeBindingMode: Immediate          # 드라이버가 노드 하나에만 떠 있어서 디스크를 먼저 만들고 파드를 그 노드로 보낸다
+allowVolumeExpansion: true
+---
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshotClass
+metadata: {name: csi-lab}
+driver: hostpath.csi.k8s.io
+deletionPolicy: Delete

@@ -146,7 +146,7 @@ adb reboot recovery      # 내부적으로 BCB를 세팅하고 재부팅한다
 | FUSE / sdcardfs | `/storage/emulated` | 외부 스토리지 에뮬레이션과 권한별 뷰. sdcardfs를 FUSE로 대체하는 추세 |
 | incremental-fs | `/data/incremental` | 앱 전체가 내려오기 전에 실행 가능하게 하는 스트리밍 설치(Play) |
 
-이 중 몇 개는 뒤 챕터에서 깊게 다룬다. cgroup은 컨테이너 기술의 뿌리이기도 해 [Kubernetes 스터디 CH1](/study/kubernetes/01-container-basics)의 격리 개념과 통한다. bpf·tracefs 기반 관측은 [관측성 CH26 — eBPF 프로파일링](/study/observability/26-profile-types-ebpf)과 겹친다. 실제로 안드로이드의 리소스 제어·트레이싱은 리눅스 커널 기능을 거의 그대로 얹은 것이라, 백엔드에서 쓰던 지식이 대부분 재사용된다.
+이 중 몇 개는 뒤 챕터에서 깊게 다룬다. cgroup은 컨테이너 기술의 뿌리이기도 해 [쿠버네티스와 도커 스터디 3장](/study/kubernetes/03-namespaces-cgroups)의 격리 개념과 통한다. bpf·tracefs 기반 관측은 [관측성 CH26 — eBPF 프로파일링](/study/observability/26-profile-types-ebpf)과 겹친다. 실제로 안드로이드의 리소스 제어·트레이싱은 리눅스 커널 기능을 거의 그대로 얹은 것이라, 백엔드에서 쓰던 지식이 대부분 재사용된다.
 
 ```bash
 # 지금 이 기기에 마운트된 pseudo-fs만 골라보기
